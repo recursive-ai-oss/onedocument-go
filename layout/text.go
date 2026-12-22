@@ -133,6 +133,9 @@ const (
 	SuffixTab LabelSuffix = iota
 	SuffixSpace
 	SuffixNothing
+	// SuffixIndent puts the text at the hanging indent, or right after a label
+	// that reaches past it.
+	SuffixIndent
 )
 
 // Label is the number or bullet before the first line of a paragraph.

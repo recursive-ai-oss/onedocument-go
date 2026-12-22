@@ -1,0 +1,132 @@
+// Package slides lays out the slides of a presentation: where every shape,
+// line of text, table cell and filled rectangle goes, one [layout.Canvas] for
+// each slide that is shown.
+//
+// Text is set the way DrawingML describes it (ECMA-376 Part 1, clause 21):
+// insets, anchoring, columns, bullets and numbers, tab stops, vertical and
+// turned text, and the stored results of autofit, with the formatting each
+// paragraph inherits from its layout, master and theme. Autofit is not worked
+// out again: the scale the file records is used. The outlines of shapes,
+// pictures, charts and diagrams are not laid out into the canvas; each shape
+// has a block whose Source is an [Object] that says where it is and what it
+// looks like.
+//
+// Slides are laid out with the fonts given to [WithFonts] only.
+package slides
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"sort"
+
+	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/layout"
+	"recursiveai.org/go/onedocument/presentation"
+)
+
+// DefaultMaxPages is the number of slides laid out without [WithMaxPages].
+const DefaultMaxPages = 10_000
+
+type config struct {
+	fonts    *layout.Fonts
+	maxPages int
+	hidden   bool
+}
+
+// Option configures [Layout].
+type Option interface{ apply(*config) }
+
+type option func(*config)
+
+func (o option) apply(c *config) { o(c) }
+
+// WithFonts sets the fonts to draw with. Layout fails on text without a font.
+func WithFonts(f *layout.Fonts) Option { return option(func(c *config) { c.fonts = f }) }
+
+// WithMaxPages stops after n slides and notes that it did; zero or less means
+// [DefaultMaxPages].
+func WithMaxPages(n int) Option { return option(func(c *config) { c.maxPages = n }) }
+
+// WithHiddenSlides also lays out the slides that are hidden from the show.
+func WithHiddenSlides() Option { return option(func(c *config) { c.hidden = true }) }
+
+// Result is a laid-out presentation. It is not changed after it is returned.
+type Result struct {
+	// Pages has one canvas for each slide laid out, in order. Its Source is the
+	// *presentation.Slide.
+	Pages []*layout.Canvas
+	// Notes are the codes, sorted, of what layout left out or approximated.
+	Notes []string
+	// Substitutions are the families that were not found, sorted by the name
+	// asked for.
+	Substitutions []layout.Substitution
+}
+
+// Layout lays out the slides of p. The presentation is not changed, and must
+// not be while Layout runs. It fails with [diag.ErrUnsupported] when there is
+// text and no font to draw it with.
+func Layout(p *presentation.Presentation, options ...Option) (*Result, error) {
+	return LayoutContext(context.Background(), p, options...)
+}
+
+// LayoutContext is [Layout], stopping with the context's error when the context
+// ends.
+func LayoutContext(ctx context.Context, p *presentation.Presentation, options ...Option) (*Result, error) {
+	c := config{}
+	for _, o := range options {
+		o.apply(&c)
+	}
+	if c.fonts == nil {
+		c.fonts = layout.NewFonts()
+	}
+	if c.maxPages <= 0 {
+		c.maxPages = DefaultMaxPages
+	}
+	if p == nil {
+		return nil, errors.New("slides: nil presentation")
+	}
+	b := &builder{
+		ctx: ctx, p: p, fonts: c.fonts, setter: c.fonts.Setter(),
+		notes: map[string]bool{}, subs: map[string]layout.Substitution{},
+	}
+	res := &Result{}
+	size := p.SlideSize()
+	index := 0
+	for s := range p.Slides() {
+		number := b.firstNumber() + index
+		index++
+		if s.Hidden() && !c.hidden {
+			continue
+		}
+		if len(res.Pages) >= c.maxPages {
+			b.note("layout.page-limit")
+			break
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if err := s.Load(); err != nil {
+			return nil, err
+		}
+		page := &layout.Canvas{Width: emu(size.CX), Height: emu(size.CY), Source: s}
+		if err := b.slide(page, s, number); err != nil {
+			return nil, err
+		}
+		res.Pages = append(res.Pages, page)
+	}
+	for n := range b.notes {
+		res.Notes = append(res.Notes, n)
+	}
+	slices.Sort(res.Notes)
+	for _, s := range b.subs {
+		res.Substitutions = append(res.Substitutions, s)
+	}
+	sort.Slice(res.Substitutions, func(i, j int) bool { return res.Substitutions[i].Requested < res.Substitutions[j].Requested })
+	return res, nil
+}
+
+// limitError reports a slide that asks for more than layout will do.
+func limitError(msg string) error {
+	return diag.NewError(diag.ErrLimit, "layout.table-size", diag.Location{}, msg)
+}

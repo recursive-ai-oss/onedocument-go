@@ -220,6 +220,8 @@ func (s *Shaped) placedLabel() (x, textStart Length) {
 	}
 	after := x + s.labelWidth
 	switch s.p.Label.Suffix {
+	case SuffixIndent:
+		return x, max(after, s.p.IndentStart)
 	case SuffixNothing:
 		return x, after
 	case SuffixSpace:

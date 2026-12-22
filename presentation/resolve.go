@@ -195,6 +195,9 @@ type ResolvedParagraph struct {
 	Node       markup.Node
 	Properties drawing.ParagraphProperties
 	Runs       []ResolvedRun
+	// End is that of the paragraph mark, a:endParaRPr, which gives an empty
+	// paragraph its height.
+	End drawing.RunProperties
 }
 
 // ResolvedRun is a run, line break or field with inheritance applied.
@@ -338,7 +341,8 @@ func (r *Resolution) text(body drawing.TextBody, props drawing.BodyProperties, s
 	t := Text{Body: props.Inherit(drawing.DefaultBodyProperties)}
 	for p := range body.Paragraphs() {
 		inherited := styles.Paragraph(p.Properties())
-		out := ResolvedParagraph{Node: p.Node, Properties: d.Paragraph(inherited)}
+		out := ResolvedParagraph{Node: p.Node, Properties: d.Paragraph(inherited),
+			End: d.Run(p.EndProperties().Inherit(inherited.DefaultRun))}
 		for run := range p.Runs() {
 			_, field := run.Field()
 			out.Runs = append(out.Runs, ResolvedRun{
