@@ -1,0 +1,187 @@
+package template
+
+import (
+	"bytes"
+	"context"
+	"io"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/diag"
+)
+
+// Template is a parsed template. It can be rendered any number of times, from
+// several goroutines at once.
+type Template struct {
+	cfg      config
+	registry *calc.Registry
+	bind     binder
+	defects  []diag.Defect
+}
+
+// Report says what one rendering had to do.
+type Report struct {
+	// Defects lists what was missing or wrong in the data and what was left
+	// out, in the order met.
+	Defects []diag.Defect
+	// Omitted counts the defects beyond the limit, which are not listed.
+	Omitted int
+}
+
+func (t *Template) compiler() *compiler { return &compiler{&t.cfg, t.registry} }
+
+func newTemplate(opts []Option) (*Template, error) {
+	t := &Template{cfg: config{delimiters: defaultDelimiters}, registry: calc.NewRegistry()}
+	for _, o := range opts {
+		o.apply(&t.cfg)
+	}
+	t.cfg.lim = t.cfg.lim.withDefaults()
+	if !t.cfg.delimiters.valid() {
+		return nil, invalid("options.delimiters", "a delimiter is empty or one opening delimiter begins another")
+	}
+	if err := t.registry.Register(t.cfg.functions...); err != nil {
+		return nil, invalid("options.functions", err.Error())
+	}
+	return t, nil
+}
+
+// parse reads the tags of the binder's stories.
+func (t *Template) parse(b binder) (*Template, error) {
+	t.bind = b
+	if err := parseStories(t.compiler(), b, b.stories(), &t.defects); err != nil {
+		return nil, err
+	}
+	if slices.ContainsFunc(t.defects, func(d diag.Defect) bool { return d.Severity == diag.Fatal }) {
+		return nil, &ParseError{t.defects}
+	}
+	return t, nil
+}
+
+// New reads a template held in memory, which must not be changed while the
+// Template is in use. It takes word-processing documents: DOCX, DOCM, DOTX and
+// DOTM.
+//
+// A template with errors in its tags fails with a [*ParseError] that lists
+// them all. A file that is not a document fails with [diag.ErrFormat] and a
+// limit with [diag.ErrLimit].
+func New(document []byte, opts ...Option) (*Template, error) {
+	t, err := newTemplate(opts)
+	if err != nil {
+		return nil, err
+	}
+	b, err := newWordBinder(t, document)
+	if err != nil {
+		return nil, err
+	}
+	return t.parse(b)
+}
+
+// Open is [New] on the content of a file.
+func Open(path string, opts ...Option) (*Template, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	return New(b, opts...)
+}
+
+// ParseText makes a template of plain text, in which every line is a
+// paragraph. It renders to text. The tags image, html and markdown write
+// nothing, and link writes its text.
+func ParseText(text string, opts ...Option) (*Template, error) {
+	t, err := newTemplate(opts)
+	if err != nil {
+		return nil, err
+	}
+	root := parseText(strings.Clone(text))
+	return t.parse(textBinder{root})
+}
+
+// Defects returns what parsing found that does not stop rendering, such as a
+// call to a function that does not exist.
+func (t *Template) Defects() []diag.Defect { return slices.Clone(t.defects) }
+
+// Fields returns the data the template reads: dotted paths from the root of
+// the data, sorted, each once. A loop variable stands for what the loop goes
+// over, so item.price in a loop over order.items is order.items.price. Included
+// templates are not read.
+func (t *Template) Fields() []string {
+	f := &fields{map[string]bool{}}
+	for _, s := range t.bind.stories() {
+		var env *binding
+		var open []*binding
+		f.walk(s, &env, &open)
+	}
+	return slices.Sorted(maps.Keys(f.seen))
+}
+
+// Render fills the template with data and writes the result to w. Nothing is
+// written when it fails.
+//
+// The data is read by name, ignoring case where no name is spelt exactly so:
+// the exported fields of structs (a `template:"name"` tag renames one and "-"
+// hides it), maps with string keys, values that are a [Record], slices, arrays
+// and iter.Seq functions as sequences, []byte, io.Reader and time.Time,
+// numbers, strings, booleans, json.RawMessage, and [Data].
+//
+// In strict mode the first problem with the data fails with a [*diag.Error]
+// matching [diag.ErrInvalid]. A limit fails with [diag.ErrLimit]. An
+// io.Reader in the data is read to its end, so it serves one rendering.
+func (t *Template) Render(w io.Writer, data any) (*Report, error) {
+	return t.RenderContext(context.Background(), w, data)
+}
+
+// RenderContext is [Template.Render], abandoned with the error of ctx when ctx
+// is done.
+func (t *Template) RenderContext(ctx context.Context, w io.Writer, data any) (*Report, error) {
+	r := &run{ctx: ctx, t: t, data: source{maxRows: t.cfg.lim.MaxRows}, log: diag.NewLog(t.cfg.lim.File.MaxDefects),
+		active: map[*block]bool{}, includes: map[string]*node{}}
+	r.root = r.data.convert(data, 0)
+	for _, d := range t.defects {
+		if d.Severity != diag.Fatal && d.Code != codeUnknownFunction {
+			r.log.Add(d)
+		}
+	}
+	var buf bytes.Buffer
+	if !r.stopped() {
+		if err := t.bind.render(r, &buf); err != nil {
+			r.fail(err)
+		}
+	}
+	if r.stopped() {
+		return nil, r.err
+	}
+	if _, err := w.Write(buf.Bytes()); err != nil {
+		return nil, err
+	}
+	return &Report{r.log.Defects(), r.log.Omitted()}, nil
+}
+
+// RenderFile renders to a file, which is replaced only when rendering
+// succeeds. The format is the template's, or that of [WithOutputFormat],
+// whatever the name of the file ends in.
+func (t *Template) RenderFile(path string, data any) (report *Report, err error) {
+	f, err := os.CreateTemp(filepath.Dir(path), ".template-*")
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+		if err == nil {
+			err = os.Rename(f.Name(), path)
+		}
+		if err != nil {
+			os.Remove(f.Name())
+		}
+	}()
+	if err := f.Chmod(0o644); err != nil {
+		return nil, err
+	}
+	return t.Render(f, data)
+}
