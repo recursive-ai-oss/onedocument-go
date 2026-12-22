@@ -13,7 +13,7 @@ import (
 // Resolver gives formulas the workbook they are evaluated in: it is a
 // [calc.Resolver] and implements its optional interfaces for sheets, extents,
 // names, tables, spills, formulas, cell styles, the file name, phonetic guides,
-// subtotals and lookup caching. It has no pivot tables, external workbooks or
+// subtotals, lookup caching and pivot tables. It has no external workbooks or
 // services, so formulas that need them give their error values.
 //
 // It reads the cached values the cells hold; it calculates nothing. It is safe
@@ -29,6 +29,9 @@ type Resolver struct {
 	parsed  map[string]*calc.Formula
 	tables  []calc.Table
 	indexed bool // tables has been built
+
+	pivotMu sync.Mutex
+	pivots  map[*Sheet][]*pvShown
 }
 
 type nameKey struct{ name, scope string }
@@ -46,6 +49,7 @@ var (
 	_ calc.PhoneticResolver  = (*Resolver)(nil)
 	_ calc.SubtotalResolver  = (*Resolver)(nil)
 	_ calc.LookupCacher      = (*Resolver)(nil)
+	_ calc.PivotResolver     = (*Resolver)(nil)
 )
 
 // Resolver returns the workbook's resolver. It is the same one every time, so
@@ -66,6 +70,9 @@ func (w *Workbook) stale() {
 		return
 	}
 	r.lookups.Reset()
+	r.pivotMu.Lock()
+	r.pivots = nil
+	r.pivotMu.Unlock()
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.extents, r.names, r.parsed, r.tables, r.indexed = nil, nil, nil, nil, false

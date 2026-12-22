@@ -145,6 +145,16 @@ func (h *host) Service(at calc.Cell, name string, args []calc.Value) (calc.Value
 // External implements calc.ExternalResolver.
 func (h *host) External(book string) (calc.Resolver, bool) { return h.r.links.resolver(book) }
 
+// PivotData implements calc.PivotResolver. The formula depends on the whole
+// of the pivot table it asks, not only on the cell it names.
+func (h *host) PivotData(at calc.Cell, table calc.Area, field string, items []calc.PivotItem) (calc.Value, bool) {
+	v, covered, ok := h.Resolver.pivotData(table, field, items)
+	if covered.Sheet != "" {
+		h.Read(at, covered)
+	}
+	return v, ok
+}
+
 // adjust gives the value a formula sees in a cell.
 func (h *host) adjust(sheet int32, row, col int, v calc.Value) calc.Value {
 	if h.overlay != nil {

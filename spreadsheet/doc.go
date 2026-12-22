@@ -10,6 +10,10 @@
 // [Workbook.Recalculate] is called. [Workbook.Resolver] lets package calc
 // evaluate formulas against a workbook.
 //
+// Pivot tables are read, made with [Sheet.AddPivotTable], changed with
+// [PivotTable.SetLayout] and rebuilt from their sources with
+// [Workbook.RefreshPivotTables]; their cells are ordinary cells of the sheet.
+//
 // Rows and columns are numbered from 1, as Excel numbers them. Methods that
 // read a sheet return zero values when the sheet cannot be parsed; [Sheet.Err]
 // says why, methods that change it return the error, and such a sheet is saved
