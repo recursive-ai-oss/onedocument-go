@@ -1,0 +1,202 @@
+// Package inspect finds the hidden and personal content of Word, Excel and
+// PowerPoint documents, and removes it.
+//
+// [Inspect] reports what a file holds that its reader does not see.
+// [Sanitize] removes it: it writes a new package, reads that package again and
+// inspects it, and fails rather than return a file in which content it was to
+// remove is still found. Parts nothing was removed from keep their bytes, and
+// nothing in a file is run or fetched. A digital signature is dropped from a
+// file that is changed, since it would no longer hold.
+//
+// What is not looked for includes text in white or tiny type, shapes covered
+// by others, metadata inside pictures and the contents of embedded files,
+// which are reported as embedded objects.
+//
+// The files are Office Open XML. Other formats are read through a
+// [Converter].
+package inspect
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+
+	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/internal/scrub"
+)
+
+// ErrNotVerified is returned by [Sanitize] when the written file still shows
+// content of a category that was to be removed, with nothing to explain it.
+var ErrNotVerified = errors.New("onedocument: the sanitised file failed verification")
+
+// Finding is one place that holds content of a category.
+type Finding struct {
+	Category Category
+	Part     string // the part name, such as "/word/comments.xml"
+	Detail   string // what was found, without its content
+	Count    int
+}
+
+// Converter reads a file that is not an Office Open XML package, such as a
+// binary, RTF or OpenDocument file, into one.
+type Converter interface {
+	// Convert returns data, a file of format f, as a package of the same
+	// family. It returns an error matching [diag.ErrUnsupported] for a format
+	// it does not read.
+	Convert(data []byte, f format.Format, lim diag.Limits) ([]byte, error)
+}
+
+type config struct {
+	lim      diag.Limits
+	conv     Converter
+	only     []Category
+	all      bool
+	excluded []Category
+}
+
+// Option configures [Inspect] and [Sanitize].
+type Option interface{ apply(*config) }
+
+type option func(*config)
+
+func (o option) apply(c *config) { o(c) }
+
+// WithLimits sets the resource limits; the default is the zero [diag.Limits].
+func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
+
+// WithConverter reads inputs of other formats through conv. Without it they
+// are refused.
+func WithConverter(conv Converter) Option { return option(func(c *config) { c.conv = conv }) }
+
+// Only makes [Sanitize] remove these categories and no others.
+func Only(cats ...Category) Option {
+	return option(func(c *config) { c.only = append([]Category{}, cats...) })
+}
+
+// All makes [Sanitize] remove every category that can be removed.
+func All() Option { return option(func(c *config) { c.all = true }) }
+
+// Except makes [Sanitize] leave these categories, whatever else is selected.
+func Except(cats ...Category) Option {
+	return option(func(c *config) { c.excluded = append(c.excluded, cats...) })
+}
+
+func newConfig(opts []Option) config {
+	var c config
+	for _, o := range opts {
+		o.apply(&c)
+	}
+	return c
+}
+
+func (c *config) selected(cat Category) bool {
+	switch {
+	case slices.Contains(c.excluded, cat):
+		return false
+	case c.only != nil:
+		return slices.Contains(c.only, cat)
+	case c.all:
+		return !cat.ReportOnly()
+	}
+	return cat.Default()
+}
+
+// input returns data as a package, converting it when a converter is set.
+func (c *config) input(data []byte) (pkg []byte, from format.Format, converted bool, err error) {
+	var convert func([]byte, format.Format, diag.Limits) ([]byte, error)
+	if c.conv != nil {
+		convert = c.conv.Convert
+	}
+	return scrub.Input(data, c.lim, convert)
+}
+
+// Inspection is what [Inspect] found.
+type Inspection struct {
+	Findings  []Finding
+	Format    format.Format // the format of the input
+	Converted bool          // the input was converted before it was examined
+	// Unexamined are the parts whose content is of a kind that is not read.
+	Unexamined []string
+}
+
+// Inspect reports the hidden and personal content of a file. It changes
+// nothing.
+func Inspect(data []byte, opts ...Option) (*Inspection, error) {
+	c := newConfig(opts)
+	pkg, from, converted, err := c.input(data)
+	if err != nil {
+		return nil, err
+	}
+	d, err := scrub.Open(pkg, c.lim)
+	if err != nil {
+		return nil, err
+	}
+	items, err := scan(d)
+	if err != nil {
+		return nil, err
+	}
+	return &Inspection{Findings: findings(items), Format: from, Converted: converted, Unexamined: unexamined(d, items)}, nil
+}
+
+// InspectFile is [Inspect] on the file at path.
+func InspectFile(path string, opts ...Option) (*Inspection, error) {
+	data, err := readFile(path, opts)
+	if err != nil {
+		return nil, err
+	}
+	return Inspect(data, opts...)
+}
+
+func readFile(path string, opts []Option) ([]byte, error) {
+	lim := newConfig(opts).lim.WithDefaults()
+	st, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if st.Size() > lim.MaxTotalSize {
+		return nil, &diag.LimitError{Limit: "MaxTotalSize", Max: lim.MaxTotalSize}
+	}
+	return os.ReadFile(path)
+}
+
+// SanitizeFile is [Sanitize] from the file at src to the file at dst, which is
+// replaced in one step and only when sanitising succeeds.
+func SanitizeFile(src, dst string, opts ...Option) (*Report, error) {
+	data, err := readFile(src, opts)
+	if err != nil {
+		return nil, err
+	}
+	out, report, err := Sanitize(data, opts...)
+	if err != nil {
+		return report, err
+	}
+	return report, replaceFile(dst, out)
+}
+
+func replaceFile(path string, data []byte) (err error) {
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			tmp.Close()
+			os.Remove(tmp.Name())
+		}
+	}()
+	if _, err = tmp.Write(data); err != nil {
+		return err
+	}
+	if err = tmp.Chmod(0o644); err != nil {
+		return err
+	}
+	if err = tmp.Sync(); err != nil {
+		return err
+	}
+	if err = tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
+}
