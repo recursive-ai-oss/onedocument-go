@@ -115,6 +115,10 @@ type FormatScheme struct {
 	Lines       []Line
 	Effects     []Effects
 	Backgrounds []Fill
+	// Scenes and Shapes3D are the three-dimensional properties of the effect
+	// styles, in step with Effects.
+	Scenes   []Opt[Scene3D]
+	Shapes3D []Opt[Shape3D]
 }
 
 // Fill returns the fill that an idx of a:fillRef or p:bgRef refers to: 1 to
@@ -201,6 +205,10 @@ func (s *ThemeStyles) overlay(n markup.Node) {
 					s.Format.Lines = append(s.Format.Lines, ParseLine(c))
 				case 2:
 					s.Format.Effects = append(s.Format.Effects, effectsIn(c))
+					scene, ok := ParseScene3D(dml(c, "scene3d"))
+					s.Format.Scenes = append(s.Format.Scenes, Opt[Scene3D]{scene, ok})
+					sp, ok := ParseShape3D(dml(c, "sp3d"))
+					s.Format.Shapes3D = append(s.Format.Shapes3D, Opt[Shape3D]{sp, ok})
 				}
 			}
 		}
@@ -373,10 +381,22 @@ func (t *Theme) SetFillStyle(i int, f Fill) error { return t.setStyle(0, i, f.XM
 // SetLineStyle replaces the line style at index i.
 func (t *Theme) SetLineStyle(i int, l Line) error { return t.setStyle(1, i, l.XML()) }
 
-// SetEffectStyle replaces the effects of the style at index i.
+// SetEffectStyle replaces the effects of the style at index i; its
+// three-dimensional properties stay.
 func (t *Theme) SetEffectStyle(i int, e Effects) error {
+	fm, err := t.scheme(2)
+	if err != nil {
+		return err
+	}
 	e.Set = true
-	return t.setStyle(2, i, "<a:effectStyle>"+e.XML()+"</a:effectStyle>")
+	n := 0
+	for c := range dml(fm, styleLists[2]).Elements() {
+		if n == i {
+			return slots{"effectLst effectDag", "scene3d", "sp3d"}.replace(c, 0, e.XML())
+		}
+		n++
+	}
+	return errNoNode
 }
 
 // SetBackgroundStyle replaces the background fill style at index i.

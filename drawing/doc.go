@@ -14,5 +14,9 @@
 // is what lets inheritance work. Reading never fails on a single bad
 // attribute; the attribute counts as absent.
 //
+// [Geometry] turns a preset or custom shape into paths at a size. [TableStyle]
+// formats the cells of a presentation's tables, and [WordDrawing] and
+// [SheetAnchor] place objects in documents and on sheets.
+//
 // Nothing here paints.
 package drawing
