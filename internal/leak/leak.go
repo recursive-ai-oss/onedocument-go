@@ -11,6 +11,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
+	"html"
 	"net/url"
 	"regexp"
 	"slices"
@@ -70,9 +71,14 @@ func Search(data []byte, needles []Needle, lim diag.Limits) Result {
 
 func (s *search) hit(n int, where string) {
 	h := Hit{n, where}
-	if !s.seen[h] && len(s.out.Hits) < maxHits {
+	switch {
+	case s.seen[h]:
+	case len(s.out.Hits) < maxHits:
 		s.seen[h] = true
 		s.out.Hits = append(s.out.Hits, h)
+	default:
+		// What is left unreported could be anything, so say so.
+		s.gap("", "more places hold a match than are listed")
 	}
 }
 
@@ -90,6 +96,9 @@ func (s *search) text(t, where string) {
 		return
 	}
 	forms := []string{t}
+	if p := plain(t); p != t {
+		forms = append(forms, p)
+	}
 	if strings.Contains(t, "_x") {
 		forms = append(forms, unescapeX(t))
 	}
@@ -102,6 +111,7 @@ func (s *search) text(t, where string) {
 		}
 	}
 	for i, n := range s.needles {
+		literal := plain(n.Literal)
 		for _, f := range forms {
 			switch {
 			case n.Pattern != nil:
@@ -110,14 +120,30 @@ func (s *search) text(t, where string) {
 				}
 			case n.Literal == "":
 			case n.Fold:
-				if strings.Contains(fold(f), fold(n.Literal)) {
+				if strings.Contains(fold(f), fold(n.Literal)) || literal != "" && strings.Contains(fold(f), fold(literal)) {
 					s.hit(i, where)
 				}
-			case strings.Contains(f, n.Literal):
+			case strings.Contains(f, n.Literal) || literal != "" && strings.Contains(f, literal):
 				s.hit(i, where)
 			}
 		}
 	}
+}
+
+// plain is text as a reader sees it: characters that take no room are dropped,
+// and spaces and hyphens that only forbid a line break are ordinary ones.
+func plain(t string) string {
+	return strings.Map(func(r rune) rune {
+		switch r {
+		case '\u00ad', '\u200b', '\u200c', '\u200d', '\u2060', '\ufeff':
+			return -1
+		case '\u00a0', '\u2007', '\u202f':
+			return ' '
+		case '\u2010', '\u2011':
+			return '-'
+		}
+		return r
+	}, t)
 }
 
 func fold(s string) string { return strings.ToLower(strings.ToUpper(s)) }
@@ -256,9 +282,23 @@ func (s *search) walk(blob []byte, where string, depth int) {
 	}
 	s.decoded(blob, where, depth)
 	s.printable(blob, where)
+	if packed(blob) {
+		s.gap(where, "a PDF or compressed archive, whose content is not read")
+	}
 	if bytes.Contains(blob, zipLocal) {
 		s.zip(blob, where, depth)
 	}
+}
+
+// packed reports content that compresses text in ways not undone here. A PDF
+// may follow the header of a packaged object.
+func packed(blob []byte) bool {
+	for _, magic := range []string{"7z\xbc\xaf\x27\x1c", "Rar!\x1a\x07", "\xfd7zXZ\x00", "\x28\xb5\x2f\xfd", "BZh9"} {
+		if bytes.HasPrefix(blob, []byte(magic)) {
+			return true
+		}
+	}
+	return bytes.Contains(blob, []byte("%PDF-"))
 }
 
 // asText returns markup as UTF-8.
@@ -348,6 +388,8 @@ func (s *search) compound(blob []byte, where string, depth int) {
 			if e.Storage {
 				if level < 32 {
 					visit(path, level+1)
+				} else {
+					s.gap(name, "nested too deeply")
 				}
 				continue
 			}
@@ -502,8 +544,22 @@ var (
 	tags      = regexp.MustCompile(`<[^>]*>`)
 )
 
+// wrapped reports text that is nothing but base64 and white space.
+func wrapped(blob []byte) bool {
+	for _, c := range blob {
+		if !(c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || strings.IndexByte("+/= \t\r\n", c) >= 0) {
+			return false
+		}
+	}
+	return true
+}
+
 // decoded undoes the encodings bytes are commonly carried in.
 func (s *search) decoded(blob []byte, where string, depth int) {
+	// Base64 is often broken into lines, in XML and in mail-like chunks.
+	if bytes.IndexByte(blob, '\n') >= 0 && (wrapped(blob) || bytes.Contains(blob, []byte("base64"))) {
+		s.decoded(bytes.Join(bytes.Fields(blob), nil), where, depth)
+	}
 	for _, m := range base64Run.FindAll(blob, -1) {
 		m = bytes.TrimRight(m, "=")
 		for shift := range 4 {
@@ -540,7 +596,9 @@ func (s *search) decoded(blob []byte, where string, depth int) {
 		}
 	}
 	if bytes.Contains(blob, []byte("=3D")) || bytes.Contains(blob, []byte("=\r\n")) || bytes.Contains(blob, []byte("=\n")) {
-		s.bytesOf(quotedPrintable(blob), where)
+		q := quotedPrintable(blob)
+		s.bytesOf(q, where)
+		s.text(html.UnescapeString(tags.ReplaceAllString(string(q), "")), where)
 	}
 	if bytes.Contains(blob, []byte(`{\rtf`)) {
 		plain := rtfHex.ReplaceAllFunc(blob, func(m []byte) []byte {

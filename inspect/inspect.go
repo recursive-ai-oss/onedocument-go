@@ -13,7 +13,7 @@
 // which are reported as embedded objects.
 //
 // The files are Office Open XML. Other formats are read through a
-// [Converter].
+// [Converter]; the root package has one for every format the module reads.
 package inspect
 
 import (
@@ -40,12 +40,13 @@ type Finding struct {
 }
 
 // Converter reads a file that is not an Office Open XML package, such as a
-// binary, RTF or OpenDocument file, into one.
+// binary, RTF or OpenDocument file, into one. The converter of the root
+// package reads every format the module reads.
 type Converter interface {
 	// Convert returns data, a file of format f, as a package of the same
-	// family. It returns an error matching [diag.ErrUnsupported] for a format
+	// family, with what the package does not hold of the file. It returns an error matching [diag.ErrUnsupported] for a format
 	// it does not read.
-	Convert(data []byte, f format.Format, lim diag.Limits) ([]byte, error)
+	Convert(data []byte, f format.Format, lim diag.Limits) ([]byte, *diag.LossReport, error)
 }
 
 type config struct {
@@ -104,8 +105,8 @@ func (c *config) selected(cat Category) bool {
 }
 
 // input returns data as a package, converting it when a converter is set.
-func (c *config) input(data []byte) (pkg []byte, from format.Format, converted bool, err error) {
-	var convert func([]byte, format.Format, diag.Limits) ([]byte, error)
+func (c *config) input(data []byte) (pkg []byte, from format.Format, converted bool, losses *diag.LossReport, err error) {
+	var convert scrub.Convert
 	if c.conv != nil {
 		convert = c.conv.Convert
 	}
@@ -117,6 +118,9 @@ type Inspection struct {
 	Findings  []Finding
 	Format    format.Format // the format of the input
 	Converted bool          // the input was converted before it was examined
+	// Losses is what the conversion did not carry over, or nil. What is named
+	// there was not examined.
+	Losses *diag.LossReport
 	// Unexamined are the parts whose content is of a kind that is not read.
 	Unexamined []string
 }
@@ -125,7 +129,7 @@ type Inspection struct {
 // nothing.
 func Inspect(data []byte, opts ...Option) (*Inspection, error) {
 	c := newConfig(opts)
-	pkg, from, converted, err := c.input(data)
+	pkg, from, converted, losses, err := c.input(data)
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +141,7 @@ func Inspect(data []byte, opts ...Option) (*Inspection, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Inspection{Findings: findings(items), Format: from, Converted: converted, Unexamined: unexamined(d, items)}, nil
+	return &Inspection{Findings: findings(items), Format: from, Converted: converted, Losses: losses, Unexamined: unexamined(d, items)}, nil
 }
 
 // InspectFile is [Inspect] on the file at path.

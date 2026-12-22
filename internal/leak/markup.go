@@ -18,6 +18,7 @@ const (
 	choice
 	fallback
 	hidden
+	ruby // the phonetic guide above Word text
 )
 
 // readings are the ways a paragraph can be read: a reading leaves out the
@@ -27,6 +28,7 @@ var readings = []uint8{
 	fallback | deleted | instruction, choice | deleted | instruction,
 	fallback | deleted | instruction | hidden,
 	fallback | inserted | instruction,
+	fallback | ruby | instruction, fallback | ruby | deleted | instruction | hidden,
 }
 
 type piece struct {
@@ -121,6 +123,12 @@ func (s *search) markup(data []byte, where string, depth int) {
 				f.flags |= choice
 			case "Fallback":
 				f.flags |= fallback
+			case "rt":
+				f.flags |= ruby
+			case "noBreakHyphen":
+				if parent.name == "r" {
+					add("-", parent.flags)
+				}
 			case "vanish", "specVanish":
 				// The properties of a run come before its text, so the run is
 				// marked through them.
@@ -160,7 +168,7 @@ func (s *search) markup(data []byte, where string, depth int) {
 			f.direct.WriteString(t)
 			everything.WriteString(t)
 			switch f.name {
-			case "t", "delText", "instrText", "delInstrText":
+			case "t", "delText", "instrText", "delInstrText", "text", "tspan", "textPath":
 				flags := f.flags
 				if len(stack) >= 2 {
 					flags |= stack[len(stack)-2].flags

@@ -252,6 +252,7 @@ func (s *scanner) hiddenRows(q *opc.Part) {
 	var rows []markup.Node
 	var cols []markup.Node
 	hiddenRow := map[int]bool{}
+	var stored []int // the rows that have an element
 	row := 0
 	for r := range root.Child(scrub.NSS, "sheetData").Elements() {
 		if _, n, ok := scrub.Ref(scrub.Val(r, "r")); ok {
@@ -259,21 +260,35 @@ func (s *scanner) hiddenRows(q *opc.Part) {
 		} else {
 			row++
 		}
-		if v := scrub.Val(r, "hidden"); v == "1" || v == "true" {
+		stored = append(stored, row)
+		if v := scrub.Val(r, "hidden"); v == "1" || v == "true" || none(scrub.Val(r, "ht")) {
 			rows = append(rows, r)
 			hiddenRow[row] = true
 		}
 	}
 	var spans []scrub.Range
 	for _, c := range scrub.Find(root, scrub.NSS, "col") {
-		if v := scrub.Val(c, "hidden"); v == "1" || v == "true" {
+		if v := scrub.Val(c, "hidden"); v == "1" || v == "true" || none(scrub.Val(c, "width")) {
 			cols = append(cols, c)
 			lo, _ := strconv.Atoi(scrub.Val(c, "min"))
 			hi, _ := strconv.Atoi(scrub.Val(c, "max"))
 			spans = append(spans, scrub.Range{Col1: lo, Row1: 1, Col2: hi, Row2: scrub.MaxRow})
 		}
 	}
-	if len(rows)+len(cols) == 0 {
+	// With rows hidden by default, one without an element is hidden (ECMA-376
+	// Part 1, 18.3.1.81). It has no cells, but links can point from it.
+	var links []markup.Node
+	if v := scrub.Val(root.Child(scrub.NSS, "sheetFormatPr"), "zeroHeight"); v == "1" || v == "true" {
+		slices.Sort(stored)
+		for _, h := range scrub.Find(root, scrub.NSS, "hyperlink") {
+			if rg, ok := scrub.ParseRange(scrub.Val(h, "ref")); ok {
+				if i, _ := slices.BinarySearch(stored, rg.Row1); i == len(stored) || stored[i] > rg.Row2 {
+					links = append(links, h)
+				}
+			}
+		}
+	}
+	if len(rows)+len(cols)+len(links) == 0 {
 		return
 	}
 	gone := func(col, row int) bool {
@@ -314,7 +329,7 @@ func (s *scanner) hiddenRows(q *opc.Part) {
 	if slices.ContainsFunc(cells, func(c scrub.Cell) bool { return gone(c.Col, c.Row) && inTable(c.Col, c.Row) }) {
 		s.add(HiddenRowsColumns, q, "hidden cells of a table", 1, Referenced, nil)
 	}
-	s.add(HiddenRowsColumns, q, "hidden rows or columns", len(rows)+len(cols), "", func() (texts []string) {
+	s.add(HiddenRowsColumns, q, "hidden rows or columns", len(rows)+len(cols)+len(links), "", func() (texts []string) {
 		before := s.d.StringUse()
 		table := s.d.Strings()
 		formulas := false
@@ -332,6 +347,16 @@ func (s *scanner) hiddenRows(q *opc.Part) {
 		}
 		for _, n := range append(rows, cols...) {
 			n.RemoveAttr("", "hidden")
+			for _, size := range [][2]string{{"ht", "customHeight"}, {"width", "customWidth"}} {
+				if none(scrub.Val(n, size[0])) {
+					n.RemoveAttr("", size[0])
+					n.RemoveAttr("", size[1])
+				}
+			}
+		}
+		for _, h := range links {
+			texts = append(texts, scrub.Val(h, "tooltip"), scrub.Val(h, "display"))
+			scrub.Cut(h)
 		}
 		for _, h := range scrub.Find(root, scrub.NSS, "hyperlink") {
 			rg, ok := scrub.ParseRange(scrub.Val(h, "ref"))
@@ -367,6 +392,7 @@ var externalRef = regexp.MustCompile(`\[\d+\]`)
 // externalFormulas turns the formulas that read other workbooks into their
 // last values, and removes the names that point there.
 func (s *scanner) externalFormulas() {
+	dropped := false
 	for _, sh := range s.d.Sheets() {
 		shared := map[string]bool{}
 		for _, c := range s.d.Cells(sh.Part) {
@@ -380,9 +406,12 @@ func (s *scanner) externalFormulas() {
 					shared[si] = true
 				}
 				_ = f.Remove()
-				s.d.DropCalcChain()
+				dropped = true
 			}
 		}
+	}
+	if dropped {
+		s.d.DropCalcChain()
 	}
 	for _, n := range s.definedNames() {
 		if externalRef.MatchString(n.Text()) {
@@ -408,4 +437,11 @@ func (s *scanner) unbindTables() {
 
 func (s *scanner) noteShapes(sheet *opc.Part) {
 	s.d.DropNoteShapes(sheet, func(int, int) bool { return true })
+}
+
+// none reports a row height or column width of nothing, which hides as surely
+// as the attribute that says so.
+func none(size string) bool {
+	v, err := strconv.ParseFloat(size, 64)
+	return err == nil && v == 0
 }

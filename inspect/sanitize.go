@@ -69,6 +69,9 @@ type Report struct {
 	InputFormat  format.Format
 	OutputFormat format.Format
 	Converted    bool // the input was of another format than the output's family
+	// Losses is what the conversion did not carry over, or nil. None of it is
+	// in the written file.
+	Losses *diag.LossReport
 }
 
 // Sanitize removes hidden and personal content from a file and returns the new
@@ -80,7 +83,7 @@ type Report struct {
 // error matches [ErrNotVerified] and no file is returned.
 func Sanitize(data []byte, opts ...Option) ([]byte, *Report, error) {
 	c := newConfig(opts)
-	pkg, from, converted, err := c.input(data)
+	pkg, from, converted, losses, err := c.input(data)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -92,7 +95,7 @@ func Sanitize(data []byte, opts ...Option) ([]byte, *Report, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	r := &Report{Statuses: map[Category]Status{}, Before: findings(items), InputFormat: from, Converted: converted}
+	r := &Report{Statuses: map[Category]Status{}, Before: findings(items), InputFormat: from, Converted: converted, Losses: losses}
 	before := map[string]bool{}
 	for q := range d.Pkg.Parts() {
 		before[q.Name()] = true
@@ -125,7 +128,7 @@ func Sanitize(data []byte, opts ...Option) ([]byte, *Report, error) {
 		}
 		it.texts = append(it.texts, it.removeAll()...)
 		for _, t := range it.texts {
-			if copied(it.Category) {
+			if copied(it.Category) || it.Category == Properties {
 				texts = append(texts, removedText{it.Category, t})
 			}
 		}
@@ -208,7 +211,7 @@ func (r *Report) verify(c *config, out []byte, texts []removedText) error {
 		}
 	}
 	r.Unsearched = unexamined(d, items)
-	r.copies(c, out, texts)
+	r.copies(c, d, out, texts)
 	r.Verified = len(r.Copies) == 0 && len(r.Unsearched) == 0 && len(r.Kept) == 0
 	return nil
 }
@@ -218,8 +221,9 @@ type removedText struct {
 	text string
 }
 
-// copied reports whether copies of what a category holds are looked for.
-// Properties and settings are left out: a title is commonly also a heading.
+// copied reports whether copies of what a category holds are looked for
+// everywhere. Properties are looked for too, but not in what the document
+// shows, see shown: a title is commonly also a heading.
 func copied(c Category) bool {
 	switch c {
 	case Comments, HiddenText, InvisibleContent, OffSlideContent, HiddenRowsColumns, HiddenSheets, HiddenSlides, SpeakerNotes:
@@ -233,10 +237,20 @@ const (
 	maxCopies = 2000 // texts searched for
 )
 
-func (r *Report) copies(c *config, out []byte, texts []removedText) {
+func (r *Report) copies(c *config, d *scrub.Doc, out []byte, texts []removedText) {
 	var needles []leak.Needle
 	var cats []Category
 	seen := map[string]bool{}
+	// Content first: it is looked for in more places than a property is.
+	slices.SortStableFunc(texts, func(a, b removedText) int {
+		rank := func(t removedText) int {
+			if t.cat == Properties {
+				return 1
+			}
+			return 0
+		}
+		return rank(a) - rank(b)
+	})
 	for _, t := range texts {
 		s := strings.TrimSpace(t.text)
 		if utf8.RuneCountInString(s) < minCopy || seen[s] {
@@ -255,6 +269,9 @@ func (r *Report) copies(c *config, out []byte, texts []removedText) {
 	}
 	found := leak.Search(out, needles, c.lim)
 	for _, h := range found.Hits {
+		if cats[h.Needle] == Properties && shown(d, h.Where) {
+			continue
+		}
 		part, _, _ := strings.Cut(h.Where, "!")
 		if part != "" {
 			part = "/" + part
@@ -267,6 +284,30 @@ func (r *Report) copies(c *config, out []byte, texts []removedText) {
 	for _, g := range found.Gaps {
 		r.Unsearched = append(r.Unsearched, g.Where+": "+g.Reason)
 	}
+}
+
+// The kinds of part, by content type, whose text a reader of the document
+// sees, or that hold the words of its styles and themes.
+var shownTypes = []string{".main+xml", "header+xml", "footer+xml", "footnotes+xml", "endnotes+xml", "comments+xml",
+	"slide+xml", "slidelayout+xml", "slidemaster+xml", "notesslide+xml", "notesmaster+xml", "handoutmaster+xml",
+	"worksheet+xml", "sharedstrings+xml", "table+xml", "chart+xml", "chartex+xml", "drawing+xml", "vmldrawing",
+	"diagram", "styles", "numbering+xml", "theme+xml", "fonttable+xml", "websettings+xml", "glossary", "pivot"}
+
+// shown reports whether a place the search names is one where a property's
+// value is no leak: what the document displays, or the archive's own lists.
+// Inside another package, its properties and custom data are not displayed.
+func shown(d *scrub.Doc, where string) bool {
+	steps := strings.Split(where, "!")
+	q := d.Pkg.Part("/" + steps[0])
+	if q == nil {
+		return true
+	}
+	if len(steps) > 1 {
+		last := strings.ToLower(steps[len(steps)-1])
+		return !strings.HasPrefix(last, "docprops/") && !strings.HasPrefix(last, "customxml/") && !strings.Contains(last, "/media/")
+	}
+	ct := strings.ToLower(q.ContentType())
+	return slices.ContainsFunc(shownTypes, func(t string) bool { return strings.Contains(ct, t) })
 }
 
 func acceptAll(pkg []byte, lim diag.Limits) ([]byte, error) {

@@ -31,6 +31,10 @@ func document(body string, extra ...[2]string) []byte {
 			`/officeDocument" Target="word/document.xml"/></Relationships>`},
 		{"word/document.xml", `<w:document xmlns:w="` + w + `"><w:body>` + body + `</w:body></w:document>`},
 	}, extra...)
+	return archive(parts)
+}
+
+func archive(parts [][2]string) []byte {
 	var b bytes.Buffer
 	z := zip.NewWriter(&b)
 	for _, p := range parts {
@@ -81,8 +85,14 @@ func TestRedactReportsWhatSurvives(t *testing.T) {
 	in := document(`<w:p/>`, [2]string{"word/_rels/document.xml.rels", `<Relationships xmlns="` + pkg +
 		`/relationships"><Relationship Id="rId2" Type="` + rels + `/customXml" Target="../customXml/item1.xml"/></Relationships>`},
 		[2]string{"customXml/item1.xml", `<a><Quillfeather/></a>`})
-	_, report, err := redact.Redact(in, quill)
-	if err != nil {
+	out, _, err := redact.Redact(in, quill)
+	if !errors.Is(err, redact.ErrNotVerified) || out != nil {
+		t.Fatal(err, len(out))
+	}
+	plan := quill
+	plan.AllowUnverified = true
+	out, report, err := redact.Redact(in, plan)
+	if err != nil || out == nil {
 		t.Fatal(err)
 	}
 	if report.Verified || len(report.Survivors) == 0 {

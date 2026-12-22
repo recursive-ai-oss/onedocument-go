@@ -208,10 +208,13 @@ type Relationship struct {
 
 // Relationships are the relationships of a package or of one part, in order.
 type Relationships struct {
-	pkg     *Package
-	owner   string // part name, "" for the package
-	list    []Relationship
-	ids     map[string]int
+	pkg   *Package
+	owner string // part name, "" for the package
+	list  []Relationship
+	ids   map[string]int
+	// gone marks the entries of list that have been removed. They are cleared
+	// out once they are half of it, so that removing many stays linear.
+	gone    map[int]bool
 	changed bool
 	lossy   bool // reading left something of the stored part out
 }
@@ -313,11 +316,23 @@ func (r *Relationships) read(data []byte, part string) error {
 }
 
 // Len returns the number of relationships.
-func (r *Relationships) Len() int { return len(r.list) }
+func (r *Relationships) Len() int { return len(r.list) - len(r.gone) }
 
 // All iterates over the relationships in order. They must not be changed during
 // the iteration.
-func (r *Relationships) All() iter.Seq[Relationship] { return slices.Values(r.list) }
+func (r *Relationships) All() iter.Seq[Relationship] {
+	if len(r.gone) == 0 {
+		return slices.Values(r.list)
+	}
+	list, gone := r.list, r.gone
+	return func(yield func(Relationship) bool) {
+		for i, rel := range list {
+			if !gone[i] && !yield(rel) {
+				return
+			}
+		}
+	}
+}
 
 // ByID returns the relationship with the given id.
 func (r *Relationships) ByID(id string) (Relationship, bool) {
@@ -333,7 +348,7 @@ func (r *Relationships) ByID(id string) (Relationship, bool) {
 func (r *Relationships) ByType(typ string) iter.Seq[Relationship] {
 	return func(yield func(Relationship) bool) {
 		want := markup.Canonical(typ)
-		for _, rel := range r.list {
+		for rel := range r.All() {
 			if markup.Canonical(rel.Type) == want && !yield(rel) {
 				return
 			}
@@ -370,7 +385,7 @@ func (r *Relationships) Part(rel Relationship) *Part {
 // given the first unused one of the form "rIdN". It returns what was stored.
 func (r *Relationships) Set(rel Relationship) Relationship {
 	if rel.ID == "" {
-		for n := len(r.list) + 1; ; n++ {
+		for n := r.Len() + 1; ; n++ {
 			// Ids are unique, so one of the first len+1 is free.
 			rel.ID = "rId" + strconv.Itoa(n)
 			if _, used := r.ids[rel.ID]; !used {
@@ -406,10 +421,17 @@ func (r *Relationships) Remove(id string) bool {
 	if !ok {
 		return false
 	}
-	list := slices.Delete(r.list, i, i+1)
-	r.list, r.ids = nil, map[string]int{}
-	for _, rel := range list {
-		r.add(rel)
+	delete(r.ids, id)
+	if r.gone == nil {
+		r.gone = map[int]bool{}
+	}
+	r.gone[i] = true
+	if 2*len(r.gone) >= len(r.list) {
+		live := slices.Collect(r.All())
+		r.list, r.ids, r.gone = nil, map[string]int{}, nil
+		for _, rel := range live {
+			r.add(rel)
+		}
 	}
 	r.changed = true
 	return true
@@ -418,7 +440,7 @@ func (r *Relationships) Remove(id string) bool {
 func (r *Relationships) marshal() []byte {
 	var b bytes.Buffer
 	b.WriteString(xmlDeclaration + `<Relationships xmlns="` + relsNamespace + `">`)
-	for _, rel := range r.list {
+	for rel := range r.All() {
 		b.WriteString(`<Relationship Id="` + markup.Escape(rel.ID) + `" Type="` + markup.Escape(rel.Type) +
 			`" Target="` + markup.Escape(rel.Target) + `"`)
 		if rel.External {

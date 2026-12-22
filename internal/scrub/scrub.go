@@ -51,6 +51,10 @@ type parsed struct {
 	doc  *markup.Document
 	refs map[string]bool // the relationship ids named when the part was read
 	err  error
+	// named lists the elements that name each relationship id. It is made
+	// when a relationship is first dropped, so that dropping many does not
+	// read the part many times over.
+	named map[string][]markup.Node
 }
 
 // Open reads an Office Open XML package.
@@ -222,16 +226,17 @@ func Cut(n markup.Node) {
 		case wrappers[parent.LocalName()] && parent.FirstElement().IsZero():
 		case parent.LocalName() == "r" && emptyRun(parent):
 		default:
-			if c := count(parent); c {
-				_ = parent.SetAttr("", "count", itoa(len(slices.Collect(parent.Elements()))))
+			// Counting down, not counting again: a list may be long.
+			if v, ok := parent.Attr("", "count"); ok {
+				if c, err := strconv.Atoi(v); err == nil && c > 0 {
+					_ = parent.SetAttr("", "count", strconv.Itoa(c-1))
+				}
 			}
 			return
 		}
 		n = parent
 	}
 }
-
-func count(n markup.Node) bool { _, ok := n.Attr("", "count"); return ok }
 
 func emptyRun(r markup.Node) bool {
 	if r.NamespaceURI() != NSW {
@@ -253,7 +258,7 @@ func (d *Doc) DropRel(q *opc.Part, id string) {
 		return
 	}
 	if q != nil {
-		for _, e := range Elements(d.Root(q)) {
+		for _, e := range d.naming(q, id) {
 			if !Attached(e) {
 				continue
 			}
@@ -272,6 +277,26 @@ func (d *Doc) DropRel(q *opc.Part, id string) {
 		}
 	}
 	rels.Remove(id)
+}
+
+// naming returns the elements of q that name the relationship id.
+func (d *Doc) naming(q *opc.Part, id string) []markup.Node {
+	root := d.Root(q)
+	if root.IsZero() {
+		return nil
+	}
+	p := d.xml[q]
+	if p.named == nil {
+		p.named = map[string][]markup.Node{}
+		for _, e := range Elements(root) {
+			for a := range e.Attrs() {
+				if a.Name.Space == NSR {
+					p.named[a.Value] = append(p.named[a.Value], e)
+				}
+			}
+		}
+	}
+	return p.named[id]
 }
 
 // Rels returns the relationships of a part, or of the package when q is nil;
@@ -381,5 +406,3 @@ func unescape(s string) string {
 	}
 	return s
 }
-
-func itoa(n int) string { return strconv.Itoa(n) }

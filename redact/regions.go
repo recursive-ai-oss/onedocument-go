@@ -42,14 +42,22 @@ func (Cells) region()      {}
 func (Shape) region()      {}
 func (Slide) region()      {}
 
-const minCopy = 4 // shorter text turns up by chance
+const (
+	minCopy   = 4    // shorter text turns up by chance
+	maxCopies = 2000 // texts searched for
+)
 
 // removed notes text that a region took out, to be looked for elsewhere.
 func (j *job) removed(text string) {
 	text = strings.TrimSpace(text)
-	if utf8.RuneCountInString(text) >= minCopy && len(j.copies) < 2000 && !slices.Contains(j.copies, text) {
-		j.copies = append(j.copies, text)
+	if utf8.RuneCountInString(text) < minCopy || slices.Contains(j.copies, text) {
+		return
 	}
+	if len(j.copies) >= maxCopies {
+		j.gap(RegionCopy, "more removed texts than are searched for")
+		return
+	}
+	j.copies = append(j.copies, text)
 }
 
 // paragraphText is the text of the runs below n.
@@ -407,7 +415,7 @@ func (j *job) results(d *scrub.Doc, q *opc.Part) {
 	hit := map[[2]int]bool{}
 	for _, c := range cells {
 		if !c.Node.Child(scrub.NSS, "f").IsZero() && scrub.Val(c.Node, "t") != "s" &&
-			len(j.matches(c.Node.Child(scrub.NSS, "v").Text())) > 0 {
+			(len(j.matches(c.Node.Child(scrub.NSS, "v").Text())) > 0 || j.shown[q][[2]int{c.Col, c.Row}] != "") {
 			hit[[2]int{c.Col, c.Row}] = true
 		}
 	}

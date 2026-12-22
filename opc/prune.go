@@ -22,7 +22,7 @@ func (p *Package) Prune() (removed []string, err error) {
 			return nil, diag.NewError(diag.ErrFormat, "packaging.bad-relationships-part", diag.Location{Part: relationshipsName(owner)},
 				"parts cannot be pruned: not every relationship could be read")
 		}
-		for _, rel := range rels.list {
+		for rel := range rels.All() {
 			if part := rels.Part(rel); part != nil && !reached[key(part.name)] {
 				reached[key(part.name)] = true
 				queue = append(queue, part.name)

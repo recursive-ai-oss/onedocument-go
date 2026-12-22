@@ -31,6 +31,27 @@ type scanner struct {
 	items []*item
 	index map[string]*item
 	used  *uses
+	// done names the work that one removal does for every finding: a file may
+	// hold any number of relationships that would each ask for it again.
+	done    map[string]bool
+	entries map[*opc.Part]int // comments counted, by part
+}
+
+// once reports whether key is asked for the first time.
+func (s *scanner) once(key string) bool {
+	if s.done[key] {
+		return false
+	}
+	s.done[key] = true
+	return true
+}
+
+// textsOnce returns the text of a part the first time it is asked for.
+func (s *scanner) textsOnce(q *opc.Part) []string {
+	if q == nil || !s.once("texts "+q.Name()) {
+		return nil
+	}
+	return textsOf(s.d.Root(q))
 }
 
 // add records n more of something in a part. remove may be nil when something
@@ -107,7 +128,7 @@ func findings(items []*item) []Finding {
 // scan finds everything in a package. The items are in an order in which they
 // can be removed: whole slides and sheets first.
 func scan(d *scrub.Doc) ([]*item, error) {
-	s := &scanner{d: d, index: map[string]*item{}}
+	s := &scanner{d: d, index: map[string]*item{}, done: map[string]bool{}, entries: map[*opc.Part]int{}}
 	for _, q := range d.Parts() {
 		if err := d.Err(q); err != nil && !strings.EqualFold(path.Ext(q.Name()), ".vml") {
 			return nil, err
@@ -173,26 +194,29 @@ func (s *scanner) relationship(q *opc.Part, rel opc.Relationship, target *opc.Pa
 	switch kind {
 	case "comments", "threadedComment", "commentAuthors", "authors", "commentsExtended", "commentsIds", "commentsExtensible":
 		cat = Comments
-		n = 0
-		for _, e := range scrub.Elements(s.d.Root(target)) {
-			switch e.LocalName() {
-			case "comment", "cm":
-				n++
-			case "threadedComment":
-				n++
+		var counted bool
+		if n, counted = s.entries[target]; !counted {
+			for _, e := range scrub.Elements(s.d.Root(target)) {
+				switch e.LocalName() {
+				case "comment", "cm", "threadedComment":
+					n++
+				}
 			}
+			s.entries[target] = n
+		} else {
+			n = 0
 		}
 		if kind == "comments" || kind == "threadedComment" {
 			n = max(n, 1)
 		}
 		before = func() []string {
-			if s.d.Kind == scrub.Word && kind == "comments" {
+			if s.d.Kind == scrub.Word && kind == "comments" && s.once("anchors") {
 				s.commentAnchors()
 			}
-			if s.d.Kind == scrub.Sheet && kind == "comments" {
+			if s.d.Kind == scrub.Sheet && kind == "comments" && q != nil && s.once("notes "+q.Name()) {
 				s.noteShapes(q)
 			}
-			return textsOf(s.d.Root(target))
+			return s.textsOnce(target)
 		}
 		if kind == "commentAuthors" || kind == "authors" || kind == "commentsIds" || kind == "commentsExtensible" {
 			n = 0
@@ -231,15 +255,30 @@ func (s *scanner) relationship(q *opc.Part, rel opc.Relationship, target *opc.Pa
 		cat = LinkedContent
 	case "vbaProject", "wordVbaData", "vbaData":
 		cat = Macros
-		before = func() []string { s.macroFree(); return nil }
+		before = func() []string {
+			if s.once("macros") {
+				s.macroFree()
+			}
+			return nil
+		}
 	case "xlMacrosheet", "xlIntlMacrosheet", "dialogsheet":
 		cat, keep = Macros, Unsupported
 	case "externalLink":
 		cat = ExternalLinks
-		before = func() []string { s.externalFormulas(); return nil }
+		before = func() []string {
+			if s.once("external") {
+				s.externalFormulas()
+			}
+			return nil
+		}
 	case "connections", "queryTable":
 		cat = DataConnections
-		before = func() []string { s.unbindTables(); return nil }
+		before = func() []string {
+			if s.once("tables") {
+				s.unbindTables()
+			}
+			return nil
+		}
 	case "pivotCacheDefinition":
 		cat = PivotCaches
 		if q == nil || q != s.d.Pkg.MainPart() {
@@ -254,7 +293,7 @@ func (s *scanner) relationship(q *opc.Part, rel opc.Relationship, target *opc.Pa
 			return
 		}
 		cat = SpeakerNotes
-		before = func() []string { return textsOf(s.d.Root(target)) }
+		before = func() []string { return s.textsOnce(target) }
 	default:
 		if target == nil || !strings.HasSuffix(strings.ToLower(target.ContentType()), ".model+data") {
 			return
@@ -314,7 +353,7 @@ func (s *scanner) properties() {
 	for _, q := range s.d.Related(nil, "core-properties") {
 		for n := range s.d.Root(q).Elements() {
 			if strings.TrimSpace(n.Text()) != "" {
-				s.cut(Properties, q, n.LocalName(), n)
+				s.property(q, n)
 			}
 		}
 	}
@@ -323,7 +362,7 @@ func (s *scanner) properties() {
 			switch n.LocalName() {
 			case "Company", "Manager", "Template", "HyperlinkBase", "TitlesOfParts", "HLinks":
 				if strings.TrimSpace(n.Text()) != "" {
-					s.cut(Properties, q, n.LocalName(), n)
+					s.property(q, n)
 				}
 				if n.LocalName() == "TitlesOfParts" {
 					if h := n.Parent().Child(n.NamespaceURI(), "HeadingPairs"); !h.IsZero() {
@@ -339,9 +378,35 @@ func (s *scanner) properties() {
 		}
 		q := s.d.Pkg.Relationships().Part(rel)
 		if n := len(slices.Collect(s.d.Root(q).Elements())); n > 0 {
-			s.add(Properties, q, "custom properties", n, "", func() []string { s.d.DropRel(nil, rel.ID); return nil })
+			s.add(Properties, q, "custom properties", n, "", func() (texts []string) {
+				for p := range s.d.Root(q).Elements() {
+					for v := range p.Elements() {
+						texts = append(texts, v.Text())
+					}
+				}
+				s.d.DropRel(nil, rel.ID)
+				return texts
+			})
 		}
 	}
+}
+
+// property records a document property. Its value is returned on removal, to
+// be looked for elsewhere, unless it is a date, a counter or a list of what
+// the document itself shows.
+func (s *scanner) property(q *opc.Part, n markup.Node) {
+	s.add(Properties, q, n.LocalName(), 1, "", func() []string {
+		var texts []string
+		switch n.LocalName() {
+		case "created", "modified", "lastPrinted", "revision", "version", "language", "TitlesOfParts", "HLinks":
+		default:
+			if v := n.Text(); !strings.HasPrefix(v, "Normal") {
+				texts = []string{v}
+			}
+		}
+		scrub.Cut(n)
+		return texts
+	})
 }
 
 // Namespaces of the extensions that are looked for.

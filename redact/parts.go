@@ -18,6 +18,7 @@ import (
 	"recursiveai.org/go/onedocument/internal/scrub"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
+	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
 func category(d *scrub.Doc, q *opc.Part) string {
@@ -195,6 +196,7 @@ const (
 	inChoice
 	inFallback
 	isHidden
+	isRuby // the phonetic guide above Word text
 )
 
 // atom is one piece of text of a paragraph or string.
@@ -231,21 +233,28 @@ func collect(root markup.Node) (units []*unit, others []markup.Node) {
 			flags |= inChoice
 		case "Fallback":
 			flags |= inFallback
+		case "rt":
+			flags |= isRuby
 		case "r":
 			rPr := n.Child(n.NamespaceURI(), "rPr")
 			if !rPr.Child(scrub.NSW, "vanish").IsZero() {
 				flags |= isHidden
 			}
-		case "tab", "br", "cr":
+		case "tab", "br", "cr", "noBreakHyphen":
 			if p := n.Parent().LocalName(); u != nil && (p == "r" || p == "p") {
 				t := "\n"
-				if local == "tab" {
+				switch local {
+				case "tab":
 					t = "\t"
+				case "noBreakHyphen":
+					t = "-"
 				}
 				u.atoms = append(u.atoms, &atom{element: n, text: t, flags: flags})
 			}
 		}
-		joins := u != nil && (local == "t" || local == "delText" || local == "instrText" || local == "delInstrText")
+		joins := u != nil && (local == "t" || local == "delText" || local == "instrText" || local == "delInstrText" ||
+			// SVG splits one line of text over spans as it likes.
+			n.NamespaceURI() == nsSVG)
 		var own *unit
 		for c := n.FirstChild(); !c.IsZero(); c = c.Next() {
 			switch c.Kind() {
@@ -271,6 +280,8 @@ func collect(root markup.Node) (units []*unit, others []markup.Node) {
 	return units, others
 }
 
+const nsSVG = "http://www.w3.org/2000/svg"
+
 // The readings of a unit: each leaves out the pieces with one of its flags,
 // and the last two read field codes alone.
 var readings = []struct{ without, only uint8 }{
@@ -278,6 +289,7 @@ var readings = []struct{ without, only uint8 }{
 	{inFallback | isDeleted | isCode, 0}, {inChoice | isDeleted | isCode, 0},
 	{inFallback | isDeleted | isCode | isHidden, 0},
 	{inFallback | isInserted | isCode, 0},
+	{inFallback | isRuby | isCode, 0}, {inFallback | isRuby | isDeleted | isCode | isHidden, 0},
 	{inFallback, isCode}, {inChoice, isCode},
 }
 
@@ -384,10 +396,11 @@ func unescapeX(s string) string {
 
 // encoded redacts a value that is stored whole in base64.
 func (j *job) encoded(v string) (string, int) {
-	if len(v) < 12 || len(v)%4 != 0 {
+	packed := strings.Join(strings.Fields(v), "")
+	if len(packed) < 12 || len(packed)%4 != 0 {
 		return v, 0
 	}
-	raw, err := base64.StdEncoding.DecodeString(v)
+	raw, err := base64.StdEncoding.DecodeString(packed)
 	if err != nil {
 		return v, 0
 	}
@@ -403,9 +416,9 @@ func (j *job) xml(d *scrub.Doc, q *opc.Part) (count int) {
 	root := d.Root(q)
 	if d.Kind == scrub.Sheet {
 		j.results(d, q)
-		for _, e := range scrub.Elements(root) {
-			if e.Is(scrub.NSS, "c") {
-				count += j.number(e)
+		for _, c := range d.Cells(q) {
+			if c.Node.Is(scrub.NSS, "c") {
+				count += j.number(c.Node, j.shown[q][[2]int{c.Col, c.Row}])
 			}
 		}
 	}
@@ -450,7 +463,14 @@ func (j *job) xml(d *scrub.Doc, q *opc.Part) (count int) {
 		}
 		count += n
 		for _, a := range u.atoms {
-			if a.cover == nil || a.node.IsZero() || !scrub.Attached(a.node) {
+			if a.cover == nil {
+				continue
+			}
+			dropReadings(a.element)
+			if a.node.IsZero() && a.element.LocalName() == "noBreakHyphen" {
+				scrub.Cut(a.element)
+			}
+			if a.node.IsZero() || !scrub.Attached(a.node) {
 				continue
 			}
 			local := a.element.LocalName()
@@ -491,8 +511,58 @@ func (j *job) xml(d *scrub.Doc, q *opc.Part) (count int) {
 	return count
 }
 
+// dropReadings removes how the text around e is pronounced, which would go on
+// saying what was removed: the phonetic runs of a string (ECMA-376 Part 1,
+// 18.4.6) and the guide text of ruby (17.3.3.25).
+func dropReadings(e markup.Node) {
+	for ; !e.IsZero() && e.Kind() == markup.ElementNode; e = e.Parent() {
+		switch e.LocalName() {
+		case "si", "is":
+			for c := range e.Elements() {
+				if l := c.LocalName(); l == "rPh" || l == "phoneticPr" {
+					_ = c.Remove()
+				}
+			}
+			return
+		case "ruby":
+			for _, t := range scrub.Find(e.Child(scrub.NSW, "rt"), scrub.NSW, "t") {
+				_ = t.SetText("")
+			}
+			return
+		}
+	}
+}
+
 // number turns a number, date, boolean or error that matches into a string.
-func (j *job) number(c markup.Node) int {
+// formatted notes what the number cells show, where that is not what is
+// stored: a number format can spell a number the way it is searched for.
+func (j *job) formatted(d *scrub.Doc, pkg []byte) {
+	j.shown = map[*opc.Part]map[[2]int]string{}
+	wb, err := spreadsheet.OpenBytes(pkg, spreadsheet.WithLimits(j.lim))
+	if err != nil {
+		j.gap(FormattedValues, "the workbook")
+		return
+	}
+	defer wb.Close()
+	for _, tab := range d.Sheets() {
+		sheet := wb.Sheet(tab.Name)
+		if tab.Part == nil || sheet == nil {
+			continue
+		}
+		shown := map[[2]int]string{}
+		for _, c := range d.Cells(tab.Part) {
+			if t := scrub.Val(c.Node, "t"); t != "" && t != "n" && t != "d" || c.Node.Child(scrub.NSS, "v").IsZero() {
+				continue
+			}
+			if s := sheet.CellAt(c.Row, c.Col).DisplayText(); len(j.matches(s)) > 0 {
+				shown[[2]int{c.Col, c.Row}] = s
+			}
+		}
+		j.shown[tab.Part] = shown
+	}
+}
+
+func (j *job) number(c markup.Node, shown string) int {
 	switch scrub.Val(c, "t") {
 	case "s", "str", "inlineStr":
 		return 0
@@ -501,7 +571,11 @@ func (j *job) number(c markup.Node) int {
 	text := v.Text()
 	s, n := j.marked(text)
 	if n == 0 {
-		return 0
+		if s, n = j.marked(shown); n == 0 {
+			return 0
+		}
+		// Charts and other caches keep the number itself.
+		j.removed(text)
 	}
 	if !c.Child(scrub.NSS, "f").IsZero() {
 		_ = c.SetAttr("", "t", "str")

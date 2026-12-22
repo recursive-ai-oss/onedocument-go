@@ -3,7 +3,9 @@ package inspect
 import (
 	"regexp"
 	"strings"
+	"unicode"
 
+	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/internal/scrub"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
@@ -40,6 +42,7 @@ var linkingField = regexp.MustCompile(`(?i)^\s*(INCLUDEPICTURE|INCLUDETEXT|LINK|
 func (s *scanner) word() {
 	styles := s.wordStyles()
 	stories := map[*opc.Part]bool{}
+	filled := map[*opc.Part]bool{}
 	for _, q := range s.wordParts() {
 		var code strings.Builder
 		for _, e := range scrub.Elements(s.d.Root(q)) {
@@ -75,7 +78,13 @@ func (s *scanner) word() {
 			case "customXml", "smartTag":
 				s.wrapper(q, e)
 			case "docVar":
-				s.cut(Properties, q, "document variable", e)
+				s.add(Properties, q, "document variable", 1, "", func() []string {
+					v := scrub.Val(e, "val")
+					scrub.Cut(e)
+					return []string{v}
+				})
+			case "lvl":
+				s.hiddenLabel(q, e, styles)
 			case "rsids":
 				s.cut(PersonalInformation, q, "editing-session ids", e)
 			case "permStart":
@@ -106,14 +115,20 @@ func (s *scanner) word() {
 			case "headerReference", "footerReference":
 				id, _ := e.Attr(scrub.NSR, "id")
 				story := s.d.Target(q, id)
-				if story != nil && shows(s.d.Root(story)) {
+				if story == nil {
+					break
+				}
+				if _, known := filled[story]; !known {
+					filled[story] = shows(s.d.Root(story))
+				}
+				if filled[story] {
 					n := 1
 					if stories[story] {
 						n = 0
 					}
 					stories[story] = true
 					s.add(HeadersFooters, story, "header or footer", n, "", func() []string {
-						texts := textsOf(s.d.Root(story))
+						texts := s.textsOnce(story)
 						s.d.DropRel(q, id)
 						return texts
 					})
@@ -209,6 +224,9 @@ func hiding(rPr markup.Node) (set, hidden bool) {
 }
 
 type styleSheet struct {
+	// A table style can hide the cells of a row, a column or a corner. tabled
+	// then holds what the document model resolves for the runs it reaches.
+	tabled           map[markup.Node]bool
 	seen             map[markup.Node]bool // paragraphs whose hidden text is noted
 	byID             map[string]markup.Node
 	defaultParagraph string
@@ -220,6 +238,11 @@ func (s *scanner) wordStyles() *styleSheet {
 	for _, q := range s.d.Related(s.d.Pkg.MainPart(), "styles") {
 		root := s.d.Root(q)
 		_, st.defaultHidden = hiding(root.Child(scrub.NSW, "docDefaults").Child(scrub.NSW, "rPrDefault").Child(scrub.NSW, "rPr"))
+		for _, e := range scrub.Find(root, scrub.NSW, "tblStylePr") {
+			if _, hidden := hiding(e.Child(scrub.NSW, "rPr")); hidden && st.tabled == nil {
+				st.tabled = s.tableRuns()
+			}
+		}
 		for _, e := range scrub.Find(root, scrub.NSW, "style") {
 			id := scrub.Val(e, "styleId")
 			st.byID[id] = e
@@ -250,6 +273,9 @@ func (st *styleSheet) hides(id string) (set, hidden bool) {
 // otherwise the toggle property is combined over the table, paragraph and
 // character styles (ECMA-376 Part 1, 17.7.3).
 func (st *styleSheet) hidden(run markup.Node) bool {
+	if hidden, ok := st.tabled[run]; ok {
+		return hidden
+	}
 	rPr := run.Child(scrub.NSW, "rPr")
 	if set, hidden := hiding(rPr); set {
 		return hidden
@@ -309,3 +335,101 @@ func (s *scanner) hiddenRun(q *opc.Part, run markup.Node, styles *styleSheet) {
 	}
 	it.texts = append(it.texts, text.String())
 }
+
+// tableRuns resolves, through the document model, whether the runs in tables
+// are hidden: which parts of a table style reach a cell depends on the look of
+// the table and the place of the cell (ECMA-376 Part 1, 17.7.6). Runs are
+// matched by their order in their part. A document the model cannot read is
+// left to the styles alone.
+func (s *scanner) tableRuns() map[markup.Node]bool {
+	doc, err := document.FromPackage(s.d.Pkg, document.WithLimits(s.d.Lim))
+	if err != nil {
+		return nil
+	}
+	stories, err := doc.Stories()
+	if err != nil {
+		return nil
+	}
+	order := map[markup.Node]int{} // the runs of the model's trees
+	seen := map[markup.Node]bool{} // their roots
+	here := map[*opc.Part][]markup.Node{}
+	out := map[markup.Node]bool{}
+	runs := func(root markup.Node) (list []markup.Node) {
+		for _, e := range scrub.Elements(root) {
+			if e.Is(scrub.NSW, "r") {
+				list = append(list, e)
+			}
+		}
+		return list
+	}
+	for _, story := range stories {
+		for p := range story.Paragraphs() {
+			if scrub.Ancestor(p.Node(), func(n markup.Node) bool { return n.Is(scrub.NSW, "tbl") }).IsZero() {
+				continue
+			}
+			for r := range p.Runs() {
+				root := r.Node()
+				for root.Parent().Kind() == markup.ElementNode {
+					root = root.Parent()
+				}
+				if !seen[root] {
+					seen[root] = true
+					for i, n := range runs(root) {
+						order[n] = i
+					}
+				}
+				q := p.Part()
+				if here[q] == nil {
+					here[q] = runs(s.d.Root(q))
+				}
+				if i, ok := order[r.Node()]; ok && i < len(here[q]) {
+					f := r.Format()
+					out[here[q][i]] = f.Hidden || f.SpecHidden
+				}
+			}
+		}
+	}
+	return out
+}
+
+var labelPlace = regexp.MustCompile(`%[1-9]`)
+
+// hiddenLabel finds a numbering level whose label is hidden and holds words of
+// its own. The words go; the places for the numbers stay.
+func (s *scanner) hiddenLabel(q *opc.Part, lvl markup.Node, styles *styleSheet) {
+	rPr := lvl.Child(scrub.NSW, "rPr")
+	set, hidden := hiding(rPr)
+	if !set {
+		_, hidden = styles.hides(scrub.Val(rPr.Child(scrub.NSW, "rStyle"), "val"))
+	}
+	text := lvl.Child(scrub.NSW, "lvlText")
+	if !hidden || text.IsZero() || scrub.Val(lvl.Child(scrub.NSW, "numFmt"), "val") == "bullet" {
+		return
+	}
+	var words []string
+	var kept strings.Builder
+	value, last := scrub.Val(text, "val"), 0
+	for _, at := range append(labelPlace.FindAllStringIndex(value, -1), []int{len(value), len(value)}) {
+		between := value[last:at[0]]
+		if strings.ContainsFunc(between, wordRune) {
+			words = append(words, strings.TrimSpace(between))
+		}
+		kept.WriteString(strings.Map(func(r rune) rune {
+			if wordRune(r) {
+				return -1
+			}
+			return r
+		}, between))
+		kept.WriteString(value[at[0]:at[1]])
+		last = at[1]
+	}
+	if len(words) == 0 {
+		return
+	}
+	s.add(HiddenText, q, "hidden list label", 1, "", func() []string {
+		_ = text.SetAttr(text.NamespaceURI(), "val", kept.String())
+		return words
+	})
+}
+
+func wordRune(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
