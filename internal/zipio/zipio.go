@@ -244,6 +244,11 @@ func (e *Entry) Open() (io.ReadCloser, error) {
 	if err := e.supported(); err != nil {
 		return nil, err
 	}
+	// The declared size bounds what is read, so a streamed part is held to the
+	// same limit as one read whole.
+	if e.Size > uint64(e.lim.MaxPartSize) {
+		return nil, limit("MaxPartSize", e.lim.MaxPartSize, e.Name)
+	}
 	if e.z != nil {
 		r, err := e.z.Open()
 		if err != nil {
