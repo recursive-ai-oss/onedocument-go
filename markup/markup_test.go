@@ -410,6 +410,18 @@ func TestReaderDoesNotAllocatePerElement(t *testing.T) {
 	}
 }
 
+func TestOffsetsLeaveOutTheByteOrderMark(t *testing.T) {
+	const in = "\xEF\xBB\xBF<a><b/></a>"
+	r := markup.NewReader(strings.NewReader(in))
+	for range 2 {
+		_, err := r.Next()
+		must(t, err)
+	}
+	if got, want := r.Offset(), parse(t, in).Root().FirstElement().Offset(); got != 3 || want != 3 {
+		t.Errorf("offsets = %d and %d", got, want)
+	}
+}
+
 func TestWriter(t *testing.T) {
 	var b bytes.Buffer
 	w := markup.NewWriter(&b)

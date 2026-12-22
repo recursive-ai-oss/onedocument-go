@@ -37,6 +37,7 @@ type Reader struct {
 	n        int // bytes of buf holding input
 	eof      bool
 	started  bool
+	bom      int // bytes of byte order mark before the text
 	err      error
 	tok      xmltok.Token
 	event    Event
@@ -74,6 +75,9 @@ func (r *Reader) start() {
 		return
 	}
 	enc, bom := xmltok.Detect(r.buf[:r.n])
+	if enc == xmltok.UTF8 {
+		r.bom = bom
+	}
 	switch enc {
 	case xmltok.UTF32:
 		r.err = diag.NewError(diag.ErrFormat, "xml.unsupported-encoding", diag.At(r.cfg.part, 0), "UTF-32 is not read")
@@ -216,8 +220,9 @@ func (r *Reader) Depth() int {
 	return d
 }
 
-// Offset returns the offset of the current token in the decoded text.
-func (r *Reader) Offset() int64 { return r.dec.Offset(r.tok.Start) }
+// Offset returns the offset in bytes of the current token in the source as
+// UTF-8 without a byte order mark, as [Node.Offset] does.
+func (r *Reader) Offset() int64 { return r.dec.Offset(r.tok.Start) - int64(r.bom) }
 
 // Raw returns the bytes of the current token.
 func (r *Reader) Raw() []byte {
