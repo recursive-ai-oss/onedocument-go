@@ -21,6 +21,9 @@ func init() {
 // value is converted: TRUE is 1, "3" is 3, an omitted argument is 0, and
 // other text is #VALUE!. The first error value met is returned.
 func (c *Call) Numbers(args []Value, visit func(float64)) ErrorCode {
+	if code := c.singles(args); code != 0 {
+		return code
+	}
 	var failed ErrorCode
 	each := func(v Value) bool {
 		switch v.kind {
@@ -115,4 +118,21 @@ func countA(c *Call, args []Value) Value {
 		}
 	}
 	return NumberValue(float64(n))
+}
+
+// singles reports a single value that is no number. Excel does so before any
+// error inside a reference or an array, whatever the order of the arguments;
+// errors among the single values keep their place.
+func (c *Call) singles(args []Value) ErrorCode {
+	for _, a := range args {
+		switch a.kind {
+		case KindError:
+			return 0
+		case KindText:
+			if _, code := c.Number(a); code != 0 {
+				return code
+			}
+		}
+	}
+	return 0
 }
