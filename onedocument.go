@@ -26,6 +26,7 @@ import (
 	"recursiveai.org/go/onedocument/internal/atomicfile"
 	"recursiveai.org/go/onedocument/officecrypt"
 	"recursiveai.org/go/onedocument/presentation"
+	"recursiveai.org/go/onedocument/rtf/rtfdoc"
 	"recursiveai.org/go/onedocument/spreadsheet"
 	"recursiveai.org/go/onedocument/template"
 	"recursiveai.org/go/onedocument/textops"
@@ -95,6 +96,7 @@ type File struct {
 	delimiter rune // of delimited text
 	defects   []diag.Defect
 	losses    *diag.LossReport // of reading, or nil
+	rtf       *rtfdoc.File     // what an RTF file was read as
 	password  string           // while the file is being opened
 }
 

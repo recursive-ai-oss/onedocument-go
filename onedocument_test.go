@@ -216,7 +216,6 @@ func TestWrongOrDamagedInput(t *testing.T) {
 		"noise":          {[]byte{1, 2, 3, 4, 5}, nil, diag.ErrFormat},
 		"cut short":      {docx[:40], nil, diag.ErrFormat},
 		"PDF":            {[]byte("%PDF-1.7\n"), nil, diag.ErrUnsupported},
-		"RTF":            {[]byte(`{\rtf1 x}`), nil, diag.ErrUnsupported},
 		"wrong format":   {docx, []onedocument.Option{onedocument.WithFormat(format.XLSX)}, diag.ErrFormat},
 		"limit":          {docx, []onedocument.Option{onedocument.WithLimits(diag.Limits{MaxParts: 1})}, diag.ErrLimit},
 		"forced on junk": {[]byte("junk"), []onedocument.Option{onedocument.WithFormat(format.PPTX)}, diag.ErrFormat},

@@ -11,6 +11,7 @@ import (
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/odf/odt"
 	"recursiveai.org/go/onedocument/presentation"
+	"recursiveai.org/go/onedocument/rtf/rtfdoc"
 	"recursiveai.org/go/onedocument/spreadsheet"
 	"recursiveai.org/go/onedocument/xlsb"
 )
@@ -31,6 +32,7 @@ var codecs = map[format.Format]codec{
 	format.FlatDOCX: wordCodec(format.FlatDOCX),
 
 	format.DOC: {open: openDOC},
+	format.RTF: {open: openRTF, save: saveRTF},
 	format.ODT: textCodec(format.ODT), format.OTT: textCodec(format.OTT),
 	format.FODT: textCodec(format.FODT),
 
@@ -85,6 +87,31 @@ func openDOC(f *File, r io.ReaderAt, size int64) error {
 		f.model, f.losses = d, losses
 	}
 	return err
+}
+
+func openRTF(f *File, r io.ReaderAt, size int64) error {
+	data := make([]byte, size)
+	if n, err := r.ReadAt(data, 0); n < len(data) {
+		return err
+	}
+	read, err := rtfdoc.Read(data, rtfdoc.WithLimits(f.lim))
+	if err != nil {
+		return err
+	}
+	f.model, f.rtf, f.losses = read.Document, read, read.Loss
+	f.defects = append(f.defects, read.Defects...)
+	return nil
+}
+
+func saveRTF(_ context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+	if f.rtf != nil {
+		return f.rtf.Write(w)
+	}
+	d := f.Document()
+	if d == nil {
+		return nil, unsupported(format.RTF, "written from a "+f.Kind().String()+" file")
+	}
+	return rtfdoc.Write(w, d)
 }
 
 // textCodec reads and writes an OpenDocument text format.
