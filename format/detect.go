@@ -32,6 +32,19 @@ type Info struct {
 	Legacy bool
 }
 
+// Exact returns the format of the file in the form it is in: FlatDOCX,
+// FlatXLSX or FlatPPTX for Flat OPC, XLSLegacy for an old XLS, and otherwise
+// [Info.Format].
+func (i Info) Exact() Format {
+	switch {
+	case i.Flat:
+		return i.Format.Flat()
+	case i.Legacy:
+		return XLSLegacy
+	}
+	return i.Format
+}
+
 const prefixLen = 4096
 
 func unrecognised() error {

@@ -14,3 +14,9 @@ func ExampleDetectBytes() {
 	fmt.Println(info.Format, info.Format.Kind(), info.Format.MediaType())
 	// Output: rtf word application/rtf
 }
+
+func ExampleByExtension() {
+	f := format.ByExtension("report.DOCX")
+	fmt.Println(f, f.Kind(), f.MediaType() != "")
+	// Output: docx word true
+}

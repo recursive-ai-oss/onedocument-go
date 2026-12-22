@@ -18,6 +18,9 @@ type Limits struct {
 	// MaxParts bounds the number of zip entries, Flat OPC parts or compound
 	// file directory entries. Default 50,000.
 	MaxParts int
+	// MaxStorageDepth bounds how deep the storages of a compound file may be
+	// nested. Default 64.
+	MaxStorageDepth int
 	// MaxPartSize bounds one part held in memory, and one token of a part
 	// that is streamed. Default 1 GiB.
 	MaxPartSize int64
@@ -77,6 +80,7 @@ func (l Limits) WithDefaults() Limits {
 	def64(&l.MaxTotalSize, 2<<30)
 	def64(&l.MaxExpansionRatio, 200)
 	def(&l.MaxParts, 50_000)
+	def(&l.MaxStorageDepth, 64)
 	def64(&l.MaxPartSize, 1<<30)
 	def(&l.MaxXMLDepth, 256)
 	def(&l.MaxXMLAttributes, 256)

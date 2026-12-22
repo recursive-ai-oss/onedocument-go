@@ -1,0 +1,171 @@
+package onedocument
+
+import (
+	"context"
+	"io"
+
+	"recursiveai.org/go/onedocument/csv"
+	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/presentation"
+	"recursiveai.org/go/onedocument/spreadsheet"
+)
+
+// codec is how one format is read and written; either may be missing.
+type codec struct {
+	// open reads the input into f.model.
+	open func(f *File, r io.ReaderAt, size int64) error
+	// save writes the model of f in this format. A model that the format
+	// cannot hold is an error matching diag.ErrUnsupported.
+	save func(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error)
+}
+
+// codecs is what this package can read and write.
+var codecs = map[format.Format]codec{
+	format.DOCX: wordCodec(format.DOCX), format.DOCM: wordCodec(format.DOCM),
+	format.DOTX: wordCodec(format.DOTX), format.DOTM: wordCodec(format.DOTM),
+	format.FlatDOCX: wordCodec(format.FlatDOCX),
+
+	format.XLSX: sheetCodec(format.XLSX), format.XLSM: sheetCodec(format.XLSM),
+	format.XLTX: sheetCodec(format.XLTX), format.XLTM: sheetCodec(format.XLTM),
+	format.XLAM: sheetCodec(format.XLAM), format.FlatXLSX: sheetCodec(format.FlatXLSX),
+
+	format.PPTX: slideCodec(format.PPTX), format.PPTM: slideCodec(format.PPTM),
+	format.POTX: slideCodec(format.POTX), format.POTM: slideCodec(format.POTM),
+	format.PPSX: slideCodec(format.PPSX), format.PPSM: slideCodec(format.PPSM),
+	format.PPAM: slideCodec(format.PPAM), format.FlatPPTX: slideCodec(format.FlatPPTX),
+
+	format.CSV: delimitedCodec(','), format.TSV: delimitedCodec('\t'),
+	format.Text: {save: saveText},
+}
+
+// CanOpen reports whether [Open] reads files of the format.
+func CanOpen(f format.Format) bool { return codecs[f].open != nil }
+
+// CanSave reports whether files of the format can be written, from a file of a
+// kind the format holds.
+func CanSave(f format.Format) bool { return codecs[f].save != nil }
+
+func wordCodec(to format.Format) codec {
+	return codec{
+		open: func(f *File, r io.ReaderAt, size int64) error {
+			d, err := document.Open(r, size, document.WithLimits(f.lim))
+			if err == nil {
+				f.model = d
+			}
+			return err
+		},
+		save: func(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+			d := f.Document()
+			if d == nil {
+				return nil, unsupported(to, "written from a "+f.Kind().String()+" file")
+			}
+			return savePackage(ctx, w, to, d.Format(), d.Package().Flat(), d.SetFormat,
+				d.WriteToContext, d.WriteZipTo, d.WriteFlatTo)
+		},
+	}
+}
+
+func sheetCodec(to format.Format) codec {
+	return codec{
+		open: func(f *File, r io.ReaderAt, size int64) error {
+			wb, err := spreadsheet.Open(r, size, spreadsheet.WithLimits(f.lim))
+			if err == nil {
+				f.model = wb
+			}
+			return err
+		},
+		save: func(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+			wb := f.Workbook()
+			if wb == nil {
+				return nil, unsupported(to, "written from a "+f.Kind().String()+" file")
+			}
+			return savePackage(ctx, w, to, wb.Format(), wb.Package().Flat(), wb.SetFormat,
+				wb.WriteToContext, wb.WriteZipTo, wb.WriteFlatTo)
+		},
+	}
+}
+
+func slideCodec(to format.Format) codec {
+	return codec{
+		open: func(f *File, r io.ReaderAt, size int64) error {
+			p, err := presentation.Open(r, size, presentation.WithLimits(f.lim))
+			if err == nil {
+				f.model = p
+			}
+			return err
+		},
+		save: func(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+			p := f.Presentation()
+			if p == nil {
+				return nil, unsupported(to, "written from a "+f.Kind().String()+" file")
+			}
+			return savePackage(ctx, w, to, p.Format(), p.Package().Flat(), p.SetFormat,
+				p.WriteToContext, p.WriteZipTo, p.WriteFlatTo)
+		},
+	}
+}
+
+// savePackage writes a model as the Office Open XML format to, which is one of
+// its kind, and leaves the model in the format it had.
+func savePackage(ctx context.Context, w io.Writer, to, was format.Format, flat bool,
+	set func(format.Format) error,
+	write func(context.Context, io.Writer) (int64, error),
+	zip, xml func(io.Writer) (int64, error)) (report *diag.LossReport, err error) {
+	if to.IsFlat() {
+		_, err = xml(w)
+		return nil, err
+	}
+	if to != was {
+		if err := set(to); err != nil {
+			return nil, err
+		}
+		defer func() {
+			if e := set(was); err == nil {
+				err = e
+			}
+		}()
+	}
+	if flat {
+		_, err = zip(w)
+	} else {
+		_, err = write(ctx, w)
+	}
+	return nil, err
+}
+
+func delimitedCodec(delimiter rune) codec {
+	return codec{
+		open: func(f *File, r io.ReaderAt, size int64) error {
+			opts := []csv.Option{csv.WithLimits(f.lim)}
+			if delimiter == '\t' {
+				opts = append(opts, csv.WithDelimiter(delimiter))
+			}
+			// The delimiter found here is the one the file is saved with.
+			f.delimiter = csv.NewReader(io.NewSectionReader(r, 0, size), opts...).Delimiter()
+			wb, defects, err := csv.ReadWorkbook(io.NewSectionReader(r, 0, size), opts...)
+			if err == nil {
+				f.model, f.defects = wb, append(f.defects, defects...)
+			}
+			return err
+		},
+		save: func(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+			wb := f.Workbook()
+			if wb == nil {
+				return nil, unsupported(format.CSV, "written from a "+f.Kind().String()+" file")
+			}
+			use := delimiter
+			if delimiter == ',' && f.format == format.CSV && f.delimiter != 0 {
+				use = f.delimiter
+			}
+			return csv.WriteWorkbook(w, wb, csv.WithDelimiter(use))
+		},
+	}
+}
+
+func saveText(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+	report := &diag.LossReport{}
+	report.Add("text.formatting", diag.Omitted, diag.Location{}, "only the text is written")
+	return report, f.model.WriteTextContext(ctx, w)
+}

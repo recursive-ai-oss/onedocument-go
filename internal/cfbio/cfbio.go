@@ -30,12 +30,16 @@ type Entry struct {
 	Name    string
 	Storage bool
 	// Size is the length of a stream in bytes, and 0 for a storage.
-	Size  int64
-	CLSID [16]byte
+	Size      int64
+	CLSID     [16]byte
+	StateBits uint32
+	// Created and Modified are FILETIME values, 0 when not recorded.
+	Created, Modified uint64
 }
 
 func entry(e *cfb.Entry) Entry {
-	return Entry{Name: e.Name, Storage: e.IsDir(), Size: e.Size, CLSID: e.CLSID}
+	return Entry{Name: e.Name, Storage: e.IsDir(), Size: e.Size, CLSID: e.CLSID, StateBits: e.StateBits,
+		Created: e.CreatedFileTime, Modified: e.ModifiedFileTime}
 }
 
 // Reader reads one compound file. It may be used by several goroutines if its
@@ -175,6 +179,46 @@ func (f *Reader) ReadFile(path string) ([]byte, error) {
 	return b, nil
 }
 
+// Node is an entry of a whole tree.
+type Node struct {
+	Entry
+	// Parent is the index of the storage that holds the node; the root, the
+	// first node, has -1.
+	Parent int
+	// Depth is the number of storages above the node; the root has 0.
+	Depth int
+	// Content reads a stream; nil for a storage.
+	Content *io.SectionReader
+}
+
+// Tree returns the root and every entry below it, each after the storage that
+// holds it and siblings in the order of the directory tree.
+func (f *Reader) Tree() ([]Node, error) {
+	root := f.r.Root()
+	out := []Node{{Entry: entry(root), Parent: -1}}
+	dirs := []*cfb.Entry{root}
+	for i := 0; i < len(out); i++ {
+		if !out[i].Storage {
+			continue
+		}
+		for c := range dirs[i].Children() {
+			n := Node{Entry: entry(c), Parent: i, Depth: out[i].Depth + 1}
+			if !n.Storage {
+				s, err := c.Open()
+				if err != nil {
+					return nil, readError(err, f.lim)
+				}
+				n.Content = s
+			}
+			out, dirs = append(out, n), append(dirs, c)
+		}
+	}
+	return out, nil
+}
+
+// Version returns 3 for sectors of 512 bytes and 4 for sectors of 4096.
+func (f *Reader) Version() int { return int(f.r.Header().MajorVersion) }
+
 // RootEntries returns the streams and storages directly in the root storage.
 func RootEntries(r io.ReaderAt, size int64, lim diag.Limits) ([]Entry, error) {
 	f, err := NewReader(r, size, lim)
@@ -191,7 +235,11 @@ type Item struct {
 	Path string
 	// Storage marks a storage; it then has no content.
 	Storage bool
-	CLSID   [16]byte
+	// CLSID, StateBits, Created and Modified are recorded for a storage only;
+	// the root, the storage with the empty path, records no creation time.
+	CLSID             [16]byte
+	StateBits         uint32
+	Created, Modified uint64
 	// Size is the length of the stream, which Content holds. Content is read
 	// while the file is written.
 	Size    int64
@@ -208,8 +256,15 @@ func Bytes(path string, data []byte) Item {
 //
 // Contents are read without being held in memory, in an order of the file's
 // layout, not of the items.
-func Write(w io.Writer, items []Item) error {
-	f := cfb.NewWriter(w, cfb.WithDirectoryLimit(-1))
+func Write(w io.Writer, items []Item) error { return WriteVersion(w, 3, items) }
+
+// WriteVersion is [Write] with sectors of 512 bytes (version 3) or 4096 bytes
+// (version 4).
+func WriteVersion(w io.Writer, version int, items []Item) error {
+	if version != 4 {
+		version = 3
+	}
+	f := cfb.NewWriter(w, cfb.WithDirectoryLimit(-1), cfb.WithVersion(version))
 	for i := range items {
 		if err := add(f, &items[i]); err != nil {
 			return writeError(err)
@@ -221,11 +276,16 @@ func Write(w io.Writer, items []Item) error {
 func add(f *cfb.Writer, it *Item) error {
 	names := strings.Split(it.Path, "/")
 	if it.Storage {
+		m := cfb.Metadata{CLSID: it.CLSID, StateBits: it.StateBits, CreatedFileTime: it.Created, ModifiedFileTime: it.Modified}
+		if it.Path == "" {
+			m.CreatedFileTime = 0
+			return f.Root().SetMetadata(m)
+		}
 		s, err := f.Root().At(names...)
 		if err != nil {
 			return err
 		}
-		return s.SetMetadata(cfb.Metadata{CLSID: it.CLSID})
+		return s.SetMetadata(m)
 	}
 	if it.Size > 0 && it.Content == nil {
 		return &fs.PathError{Op: "create", Path: it.Path, Err: fs.ErrInvalid}
