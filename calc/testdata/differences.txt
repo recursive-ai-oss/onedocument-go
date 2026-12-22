@@ -1,0 +1,20 @@
+# Recorded answers that evaluation does not reproduce.
+
+# Excel cut a number literal to 15 digits when the formula was typed; a
+# formula read from text keeps every digit.
+grid008 fn61
+grid008 fn68
+grid008 fn362
+grid009 pr222
+
+# Excel gives the error of a first test that is not logical the shape of the
+# arrays in later arguments of IFS; those are not evaluated here.
+logical lo547
+logical lo556
+logical lo563
+
+# Excel converts literal text before it looks at the errors inside an
+# array argument given ahead of it.
+statistical st428
+statistical st972
+statistical st1236

@@ -1,0 +1,472 @@
+package calc
+
+import (
+	"slices"
+	"strings"
+)
+
+// rewrite returns n with every node replaced by what f gives for it, bottom
+// up. Nodes that don't change, and subtrees without changes, are shared.
+func rewrite(n Node, f func(Node) Node) Node {
+	switch x := n.(type) {
+	case *UnaryNode:
+		if y := rewrite(x.X, f); y != x.X {
+			c := *x
+			c.X = y
+			n = &c
+		}
+	case *BinaryNode:
+		a, b := rewrite(x.X, f), rewrite(x.Y, f)
+		if a != x.X || b != x.Y {
+			c := *x
+			c.X, c.Y = a, b
+			n = &c
+		}
+	case *ParenNode:
+		if y := rewrite(x.X, f); y != x.X {
+			c := *x
+			c.X = y
+			n = &c
+		}
+	case *CallNode:
+		if args, changed := rewriteList(x.Args, f); changed {
+			c := *x
+			c.Args = args
+			n = &c
+		}
+	case *InvokeNode:
+		fn := rewrite(x.Fn, f)
+		args, changed := rewriteList(x.Args, f)
+		if changed || fn != x.Fn {
+			c := *x
+			c.Fn, c.Args = fn, args
+			n = &c
+		}
+	}
+	return f(n)
+}
+
+func rewriteList(list []Node, f func(Node) Node) ([]Node, bool) {
+	var out []Node
+	for i, x := range list {
+		if y := rewrite(x, f); y != x {
+			if out == nil {
+				out = slices.Clone(list)
+			}
+			out[i] = y
+		}
+	}
+	if out == nil {
+		return list, false
+	}
+	return out, true
+}
+
+func (f *Formula) with(fn func(Node) Node) *Formula {
+	root := rewrite(f.Root, fn)
+	if root == f.Root {
+		return f
+	}
+	return &Formula{Root: root, Array: f.Array}
+}
+
+func refError(at Pos) Node { return &ErrorLit{Pos: at, Code: ErrorRef} }
+
+// Shift returns the formula as it reads after being copied dRow rows down and
+// dCol columns to the right, as when filling or expanding a shared formula:
+// relative references move and absolute ones stay. A reference pushed off the
+// sheet becomes #REF!. It returns f itself when nothing changes.
+func (f *Formula) Shift(dRow, dCol int) *Formula {
+	if dRow == 0 && dCol == 0 {
+		return f
+	}
+	return f.with(shifter(dRow, dCol, false))
+}
+
+// shiftWrapped moves relative references around the edges of the sheet, which
+// is how the formulas of defined names are stored.
+func (f *Formula) shiftWrapped(dRow, dCol int) Node {
+	if dRow == 0 && dCol == 0 {
+		return f.Root
+	}
+	return rewrite(f.Root, shifter(dRow, dCol, true))
+}
+
+func shifter(dRow, dCol int, around bool) func(Node) Node {
+	return func(n Node) Node {
+		r, ok := n.(*RefNode)
+		if !ok {
+			return n
+		}
+		out := *r
+		ok = true
+		move := func(v *int, d, limit int) {
+			*v += d
+			if around {
+				*v = wrap(*v, limit)
+			} else if *v < 1 || *v > limit {
+				ok = false
+			}
+		}
+		for _, c := range [...]*CellRef{&out.From, &out.To} {
+			if r.Shape != RefColumns && !c.AbsRow {
+				move(&c.Row, dRow, MaxRows)
+			}
+			if r.Shape != RefRows && !c.AbsCol {
+				move(&c.Col, dCol, MaxCols)
+			}
+			if r.Shape == RefCell {
+				out.To = out.From
+				break
+			}
+		}
+		if !ok {
+			return refError(r.Pos)
+		}
+		if out == *r {
+			return n
+		}
+		return &out
+	}
+}
+
+// Edit is a change to a workbook that references must follow: [InsertRows],
+// [DeleteRows], [InsertCols], [DeleteCols], [MoveCells], [RenameSheet] or
+// [DeleteSheet].
+type Edit interface{ edit() }
+
+// InsertRows inserts Count rows above row Row of a sheet.
+type InsertRows struct {
+	Sheet      string
+	Row, Count int
+}
+
+// DeleteRows deletes Count rows of a sheet starting at row Row.
+type DeleteRows struct {
+	Sheet      string
+	Row, Count int
+}
+
+// InsertCols inserts Count columns left of column Col of a sheet.
+type InsertCols struct {
+	Sheet      string
+	Col, Count int
+}
+
+// DeleteCols deletes Count columns of a sheet starting at column Col.
+type DeleteCols struct {
+	Sheet      string
+	Col, Count int
+}
+
+// MoveCells cuts the block From and pastes it with its top-left corner at
+// ToRow, ToCol of ToSheet ("" for the same sheet). References to cells inside
+// the block follow it, and references into cells that are overwritten become
+// #REF!.
+type MoveCells struct {
+	From         Area
+	ToSheet      string
+	ToRow, ToCol int
+}
+
+// RenameSheet renames a sheet.
+type RenameSheet struct{ From, To string }
+
+// DeleteSheet removes a sheet. References to it become #REF!. A 3-D reference
+// that starts or ends at the sheet shrinks to the next one inwards when Order
+// lists the sheets in tab order, as they were before the deletion.
+type DeleteSheet struct {
+	Sheet string
+	Order []string
+}
+
+func (InsertRows) edit()  {}
+func (DeleteRows) edit()  {}
+func (InsertCols) edit()  {}
+func (DeleteCols) edit()  {}
+func (MoveCells) edit()   {}
+func (RenameSheet) edit() {}
+func (DeleteSheet) edit() {}
+
+// Adjust returns the formula as Excel rewrites it for an edit of the
+// workbook. host is the sheet the formula is on, which is what references
+// without a sheet name point to. References to other workbooks, 3-D
+// references (except for sheet edits), structured references and names are
+// left alone. changed is false, and the result is f, when nothing is affected.
+// Inserting a sheet changes no formula text: a 3-D reference takes in the new
+// sheet by its position.
+func (f *Formula) Adjust(host string, e Edit) (adjusted *Formula, changed bool) {
+	out := f.with(func(n Node) Node {
+		switch x := n.(type) {
+		case *RefNode:
+			return adjustRef(x, host, e)
+		case *NameNode:
+			if spec, ok := adjustSheet(x.Sheet, e); !ok {
+				return refError(x.Pos)
+			} else if spec != x.Sheet {
+				c := *x
+				c.Sheet = spec
+				return &c
+			}
+		case *ErrorLit:
+			if spec, ok := adjustSheet(x.Sheet, e); !ok {
+				return refError(x.Pos)
+			} else if spec != x.Sheet {
+				c := *x
+				c.Sheet = spec
+				return &c
+			}
+		}
+		return n
+	})
+	return out, out != f
+}
+
+// adjustSheet applies the sheet edits to a sheet prefix; false means the
+// sheet is gone.
+func adjustSheet(s SheetSpec, e Edit) (SheetSpec, bool) {
+	if s.Book != "" || s.First == "" {
+		return s, true
+	}
+	switch e := e.(type) {
+	case RenameSheet:
+		if strings.EqualFold(s.First, e.From) {
+			s.First = e.To
+		}
+		if strings.EqualFold(s.Last, e.From) {
+			s.Last = e.To
+		}
+	case DeleteSheet:
+		first, last := strings.EqualFold(s.First, e.Sheet), s.Last != "" && strings.EqualFold(s.Last, e.Sheet)
+		if !first && !last {
+			return s, true
+		}
+		if s.Last == "" || first && last {
+			return s, false
+		}
+		index := func(name string) int {
+			return slices.IndexFunc(e.Order, func(o string) bool { return strings.EqualFold(o, name) })
+		}
+		i, j := index(s.First), index(s.Last)
+		if i < 0 || j < 0 || i == j {
+			return s, false
+		}
+		step := 1
+		if i > j {
+			step = -1
+		}
+		if first {
+			s.First = e.Order[i+step]
+		} else {
+			s.Last = e.Order[j-step]
+		}
+		if strings.EqualFold(s.First, s.Last) {
+			s.Last = ""
+		}
+	}
+	return s, true
+}
+
+func adjustRef(r *RefNode, host string, e Edit) Node {
+	switch e.(type) {
+	case RenameSheet, DeleteSheet:
+		spec, ok := adjustSheet(r.Sheet, e)
+		if !ok {
+			return refError(r.Pos)
+		}
+		if spec == r.Sheet {
+			return r
+		}
+		out := *r
+		out.Sheet = spec
+		return &out
+	}
+	if r.Sheet.Book != "" || r.Sheet.Last != "" {
+		return r
+	}
+	sheet := r.Sheet.First
+	if sheet == "" {
+		sheet = host
+	}
+	out := *r
+	if out.Shape == RefCell {
+		out.To = out.From
+	}
+	ok := true
+	switch e := e.(type) {
+	case InsertRows:
+		if strings.EqualFold(sheet, e.Sheet) && out.Shape != RefColumns {
+			ok = insert(&out.From.Row, &out.To.Row, e.Row, e.Count, MaxRows)
+		}
+	case DeleteRows:
+		if strings.EqualFold(sheet, e.Sheet) && out.Shape != RefColumns {
+			ok = remove(&out.From.Row, &out.To.Row, e.Row, e.Count)
+		}
+	case InsertCols:
+		if strings.EqualFold(sheet, e.Sheet) && out.Shape != RefRows {
+			ok = insert(&out.From.Col, &out.To.Col, e.Col, e.Count, MaxCols)
+		}
+	case DeleteCols:
+		if strings.EqualFold(sheet, e.Sheet) && out.Shape != RefRows {
+			ok = remove(&out.From.Col, &out.To.Col, e.Col, e.Count)
+		}
+	case MoveCells:
+		return moveRef(r, sheet, host, e)
+	}
+	if !ok {
+		return refError(r.Pos)
+	}
+	if out.From == r.From && (r.Shape == RefCell || out.To == r.To) {
+		return r
+	}
+	return &out
+}
+
+// insert moves the two ends of a span for n rows or columns inserted before
+// at.
+func insert(a, b *int, at, n, limit int) bool {
+	lo, hi := a, b
+	if *lo > *hi {
+		lo, hi = hi, lo
+	}
+	if n <= 0 || *hi < at {
+		return true
+	}
+	if *lo >= at {
+		*lo += n
+	}
+	*hi = min(*hi+n, limit)
+	return *lo <= limit
+}
+
+// remove shrinks or moves a span for n rows or columns deleted from at.
+func remove(a, b *int, at, n int) bool {
+	lo, hi := a, b
+	if *lo > *hi {
+		lo, hi = hi, lo
+	}
+	end := at + n - 1
+	if n <= 0 || *hi < at {
+		return true
+	}
+	if *lo >= at && *hi <= end {
+		return false
+	}
+	switch {
+	case *lo > end:
+		*lo -= n
+	case *lo >= at:
+		*lo = at
+	}
+	if *hi <= end {
+		*hi = at - 1
+	} else {
+		*hi -= n
+	}
+	return true
+}
+
+func moveRef(r *RefNode, sheet, host string, e MoveCells) Node {
+	to := r.To
+	if r.Shape == RefCell {
+		to = r.From
+	}
+	area := Area{Row1: min(r.From.Row, to.Row), Col1: min(r.From.Col, to.Col), Row2: max(r.From.Row, to.Row), Col2: max(r.From.Col, to.Col)}
+	switch r.Shape {
+	case RefRows:
+		area.Col1, area.Col2 = 1, MaxCols
+	case RefColumns:
+		area.Row1, area.Row2 = 1, MaxRows
+	}
+	inside := func(b Area) bool {
+		return area.Row1 >= b.Row1 && area.Row2 <= b.Row2 && area.Col1 >= b.Col1 && area.Col2 <= b.Col2
+	}
+	dest := e.ToSheet
+	if dest == "" {
+		dest = e.From.Sheet
+	}
+	dRow, dCol := e.ToRow-e.From.Row1, e.ToCol-e.From.Col1
+	switch {
+	case strings.EqualFold(sheet, e.From.Sheet) && inside(e.From):
+		out := *r
+		for _, c := range [...]*CellRef{&out.From, &out.To} {
+			if r.Shape != RefColumns {
+				c.Row += dRow
+			}
+			if r.Shape != RefRows {
+				c.Col += dCol
+			}
+			if r.Shape == RefCell {
+				out.To = out.From
+				break
+			}
+		}
+		if !strings.EqualFold(dest, e.From.Sheet) {
+			// The formula may name the sheet it is on; leave that out as
+			// Excel does when it was left out before.
+			if r.Sheet.First != "" || !strings.EqualFold(dest, host) {
+				out.Sheet.First = dest
+			}
+		}
+		if out == *r {
+			return r
+		}
+		return &out
+	case strings.EqualFold(sheet, dest) && inside(Area{Row1: e.ToRow, Col1: e.ToCol, Row2: e.From.Row2 + dRow, Col2: e.From.Col2 + dCol}):
+		return refError(r.Pos)
+	}
+	return r
+}
+
+// Precedents returns what the formula refers to, in source order: its
+// *[RefNode], *[TableNode] and *[PathNode] nodes and a *[NameNode] for every
+// defined name it uses, including names used as functions. Names bound by LET
+// and LAMBDA are left out. References made while evaluating, by INDIRECT or
+// OFFSET for instance, are reported to the resolver's [Observer].
+func (f *Formula) Precedents() []Node {
+	var out []Node
+	var walk func(n Node, bound []string)
+	walk = func(n Node, bound []string) {
+		isBound := func(name string) bool {
+			return slices.ContainsFunc(bound, func(s string) bool { return strings.EqualFold(s, name) })
+		}
+		Walk(n, func(n Node) bool {
+			switch x := n.(type) {
+			case *RefNode, *TableNode, *PathNode:
+				out = append(out, n)
+			case *NameNode:
+				if !x.Sheet.IsZero() || !isBound(x.Name) && builtins[strings.ToUpper(x.Name)] == nil {
+					out = append(out, n)
+				}
+			case *CallNode:
+				upper := strings.ToUpper(x.Name)
+				if upper != "LET" && upper != "LAMBDA" {
+					if builtins[upper] == nil && StoragePrefix(upper) == "" && !isBound(x.Name) {
+						out = append(out, &NameNode{Pos: x.Pos, Name: x.Name})
+					}
+					return true
+				}
+				inner := slices.Clone(bound)
+				for i, a := range x.Args {
+					name, ok := a.(*NameNode)
+					if ok && i < len(x.Args)-1 && (upper == "LAMBDA" || i%2 == 0) {
+						if upper == "LAMBDA" {
+							inner = append(inner, name.Name)
+						}
+						continue
+					}
+					walk(a, inner)
+					if upper == "LET" && i%2 == 1 {
+						if name, ok := x.Args[i-1].(*NameNode); ok {
+							inner = append(inner, name.Name)
+						}
+					}
+				}
+				return false
+			}
+			return true
+		})
+	}
+	walk(f.Root, nil)
+	return out
+}
