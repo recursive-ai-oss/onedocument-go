@@ -1,0 +1,517 @@
+package calc
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+	"unicode"
+)
+
+// FormatOption changes how a formula is written.
+type FormatOption interface{ applyFormat(*formatConfig) }
+
+type formatConfig struct {
+	r1c1   bool
+	origin Cell
+	stored bool
+}
+
+type formatOption func(*formatConfig)
+
+func (o formatOption) applyFormat(c *formatConfig) { o(c) }
+
+// Stored writes the form files hold rather than the form a user reads:
+// newer functions get their prefix (_xlfn.), the names bound by LET and
+// LAMBDA are written _xlpm.name, @ and # are written as SINGLE and
+// ANCHORARRAY, and @ in a structured reference as [#This Row].
+func Stored() FormatOption { return formatOption(func(c *formatConfig) { c.stored = true }) }
+
+// Format writes the formula without a leading '='. The default is the form a
+// user reads, in A1 notation; see [Stored] and [R1C1]. Spaces and the
+// spelling of numbers are normalised, parentheses are kept, and the result
+// parses back to an equivalent formula.
+func (f *Formula) Format(opts ...FormatOption) string {
+	p := printer{}
+	for _, o := range opts {
+		o.applyFormat(&p.cfg)
+	}
+	if f.Array {
+		p.b.WriteString("{=")
+		p.print(f.Root, 0)
+		p.b.WriteByte('}')
+	} else {
+		p.print(f.Root, 0)
+	}
+	return p.b.String()
+}
+
+// String is Format without options.
+func (f *Formula) String() string { return f.Format() }
+
+type printer struct {
+	b     strings.Builder
+	cfg   formatConfig
+	bound []string // names in scope of the enclosing LET and LAMBDA
+}
+
+// Binding strengths, loosest first.
+const (
+	precUnion = iota
+	precCompare
+	precConcat
+	precAdd
+	precMul
+	precPow
+	precPercent
+	precPrefix
+	precIntersect
+	precRange
+	precPrimary
+)
+
+func binaryPrec(op Op) int {
+	switch op {
+	case OpUnion:
+		return precUnion
+	case OpEq, OpNe, OpLt, OpLe, OpGt, OpGe:
+		return precCompare
+	case OpConcat:
+		return precConcat
+	case OpAdd, OpSub:
+		return precAdd
+	case OpMul, OpDiv:
+		return precMul
+	case OpPow:
+		return precPow
+	case OpIntersect:
+		return precIntersect
+	}
+	return precRange
+}
+
+// print writes n, in parentheses when it binds more loosely than min.
+func (p *printer) print(n Node, min int) {
+	prec := precPrimary
+	switch n := n.(type) {
+	case *BinaryNode:
+		prec = binaryPrec(n.Op)
+	case *UnaryNode:
+		switch {
+		case n.Op == OpPercent:
+			prec = precPercent
+		case n.Op == OpSpill || (n.Op == OpImplicit && p.cfg.stored):
+			prec = precPrimary
+		default:
+			prec = precPrefix
+		}
+	}
+	if prec < min {
+		p.b.WriteByte('(')
+		defer p.b.WriteByte(')')
+	}
+	switch n := n.(type) {
+	case *NumberLit:
+		p.number(n.Value)
+	case *TextLit:
+		p.b.WriteByte('"')
+		p.b.WriteString(strings.ReplaceAll(n.Value, `"`, `""`))
+		p.b.WriteByte('"')
+	case *BoolLit:
+		if n.Value {
+			p.b.WriteString("TRUE")
+		} else {
+			p.b.WriteString("FALSE")
+		}
+	case *ErrorLit:
+		p.sheet(n.Sheet)
+		p.b.WriteString(n.Code.String())
+	case *ArrayLit:
+		p.b.WriteByte('{')
+		for i, e := range n.Elems {
+			if i > 0 {
+				if i%max(n.Cols, 1) == 0 {
+					p.b.WriteByte(';')
+				} else {
+					p.b.WriteByte(',')
+				}
+			}
+			p.print(e, 0)
+		}
+		p.b.WriteByte('}')
+	case *MissingNode:
+	case *RefNode:
+		p.ref(n)
+	case *NameNode:
+		p.name(n)
+	case *TableNode:
+		p.table(n)
+	case *PathNode:
+		p.b.WriteString(strings.Join(n.Parts, "."))
+	case *ParenNode:
+		p.b.WriteByte('(')
+		p.print(n.X, precUnion)
+		p.b.WriteByte(')')
+	case *UnaryNode:
+		p.unary(n)
+	case *BinaryNode:
+		p.print(n.X, prec)
+		p.b.WriteString(n.Op.String())
+		p.print(n.Y, prec+1)
+	case *CallNode:
+		p.call(n)
+	case *InvokeNode:
+		switch n.Fn.(type) {
+		case *CallNode, *InvokeNode, *ParenNode:
+			p.print(n.Fn, precPrimary)
+		default:
+			p.b.WriteByte('(')
+			p.print(n.Fn, precUnion)
+			p.b.WriteByte(')')
+		}
+		p.args(n.Args)
+	}
+}
+
+func (p *printer) unary(n *UnaryNode) {
+	switch n.Op {
+	case OpPercent:
+		p.print(n.X, precPercent)
+		p.b.WriteByte('%')
+	case OpSpill:
+		if !p.cfg.stored {
+			if spillable(n.X) {
+				p.print(n.X, precPrimary)
+				p.b.WriteByte('#')
+				return
+			}
+			p.b.WriteString("ANCHORARRAY(")
+		} else {
+			p.b.WriteString("_xlfn.ANCHORARRAY(")
+		}
+		p.print(n.X, precCompare)
+		p.b.WriteByte(')')
+	case OpImplicit:
+		if p.cfg.stored {
+			p.b.WriteString("_xlfn.SINGLE(")
+			p.print(n.X, precCompare)
+			p.b.WriteByte(')')
+			return
+		}
+		p.b.WriteByte('@')
+		p.print(n.X, precPrefix)
+	default:
+		p.b.WriteString(n.Op.String())
+		p.print(n.X, precPrefix)
+	}
+}
+
+func (p *printer) args(args []Node) {
+	p.b.WriteByte('(')
+	for i, a := range args {
+		if i > 0 {
+			p.b.WriteByte(',')
+		}
+		p.print(a, precCompare)
+	}
+	p.b.WriteByte(')')
+}
+
+func (p *printer) call(n *CallNode) {
+	upper := strings.ToUpper(n.Name)
+	name := n.Name
+	known := isExcelName(upper) || builtins[upper] != nil
+	if known {
+		name = upper
+	}
+	if p.cfg.stored {
+		switch prefix := StoragePrefix(upper); {
+		case p.isBound(n.Name):
+			p.b.WriteString("_xlpm.")
+		case prefix != "":
+			p.b.WriteString(prefix)
+		case !known:
+			p.b.WriteString(n.Prefix)
+		}
+	} else if !known {
+		// Keep the prefix of a function this package has never heard of, so
+		// that it is not taken for a user's own.
+		p.b.WriteString(n.Prefix)
+	}
+	p.b.WriteString(name)
+
+	mark := len(p.bound)
+	scoped := upper == "LET" || upper == "LAMBDA"
+	if !scoped {
+		p.args(n.Args)
+		return
+	}
+	p.b.WriteByte('(')
+	for i, a := range n.Args {
+		if i > 0 {
+			p.b.WriteByte(',')
+		}
+		// LET: name, value, ..., result. LAMBDA: parameters, then the body.
+		declares := i < len(n.Args)-1 && (upper == "LAMBDA" || i%2 == 0)
+		if name, ok := a.(*NameNode); ok && declares {
+			if upper == "LAMBDA" {
+				p.bound = append(p.bound, name.Name)
+				p.name(name)
+				continue
+			}
+			if p.cfg.stored {
+				p.b.WriteString("_xlpm.")
+			}
+			p.b.WriteString(name.Name)
+			continue
+		}
+		p.print(a, precCompare)
+		// A LET name is visible after its value.
+		if upper == "LET" && i%2 == 1 && i > 0 {
+			if name, ok := n.Args[i-1].(*NameNode); ok {
+				p.bound = append(p.bound, name.Name)
+			}
+		}
+	}
+	p.b.WriteByte(')')
+	p.bound = p.bound[:mark]
+}
+
+func (p *printer) isBound(name string) bool {
+	return slices.ContainsFunc(p.bound, func(s string) bool { return strings.EqualFold(s, name) })
+}
+
+func (p *printer) name(n *NameNode) {
+	p.sheet(n.Sheet)
+	bound := n.Sheet.IsZero() && p.isBound(n.Name)
+	switch {
+	case n.Optional && p.cfg.stored:
+		p.b.WriteString("_xlop.")
+	case n.Optional:
+		p.b.WriteString("[" + n.Name + "]")
+		return
+	case bound && p.cfg.stored:
+		p.b.WriteString("_xlpm.")
+	}
+	p.b.WriteString(n.Name)
+}
+
+// number writes a number the way Excel writes one in a formula: out in full,
+// except when that takes more than 19 decimals or reaches 1E+21. The digits
+// are the fewest that give the same number back, which is at most 15 for
+// anything Excel wrote and may be 17 for another program's file.
+// number writes a number the way Excel writes one in a formula: out in full,
+// except when that takes more than 19 decimals or reaches 1E+21. The digits
+// are the fewest that give the same number back, which is at most 15 for
+// anything Excel wrote and may be 17 for another program's file.
+func (p *printer) number(v float64) {
+	var buf [32]byte
+	sci := string(strconv.AppendFloat(buf[:0], v, 'E', -1, 64))
+	mantissa, exponent, _ := strings.Cut(sci, "E")
+	exp, _ := strconv.Atoi(exponent)
+	digits := len(strings.TrimPrefix(mantissa, "-"))
+	if digits > 1 {
+		digits-- // the decimal point
+	}
+	if v != 0 && (exp >= 21 || digits-1-exp > 19) {
+		p.b.WriteString(sci)
+		return
+	}
+	p.b.WriteString(strconv.FormatFloat(v, 'f', -1, 64))
+}
+
+// needsQuotes reports whether a sheet or workbook name must be written in
+// apostrophes.
+func needsQuotes(name string) bool {
+	if name == "" {
+		return false
+	}
+	for i, r := range name {
+		if !(r == '_' || r == '.' && i > 0 || unicode.IsLetter(r) || unicode.IsDigit(r) && i > 0) {
+			return true
+		}
+	}
+	if strings.EqualFold(name, "TRUE") || strings.EqualFold(name, "FALSE") {
+		return true
+	}
+	// A name that reads as a reference, such as A1, R1C1 or R.
+	for _, r1c1 := range [...]bool{false, true} {
+		q := parser{s: name, cfg: parseConfig{r1c1: r1c1, origin: Cell{Row: 1, Col: 1}}}
+		var end int
+		var ok bool
+		var shape RefShape
+		if r1c1 {
+			_, shape, end, ok = q.scanR1C1(0)
+		} else {
+			_, shape, end, ok = q.scanA1(0)
+		}
+		if ok && end == len(name) && (r1c1 || shape == RefCell) {
+			return true
+		}
+	}
+	return false
+}
+
+func (p *printer) sheet(s SheetSpec) {
+	if s.IsZero() {
+		return
+	}
+	quote := s.Path != "" || needsQuotes(s.First) || needsQuotes(s.Last) || strings.ContainsAny(s.Book, " '!()+-,;=&")
+	var b strings.Builder
+	b.WriteString(s.Path)
+	if s.Book != "" {
+		b.WriteString("[" + s.Book + "]")
+	}
+	b.WriteString(s.First)
+	if s.Last != "" {
+		b.WriteString(":" + s.Last)
+	}
+	if quote {
+		p.b.WriteByte('\'')
+		p.b.WriteString(strings.ReplaceAll(b.String(), "'", "''"))
+		p.b.WriteByte('\'')
+	} else {
+		p.b.WriteString(b.String())
+	}
+	p.b.WriteByte('!')
+}
+
+var trimText = [...]string{":", ".:", ":.", ".:."}
+
+func (p *printer) ref(n *RefNode) {
+	p.sheet(n.Sheet)
+	p.corner(n.Shape, n.From)
+	sep := trimText[n.Trim&3]
+	switch {
+	case n.Shape == RefCell:
+	case n.Shape == RefArea, !p.cfg.r1c1, n.From != n.To, n.Trim != TrimNone:
+		// A1 notation always writes both ends of rows and columns; R1C1
+		// writes a single row or column once.
+		p.b.WriteString(sep)
+		p.corner(n.Shape, n.To)
+	}
+}
+
+func (p *printer) corner(shape RefShape, c CellRef) {
+	hasRow, hasCol := shape != RefColumns, shape != RefRows
+	if p.cfg.r1c1 {
+		part := func(letter byte, v, origin int, abs bool) {
+			p.b.WriteByte(letter)
+			switch {
+			case abs:
+				p.b.WriteString(strconv.Itoa(v))
+			case v != origin:
+				p.b.WriteString("[" + strconv.Itoa(v-origin) + "]")
+			}
+		}
+		if hasRow {
+			part('R', c.Row, p.cfg.origin.Row, c.AbsRow)
+		}
+		if hasCol {
+			part('C', c.Col, p.cfg.origin.Col, c.AbsCol)
+		}
+		return
+	}
+	if hasCol {
+		if c.AbsCol {
+			p.b.WriteByte('$')
+		}
+		p.b.WriteString(ColumnName(c.Col))
+	}
+	if hasRow {
+		if c.AbsRow {
+			p.b.WriteByte('$')
+		}
+		p.b.WriteString(strconv.Itoa(c.Row))
+	}
+}
+
+// ColumnName returns the letters of a column: 1 is "A", 27 is "AA". It
+// returns "" for numbers below 1.
+func ColumnName(col int) string {
+	var b [8]byte
+	i := len(b)
+	for col > 0 && i > 0 {
+		col--
+		i--
+		b[i] = byte('A' + col%26)
+		col /= 26
+	}
+	return string(b[i:])
+}
+
+func escapeColumn(s string) string {
+	if !strings.ContainsAny(s, "[]#'") {
+		return s
+	}
+	var b strings.Builder
+	for _, r := range s {
+		if strings.ContainsRune("[]#'", r) {
+			b.WriteByte('\'')
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+// plainColumn reports whether a column name can follow '@' or stand alone
+// without its own brackets.
+func plainColumn(s string) bool {
+	for _, r := range s {
+		if !(r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r)) {
+			return false
+		}
+	}
+	return true
+}
+
+func (p *printer) table(n *TableNode) {
+	p.sheet(n.Sheet)
+	p.b.WriteString(n.Table)
+	items := n.Items
+	column := func(s string) { p.b.WriteString("[" + escapeColumn(s) + "]") }
+	columns := func() {
+		column(n.First)
+		if n.Last != "" {
+			p.b.WriteByte(':')
+			column(n.Last)
+		}
+	}
+	p.b.WriteByte('[')
+	defer p.b.WriteByte(']')
+	if items == TableThisRow && !p.cfg.stored {
+		p.b.WriteByte('@')
+		switch {
+		case n.First == "":
+		case n.Last == "" && plainColumn(n.First):
+			p.b.WriteString(n.First)
+		default:
+			columns()
+		}
+		return
+	}
+	var names []string
+	for _, it := range tableItemNames {
+		if items&it.item != 0 {
+			names = append(names, it.text)
+		}
+	}
+	switch {
+	case len(names) == 0 && n.Last == "":
+		p.b.WriteString(escapeColumn(n.First))
+	case len(names) == 1 && n.First == "":
+		p.b.WriteString(names[0])
+	default:
+		for i, name := range names {
+			if i > 0 {
+				p.b.WriteByte(',')
+			}
+			p.b.WriteString("[" + name + "]")
+		}
+		if n.First != "" {
+			if len(names) > 0 {
+				p.b.WriteByte(',')
+			}
+			columns()
+		}
+	}
+}

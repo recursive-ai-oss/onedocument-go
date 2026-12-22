@@ -1,0 +1,700 @@
+op5600	a1	="B"<"3"	="B"<"3"	="B"<"3"	b:False
+op5601	a1	="B"<="3"	="B"<="3"	="B"<="3"	b:False
+op5602	a1	="B">"3"	="B">"3"	="B">"3"	b:True
+op5603	a1	="B">="3"	="B">="3"	="B">="3"	b:True
+op5604	a1	="B"+"a"	="B"+"a"	="B"+"a"	e:-2146826273
+op5605	a1	="B"-"a"	="B"-"a"	="B"-"a"	e:-2146826273
+op5606	a1	="B"*"a"	="B"*"a"	="B"*"a"	e:-2146826273
+op5607	a1	="B"/"a"	="B"/"a"	="B"/"a"	e:-2146826273
+op5608	a1	="B"^"a"	="B"^"a"	="B"^"a"	e:-2146826273
+op5609	a1	="B"&"a"	="B"&"a"	="B"&"a"	s:Ba
+op5610	a1	="B"="a"	="B"="a"	="B"="a"	b:False
+op5611	a1	="B"<>"a"	="B"<>"a"	="B"<>"a"	b:True
+op5612	a1	="B"<"a"	="B"<"a"	="B"<"a"	b:False
+op5613	a1	="B"<="a"	="B"<="a"	="B"<="a"	b:False
+op5614	a1	="B">"a"	="B">"a"	="B">"a"	b:True
+op5615	a1	="B">="a"	="B">="a"	="B">="a"	b:True
+op5616	a1	="B"+""	="B"+""	="B"+""	e:-2146826273
+op5617	a1	="B"-""	="B"-""	="B"-""	e:-2146826273
+op5618	a1	="B"*""	="B"*""	="B"*""	e:-2146826273
+op5619	a1	="B"/""	="B"/""	="B"/""	e:-2146826273
+op5620	a1	="B"^""	="B"^""	="B"^""	e:-2146826273
+op5621	a1	="B"&""	="B"&""	="B"&""	s:B
+op5622	a1	="B"=""	="B"=""	="B"=""	b:False
+op5623	a1	="B"<>""	="B"<>""	="B"<>""	b:True
+op5624	a1	="B"<""	="B"<""	="B"<""	b:False
+op5625	a1	="B"<=""	="B"<=""	="B"<=""	b:False
+op5626	a1	="B">""	="B">""	="B">""	b:True
+op5627	a1	="B">=""	="B">=""	="B">=""	b:True
+op5628	a1	="B"+TRUE	="B"+TRUE	="B"+TRUE	e:-2146826273
+op5629	a1	="B"-TRUE	="B"-TRUE	="B"-TRUE	e:-2146826273
+op5630	a1	="B"*TRUE	="B"*TRUE	="B"*TRUE	e:-2146826273
+op5631	a1	="B"/TRUE	="B"/TRUE	="B"/TRUE	e:-2146826273
+op5632	a1	="B"^TRUE	="B"^TRUE	="B"^TRUE	e:-2146826273
+op5633	a1	="B"&TRUE	="B"&TRUE	="B"&TRUE	s:BTRUE
+op5634	a1	="B"=TRUE	="B"=TRUE	="B"=TRUE	b:False
+op5635	a1	="B"<>TRUE	="B"<>TRUE	="B"<>TRUE	b:True
+op5636	a1	="B"<TRUE	="B"<TRUE	="B"<TRUE	b:True
+op5637	a1	="B"<=TRUE	="B"<=TRUE	="B"<=TRUE	b:True
+op5638	a1	="B">TRUE	="B">TRUE	="B">TRUE	b:False
+op5639	a1	="B">=TRUE	="B">=TRUE	="B">=TRUE	b:False
+op5640	a1	="B"+FALSE	="B"+FALSE	="B"+FALSE	e:-2146826273
+op5641	a1	="B"-FALSE	="B"-FALSE	="B"-FALSE	e:-2146826273
+op5642	a1	="B"*FALSE	="B"*FALSE	="B"*FALSE	e:-2146826273
+op5643	a1	="B"/FALSE	="B"/FALSE	="B"/FALSE	e:-2146826273
+op5644	a1	="B"^FALSE	="B"^FALSE	="B"^FALSE	e:-2146826273
+op5645	a1	="B"&FALSE	="B"&FALSE	="B"&FALSE	s:BFALSE
+op5646	a1	="B"=FALSE	="B"=FALSE	="B"=FALSE	b:False
+op5647	a1	="B"<>FALSE	="B"<>FALSE	="B"<>FALSE	b:True
+op5648	a1	="B"<FALSE	="B"<FALSE	="B"<FALSE	b:True
+op5649	a1	="B"<=FALSE	="B"<=FALSE	="B"<=FALSE	b:True
+op5650	a1	="B">FALSE	="B">FALSE	="B">FALSE	b:False
+op5651	a1	="B">=FALSE	="B">=FALSE	="B">=FALSE	b:False
+op5652	a1	="B"+#N/A	="B"+#N/A	="B"+#N/A	e:-2146826273
+op5653	a1	="B"-#N/A	="B"-#N/A	="B"-#N/A	e:-2146826273
+op5654	a1	="B"*#N/A	="B"*#N/A	="B"*#N/A	e:-2146826273
+op5655	a1	="B"/#N/A	="B"/#N/A	="B"/#N/A	e:-2146826273
+op5656	a1	="B"^#N/A	="B"^#N/A	="B"^#N/A	e:-2146826273
+op5657	a1	="B"&#N/A	="B"&#N/A	="B"&#N/A	e:-2146826246
+op5658	a1	="B"=#N/A	="B"=#N/A	="B"=#N/A	e:-2146826246
+op5659	a1	="B"<>#N/A	="B"<>#N/A	="B"<>#N/A	e:-2146826246
+op5660	a1	="B"<#N/A	="B"<#N/A	="B"<#N/A	e:-2146826246
+op5661	a1	="B"<=#N/A	="B"<=#N/A	="B"<=#N/A	e:-2146826246
+op5662	a1	="B">#N/A	="B">#N/A	="B">#N/A	e:-2146826246
+op5663	a1	="B">=#N/A	="B">=#N/A	="B">=#N/A	e:-2146826246
+op5664	a1	="B"+#DIV/0!	="B"+#DIV/0!	="B"+#DIV/0!	e:-2146826273
+op5665	a1	="B"-#DIV/0!	="B"-#DIV/0!	="B"-#DIV/0!	e:-2146826273
+op5666	a1	="B"*#DIV/0!	="B"*#DIV/0!	="B"*#DIV/0!	e:-2146826273
+op5667	a1	="B"/#DIV/0!	="B"/#DIV/0!	="B"/#DIV/0!	e:-2146826273
+op5668	a1	="B"^#DIV/0!	="B"^#DIV/0!	="B"^#DIV/0!	e:-2146826273
+op5669	a1	="B"&#DIV/0!	="B"&#DIV/0!	="B"&#DIV/0!	e:-2146826281
+op5670	a1	="B"=#DIV/0!	="B"=#DIV/0!	="B"=#DIV/0!	e:-2146826281
+op5671	a1	="B"<>#DIV/0!	="B"<>#DIV/0!	="B"<>#DIV/0!	e:-2146826281
+op5672	a1	="B"<#DIV/0!	="B"<#DIV/0!	="B"<#DIV/0!	e:-2146826281
+op5673	a1	="B"<=#DIV/0!	="B"<=#DIV/0!	="B"<=#DIV/0!	e:-2146826281
+op5674	a1	="B">#DIV/0!	="B">#DIV/0!	="B">#DIV/0!	e:-2146826281
+op5675	a1	="B">=#DIV/0!	="B">=#DIV/0!	="B">=#DIV/0!	e:-2146826281
+op5676	a1	="B"+A1	="B"+A1	="B"+R[-4560]C[-1]	e:-2146826273
+op5677	a1	="B"-A1	="B"-A1	="B"-R[-4620]C[-1]	e:-2146826273
+op5678	a1	="B"*A1	="B"*A1	="B"*R[-4680]C[-1]	e:-2146826273
+op5679	a1	="B"/A1	="B"/A1	="B"/R[-4740]C[-1]	e:-2146826273
+op5680	a1	="B"^A1	="B"^A1	="B"^R[-4800]C[-1]	e:-2146826273
+op5681	a1	="B"&A1	="B"&A1	="B"&R[-4860]C[-1]	s:B
+op5682	a1	="B"=A1	="B"=A1	="B"=R[-4920]C[-1]	b:False
+op5683	a1	="B"<>A1	="B"<>A1	="B"<>R[-4980]C[-1]	b:True
+op5684	a1	="B"<A1	="B"<A1	="B"<R[-5040]C[-1]	b:False
+op5685	a1	="B"<=A1	="B"<=A1	="B"<=R[-5100]C[-1]	b:False
+op5686	a1	="B">A1	="B">A1	="B">R[-5160]C[-1]	b:True
+op5687	a1	="B">=A1	="B">=A1	="B">=R[-5220]C[-1]	b:True
+op5688	a1	="B"+"1/2/2020"	="B"+"1/2/2020"	="B"+"1/2/2020"	e:-2146826273
+op5689	a1	="B"-"1/2/2020"	="B"-"1/2/2020"	="B"-"1/2/2020"	e:-2146826273
+op5690	a1	="B"*"1/2/2020"	="B"*"1/2/2020"	="B"*"1/2/2020"	e:-2146826273
+op5691	a1	="B"/"1/2/2020"	="B"/"1/2/2020"	="B"/"1/2/2020"	e:-2146826273
+op5692	a1	="B"^"1/2/2020"	="B"^"1/2/2020"	="B"^"1/2/2020"	e:-2146826273
+op5693	a1	="B"&"1/2/2020"	="B"&"1/2/2020"	="B"&"1/2/2020"	s:B1/2/2020
+op5694	a1	="B"="1/2/2020"	="B"="1/2/2020"	="B"="1/2/2020"	b:False
+op5695	a1	="B"<>"1/2/2020"	="B"<>"1/2/2020"	="B"<>"1/2/2020"	b:True
+op5696	a1	="B"<"1/2/2020"	="B"<"1/2/2020"	="B"<"1/2/2020"	b:False
+op5697	a1	="B"<="1/2/2020"	="B"<="1/2/2020"	="B"<="1/2/2020"	b:False
+op5698	a1	="B">"1/2/2020"	="B">"1/2/2020"	="B">"1/2/2020"	b:True
+op5699	a1	="B">="1/2/2020"	="B">="1/2/2020"	="B">="1/2/2020"	b:True
+op5700	a1	="B"+"50%"	="B"+"50%"	="B"+"50%"	e:-2146826273
+op5701	a1	="B"-"50%"	="B"-"50%"	="B"-"50%"	e:-2146826273
+op5702	a1	="B"*"50%"	="B"*"50%"	="B"*"50%"	e:-2146826273
+op5703	a1	="B"/"50%"	="B"/"50%"	="B"/"50%"	e:-2146826273
+op5704	a1	="B"^"50%"	="B"^"50%"	="B"^"50%"	e:-2146826273
+op5705	a1	="B"&"50%"	="B"&"50%"	="B"&"50%"	s:B50%
+op5706	a1	="B"="50%"	="B"="50%"	="B"="50%"	b:False
+op5707	a1	="B"<>"50%"	="B"<>"50%"	="B"<>"50%"	b:True
+op5708	a1	="B"<"50%"	="B"<"50%"	="B"<"50%"	b:False
+op5709	a1	="B"<="50%"	="B"<="50%"	="B"<="50%"	b:False
+op5710	a1	="B">"50%"	="B">"50%"	="B">"50%"	b:True
+op5711	a1	="B">="50%"	="B">="50%"	="B">="50%"	b:True
+op5712	a1	="B"+"1,000"	="B"+"1,000"	="B"+"1,000"	e:-2146826273
+op5713	a1	="B"-"1,000"	="B"-"1,000"	="B"-"1,000"	e:-2146826273
+op5714	a1	="B"*"1,000"	="B"*"1,000"	="B"*"1,000"	e:-2146826273
+op5715	a1	="B"/"1,000"	="B"/"1,000"	="B"/"1,000"	e:-2146826273
+op5716	a1	="B"^"1,000"	="B"^"1,000"	="B"^"1,000"	e:-2146826273
+op5717	a1	="B"&"1,000"	="B"&"1,000"	="B"&"1,000"	s:B1,000
+op5718	a1	="B"="1,000"	="B"="1,000"	="B"="1,000"	b:False
+op5719	a1	="B"<>"1,000"	="B"<>"1,000"	="B"<>"1,000"	b:True
+op5720	a1	="B"<"1,000"	="B"<"1,000"	="B"<"1,000"	b:False
+op5721	a1	="B"<="1,000"	="B"<="1,000"	="B"<="1,000"	b:False
+op5722	a1	="B">"1,000"	="B">"1,000"	="B">"1,000"	b:True
+op5723	a1	="B">="1,000"	="B">="1,000"	="B">="1,000"	b:True
+op5724	a1	="B"+"12:30"	="B"+"12:30"	="B"+"12:30"	e:-2146826273
+op5725	a1	="B"-"12:30"	="B"-"12:30"	="B"-"12:30"	e:-2146826273
+op5726	a1	="B"*"12:30"	="B"*"12:30"	="B"*"12:30"	e:-2146826273
+op5727	a1	="B"/"12:30"	="B"/"12:30"	="B"/"12:30"	e:-2146826273
+op5728	a1	="B"^"12:30"	="B"^"12:30"	="B"^"12:30"	e:-2146826273
+op5729	a1	="B"&"12:30"	="B"&"12:30"	="B"&"12:30"	s:B12:30
+op5730	a1	="B"="12:30"	="B"="12:30"	="B"="12:30"	b:False
+op5731	a1	="B"<>"12:30"	="B"<>"12:30"	="B"<>"12:30"	b:True
+op5732	a1	="B"<"12:30"	="B"<"12:30"	="B"<"12:30"	b:False
+op5733	a1	="B"<="12:30"	="B"<="12:30"	="B"<="12:30"	b:False
+op5734	a1	="B">"12:30"	="B">"12:30"	="B">"12:30"	b:True
+op5735	a1	="B">="12:30"	="B">="12:30"	="B">="12:30"	b:True
+op5736	a1	="B"+" 7 "	="B"+" 7 "	="B"+" 7 "	e:-2146826273
+op5737	a1	="B"-" 7 "	="B"-" 7 "	="B"-" 7 "	e:-2146826273
+op5738	a1	="B"*" 7 "	="B"*" 7 "	="B"*" 7 "	e:-2146826273
+op5739	a1	="B"/" 7 "	="B"/" 7 "	="B"/" 7 "	e:-2146826273
+op5740	a1	="B"^" 7 "	="B"^" 7 "	="B"^" 7 "	e:-2146826273
+op5741	a1	="B"&" 7 "	="B"&" 7 "	="B"&" 7 "	s:B 7 
+op5742	a1	="B"=" 7 "	="B"=" 7 "	="B"=" 7 "	b:False
+op5743	a1	="B"<>" 7 "	="B"<>" 7 "	="B"<>" 7 "	b:True
+op5744	a1	="B"<" 7 "	="B"<" 7 "	="B"<" 7 "	b:False
+op5745	a1	="B"<=" 7 "	="B"<=" 7 "	="B"<=" 7 "	b:False
+op5746	a1	="B">" 7 "	="B">" 7 "	="B">" 7 "	b:True
+op5747	a1	="B">=" 7 "	="B">=" 7 "	="B">=" 7 "	b:True
+op5748	a1	="B"+"1e3"	="B"+"1e3"	="B"+"1e3"	e:-2146826273
+op5749	a1	="B"-"1e3"	="B"-"1e3"	="B"-"1e3"	e:-2146826273
+op5750	a1	="B"*"1e3"	="B"*"1e3"	="B"*"1e3"	e:-2146826273
+op5751	a1	="B"/"1e3"	="B"/"1e3"	="B"/"1e3"	e:-2146826273
+op5752	a1	="B"^"1e3"	="B"^"1e3"	="B"^"1e3"	e:-2146826273
+op5753	a1	="B"&"1e3"	="B"&"1e3"	="B"&"1e3"	s:B1e3
+op5754	a1	="B"="1e3"	="B"="1e3"	="B"="1e3"	b:False
+op5755	a1	="B"<>"1e3"	="B"<>"1e3"	="B"<>"1e3"	b:True
+op5756	a1	="B"<"1e3"	="B"<"1e3"	="B"<"1e3"	b:False
+op5757	a1	="B"<="1e3"	="B"<="1e3"	="B"<="1e3"	b:False
+op5758	a1	="B">"1e3"	="B">"1e3"	="B">"1e3"	b:True
+op5759	a1	="B">="1e3"	="B">="1e3"	="B">="1e3"	b:True
+op5760	a1	="B"+"$5"	="B"+"$5"	="B"+"$5"	e:-2146826273
+op5761	a1	="B"-"$5"	="B"-"$5"	="B"-"$5"	e:-2146826273
+op5762	a1	="B"*"$5"	="B"*"$5"	="B"*"$5"	e:-2146826273
+op5763	a1	="B"/"$5"	="B"/"$5"	="B"/"$5"	e:-2146826273
+op5764	a1	="B"^"$5"	="B"^"$5"	="B"^"$5"	e:-2146826273
+op5765	a1	="B"&"$5"	="B"&"$5"	="B"&"$5"	s:B$5
+op5766	a1	="B"="$5"	="B"="$5"	="B"="$5"	b:False
+op5767	a1	="B"<>"$5"	="B"<>"$5"	="B"<>"$5"	b:True
+op5768	a1	="B"<"$5"	="B"<"$5"	="B"<"$5"	b:False
+op5769	a1	="B"<="$5"	="B"<="$5"	="B"<="$5"	b:False
+op5770	a1	="B">"$5"	="B">"$5"	="B">"$5"	b:True
+op5771	a1	="B">="$5"	="B">="$5"	="B">="$5"	b:True
+op5772	a1	="B"+1E+20	="B"+100000000000000000000	="B"+100000000000000000000	e:-2146826273
+op5773	a1	="B"-1E+20	="B"-100000000000000000000	="B"-100000000000000000000	e:-2146826273
+op5774	a1	="B"*1E+20	="B"*100000000000000000000	="B"*100000000000000000000	e:-2146826273
+op5775	a1	="B"/1E+20	="B"/100000000000000000000	="B"/100000000000000000000	e:-2146826273
+op5776	a1	="B"^1E+20	="B"^100000000000000000000	="B"^100000000000000000000	e:-2146826273
+op5777	a1	="B"&1E+20	="B"&100000000000000000000	="B"&100000000000000000000	s:B1E+20
+op5778	a1	="B"=1E+20	="B"=100000000000000000000	="B"=100000000000000000000	b:False
+op5779	a1	="B"<>1E+20	="B"<>100000000000000000000	="B"<>100000000000000000000	b:True
+op5780	a1	="B"<1E+20	="B"<100000000000000000000	="B"<100000000000000000000	b:False
+op5781	a1	="B"<=1E+20	="B"<=100000000000000000000	="B"<=100000000000000000000	b:False
+op5782	a1	="B">1E+20	="B">100000000000000000000	="B">100000000000000000000	b:True
+op5783	a1	="B">=1E+20	="B">=100000000000000000000	="B">=100000000000000000000	b:True
+op5784	a1	="B"+0.1	="B"+0.1	="B"+0.1	e:-2146826273
+op5785	a1	="B"-0.1	="B"-0.1	="B"-0.1	e:-2146826273
+op5786	a1	="B"*0.1	="B"*0.1	="B"*0.1	e:-2146826273
+op5787	a1	="B"/0.1	="B"/0.1	="B"/0.1	e:-2146826273
+op5788	a1	="B"^0.1	="B"^0.1	="B"^0.1	e:-2146826273
+op5789	a1	="B"&0.1	="B"&0.1	="B"&0.1	s:B0.1
+op5790	a1	="B"=0.1	="B"=0.1	="B"=0.1	b:False
+op5791	a1	="B"<>0.1	="B"<>0.1	="B"<>0.1	b:True
+op5792	a1	="B"<0.1	="B"<0.1	="B"<0.1	b:False
+op5793	a1	="B"<=0.1	="B"<=0.1	="B"<=0.1	b:False
+op5794	a1	="B">0.1	="B">0.1	="B">0.1	b:True
+op5795	a1	="B">=0.1	="B">=0.1	="B">=0.1	b:True
+op5796	a1	="B"+"B"	="B"+"B"	="B"+"B"	e:-2146826273
+op5797	a1	="B"-"B"	="B"-"B"	="B"-"B"	e:-2146826273
+op5798	a1	="B"*"B"	="B"*"B"	="B"*"B"	e:-2146826273
+op5799	a1	="B"/"B"	="B"/"B"	="B"/"B"	e:-2146826273
+op5800	a1	="B"^"B"	="B"^"B"	="B"^"B"	e:-2146826273
+op5801	a1	="B"&"B"	="B"&"B"	="B"&"B"	s:BB
+op5802	a1	="B"="B"	="B"="B"	="B"="B"	b:True
+op5803	a1	="B"<>"B"	="B"<>"B"	="B"<>"B"	b:False
+op5804	a1	="B"<"B"	="B"<"B"	="B"<"B"	b:False
+op5805	a1	="B"<="B"	="B"<="B"	="B"<="B"	b:True
+op5806	a1	="B">"B"	="B">"B"	="B">"B"	b:False
+op5807	a1	="B">="B"	="B">="B"	="B">="B"	b:True
+fn0	a1	=SUM()			rejected
+fn1	a1	=SUM(1,2,3)	=SUM(1,2,3)	=SUM(1,2,3)	n:6
+fn2	a1	=SUM("3",TRUE)	=SUM("3",TRUE)	=SUM("3",TRUE)	n:4
+fn3	a1	=SUM("x")	=SUM("x")	=SUM("x")	e:-2146826273
+fn4	a1	=SUM(A1,1)	=SUM(A1,1)	=SUM(R[-12720]C[-1],1)	n:1
+fn5	a1	=SUM({1,"a",TRUE})	=SUM({1,"a",TRUE})	=SUM({1,"a",TRUE})	n:1
+fn6	a1	=SUM(#N/A,1)	=SUM(#N/A,1)	=SUM(#N/A,1)	e:-2146826246
+fn7	a1	=SUM({1,#N/A})	=SUM({1,#N/A})	=SUM({1,#N/A})	e:-2146826246
+fn8	a1	=SUM(1,2,,3)	=SUM(1,2,,3)	=SUM(1,2,,3)	n:6
+fn9	a1	=SUM(X1:X3,2)	=SUM(X1:X3,2)	=SUM(R[-13020]C[22]:R[-13018]C[22],2)	n:2
+fn10	a1	=IF(TRUE,1,2)	=IF(TRUE,1,2)	=IF(TRUE,1,2)	n:1
+fn11	a1	=IF(FALSE,1)	=IF(FALSE,1)	=IF(FALSE,1)	b:False
+fn12	a1	=IF(TRUE,,2)	=IF(TRUE,,2)	=IF(TRUE,,2)	n:0
+fn13	a1	=IF(FALSE,1,)	=IF(FALSE,1,)	=IF(FALSE,1,)	n:0
+fn14	a1	=IF("TRUE",1,2)	=IF("TRUE",1,2)	=IF("TRUE",1,2)	n:1
+fn15	a1	=IF("x",1,2)	=IF("x",1,2)	=IF("x",1,2)	e:-2146826273
+fn16	a1	=IF(0,1,2)	=IF(0,1,2)	=IF(0,1,2)	n:2
+fn17	a1	=IF(2,1,2)	=IF(2,1,2)	=IF(2,1,2)	n:1
+fn18	a1	=IF(#N/A,1,2)	=IF(#N/A,1,2)	=IF(#N/A,1,2)	e:-2146826246
+fn19	a1	=IF(A1,1,2)	=IF(A1,1,2)	=IF(R[-13620]C[-1],1,2)	n:2
+fn20	a1	=IF({TRUE,FALSE,TRUE},1,2)	=IF({TRUE,FALSE,TRUE},1,2)	=IF({TRUE,FALSE,TRUE},1,2)	1x3|n:1n:2n:1
+fn21	a1	=IF({1,0},{10,20},{30,40})	=IF({1,0},{10,20},{30,40})	=IF({1,0},{10,20},{30,40})	1x2|n:10n:40
+fn22	a1	=IF({TRUE;FALSE},{1,2},3)	=IF({TRUE;FALSE},{1,2},3)	=IF({TRUE;FALSE},{1,2},3)	2x2|n:1n:2n:3n:3
+fn23	a1	=IF({TRUE,FALSE},"a")	=IF({TRUE,FALSE},"a")	=IF({TRUE,FALSE},"a")	1x2|s:ab:False
+fn24	a1	=IF({TRUE,FALSE},,"b")	=IF({TRUE,FALSE},,"b")	=IF({TRUE,FALSE},,"b")	1x2|n:0s:b
+fn25	a1	=AND(TRUE,TRUE)	=AND(TRUE,TRUE)	=AND(TRUE,TRUE)	b:True
+fn26	a1	=AND(TRUE,FALSE)	=AND(TRUE,FALSE)	=AND(TRUE,FALSE)	b:False
+fn27	a1	=AND(1,2)	=AND(1,2)	=AND(1,2)	b:True
+fn28	a1	=AND(0,#N/A)	=AND(0,#N/A)	=AND(0,#N/A)	e:-2146826246
+fn29	a1	=AND("x")	=AND("x")	=AND("x")	e:-2146826273
+fn30	a1	=AND("TRUE")	=AND("TRUE")	=AND("TRUE")	b:True
+fn31	a1	=AND({TRUE,"x"})	=AND({TRUE,"x"})	=AND({TRUE,"x"})	b:True
+fn32	a1	=AND(A1)	=AND(A1)	=AND(R[-14400]C[-1])	e:-2146826273
+fn33	a1	=AND(X1:X3)	=AND(X1:X3)	=AND(R[-14460]C[22]:R[-14458]C[22])	e:-2146826273
+fn34	a1	=AND({1,2},{0})	=AND({1,2},{0})	=AND({1,2},{0})	b:False
+fn35	a1	=AND()			rejected
+fn36	a1	=OR(FALSE,FALSE)	=OR(FALSE,FALSE)	=OR(FALSE,FALSE)	b:False
+fn37	a1	=OR(FALSE,1)	=OR(FALSE,1)	=OR(FALSE,1)	b:True
+fn38	a1	=OR(0,0)	=OR(0,0)	=OR(0,0)	b:False
+fn39	a1	=OR(1,#N/A)	=OR(1,#N/A)	=OR(1,#N/A)	e:-2146826246
+fn40	a1	=OR("x",TRUE)	=OR("x",TRUE)	=OR("x",TRUE)	b:True
+fn41	a1	=OR({FALSE,"x"})	=OR({FALSE,"x"})	=OR({FALSE,"x"})	b:False
+fn42	a1	=OR(X1:X3)	=OR(X1:X3)	=OR(R[-15000]C[22]:R[-14998]C[22])	e:-2146826273
+fn43	a1	=NOT(TRUE)	=NOT(TRUE)	=NOT(TRUE)	b:False
+fn44	a1	=NOT(0)	=NOT(0)	=NOT(0)	b:True
+fn45	a1	=NOT(5)	=NOT(5)	=NOT(5)	b:False
+fn46	a1	=NOT("TRUE")	=NOT("TRUE")	=NOT("TRUE")	b:False
+fn47	a1	=NOT("x")	=NOT("x")	=NOT("x")	e:-2146826273
+fn48	a1	=NOT(#N/A)	=NOT(#N/A)	=NOT(#N/A)	e:-2146826246
+fn49	a1	=NOT({TRUE,FALSE})	=NOT({TRUE,FALSE})	=NOT({TRUE,FALSE})	1x2|b:Falseb:True
+fn50	a1	=NOT(A1)	=NOT(A1)	=NOT(R[-15480]C[-1])	b:True
+fn51	a1	=NOT("")	=NOT("")	=NOT("")	e:-2146826273
+fn52	a1	=CONCAT("a","b")	=CONCAT("a","b")	=CONCAT("a","b")	s:ab
+fn53	a1	=CONCAT(1,2,TRUE)	=CONCAT(1,2,TRUE)	=CONCAT(1,2,TRUE)	s:12TRUE
+fn54	a1	=CONCAT({"a","b";"c","d"})	=CONCAT({"a","b";"c","d"})	=CONCAT({"a","b";"c","d"})	s:abcd
+fn55	a1	=CONCAT(A1,"x")	=CONCAT(A1,"x")	=CONCAT(R[-15780]C[-1],"x")	s:x
+fn56	a1	=CONCAT(#N/A)	=CONCAT(#N/A)	=CONCAT(#N/A)	e:-2146826246
+fn57	a1	=CONCAT({1,#N/A})	=CONCAT({1,#N/A})	=CONCAT({1,#N/A})	e:-2146826246
+fn58	a1	=CONCAT(0.1+0.2)	=CONCAT(0.1+0.2)	=CONCAT(0.1+0.2)	s:0.3
+fn59	a1	=CONCAT(1E+20)	=CONCAT(100000000000000000000)	=CONCAT(100000000000000000000)	s:1E+20
+fn60	a1	=CONCAT(1E-10)	=CONCAT(0.0000000001)	=CONCAT(0.0000000001)	s:0.0000000001
+fn61	a1	=CONCAT(123456789012345678)	=CONCAT(123456789012345000)	=CONCAT(123456789012345000)	s:123456789012345000
+fn62	a1	=CONCAT(0.000001)	=CONCAT(0.000001)	=CONCAT(0.000001)	s:0.000001
+fn63	a1	=CONCAT(0.0000001)	=CONCAT(0.0000001)	=CONCAT(0.0000001)	s:0.0000001
+fn64	a1	=CONCAT(1/3)	=CONCAT(1/3)	=CONCAT(1/3)	s:0.333333333333333
+fn65	a1	=CONCAT(-0.5)	=CONCAT(-0.5)	=CONCAT(-0.5)	s:-0.5
+fn66	a1	=CONCAT(1E+15)	=CONCAT(1000000000000000)	=CONCAT(1000000000000000)	s:1000000000000000
+fn67	a1	=CONCAT(1E+14)	=CONCAT(100000000000000)	=CONCAT(100000000000000)	s:100000000000000
+fn68	a1	=CONCAT(123456789.123456789)	=CONCAT(123456789.123456)	=CONCAT(123456789.123456)	s:123456789.123456
+fn69	a1	=LEN("abc")	=LEN("abc")	=LEN("abc")	n:3
+fn70	a1	=LEN("")	=LEN("")	=LEN("")	n:0
+fn71	a1	=LEN(123)	=LEN(123)	=LEN(123)	n:3
+fn72	a1	=LEN(TRUE)	=LEN(TRUE)	=LEN(TRUE)	n:4
+fn73	a1	=LEN(A1)	=LEN(A1)	=LEN(R[-16860]C[-1])	n:0
+fn74	a1	=LEN(#N/A)	=LEN(#N/A)	=LEN(#N/A)	e:-2146826246
+fn75	a1	=LEN({"a","bb",12345})	=LEN({"a","bb",12345})	=LEN({"a","bb",12345})	1x3|n:1n:2n:5
+fn76	a1	=LEN(1/3)	=LEN(1/3)	=LEN(1/3)	n:17
+fn77	a1	=LEN(1E+20)	=LEN(100000000000000000000)	=LEN(100000000000000000000)	n:5
+fn78	a1	=LEN(0.1+0.2)	=LEN(0.1+0.2)	=LEN(0.1+0.2)	n:3
+fn79	a1	=ISERROR(1)	=ISERROR(1)	=ISERROR(1)	b:False
+fn80	a1	=ISERROR(#N/A)	=ISERROR(#N/A)	=ISERROR(#N/A)	b:True
+fn81	a1	=ISERROR(1/0)	=ISERROR(1/0)	=ISERROR(1/0)	b:True
+fn82	a1	=ISERROR("x")	=ISERROR("x")	=ISERROR("x")	b:False
+fn83	a1	=ISERROR({1,#N/A,"a"})	=ISERROR({1,#N/A,"a"})	=ISERROR({1,#N/A,"a"})	1x3|b:Falseb:Trueb:False
+fn84	a1	=ISERROR(A1)	=ISERROR(A1)	=ISERROR(R[-17520]C[-1])	b:False
+fn85	a1	=ISERROR(#REF!)	=ISERROR(#REF!)	=ISERROR(#REF!)	b:True
+fn86	a1	=ISERROR(#CALC!)			rejected
+fn87	a1	=ISERROR(#SPILL!)			rejected
+fn88	a1	=ROWS(X1:X5)	=ROWS(X1:X5)	=ROWS(R[-17760]C[22]:R[-17756]C[22])	n:5
+fn89	a1	=ROWS(X1:Z2)	=ROWS(X1:Z2)	=ROWS(R[-17820]C[22]:R[-17819]C[24])	n:2
+fn90	a1	=ROWS(5)	=ROWS(5)	=ROWS(5)	n:1
+fn91	a1	=ROWS({1,2;3,4;5,6})	=ROWS({1,2;3,4;5,6})	=ROWS({1,2;3,4;5,6})	n:3
+fn92	a1	=ROWS("a")	=ROWS("a")	=ROWS("a")	n:1
+fn93	a1	=ROWS(#N/A)	=ROWS(#N/A)	=ROWS(#N/A)	e:-2146826246
+fn94	a1	=COLUMNS(X1:Z2)	=COLUMNS(X1:Z2)	=COLUMNS(R[-18120]C[22]:R[-18119]C[24])	n:3
+fn95	a1	=COLUMNS({1,2,3})	=COLUMNS({1,2,3})	=COLUMNS({1,2,3})	n:3
+fn96	a1	=COLUMNS(7)	=COLUMNS(7)	=COLUMNS(7)	n:1
+fn97	a1	=COLUMNS(X:Z)	=COLUMNS(X:Z)	=COLUMNS(C[22]:C[24])	n:3
+fn98	a1	=ROWS(1:3)	=ROWS(1:3)	=ROWS(R[-18360]:R[-18358])	n:3
+fn99	a1	=ROWS(A:A)	=ROWS(A:A)	=ROWS(C[-1])	n:1048576
+fn100	a1	=INDEX({1,2,3;4,5,6},2,3)	=INDEX({1,2,3;4,5,6},2,3)	=INDEX({1,2,3;4,5,6},2,3)	n:6
+fn101	a1	=INDEX({1,2,3;4,5,6},0,2)	=INDEX({1,2,3;4,5,6},0,2)	=INDEX({1,2,3;4,5,6},0,2)	2x1|n:2n:5
+fn102	a1	=INDEX({1,2,3;4,5,6},2,0)	=INDEX({1,2,3;4,5,6},2,0)	=INDEX({1,2,3;4,5,6},2,0)	1x3|n:4n:5n:6
+fn103	a1	=INDEX({1,2,3;4,5,6},2)	=INDEX({1,2,3;4,5,6},2)	=INDEX({1,2,3;4,5,6},2)	1x3|n:4n:5n:6
+fn104	a1	=INDEX({1,2,3},2)	=INDEX({1,2,3},2)	=INDEX({1,2,3},2)	n:2
+fn105	a1	=INDEX({1;2;3},2)	=INDEX({1;2;3},2)	=INDEX({1;2;3},2)	n:2
+fn106	a1	=INDEX({1,2,3},0,2)	=INDEX({1,2,3},0,2)	=INDEX({1,2,3},0,2)	n:2
+fn107	a1	=INDEX({1;2;3},2,1)	=INDEX({1;2;3},2,1)	=INDEX({1;2;3},2,1)	n:2
+fn108	a1	=INDEX({1,2,3},1,4)	=INDEX({1,2,3},1,4)	=INDEX({1,2,3},1,4)	e:-2146826265
+fn109	a1	=INDEX({1,2,3},4)	=INDEX({1,2,3},4)	=INDEX({1,2,3},4)	e:-2146826265
+fn110	a1	=INDEX({1,2,3;4,5,6},3,1)	=INDEX({1,2,3;4,5,6},3,1)	=INDEX({1,2,3;4,5,6},3,1)	e:-2146826265
+fn111	a1	=INDEX({1,2,3;4,5,6},-1,1)	=INDEX({1,2,3;4,5,6},-1,1)	=INDEX({1,2,3;4,5,6},-1,1)	e:-2146826273
+fn112	a1	=INDEX({1,2,3;4,5,6},0,0)	=INDEX({1,2,3;4,5,6},0,0)	=INDEX({1,2,3;4,5,6},0,0)	2x3|n:1n:2n:3n:4n:5n:6
+fn113	a1	=INDEX({1,2,3;4,5,6},,2)	=INDEX({1,2,3;4,5,6},,2)	=INDEX({1,2,3;4,5,6},,2)	2x1|n:2n:5
+fn114	a1	=INDEX(X1:Z3,2,2)	=INDEX(X1:Z3,2,2)	=INDEX(R[-19320]C[22]:R[-19318]C[24],2,2)	n:0
+fn115	a1	=INDEX(X1:Z3,4,1)	=INDEX(X1:Z3,4,1)	=INDEX(R[-19380]C[22]:R[-19378]C[24],4,1)	e:-2146826265
+fn116	a1	=INDEX(X1:Z3,0,0)	=INDEX(X1:Z3,0,0)	=INDEX(R[-19440]C[22]:R[-19438]C[24],0,0)	3x3|n:0n:0n:0n:0n:0n:0n:0n:0n:0
+fn117	a1	=ROWS(INDEX(X1:Z3,0,2))	=ROWS(INDEX(X1:Z3,0,2))	=ROWS(INDEX(R[-19500]C[22]:R[-19498]C[24],0,2))	n:3
+fn118	a1	=INDEX(5,1,1)	=INDEX(5,1,1)	=INDEX(5,1,1)	n:5
+fn119	a1	=INDEX(5,2)	=INDEX(5,2)	=INDEX(5,2)	e:-2146826265
+fn120	a1	=INDEX({1,2,3},1.9)	=INDEX({1,2,3},1.9)	=INDEX({1,2,3},1.9)	n:1
+fn121	a1	=INDEX({1,2,3},"2")	=INDEX({1,2,3},"2")	=INDEX({1,2,3},"2")	n:2
+fn122	a1	=INDEX({1,2,3},"x")	=INDEX({1,2,3},"x")	=INDEX({1,2,3},"x")	e:-2146826273
+fn123	a1	=INDEX({1,2;3,4},{1,2},1)	=INDEX({1,2;3,4},{1,2},1)	=INDEX({1,2;3,4},{1,2},1)	1x2|n:1n:3
+fn124	a1	=SEQUENCE(3)	=SEQUENCE(3)	=SEQUENCE(3)	3x1|n:1n:2n:3
+fn125	a1	=SEQUENCE(2,3)	=SEQUENCE(2,3)	=SEQUENCE(2,3)	2x3|n:1n:2n:3n:4n:5n:6
+fn126	a1	=SEQUENCE(2,3,10)	=SEQUENCE(2,3,10)	=SEQUENCE(2,3,10)	2x3|n:10n:11n:12n:13n:14n:15
+fn127	a1	=SEQUENCE(2,3,10,5)	=SEQUENCE(2,3,10,5)	=SEQUENCE(2,3,10,5)	2x3|n:10n:15n:20n:25n:30n:35
+fn128	a1	=SEQUENCE(3,,5)	=SEQUENCE(3,,5)	=SEQUENCE(3,,5)	3x1|n:5n:6n:7
+fn129	a1	=SEQUENCE(0)	=SEQUENCE(0)	=SEQUENCE(0)	e:-2146826238
+fn130	a1	=SEQUENCE(-1)	=SEQUENCE(-1)	=SEQUENCE(-1)	e:-2146826273
+fn131	a1	=SEQUENCE(1,0)	=SEQUENCE(1,0)	=SEQUENCE(1,0)	e:-2146826238
+fn132	a1	=SEQUENCE(2.9)	=SEQUENCE(2.9)	=SEQUENCE(2.9)	2x1|n:1n:2
+fn133	a1	=SEQUENCE("2")	=SEQUENCE("2")	=SEQUENCE("2")	2x1|n:1n:2
+fn134	a1	=SEQUENCE("x")	=SEQUENCE("x")	=SEQUENCE("x")	e:-2146826273
+fn135	a1	=SEQUENCE(#N/A)	=SEQUENCE(#N/A)	=SEQUENCE(#N/A)	e:-2146826246
+fn136	a1	=SEQUENCE(1,1,-1,-0.5)	=SEQUENCE(1,1,-1,-0.5)	=SEQUENCE(1,1,-1,-0.5)	n:-1
+fn137	a1	=SEQUENCE(1,3,1,0)	=SEQUENCE(1,3,1,0)	=SEQUENCE(1,3,1,0)	1x3|n:1n:1n:1
+fn138	a1	=SEQUENCE(TRUE)	=SEQUENCE(TRUE)	=SEQUENCE(TRUE)	n:1
+fn139	a1	=SEQUENCE(2,2,"1")	=SEQUENCE(2,2,"1")	=SEQUENCE(2,2,"1")	2x2|n:1n:2n:3n:4
+fn140	a1	=SEQUENCE({2,3})	=SEQUENCE({2,3})	=SEQUENCE({2,3})	1x2|n:1n:1
+fn141	a1	=SEQUENCE(A1)	=SEQUENCE(A1)	=SEQUENCE(R[-20940]C[-1])	e:-2146826238
+fn142	a1	=MAKEARRAY(2,3,LAMBDA(r,c,r*10+c))	=MAKEARRAY(2,3,LAMBDA(r,c,r*10+c))	=MAKEARRAY(2,3,LAMBDA(r,c,r*10+c))	2x3|n:11n:12n:13n:21n:22n:23
+fn143	a1	=MAKEARRAY(0,1,LAMBDA(r,c,1))	=MAKEARRAY(0,1,LAMBDA(r,c,1))	=MAKEARRAY(0,1,LAMBDA(r,c,1))	e:-2146826273
+fn144	a1	=MAKEARRAY(1,1,LAMBDA(r,c,{1,2}))	=MAKEARRAY(1,1,LAMBDA(r,c,{1,2}))	=MAKEARRAY(1,1,LAMBDA(r,c,{1,2}))	e:-2146826238
+fn145	a1	=MAKEARRAY(2,2,LAMBDA(r,c,IF(r=c,1,0)))	=MAKEARRAY(2,2,LAMBDA(r,c,IF(r=c,1,0)))	=MAKEARRAY(2,2,LAMBDA(r,c,IF(r=c,1,0)))	2x2|n:1n:0n:0n:1
+fn146	a1	=MAKEARRAY(2,2,LAMBDA(r,c,r/(c-1)))	=MAKEARRAY(2,2,LAMBDA(r,c,r/(c-1)))	=MAKEARRAY(2,2,LAMBDA(r,c,r/(c-1)))	2x2|e:-2146826281n:1e:-2146826281n:2
+fn147	a1	=MAKEARRAY(1,2,LAMBDA(r,c,"a"&c))	=MAKEARRAY(1,2,LAMBDA(r,c,"a"&c))	=MAKEARRAY(1,2,LAMBDA(r,c,"a"&c))	1x2|s:a1s:a2
+fn148	a1	=MAKEARRAY(1,1,5)	=MAKEARRAY(1,1,5)	=MAKEARRAY(1,1,5)	e:-2146826273
+fn149	a1	=MAKEARRAY(2,2,LAMBDA(r,c,SEQUENCE(1)))	=MAKEARRAY(2,2,LAMBDA(r,c,SEQUENCE(1)))	=MAKEARRAY(2,2,LAMBDA(r,c,SEQUENCE(1)))	2x2|n:1n:1n:1n:1
+fn150	a1	=MAKEARRAY(2,2,LAMBDA(r,1))	=MAKEARRAY(2,2,LAMBDA(r,1))	=MAKEARRAY(2,2,LAMBDA(r,1))	e:-2146826273
+fn151	a1	=MAP({1,2,3},LAMBDA(x,x*2))	=MAP({1,2,3},LAMBDA(x,x*2))	=MAP({1,2,3},LAMBDA(x,x*2))	1x3|n:2n:4n:6
+fn152	a1	=MAP({1,2;3,4},LAMBDA(x,x+1))	=MAP({1,2;3,4},LAMBDA(x,x+1))	=MAP({1,2;3,4},LAMBDA(x,x+1))	2x2|n:2n:3n:4n:5
+fn153	a1	=MAP({1,2},{10,20},LAMBDA(a,b,a+b))	=MAP({1,2},{10,20},LAMBDA(a,b,a+b))	=MAP({1,2},{10,20},LAMBDA(a,b,a+b))	1x2|n:11n:22
+fn154	a1	=MAP({1,2,3},{10,20},LAMBDA(a,b,a+b))	=MAP({1,2,3},{10,20},LAMBDA(a,b,a+b))	=MAP({1,2,3},{10,20},LAMBDA(a,b,a+b))	1x3|n:11n:22e:-2146826246
+fn155	a1	=MAP({1;2},{10,20},LAMBDA(a,b,a+b))	=MAP({1;2},{10,20},LAMBDA(a,b,a+b))	=MAP({1;2},{10,20},LAMBDA(a,b,a+b))	2x2|n:11e:-2146826246e:-2146826246e:-2146826246
+fn156	a1	=MAP(5,LAMBDA(x,x*2))	=MAP(5,LAMBDA(x,x*2))	=MAP(5,LAMBDA(x,x*2))	n:10
+fn157	a1	=MAP({1,2},LAMBDA(x,{1,2}))	=MAP({1,2},LAMBDA(x,{1,2}))	=MAP({1,2},LAMBDA(x,{1,2}))	e:-2146826238
+fn158	a1	=MAP({1,2},LAMBDA(x,#N/A))	=MAP({1,2},LAMBDA(x,#N/A))	=MAP({1,2},LAMBDA(x,#N/A))	1x2|e:-2146826246e:-2146826246
+fn159	a1	=MAP({1,"a"},LAMBDA(x,x&"!"))	=MAP({1,"a"},LAMBDA(x,x&"!"))	=MAP({1,"a"},LAMBDA(x,x&"!"))	1x2|s:1!s:a!
+fn160	a1	=MAP({1,2},5)	=MAP({1,2},5)	=MAP({1,2},5)	e:-2146826273
+fn161	a1	=MAP(SEQUENCE(3),LAMBDA(x,x^2))	=MAP(SEQUENCE(3),LAMBDA(x,x^2))	=MAP(SEQUENCE(3),LAMBDA(x,x^2))	3x1|n:1n:4n:9
+fn162	a1	=MAP({1,2},LAMBDA(x,y,x))	=MAP({1,2},LAMBDA(x,y,x))	=MAP({1,2},LAMBDA(x,y,x))	e:-2146826273
+fn163	a1	=MAP(X1:X2,LAMBDA(x,x))	=MAP(X1:X2,LAMBDA(x,x))	=MAP(R[-22260]C[22]:R[-22259]C[22],LAMBDA(x,x))	2x1|n:0n:0
+fn164	a1	=MAP({1,2},LAMBDA(x,IF(x>1,"big","small")))	=MAP({1,2},LAMBDA(x,IF(x>1,"big","small")))	=MAP({1,2},LAMBDA(x,IF(x>1,"big","small")))	1x2|s:smalls:big
+fn165	a1	=MAP({1,2,3},LAMBDA(x,SEQUENCE(x)))	=MAP({1,2,3},LAMBDA(x,SEQUENCE(x)))	=MAP({1,2,3},LAMBDA(x,SEQUENCE(x)))	e:-2146826238
+fn166	a1	=TEXT(1234.5,"#,##0.00")	=TEXT(1234.5,"#,##0.00")	=TEXT(1234.5,"#,##0.00")	s:1,234.50
+fn167	a1	=TEXT(0.5,"0%")	=TEXT(0.5,"0%")	=TEXT(0.5,"0%")	s:50%
+fn168	a1	=TEXT(43831,"yyyy-mm-dd")	=TEXT(43831,"yyyy-mm-dd")	=TEXT(43831,"yyyy-mm-dd")	s:2020-01-01
+fn169	a1	=TEXT("abc","0")	=TEXT("abc","0")	=TEXT("abc","0")	s:abc
+fn170	a1	=TEXT("1","0.00")	=TEXT("1","0.00")	=TEXT("1","0.00")	s:1.00
+fn171	a1	=TEXT(TRUE,"0")	=TEXT(TRUE,"0")	=TEXT(TRUE,"0")	s:TRUE
+fn172	a1	=TEXT(A1,"0.0")	=TEXT(A1,"0.0")	=TEXT(R[-22800]C[-1],"0.0")	s:0.0
+fn173	a1	=TEXT(-1,"0;(0)")	=TEXT(-1,"0;(0)")	=TEXT(-1,"0;(0)")	s:(1)
+fn174	a1	=TEXT(1,"")	=TEXT(1,"")	=TEXT(1,"")	s:
+fn175	a1	=TEXT(1,"General")	=TEXT(1,"General")	=TEXT(1,"General")	s:1
+fn176	a1	=TEXT(#N/A,"0")	=TEXT(#N/A,"0")	=TEXT(#N/A,"0")	e:-2146826246
+fn177	a1	=TEXT({1,2},"0.0")	=TEXT({1,2},"0.0")	=TEXT({1,2},"0.0")	1x2|s:1.0s:2.0
+fn178	a1	=TEXT(1.5,"0")	=TEXT(1.5,"0")	=TEXT(1.5,"0")	s:2
+fn179	a1	=TEXT("abc","@@")	=TEXT("abc","@@")	=TEXT("abc","@@")	s:abcabc
+fn180	a1	=TEXT(0.123,"0.0%")	=TEXT(0.123,"0.0%")	=TEXT(0.123,"0.0%")	s:12.3%
+fn181	a1	=TEXT(1,"[")	=TEXT(1,"[")	=TEXT(1,"[")	e:-2146826273
+fn182	a1	=IFERROR(1,2)	=IFERROR(1,2)	=IFERROR(1,2)	n:1
+fn183	a1	=IFERROR(1/0,2)	=IFERROR(1/0,2)	=IFERROR(1/0,2)	n:2
+fn184	a1	=IFERROR(#N/A,"x")	=IFERROR(#N/A,"x")	=IFERROR(#N/A,"x")	s:x
+fn185	a1	=IFERROR({1,#N/A},0)	=IFERROR({1,#N/A},0)	=IFERROR({1,#N/A},0)	1x2|n:1n:0
+fn186	a1	=IFERROR({1,#N/A},{5,6})	=IFERROR({1,#N/A},{5,6})	=IFERROR({1,#N/A},{5,6})	1x2|n:1n:6
+fn187	a1	=IFERROR(A1,5)	=IFERROR(A1,5)	=IFERROR(R[-23700]C[-1],5)	n:0
+fn188	a1	=IFNA(#N/A,1)	=IFNA(#N/A,1)	=IFNA(#N/A,1)	n:1
+fn189	a1	=IFNA(1/0,1)	=IFNA(1/0,1)	=IFNA(1/0,1)	e:-2146826281
+fn190	a1	=IFNA({1,#N/A},0)	=IFNA({1,#N/A},0)	=IFNA({1,#N/A},0)	1x2|n:1n:0
+fn191	a1	=IFERROR(1/0,)	=IFERROR(1/0,)	=IFERROR(1/0,)	n:0
+fn192	a1	=IFERROR(,1)	=IFERROR(,1)	=IFERROR(,1)	n:0
+fn193	a1	=IFS(FALSE,1,TRUE,2)	=IFS(FALSE,1,TRUE,2)	=IFS(FALSE,1,TRUE,2)	n:2
+fn194	a1	=IFS(FALSE,1)	=IFS(FALSE,1)	=IFS(FALSE,1)	e:-2146826246
+fn195	a1	=IFS(1,"a")	=IFS(1,"a")	=IFS(1,"a")	s:a
+fn196	a1	=IFS("x",1)	=IFS("x",1)	=IFS("x",1)	e:-2146826273
+fn197	a1	=IFS(#N/A,1,TRUE,2)	=IFS(#N/A,1,TRUE,2)	=IFS(#N/A,1,TRUE,2)	e:-2146826246
+fn198	a1	=IFS({TRUE,FALSE},1,TRUE,2)	=IFS({TRUE,FALSE},1,TRUE,2)	=IFS({TRUE,FALSE},1,TRUE,2)	1x2|n:1n:2
+fn199	a1	=IFS(TRUE,1/0)	=IFS(TRUE,1/0)	=IFS(TRUE,1/0)	e:-2146826281
+fn200	a1	=CHOOSE(2,"a","b","c")	=CHOOSE(2,"a","b","c")	=CHOOSE(2,"a","b","c")	s:b
+fn201	a1	=CHOOSE(0,1,2)	=CHOOSE(0,1,2)	=CHOOSE(0,1,2)	e:-2146826273
+fn202	a1	=CHOOSE(4,1,2,3)	=CHOOSE(4,1,2,3)	=CHOOSE(4,1,2,3)	e:-2146826273
+fn203	a1	=CHOOSE(1.9,"a","b")	=CHOOSE(1.9,"a","b")	=CHOOSE(1.9,"a","b")	s:a
+fn204	a1	=CHOOSE("2",1,2)	=CHOOSE("2",1,2)	=CHOOSE("2",1,2)	n:2
+fn205	a1	=CHOOSE("x",1,2)	=CHOOSE("x",1,2)	=CHOOSE("x",1,2)	e:-2146826273
+fn206	a1	=CHOOSE({1,2},"a","b")	=CHOOSE({1,2},"a","b")	=CHOOSE({1,2},"a","b")	1x2|s:as:b
+fn207	a1	=CHOOSE(#N/A,1)	=CHOOSE(#N/A,1)	=CHOOSE(#N/A,1)	e:-2146826246
+fn208	a1	=CHOOSE(TRUE,5,6)	=CHOOSE(TRUE,5,6)	=CHOOSE(TRUE,5,6)	n:5
+fn209	a1	=LET(x,5,x*2)	=LET(x,5,x*2)	=LET(x,5,x*2)	n:10
+fn210	a1	=LET(x,5,y,x+1,x*y)	=LET(x,5,y,x+1,x*y)	=LET(x,5,y,x+1,x*y)	n:30
+fn211	a1	=LET(x,{1,2,3},SUM(x))	=LET(x,{1,2,3},SUM(x))	=LET(x,{1,2,3},SUM(x))	n:6
+fn212	a1	=LET(x,1,x)	=LET(x,1,x)	=LET(x,1,x)	n:1
+fn213	a1	=LET(x,A1,x)	=LET(x,A1,x)	=LET(x,R[-25260]C[-1],x)	n:0
+fn214	a1	=LET(x,1)			rejected
+fn215	a1	=LET(x,1/0,5)	=LET(x,1/0,5)	=LET(x,1/0,5)	n:5
+fn216	a1	=LET(x,1,x,2,x)			rejected
+fn217	a1	=LET(a,1,b,a+1,c,b+1,c)	=LET(a,1,b,a+1,c,b+1,c)	=LET(a,1,b,a+1,c,b+1,c)	n:3
+fn218	a1	=LET(f,LAMBDA(a,a+1),f(1))	=LET(f,LAMBDA(a,a+1),f(1))	=LET(f,LAMBDA(a,a+1),f(1))	n:2
+fn219	a1	=LET(f,LAMBDA(a,a+1),f)	=LET(f,LAMBDA(a,a+1),f)	=LET(f,LAMBDA(a,a+1),f)	e:-2146826238
+fn220	a1	=LET(x,SEQUENCE(3),x*2)	=LET(x,SEQUENCE(3),x*2)	=LET(x,SEQUENCE(3),x*2)	3x1|n:2n:4n:6
+fn221	a1	=LET(x,5,LAMBDA(y,x+y)(1))	=LET(x,5,LAMBDA(y,x+y)(1))	=LET(x,5,LAMBDA(y,x+y)(1))	n:6
+fn222	a1	=LET(sum,3,sum+1)	=LET(sum,3,sum+1)	=LET(sum,3,sum+1)	n:4
+fn223	a1	=LAMBDA(x,x+1)(3)	=LAMBDA(x,x+1)(3)	=LAMBDA(x,x+1)(3)	n:4
+fn224	a1	=LAMBDA(x,y,x*y)(3,4)	=LAMBDA(x,y,x*y)(3,4)	=LAMBDA(x,y,x*y)(3,4)	n:12
+fn225	a1	=LAMBDA(x,x)(1,2)	=LAMBDA(x,x)(1,2)	=LAMBDA(x,x)(1,2)	e:-2146826273
+fn226	a1	=LAMBDA(x,x)()	=LAMBDA(x,x)()	=LAMBDA(x,x)()	e:-2146826273
+fn227	a1	=LAMBDA(x,x+1)({1,2,3})	=LAMBDA(x,x+1)({1,2,3})	=LAMBDA(x,x+1)({1,2,3})	1x3|n:2n:3n:4
+fn228	a1	=LAMBDA(x,x)	=LAMBDA(x,x)	=LAMBDA(x,x)	e:-2146826238
+fn229	a1	=LAMBDA(5)()	=LAMBDA(5)()	=LAMBDA(5)()	n:5
+fn230	a1	=LAMBDA(x,LAMBDA(y,x+y))(1)(2)	=LAMBDA(x,LAMBDA(y,x+y))(1)(2)	=LAMBDA(x,LAMBDA(y,x+y))(1)(2)	n:3
+fn231	a1	=LET(f,LAMBDA(n,IF(n<=1,1,n*f(n-1))),f(5))	=LET(f,LAMBDA(n,IF(n<=1,1,n*f(n-1))),f(5))	=LET(f,LAMBDA(n,IF(n<=1,1,n*f(n-1))),f(5))	e:-2146826259
+fn232	a1	=LET(f,LAMBDA(self,n,IF(n<=1,1,n*self(self,n-1))),f(f,5))	=LET(f,LAMBDA(self,n,IF(n<=1,1,n*self(self,n-1))),f(f,5))	=LET(f,LAMBDA(self,n,IF(n<=1,1,n*self(self,n-1))),f(f,5))	n:120
+fn233	a1	=A1	=A1	=R[-26460]C[-1]	n:0
+fn234	a1	=X1:Y2	=X1:Y2	=R[-26520]C[22]:R[-26519]C[23]	2x2|n:0n:0n:0n:0
+fn235	a1	=A1+1	=A1+1	=R[-26580]C[-1]+1	n:1
+fn236	a1	=A1&"x"	=A1&"x"	=R[-26640]C[-1]&"x"	s:x
+fn237	a1	=A1=0	=A1=0	=R[-26700]C[-1]=0	b:True
+fn238	a1	=X1:X3+1	=X1:X3+1	=R[-26760]C[22]:R[-26758]C[22]+1	3x1|n:1n:1n:1
+fn239	a1	=X1:X3=0	=X1:X3=0	=R[-26820]C[22]:R[-26818]C[22]=0	3x1|b:Trueb:Trueb:True
+fn240	a1	=SUM(X1:X3+1)	=SUM(X1:X3+1)	=SUM(R[-26880]C[22]:R[-26878]C[22]+1)	n:3
+fn241	a1	=-X1:X2	=-X1:X2	=-R[-26940]C[22]:R[-26939]C[22]	2x1|n:0n:0
+fn242	a1	={1,2;3,4}	={1,2;3,4}	={1,2;3,4}	2x2|n:1n:2n:3n:4
+fn243	a1	={1,2;3,4}+10	={1,2;3,4}+10	={1,2;3,4}+10	2x2|n:11n:12n:13n:14
+fn244	a1	={1,2;3,4}*{1;2}	={1,2;3,4}*{1;2}	={1,2;3,4}*{1;2}	2x2|n:1n:2n:6n:8
+fn245	a1	={1,2;3,4}*{1,2}	={1,2;3,4}*{1,2}	={1,2;3,4}*{1,2}	2x2|n:1n:4n:3n:8
+fn246	a1	={1,2,3}+{1;2}	={1,2,3}+{1;2}	={1,2,3}+{1;2}	2x3|n:2n:3n:4n:3n:4n:5
+fn247	a1	={1,2}+{1,2,3}	={1,2}+{1,2,3}	={1,2}+{1,2,3}	1x3|n:2n:4e:-2146826246
+fn248	a1	={1,2;3,4}+{1,2;3,4;5,6}	={1,2;3,4}+{1,2;3,4;5,6}	={1,2;3,4}+{1,2;3,4;5,6}	3x2|n:2n:4n:6n:8e:-2146826246e:-2146826246
+fn249	a1	={1,2}^2	={1,2}^2	={1,2}^2	1x2|n:1n:4
+fn250	a1	={"a","b"}&1	={"a","b"}&1	={"a","b"}&1	1x2|s:a1s:b1
+fn251	a1	=-{1,2}	=-{1,2}	=-{1,2}	1x2|n:-1n:-2
+fn252	a1	={1,2}%	={1,2}%	={1,2}%	1x2|n:0.01n:0.02
+fn253	a1	={1,2}={1,3}	={1,2}={1,3}	={1,2}={1,3}	1x2|b:Trueb:False
+fn254	a1	={TRUE,FALSE}+1	={TRUE,FALSE}+1	={TRUE,FALSE}+1	1x2|n:2n:1
+fn255	a1	={1,#N/A}+1	={1,#N/A}+1	={1,#N/A}+1	1x2|n:2e:-2146826246
+fn256	a1	={1,"a"}+1	={1,"a"}+1	={1,"a"}+1	1x2|n:2e:-2146826273
+fn257	a1	=1+{1,2}	=1+{1,2}	=1+{1,2}	1x2|n:2n:3
+fn258	a1	={}			rejected
+fn259	a1	=(1.1-1-0.1)	=(1.1-1-0.1)	=(1.1-1-0.1)	n:8.3266726846886741E-17
+fn260	a1	=1.1-1-0.1	=1.1-1-0.1	=1.1-1-0.1	n:0
+fn261	a1	=1-0.9-0.1	=1-0.9-0.1	=1-0.9-0.1	n:0
+fn262	a1	=0.1+0.2-0.3	=0.1+0.2-0.3	=0.1+0.2-0.3	n:0
+fn263	a1	=(0.1+0.2-0.3)	=(0.1+0.2-0.3)	=(0.1+0.2-0.3)	n:5.5511151231257827E-17
+fn264	a1	=(0.1+0.2)-0.3	=(0.1+0.2)-0.3	=(0.1+0.2)-0.3	n:0
+fn265	a1	==0.1+0.2=0.3			rejected
+fn266	a1	=1.15-1.1	=1.15-1.1	=1.15-1.1	n:0.049999999999999822
+fn267	a1	=1.15-1.1-0.05	=1.15-1.1-0.05	=1.15-1.1-0.05	n:-1.8041124150158794E-16
+fn268	a1	=100.1-100-0.1	=100.1-100-0.1	=100.1-100-0.1	n:-5.6898930012039273E-15
+fn269	a1	=1E-15+1-1	=0.000000000000001+1-1	=0.000000000000001+1-1	n:0
+fn270	a1	=1+1E-15-1	=1+0.000000000000001-1	=1+0.000000000000001-1	n:0
+fn271	a1	=(1+1E-15)-1	=(1+0.000000000000001)-1	=(1+0.000000000000001)-1	n:0
+fn272	a1	=1E16+1-1E16	=10000000000000000+1-10000000000000000	=10000000000000000+1-10000000000000000	n:0
+fn273	a1	=3*1.1-3.3	=3*1.1-3.3	=3*1.1-3.3	n:0
+fn274	a1	=10.2-10-0.2	=10.2-10-0.2	=10.2-10-0.2	n:-7.2164496600635175E-16
+fn275	a1	=-(0.1+0.2-0.3)	=-(0.1+0.2-0.3)	=-(0.1+0.2-0.3)	n:-5.5511151231257827E-17
+fn276	a1	=SUM(1.1,-1,-0.1)	=SUM(1.1,-1,-0.1)	=SUM(1.1,-1,-0.1)	n:0
+fn277	a1	=0.1*3-0.3	=0.1*3-0.3	=0.1*3-0.3	n:0
+fn278	a1	=(0.1*3)=0.3	=(0.1*3)=0.3	=(0.1*3)=0.3	b:True
+fn279	a1	=0.1*3=0.30000000000000004	=0.1*3=0.3	=0.1*3=0.3	b:True
+fn280	a1	=(0.1+0.2)=0.3	=(0.1+0.2)=0.3	=(0.1+0.2)=0.3	b:True
+fn281	a1	=1.0000000000000002=1	=1=1	=1=1	b:True
+fn282	a1	=1.000000000000001=1	=1=1	=1=1	b:True
+fn283	a1	=1.00000000000001=1	=1.00000000000001=1	=1.00000000000001=1	b:False
+fn284	a1	=123456789012345=123456789012346	=123456789012345=123456789012346	=123456789012345=123456789012346	b:False
+fn285	a1	=1234567890123456=1234567890123457	=1234567890123450=1234567890123450	=1234567890123450=1234567890123450	b:True
+fn286	a1	=0.1+0.7=0.8	=0.1+0.7=0.8	=0.1+0.7=0.8	b:True
+fn287	a1	=4.35*100=435	=4.35*100=435	=4.35*100=435	b:True
+fn288	a1	=1E-300=2E-300	=1E-300=2E-300	=1E-300=2E-300	b:False
+fn289	a1	=-0=0	=0=0	=0=0	b:True
+fn290	a1	=1/3*3=1	=1/3*3=1	=1/3*3=1	b:True
+fn291	a1	=2^0.5*2^0.5=2	=2^0.5*2^0.5=2	=2^0.5*2^0.5=2	b:True
+fn292	a1	=1.1+2.2=3.3	=1.1+2.2=3.3	=1.1+2.2=3.3	b:True
+fn293	a1	=10%	=10%	=10%	n:0.1
+fn294	a1	=-5%	=-5%	=-5%	n:-0.05
+fn295	a1	=5%%	=5%%	=5%%	n:0.0005
+fn296	a1	=-2^2	=-2^2	=-2^2	n:4
+fn297	a1	=2^-1	=2^-1	=2^-1	n:0.5
+fn298	a1	=2^3^2	=2^3^2	=2^3^2	n:64
+fn299	a1	=-2^-2	=-2^-2	=-2^-2	n:0.25
+fn300	a1	=+"5"	=+"5"	=+"5"	s:5
+fn301	a1	=+"a"	=+"a"	=+"a"	s:a
+fn302	a1	=-"a"	=-"a"	=-"a"	e:-2146826273
+fn303	a1	=-"5"	=-"5"	=-"5"	n:-5
+fn304	a1	=--"5"	=--"5"	=--"5"	n:5
+fn305	a1	=-TRUE	=-TRUE	=-TRUE	n:-1
+fn306	a1	=-A1	=-A1	=-R[-30840]C[-1]	n:0
+fn307	a1	=-""	=-""	=-""	e:-2146826273
+fn308	a1	=+TRUE	=+TRUE	=+TRUE	b:True
+fn309	a1	=+A1	=+A1	=+R[-31020]C[-1]	n:0
+fn310	a1	=+#N/A	=+#N/A	=+#N/A	e:-2146826246
+fn311	a1	=-#N/A	=-#N/A	=-#N/A	e:-2146826246
+fn312	a1	=#N/A%	=#N/A%	=#N/A%	e:-2146826246
+fn313	a1	="a"%	="a"%	="a"%	e:-2146826273
+fn314	a1	="5"%	="5"%	="5"%	n:0.05
+fn315	a1	=TRUE%	=TRUE%	=TRUE%	n:0.01
+fn316	a1	=A1%	=A1%	=R[-31440]C[-1]%	n:0
+fn317	a1	=1E308*10			rejected
+fn318	a1	=-1E308*10			rejected
+fn319	a1	=1E-320/1E10			rejected
+fn320	a1	=2^1024	=2^1024	=2^1024	e:-2146826252
+fn321	a1	=2^-1080	=2^-1080	=2^-1080	n:0
+fn322	a1	=(-8)^(1/3)	=(-8)^(1/3)	=(-8)^(1/3)	n:-1.9999999999999998
+fn323	a1	=(-8)^3	=(-8)^3	=(-8)^3	n:-512
+fn324	a1	=0^0	=0^0	=0^0	e:-2146826252
+fn325	a1	=0^1	=0^1	=0^1	n:0
+fn326	a1	=0^-1	=0^-1	=0^-1	e:-2146826281
+fn327	a1	=(-0)^-1	=(0)^-1	=(0)^-1	e:-2146826281
+fn328	a1	=1^1E300	=1^1E+300	=1^1E+300	n:1
+fn329	a1	=(-1)^1E300	=(-1)^1E+300	=(-1)^1E+300	e:-2146826252
+fn330	a1	=(-1)^0.5	=(-1)^0.5	=(-1)^0.5	e:-2146826252
+fn331	a1	=4^0.5	=4^0.5	=4^0.5	n:2
+fn332	a1	=9^-0.5	=9^-0.5	=9^-0.5	n:0.33333333333333331
+fn333	a1	=10^308	=10^308	=10^308	n:1E+308
+fn334	a1	=10^309	=10^309	=10^309	e:-2146826252
+fn335	a1	=0/0	=0/0	=0/0	e:-2146826281
+fn336	a1	=1/0	=1/0	=1/0	e:-2146826281
+fn337	a1	=-1/0	=-1/0	=-1/0	e:-2146826281
+fn338	a1	=0/1	=0/1	=0/1	n:0
+fn339	a1	="1"/"2"	="1"/"2"	="1"/"2"	n:0.5
+fn340	a1	=1&2	=1&2	=1&2	s:12
+fn341	a1	=1.0&""	=1&""	=1&""	s:1
+fn342	a1	=TRUE&FALSE	=TRUE&FALSE	=TRUE&FALSE	s:TRUEFALSE
+fn343	a1	=A1&A1	=A1&A1	=R[-33060]C[-1]&R[-33060]C[-1]	s:
+fn344	a1	=A1&1	=A1&1	=R[-33120]C[-1]&1	s:1
+fn345	a1	=#N/A&1	=#N/A&1	=#N/A&1	e:-2146826246
+fn346	a1	=1&#N/A	=1&#N/A	=1&#N/A	e:-2146826246
+fn347	a1	=#N/A&#REF!	=#N/A&#REF!	=#N/A&#REF!	e:-2146826246
+fn348	a1	="a"&"b"	="a"&"b"	="a"&"b"	s:ab
+fn349	a1	=0.1+0.2&""	=0.1+0.2&""	=0.1+0.2&""	s:0.3
+fn350	a1	=1/3&""	=1/3&""	=1/3&""	s:0.333333333333333
+fn351	a1	=1E+20&""	=100000000000000000000&""	=100000000000000000000&""	s:1E+20
+fn352	a1	=1E-5&""	=0.00001&""	=0.00001&""	s:0.00001
+fn353	a1	=1E-10&""	=0.0000000001&""	=0.0000000001&""	s:0.0000000001
+fn354	a1	=100000000000000&""	=100000000000000&""	=100000000000000&""	s:100000000000000
+fn355	a1	=1000000000000000&""	=1000000000000000&""	=1000000000000000&""	s:1000000000000000
+fn356	a1	=0.000001&""	=0.000001&""	=0.000001&""	s:0.000001
+fn357	a1	=0.0000001&""	=0.0000001&""	=0.0000001&""	s:0.0000001
+fn358	a1	=0.00000001&""	=0.00000001&""	=0.00000001&""	s:0.00000001
+fn359	a1	=0.000000001&""	=0.000000001&""	=0.000000001&""	s:0.000000001
+fn360	a1	=-1.5&""	=-1.5&""	=-1.5&""	s:-1.5
+fn361	a1	=1234567.891&""	=1234567.891&""	=1234567.891&""	s:1234567.891
+fn362	a1	=12345678901234567890&""	=12345678901234500000&""	=12345678901234500000&""	s:12345678901234500000
+fn363	a1	="a"<"b"	="a"<"b"	="a"<"b"	b:True
+fn364	a1	="a"<"B"	="a"<"B"	="a"<"B"	b:True
+fn365	a1	="B"<"a"	="B"<"a"	="B"<"a"	b:False
+fn366	a1	="a"="A"	="a"="A"	="a"="A"	b:True
+fn367	a1	="a"<"A"	="a"<"A"	="a"<"A"	b:False
+fn368	a1	="a">"A"	="a">"A"	="a">"A"	b:False
+fn369	a1	="Z"<"a"	="Z"<"a"	="Z"<"a"	b:False
+fn370	a1	="_"<"a"	="_"<"a"	="_"<"a"	b:True
+fn371	a1	="_"<"A"	="_"<"A"	="_"<"A"	b:True
+fn372	a1	="-"<"a"	="-"<"a"	="-"<"a"	b:True
+fn373	a1	="a-b"<"ab"	="a-b"<"ab"	="a-b"<"ab"	b:False
+fn374	a1	="ab"<"a b"	="ab"<"a b"	="ab"<"a b"	b:False
+fn375	a1	="a b"<"ab"	="a b"<"ab"	="a b"<"ab"	b:True
+fn376	a1	="10"<"9"	="10"<"9"	="10"<"9"	b:True
+fn377	a1	="é"<"f"	="é"<"f"	="é"<"f"	b:True
+fn378	a1	="é"="e"	="é"="e"	="é"="e"	b:False
+fn379	a1	="ä"<"b"	="ä"<"b"	="ä"<"b"	b:True
+fn380	a1	="ß"="ss"	="ß"="ss"	="ß"="ss"	b:True
+fn381	a1	=""<"a"	=""<"a"	=""<"a"	b:True
+fn382	a1	="a"<TRUE	="a"<TRUE	="a"<TRUE	b:True
+fn383	a1	=1<"a"	=1<"a"	=1<"a"	b:True
+fn384	a1	=TRUE>100	=TRUE>100	=TRUE>100	b:True
+fn385	a1	=FALSE<0	=FALSE<0	=FALSE<0	b:False
+fn386	a1	=FALSE=0	=FALSE=0	=FALSE=0	b:False
+fn387	a1	=TRUE=1	=TRUE=1	=TRUE=1	b:False
+fn388	a1	=""=0	=""=0	=""=0	b:False
+fn389	a1	=A1=""	=A1=""	=R[-35820]C[-1]=""	b:True
+fn390	a1	=A1=0	=A1=0	=R[-35880]C[-1]=0	b:True
+fn391	a1	=A1=FALSE	=A1=FALSE	=R[-35940]C[-1]=FALSE	b:True
+fn392	a1	=A1<1	=A1<1	=R[-36000]C[-1]<1	b:True
+fn393	a1	=A1>-1	=A1>-1	=R[-36060]C[-1]>-1	b:True
+fn394	a1	=A1<"a"	=A1<"a"	=R[-36120]C[-1]<"a"	b:True
+fn395	a1	=A1>TRUE	=A1>TRUE	=R[-36180]C[-1]>TRUE	b:False
+fn396	a1	=#N/A=#N/A	=#N/A=#N/A	=#N/A=#N/A	e:-2146826246
+fn397	a1	=#N/A=1	=#N/A=1	=#N/A=1	e:-2146826246
+fn398	a1	=1<>#DIV/0!	=1<>#DIV/0!	=1<>#DIV/0!	e:-2146826281
+fn399	a1	="3"=3	="3"=3	="3"=3	b:False
+fn400	a1	="3"+0=3	="3"+0=3	="3"+0=3	b:True
+fn401	a1	=#NULL!	=#NULL!	=#NULL!	e:-2146826288
+fn402	a1	=#DIV/0!	=#DIV/0!	=#DIV/0!	e:-2146826281
+fn403	a1	=#VALUE!	=#VALUE!	=#VALUE!	e:-2146826273
+fn404	a1	=#REF!	=#REF!	=#REF!	e:-2146826265
+fn405	a1	=#NAME?	=#NAME?	=#NAME?	e:-2146826259
+fn406	a1	=#NUM!	=#NUM!	=#NUM!	e:-2146826252
+fn407	a1	=#N/A	=#N/A	=#N/A	e:-2146826246
+fn408	a1	=#GETTING_DATA	=#GETTING_DATA	=#GETTING_DATA	e:-2146826245
+fn409	a1	=#SPILL!			rejected
+fn410	a1	=#CALC!			rejected
+fn411	a1	=#BLOCKED!			rejected
+fn412	a1	=#CONNECT!			rejected
+fn413	a1	=#BUSY!			rejected
+fn414	a1	=#FIELD!			rejected
+fn415	a1	=#UNKNOWN!			rejected
+fn416	a1	=NOSUCHFUNCTION(1)	=NOSUCHFUNCTION(1)	=NOSUCHFUNCTION(1)	e:-2146826259
+fn417	a1	=UnknownName	=UnknownName	=UnknownName	e:-2146826259
+fn418	a1	=UnknownName+1	=UnknownName+1	=UnknownName+1	e:-2146826259
+fn419	a1	=SUM(UnknownName)	=SUM(UnknownName)	=SUM(UnknownName)	e:-2146826259
+fn420	a1	=IFERROR(UnknownName,3)	=IFERROR(UnknownName,3)	=IFERROR(UnknownName,3)	n:3
+fn421	a1	=ISERROR(UnknownName)	=ISERROR(UnknownName)	=ISERROR(UnknownName)	b:True
+fn422	a1	=@X1:X3	=@X1:X3	=@R[-37800]C[22]:R[-37798]C[22]	e:-2146826273
+fn423	a1	=@{1,2,3}	=@{1,2,3}	=@{1,2,3}	n:1
+fn424	a1	=@5	=@5	=@5	n:5
+fn425	a1	=@SEQUENCE(3)	=@SEQUENCE(3)	=@SEQUENCE(3)	n:1
+fn426	a1	=@A1	=@A1	=@R[-38040]C[-1]	n:0
+pr0	a1	=1E+15&""	=1000000000000000&""	=1000000000000000&""	s:1000000000000000
+pr1	a1	=1E+16&""	=10000000000000000&""	=10000000000000000&""	s:10000000000000000
+pr2	a1	=1E+17&""	=100000000000000000&""	=100000000000000000&""	s:100000000000000000
+pr3	a1	=1E+18&""	=1000000000000000000&""	=1000000000000000000&""	s:1000000000000000000
+pr4	a1	=1E+19&""	=10000000000000000000&""	=10000000000000000000&""	s:10000000000000000000
+pr5	a1	=9.99999999999999E+19&""	=99999999999999900000&""	=99999999999999900000&""	s:99999999999999900000
+pr6	a1	=1.5E+20&""	=150000000000000000000&""	=150000000000000000000&""	s:1.5E+20
+pr7	a1	=1E+20&""	=100000000000000000000&""	=100000000000000000000&""	s:1E+20
+pr8	a1	=1E+21&""	=1E+21&""	=1E+21&""	s:1E+21
+pr9	a1	=1E+22&""	=1E+22&""	=1E+22&""	s:1E+22
+pr10	a1	=1.5E+25&""	=1.5E+25&""	=1.5E+25&""	s:1.5E+25
+pr11	a1	=1E+100&""	=1E+100&""	=1E+100&""	s:1E+100
+pr12	a1	=1E-4&""	=0.0001&""	=0.0001&""	s:0.0001
+pr13	a1	=1E-5&""	=0.00001&""	=0.00001&""	s:0.00001
+pr14	a1	=1E-6&""	=0.000001&""	=0.000001&""	s:0.000001
+pr15	a1	=1E-9&""	=0.000000001&""	=0.000000001&""	s:0.000000001
+pr16	a1	=1E-10&""	=0.0000000001&""	=0.0000000001&""	s:0.0000000001
+pr17	a1	=1E-11&""	=0.00000000001&""	=0.00000000001&""	s:0.00000000001
+pr18	a1	=1E-12&""	=0.000000000001&""	=0.000000000001&""	s:0.000000000001
+pr19	a1	=1E-15&""	=0.000000000000001&""	=0.000000000000001&""	s:0.000000000000001
+pr20	a1	=1E-20&""	=1E-20&""	=1E-20&""	s:1E-20
+pr21	a1	=1.5E-11&""	=0.000000000015&""	=0.000000000015&""	s:0.000000000015
+pr22	a1	=0.00001234&""	=0.00001234&""	=0.00001234&""	s:0.00001234
+pr23	a1	=1.234E-9&""	=0.000000001234&""	=0.000000001234&""	s:0.000000001234
+pr24	a1	=1.234E-10&""	=0.0000000001234&""	=0.0000000001234&""	s:0.0000000001234
+pr25	a1	=1.234E-11&""	=0.00000000001234&""	=0.00000000001234&""	s:0.00000000001234
+pr26	a1	=1.234E-20&""	=1.234E-20&""	=1.234E-20&""	s:1.234E-20
+pr27	a1	=1E-300&""	=1E-300&""	=1E-300&""	s:1E-300
+pr28	a1	=-1E-11&""	=-0.00000000001&""	=-0.00000000001&""	s:-0.00000000001
+pr29	a1	=123456.789E-15&""	=0.000000000123456789&""	=0.000000000123456789&""	s:0.000000000123456789
+pr30	a1	=1+1E-15-1	=1+0.000000000000001-1	=1+0.000000000000001-1	n:0
+pr31	a1	=(1+1E-15)-1	=(1+0.000000000000001)-1	=(1+0.000000000000001)-1	n:0
+pr32	a1	=1-(1-1E-15)	=1-(1-0.000000000000001)	=1-(1-0.000000000000001)	n:0
+pr33	a1	=1+2E-15-1	=1+0.000000000000002-1	=1+0.000000000000002-1	n:1.9984014443252818E-15
+pr34	a1	=(1+2E-15)-1	=(1+0.000000000000002)-1	=(1+0.000000000000002)-1	n:1.9984014443252818E-15
+pr35	a1	=1-(1-2E-15)	=1-(1-0.000000000000002)	=1-(1-0.000000000000002)	n:1.9984014443252818E-15
+pr36	a1	=1+3E-15-1	=1+0.000000000000003-1	=1+0.000000000000003-1	n:3.1086244689504383E-15
+pr37	a1	=(1+3E-15)-1	=(1+0.000000000000003)-1	=(1+0.000000000000003)-1	n:3.1086244689504383E-15
+pr38	a1	=1-(1-3E-15)	=1-(1-0.000000000000003)	=1-(1-0.000000000000003)	n:2.9976021664879227E-15
+pr39	a1	=1+4E-15-1	=1+0.000000000000004-1	=1+0.000000000000004-1	n:3.9968028886505635E-15
+pr40	a1	=(1+4E-15)-1	=(1+0.000000000000004)-1	=(1+0.000000000000004)-1	n:3.9968028886505635E-15
+pr41	a1	=1-(1-4E-15)	=1-(1-0.000000000000004)	=1-(1-0.000000000000004)	n:3.9968028886505635E-15
+pr42	a1	=1+5E-15-1	=1+0.000000000000005-1	=1+0.000000000000005-1	n:5.10702591327572E-15
+pr43	a1	=(1+5E-15)-1	=(1+0.000000000000005)-1	=(1+0.000000000000005)-1	n:5.10702591327572E-15
+pr44	a1	=1-(1-5E-15)	=1-(1-0.000000000000005)	=1-(1-0.000000000000005)	n:4.9960036108132044E-15
+pr45	a1	=1+6E-15-1	=1+0.000000000000006-1	=1+0.000000000000006-1	n:5.9952043329758453E-15
+pr46	a1	=(1+6E-15)-1	=(1+0.000000000000006)-1	=(1+0.000000000000006)-1	n:5.9952043329758453E-15
+pr47	a1	=1-(1-6E-15)	=1-(1-0.000000000000006)	=1-(1-0.000000000000006)	n:5.9952043329758453E-15
+pr48	a1	=1+7E-15-1	=1+0.000000000000007-1	=1+0.000000000000007-1	n:7.1054273576010019E-15
+pr49	a1	=(1+7E-15)-1	=(1+0.000000000000007)-1	=(1+0.000000000000007)-1	n:7.1054273576010019E-15
+pr50	a1	=1-(1-7E-15)	=1-(1-0.000000000000007)	=1-(1-0.000000000000007)	n:6.9944050551384862E-15
+pr51	a1	=1+8E-15-1	=1+0.000000000000008-1	=1+0.000000000000008-1	n:7.9936057773011271E-15
+pr52	a1	=(1+8E-15)-1	=(1+0.000000000000008)-1	=(1+0.000000000000008)-1	n:7.9936057773011271E-15
+pr53	a1	=1-(1-8E-15)	=1-(1-0.000000000000008)	=1-(1-0.000000000000008)	n:7.9936057773011271E-15
+pr54	a1	=1+9E-15-1	=1+0.000000000000009-1	=1+0.000000000000009-1	n:9.1038288019262836E-15
+pr55	a1	=(1+9E-15)-1	=(1+0.000000000000009)-1	=(1+0.000000000000009)-1	n:9.1038288019262836E-15
+pr56	a1	=1-(1-9E-15)	=1-(1-0.000000000000009)	=1-(1-0.000000000000009)	n:8.992806499463768E-15
+pr57	a1	=1+10E-15-1	=1+0.00000000000001-1	=1+0.00000000000001-1	n:9.9920072216264089E-15
+pr58	a1	=(1+10E-15)-1	=(1+0.00000000000001)-1	=(1+0.00000000000001)-1	n:9.9920072216264089E-15
+pr59	a1	=1-(1-10E-15)	=1-(1-0.00000000000001)	=1-(1-0.00000000000001)	n:9.9920072216264089E-15
+pr60	a1	=1+11E-15-1	=1+0.000000000000011-1	=1+0.000000000000011-1	n:1.1102230246251565E-14
+pr61	a1	=(1+11E-15)-1	=(1+0.000000000000011)-1	=(1+0.000000000000011)-1	n:1.1102230246251565E-14
+pr62	a1	=1-(1-11E-15)	=1-(1-0.000000000000011)	=1-(1-0.000000000000011)	n:1.099120794378905E-14
+pr63	a1	=1+12E-15-1	=1+0.000000000000012-1	=1+0.000000000000012-1	n:1.1990408665951691E-14
+pr64	a1	=(1+12E-15)-1	=(1+0.000000000000012)-1	=(1+0.000000000000012)-1	n:1.1990408665951691E-14

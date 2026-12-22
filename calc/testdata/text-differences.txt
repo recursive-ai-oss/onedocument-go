@@ -1,0 +1,78 @@
+# Formulas that print differently from the text Excel read back. All of them
+# were changed by Excel as they were typed: the printer keeps what it was given.
+
+# A leading + dropped.
+grid009 pl0
+grid009 pl1
+grid009 pl19
+grid009 pl20
+grid009 pl3
+
+# A negative zero written as 0.
+engineering eng.COMPLEX.17
+engineering eng.COMPLEX.18
+grid008 fn289
+grid008 fn327
+grid009 un0
+
+# A number literal cut to 15 significant digits.
+grid008 fn279
+grid008 fn281
+grid008 fn282
+grid008 fn285
+grid008 fn362
+grid008 fn61
+grid008 fn68
+grid009 pr109
+grid009 pr118
+grid009 pr136
+grid009 pr137
+grid009 pr138
+grid009 pr139
+grid009 pr140
+grid009 pr141
+grid009 pr142
+grid009 pr143
+grid009 pr144
+grid009 pr145
+grid009 pr146
+grid009 pr147
+grid009 pr148
+grid009 pr149
+grid009 pr150
+grid009 pr151
+grid009 pr152
+grid009 pr153
+grid009 pr154
+grid009 pr155
+grid009 pr156
+grid009 pr157
+grid009 pr158
+grid009 pr159
+grid009 pr160
+grid009 pr161
+grid009 pr162
+grid009 pr163
+grid009 pr164
+grid009 pr165
+grid009 pr166
+grid009 pr167
+grid009 pr170
+grid009 pr171
+grid009 pr172
+grid009 pr173
+grid009 pr174
+grid009 pr175
+grid009 pr176
+grid009 pr177
+grid009 pr178
+grid009 pr179
+grid009 pr180
+grid009 pr181
+grid009 pr182
+grid009 pr183
+grid009 pr184
+grid009 pr185
+grid009 pr222
+look015 look015.t9392
+look015 look015.t9461
