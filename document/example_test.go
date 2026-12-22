@@ -175,3 +175,13 @@ func ExampleTable_Merge() {
 	// Output:
 	// 2 "a\nb"
 }
+
+func ExampleDocument_Compare() {
+	d := document.New()
+	body, _ := d.Body()
+	p, _ := body.AddParagraph("second")
+	first, _ := body.Paragraph(0)
+	fmt.Println(d.Compare(document.Position{Paragraph: first}, document.Position{Paragraph: p, Offset: 2}))
+	// Output:
+	// -1
+}

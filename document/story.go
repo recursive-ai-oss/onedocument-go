@@ -241,7 +241,7 @@ func (d *Document) Body() (*Story, error) {
 	}
 	body := root.Child(nsW, "body")
 	if body.IsZero() {
-		if body, err = root.AppendXML(writer(root).el("body", "")); err != nil {
+		if body, err = d.emptyBody(root); err != nil {
 			return nil, err
 		}
 	}

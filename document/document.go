@@ -225,6 +225,23 @@ func (d *Document) mainRoot() (markup.Node, error) {
 	return root, nil
 }
 
+// emptyBody gives a main part without w:body one to add to. That alone is not
+// an edit: the part is written only if something is put in it.
+func (d *Document) emptyBody(root markup.Node) (markup.Node, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if body := root.Child(nsW, "body"); !body.IsZero() {
+		return body, nil
+	}
+	t := d.trees[d.main]
+	clean := t.doc.Version() == t.flushed
+	body, err := root.AppendXML(writer(root).el("body", ""))
+	if clean && err == nil {
+		t.flushed = t.doc.Version()
+	}
+	return body, err
+}
+
 // related returns the first part the main part points to with a relationship of
 // the type, or nil.
 func (d *Document) related(kind string) *opc.Part {

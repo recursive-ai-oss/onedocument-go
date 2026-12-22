@@ -558,6 +558,15 @@ func TestLazyAndErrors(t *testing.T) {
 		t.Error("damaged main part accepted")
 	}
 	pkg := opc.New()
+	empty, _ := pkg.Add("/word/document.xml", ct+"document.main+xml", []byte(`<w:document xmlns:w="`+w+`"/>`))
+	pkg.Relationships().Add(rels+"officeDocument", empty)
+	var bare bytes.Buffer
+	pkg.WriteTo(&bare)
+	d = open(t, bare.Bytes())
+	if _, err := d.Body(); err != nil || !mapsEqual(entries(t, bare.Bytes()), entries(t, save(t, d))) {
+		t.Errorf("reading a document without a body changed it: %v", err)
+	}
+	pkg = opc.New()
 	part, _ := pkg.Add("/xl/workbook.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml", []byte("<a/>"))
 	pkg.Relationships().Add(rels+"officeDocument", part)
 	var b bytes.Buffer

@@ -2,6 +2,7 @@ package document
 
 import (
 	"iter"
+	"maps"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -491,7 +492,8 @@ func (d *Document) countLabels() map[markup.Node]Label {
 		}
 	}
 	sheet := d.lists()
-	for _, flow := range flows {
+	for _, key := range slices.Sorted(maps.Keys(flows)) {
+		flow := flows[key]
 		counters := map[*abstractList]*counter{}
 		seen := map[int]bool{}
 		for _, story := range flow {
