@@ -24,3 +24,16 @@ func InflateZlib(data []byte, max int64) ([]byte, error) {
 	}
 	return out.Bytes(), nil
 }
+
+// DeflateZlib compresses data into a zlib stream (RFC 1950). The same data
+// always gives the same bytes.
+func DeflateZlib(data []byte) []byte {
+	var out bytes.Buffer
+	z, err := zlib.NewWriter(&out, 6)
+	if err != nil {
+		return nil // only an impossible level fails
+	}
+	z.Write(data) // a bytes.Buffer takes every write
+	z.Close()
+	return out.Bytes()
+}

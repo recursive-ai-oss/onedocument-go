@@ -62,6 +62,9 @@ type Limits struct {
 	// MaxDefects bounds the repaired and dropped defects that are kept; the
 	// rest are only counted. Default 10,000.
 	MaxDefects int
+	// MaxRecords bounds the modules, and the references, that a macro project
+	// lists. Default 10,000.
+	MaxRecords int
 }
 
 // WithDefaults returns the limits with every unset field replaced by its
@@ -91,6 +94,7 @@ func (l Limits) WithDefaults() Limits {
 	def(&l.MaxCells, 100_000_000)
 	def(&l.MaxFormulaLength, 64<<10)
 	def(&l.MaxDefects, 10_000)
+	def(&l.MaxRecords, 10_000)
 	def(&l.MaxSpinCount, 10_000_000)
 	def64(&l.MaxKDFMemory, 1<<30)
 	def(&l.MaxKDFPasses, 16)

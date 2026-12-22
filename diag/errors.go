@@ -133,10 +133,12 @@ const (
 	KindUnsupported                 // something well formed that is not handled
 	KindEncryption                  // decryption and integrity
 	KindEncoding                    // the code page of text
+	KindReference                   // something a file names that is not there
 )
 
 var kindNames = [...]string{KindPackaging: "packaging", KindMarkup: "markup", KindStructure: "structure",
-	KindLimit: "limit", KindUnsupported: "unsupported", KindEncryption: "encryption", KindEncoding: "encoding"}
+	KindLimit: "limit", KindUnsupported: "unsupported", KindEncryption: "encryption", KindEncoding: "encoding",
+	KindReference: "reference"}
 
 // String returns the name of the kind, such as "packaging".
 func (k Kind) String() string {
@@ -163,6 +165,8 @@ func (d Defect) Kind() Kind {
 		return KindEncryption
 	case "encoding":
 		return KindEncoding
+	case "reference":
+		return KindReference
 	}
 	return KindStructure
 }
