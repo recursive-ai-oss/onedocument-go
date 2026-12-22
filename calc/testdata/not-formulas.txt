@@ -1,0 +1,10 @@
+# Formulas of testdata/excel that are not formulas. Excel refused every one of
+# them too (answer "rejected"): an empty array constant, a doubled "=", a trim
+# operator before a single cell, and the cell reference E100 inside an array
+# constant.
+grid008 fn258
+grid008 fn265
+look015 look015.t9393
+look015 look015.t9426
+look015 look015.t9464
+look015 look015.t9534
