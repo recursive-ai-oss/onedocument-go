@@ -7,17 +7,6 @@
 
 package wmlext
 
-// W14OnOffValue is the enumeration w14:ST_OnOff.
-type W14OnOffValue string
-
-// The values of [W14OnOffValue].
-const (
-	W14OnOffValueTrue  W14OnOffValue = "true"
-	W14OnOffValueFalse W14OnOffValue = "false"
-	W14OnOffValue0     W14OnOffValue = "0"
-	W14OnOffValue1     W14OnOffValue = "1"
-)
-
 // W14SchemeColorVal is the enumeration w14:ST_SchemeColorVal.
 type W14SchemeColorVal string
 

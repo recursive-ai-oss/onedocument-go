@@ -12,7 +12,628 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dml"
+	"strconv"
 )
+
+var tCommonSlideData = schema.Type{Name: markup.Name{Space: NS, Local: "CT_CommonSlideData"}, View: "CommonSlideData",
+	Attributes: []schema.Attribute{
+		{Local: "name", Type: "xsd:string", Default: "", HasDefault: true},
+	},
+	Children: []schema.Element{
+		{Space: NS, Local: "bg", TypeSpace: NS, TypeName: "CT_Background"},
+		{Space: NS, Local: "spTree", TypeSpace: NS, TypeName: "CT_GroupShape", Rank: 1},
+		{Space: NS, Local: "custDataLst", TypeSpace: NS, TypeName: "CT_CustomerDataList", Rank: 2},
+		{Space: NS, Local: "controls", TypeSpace: NS, TypeName: "CT_ControlList", Rank: 3},
+		{Space: NS, Local: "extLst", TypeSpace: NS, TypeName: "CT_ExtensionList", Rank: 4},
+	},
+}
+
+// CommonSlideData is a view of an element of the schema's p:CT_CommonSlideData, the type of p:cSld
+// (ECMA-376 Part 1, transitional/pml.xsd).
+type CommonSlideData struct{ Node markup.Node }
+
+// Name returns the name attribute, or "" and false when it is absent.
+func (v CommonSlideData) Name() (string, bool) {
+	if _, ok := v.Node.Attr("", "name"); !ok {
+		return "", false
+	}
+	return v.Node.Attr("", "name")
+}
+
+// SetName sets the name attribute.
+func (v CommonSlideData) SetName(x string) error {
+	return schema.SetAttr(v.Node, "", "name", x)
+}
+
+// Bg returns the first p:bg child, zero if there is none.
+func (v CommonSlideData) Bg() Background {
+	return Background{v.Node.Child(NS, "bg")}
+}
+
+// EnsureBg returns the first p:bg child, inserting one if there is none.
+func (v CommonSlideData) EnsureBg() (Background, error) {
+	n, err := schema.Ensure(v.Node, &tCommonSlideData, 0)
+	return Background{n}, err
+}
+
+// SpTree returns the first p:spTree child, zero if there is none.
+func (v CommonSlideData) SpTree() GroupShape {
+	return GroupShape{v.Node.Child(NS, "spTree")}
+}
+
+// EnsureSpTree returns the first p:spTree child, inserting one if there is none.
+func (v CommonSlideData) EnsureSpTree() (GroupShape, error) {
+	n, err := schema.Ensure(v.Node, &tCommonSlideData, 1)
+	return GroupShape{n}, err
+}
+
+// CustDataLst returns the first p:custDataLst child, zero if there is none.
+func (v CommonSlideData) CustDataLst() CustomerDataList {
+	return CustomerDataList{v.Node.Child(NS, "custDataLst")}
+}
+
+// EnsureCustDataLst returns the first p:custDataLst child, inserting one if there is none.
+func (v CommonSlideData) EnsureCustDataLst() (CustomerDataList, error) {
+	n, err := schema.Ensure(v.Node, &tCommonSlideData, 2)
+	return CustomerDataList{n}, err
+}
+
+// Controls returns the first p:controls child, zero if there is none.
+func (v CommonSlideData) Controls() ControlList {
+	return ControlList{v.Node.Child(NS, "controls")}
+}
+
+// EnsureControls returns the first p:controls child, inserting one if there is none.
+func (v CommonSlideData) EnsureControls() (ControlList, error) {
+	n, err := schema.Ensure(v.Node, &tCommonSlideData, 3)
+	return ControlList{n}, err
+}
+
+// ExtLst returns the first p:extLst child, zero if there is none.
+func (v CommonSlideData) ExtLst() ExtensionList {
+	return ExtensionList{v.Node.Child(NS, "extLst")}
+}
+
+// EnsureExtLst returns the first p:extLst child, inserting one if there is none.
+func (v CommonSlideData) EnsureExtLst() (ExtensionList, error) {
+	n, err := schema.Ensure(v.Node, &tCommonSlideData, 4)
+	return ExtensionList{n}, err
+}
+
+var tSlide = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Slide"}, View: "Slide",
+	Attributes: []schema.Attribute{
+		{Local: "showMasterSp", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "showMasterPhAnim", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "show", Type: "xsd:boolean", Default: "true", HasDefault: true},
+	},
+	Children: []schema.Element{
+		{Space: NS, Local: "cSld", TypeSpace: NS, TypeName: "CT_CommonSlideData"},
+		{Space: NS, Local: "clrMapOvr", TypeSpace: nsA, TypeName: "CT_ColorMappingOverride", Rank: 1},
+		{Space: NS, Local: "transition", TypeSpace: NS, TypeName: "CT_SlideTransition", Rank: 2},
+		{Space: NS, Local: "timing", TypeSpace: NS, TypeName: "CT_SlideTiming", Rank: 3},
+		{Space: NS, Local: "extLst", TypeSpace: NS, TypeName: "CT_ExtensionListModify", Rank: 4},
+	},
+}
+
+// Slide is a view of an element of the schema's p:CT_Slide, the type of p:sld
+// (ECMA-376 Part 1, transitional/pml.xsd).
+type Slide struct{ Node markup.Node }
+
+// ShowMasterSp returns the showMasterSp attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
+func (v Slide) ShowMasterSp() (bool, bool) {
+	if _, ok := v.Node.Attr("", "showMasterSp"); !ok {
+		return true, false
+	}
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showMasterSp", schema.Bool)
+}
+
+// SetShowMasterSp sets the showMasterSp attribute.
+func (v Slide) SetShowMasterSp(x bool) error {
+	return rXsdBoolean.SetBool(v.Node, "", "showMasterSp", x)
+}
+
+// ShowMasterPhAnim returns the showMasterPhAnim attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
+func (v Slide) ShowMasterPhAnim() (bool, bool) {
+	if _, ok := v.Node.Attr("", "showMasterPhAnim"); !ok {
+		return true, false
+	}
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showMasterPhAnim", schema.Bool)
+}
+
+// SetShowMasterPhAnim sets the showMasterPhAnim attribute.
+func (v Slide) SetShowMasterPhAnim(x bool) error {
+	return rXsdBoolean.SetBool(v.Node, "", "showMasterPhAnim", x)
+}
+
+// Show returns the show attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
+func (v Slide) Show() (bool, bool) {
+	if _, ok := v.Node.Attr("", "show"); !ok {
+		return true, false
+	}
+	return schema.Restrict(rXsdBoolean, v.Node, "", "show", schema.Bool)
+}
+
+// SetShow sets the show attribute.
+func (v Slide) SetShow(x bool) error {
+	return rXsdBoolean.SetBool(v.Node, "", "show", x)
+}
+
+// CSld returns the first p:cSld child, zero if there is none.
+func (v Slide) CSld() CommonSlideData {
+	return CommonSlideData{v.Node.Child(NS, "cSld")}
+}
+
+// EnsureCSld returns the first p:cSld child, inserting one if there is none.
+func (v Slide) EnsureCSld() (CommonSlideData, error) {
+	n, err := schema.Ensure(v.Node, &tSlide, 0)
+	return CommonSlideData{n}, err
+}
+
+// ClrMapOvr returns the first p:clrMapOvr child, zero if there is none.
+func (v Slide) ClrMapOvr() dml.ColorMappingOverride {
+	return dml.ColorMappingOverride{Node: v.Node.Child(NS, "clrMapOvr")}
+}
+
+// EnsureClrMapOvr returns the first p:clrMapOvr child, inserting one if there is none.
+func (v Slide) EnsureClrMapOvr() (dml.ColorMappingOverride, error) {
+	n, err := schema.Ensure(v.Node, &tSlide, 1)
+	return dml.ColorMappingOverride{Node: n}, err
+}
+
+// Transition returns the first p:transition child, zero if there is none.
+func (v Slide) Transition() SlideTransition {
+	return SlideTransition{v.Node.Child(NS, "transition")}
+}
+
+// EnsureTransition returns the first p:transition child, inserting one if there is none.
+func (v Slide) EnsureTransition() (SlideTransition, error) {
+	n, err := schema.Ensure(v.Node, &tSlide, 2)
+	return SlideTransition{n}, err
+}
+
+// Timing returns the first p:timing child, zero if there is none.
+func (v Slide) Timing() SlideTiming {
+	return SlideTiming{v.Node.Child(NS, "timing")}
+}
+
+// EnsureTiming returns the first p:timing child, inserting one if there is none.
+func (v Slide) EnsureTiming() (SlideTiming, error) {
+	n, err := schema.Ensure(v.Node, &tSlide, 3)
+	return SlideTiming{n}, err
+}
+
+// ExtLst returns the first p:extLst child, zero if there is none.
+func (v Slide) ExtLst() ExtensionListModify {
+	return ExtensionListModify{v.Node.Child(NS, "extLst")}
+}
+
+// EnsureExtLst returns the first p:extLst child, inserting one if there is none.
+func (v Slide) EnsureExtLst() (ExtensionListModify, error) {
+	n, err := schema.Ensure(v.Node, &tSlide, 4)
+	return ExtensionListModify{n}, err
+}
+
+var tSlideLayout = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SlideLayout"}, View: "SlideLayout",
+	Attributes: []schema.Attribute{
+		{Local: "showMasterSp", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "showMasterPhAnim", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "matchingName", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "type", Type: "p:ST_SlideLayoutType", Default: "cust", HasDefault: true},
+		{Local: "preserve", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "userDrawn", Type: "xsd:boolean", Default: "false", HasDefault: true},
+	},
+	Children: []schema.Element{
+		{Space: NS, Local: "cSld", TypeSpace: NS, TypeName: "CT_CommonSlideData"},
+		{Space: NS, Local: "clrMapOvr", TypeSpace: nsA, TypeName: "CT_ColorMappingOverride", Rank: 1},
+		{Space: NS, Local: "transition", TypeSpace: NS, TypeName: "CT_SlideTransition", Rank: 2},
+		{Space: NS, Local: "timing", TypeSpace: NS, TypeName: "CT_SlideTiming", Rank: 3},
+		{Space: NS, Local: "hf", TypeSpace: NS, TypeName: "CT_HeaderFooter", Rank: 4},
+		{Space: NS, Local: "extLst", TypeSpace: NS, TypeName: "CT_ExtensionListModify", Rank: 5},
+	},
+}
+
+// SlideLayout is a view of an element of the schema's p:CT_SlideLayout, the type of p:sldLayout
+// (ECMA-376 Part 1, transitional/pml.xsd).
+type SlideLayout struct{ Node markup.Node }
+
+// ShowMasterSp returns the showMasterSp attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
+func (v SlideLayout) ShowMasterSp() (bool, bool) {
+	if _, ok := v.Node.Attr("", "showMasterSp"); !ok {
+		return true, false
+	}
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showMasterSp", schema.Bool)
+}
+
+// SetShowMasterSp sets the showMasterSp attribute.
+func (v SlideLayout) SetShowMasterSp(x bool) error {
+	return rXsdBoolean.SetBool(v.Node, "", "showMasterSp", x)
+}
+
+// ShowMasterPhAnim returns the showMasterPhAnim attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
+func (v SlideLayout) ShowMasterPhAnim() (bool, bool) {
+	if _, ok := v.Node.Attr("", "showMasterPhAnim"); !ok {
+		return true, false
+	}
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showMasterPhAnim", schema.Bool)
+}
+
+// SetShowMasterPhAnim sets the showMasterPhAnim attribute.
+func (v SlideLayout) SetShowMasterPhAnim(x bool) error {
+	return rXsdBoolean.SetBool(v.Node, "", "showMasterPhAnim", x)
+}
+
+// MatchingName returns the matchingName attribute, or "" and false when it is absent.
+func (v SlideLayout) MatchingName() (string, bool) {
+	if _, ok := v.Node.Attr("", "matchingName"); !ok {
+		return "", false
+	}
+	return v.Node.Attr("", "matchingName")
+}
+
+// SetMatchingName sets the matchingName attribute.
+func (v SlideLayout) SetMatchingName(x string) error {
+	return schema.SetAttr(v.Node, "", "matchingName", x)
+}
+
+// Type returns the type attribute, or "cust" and false when it is absent. Text outside the schema's type reads as absent.
+func (v SlideLayout) Type() (SlideLayoutType, bool) {
+	if _, ok := v.Node.Attr("", "type"); !ok {
+		return SlideLayoutType("cust"), false
+	}
+	return schema.Restrict(rPSlideLayoutType, v.Node, "", "type", schema.Enum[SlideLayoutType])
+}
+
+// SetType sets the type attribute.
+func (v SlideLayout) SetType(x SlideLayoutType) error {
+	return rPSlideLayoutType.Set(v.Node, "", "type", string(x))
+}
+
+// Preserve returns the preserve attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
+func (v SlideLayout) Preserve() (bool, bool) {
+	if _, ok := v.Node.Attr("", "preserve"); !ok {
+		return false, false
+	}
+	return schema.Restrict(rXsdBoolean, v.Node, "", "preserve", schema.Bool)
+}
+
+// SetPreserve sets the preserve attribute.
+func (v SlideLayout) SetPreserve(x bool) error {
+	return rXsdBoolean.SetBool(v.Node, "", "preserve", x)
+}
+
+// UserDrawn returns the userDrawn attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
+func (v SlideLayout) UserDrawn() (bool, bool) {
+	if _, ok := v.Node.Attr("", "userDrawn"); !ok {
+		return false, false
+	}
+	return schema.Restrict(rXsdBoolean, v.Node, "", "userDrawn", schema.Bool)
+}
+
+// SetUserDrawn sets the userDrawn attribute.
+func (v SlideLayout) SetUserDrawn(x bool) error {
+	return rXsdBoolean.SetBool(v.Node, "", "userDrawn", x)
+}
+
+// CSld returns the first p:cSld child, zero if there is none.
+func (v SlideLayout) CSld() CommonSlideData {
+	return CommonSlideData{v.Node.Child(NS, "cSld")}
+}
+
+// EnsureCSld returns the first p:cSld child, inserting one if there is none.
+func (v SlideLayout) EnsureCSld() (CommonSlideData, error) {
+	n, err := schema.Ensure(v.Node, &tSlideLayout, 0)
+	return CommonSlideData{n}, err
+}
+
+// ClrMapOvr returns the first p:clrMapOvr child, zero if there is none.
+func (v SlideLayout) ClrMapOvr() dml.ColorMappingOverride {
+	return dml.ColorMappingOverride{Node: v.Node.Child(NS, "clrMapOvr")}
+}
+
+// EnsureClrMapOvr returns the first p:clrMapOvr child, inserting one if there is none.
+func (v SlideLayout) EnsureClrMapOvr() (dml.ColorMappingOverride, error) {
+	n, err := schema.Ensure(v.Node, &tSlideLayout, 1)
+	return dml.ColorMappingOverride{Node: n}, err
+}
+
+// Transition returns the first p:transition child, zero if there is none.
+func (v SlideLayout) Transition() SlideTransition {
+	return SlideTransition{v.Node.Child(NS, "transition")}
+}
+
+// EnsureTransition returns the first p:transition child, inserting one if there is none.
+func (v SlideLayout) EnsureTransition() (SlideTransition, error) {
+	n, err := schema.Ensure(v.Node, &tSlideLayout, 2)
+	return SlideTransition{n}, err
+}
+
+// Timing returns the first p:timing child, zero if there is none.
+func (v SlideLayout) Timing() SlideTiming {
+	return SlideTiming{v.Node.Child(NS, "timing")}
+}
+
+// EnsureTiming returns the first p:timing child, inserting one if there is none.
+func (v SlideLayout) EnsureTiming() (SlideTiming, error) {
+	n, err := schema.Ensure(v.Node, &tSlideLayout, 3)
+	return SlideTiming{n}, err
+}
+
+// Hf returns the first p:hf child, zero if there is none.
+func (v SlideLayout) Hf() HeaderFooter {
+	return HeaderFooter{v.Node.Child(NS, "hf")}
+}
+
+// EnsureHf returns the first p:hf child, inserting one if there is none.
+func (v SlideLayout) EnsureHf() (HeaderFooter, error) {
+	n, err := schema.Ensure(v.Node, &tSlideLayout, 4)
+	return HeaderFooter{n}, err
+}
+
+// ExtLst returns the first p:extLst child, zero if there is none.
+func (v SlideLayout) ExtLst() ExtensionListModify {
+	return ExtensionListModify{v.Node.Child(NS, "extLst")}
+}
+
+// EnsureExtLst returns the first p:extLst child, inserting one if there is none.
+func (v SlideLayout) EnsureExtLst() (ExtensionListModify, error) {
+	n, err := schema.Ensure(v.Node, &tSlideLayout, 5)
+	return ExtensionListModify{n}, err
+}
+
+var tSlideMasterTextStyles = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SlideMasterTextStyles"}, View: "SlideMasterTextStyles",
+	Children: []schema.Element{
+		{Space: NS, Local: "titleStyle", TypeSpace: nsA, TypeName: "CT_TextListStyle"},
+		{Space: NS, Local: "bodyStyle", TypeSpace: nsA, TypeName: "CT_TextListStyle", Rank: 1},
+		{Space: NS, Local: "otherStyle", TypeSpace: nsA, TypeName: "CT_TextListStyle", Rank: 2},
+		{Space: NS, Local: "extLst", TypeSpace: NS, TypeName: "CT_ExtensionList", Rank: 3},
+	},
+}
+
+// SlideMasterTextStyles is a view of an element of the schema's p:CT_SlideMasterTextStyles, the type of p:txStyles
+// (ECMA-376 Part 1, transitional/pml.xsd).
+type SlideMasterTextStyles struct{ Node markup.Node }
+
+// TitleStyle returns the first p:titleStyle child, zero if there is none.
+func (v SlideMasterTextStyles) TitleStyle() dml.TextListStyle {
+	return dml.TextListStyle{Node: v.Node.Child(NS, "titleStyle")}
+}
+
+// EnsureTitleStyle returns the first p:titleStyle child, inserting one if there is none.
+func (v SlideMasterTextStyles) EnsureTitleStyle() (dml.TextListStyle, error) {
+	n, err := schema.Ensure(v.Node, &tSlideMasterTextStyles, 0)
+	return dml.TextListStyle{Node: n}, err
+}
+
+// BodyStyle returns the first p:bodyStyle child, zero if there is none.
+func (v SlideMasterTextStyles) BodyStyle() dml.TextListStyle {
+	return dml.TextListStyle{Node: v.Node.Child(NS, "bodyStyle")}
+}
+
+// EnsureBodyStyle returns the first p:bodyStyle child, inserting one if there is none.
+func (v SlideMasterTextStyles) EnsureBodyStyle() (dml.TextListStyle, error) {
+	n, err := schema.Ensure(v.Node, &tSlideMasterTextStyles, 1)
+	return dml.TextListStyle{Node: n}, err
+}
+
+// OtherStyle returns the first p:otherStyle child, zero if there is none.
+func (v SlideMasterTextStyles) OtherStyle() dml.TextListStyle {
+	return dml.TextListStyle{Node: v.Node.Child(NS, "otherStyle")}
+}
+
+// EnsureOtherStyle returns the first p:otherStyle child, inserting one if there is none.
+func (v SlideMasterTextStyles) EnsureOtherStyle() (dml.TextListStyle, error) {
+	n, err := schema.Ensure(v.Node, &tSlideMasterTextStyles, 2)
+	return dml.TextListStyle{Node: n}, err
+}
+
+// ExtLst returns the first p:extLst child, zero if there is none.
+func (v SlideMasterTextStyles) ExtLst() ExtensionList {
+	return ExtensionList{v.Node.Child(NS, "extLst")}
+}
+
+// EnsureExtLst returns the first p:extLst child, inserting one if there is none.
+func (v SlideMasterTextStyles) EnsureExtLst() (ExtensionList, error) {
+	n, err := schema.Ensure(v.Node, &tSlideMasterTextStyles, 3)
+	return ExtensionList{n}, err
+}
+
+var tSlideLayoutIdListEntry = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SlideLayoutIdListEntry"}, View: "SlideLayoutIdListEntry",
+	Attributes: []schema.Attribute{
+		{Local: "id", Type: "p:ST_SlideLayoutId"},
+		{Space: nsR, Local: "id", Type: "r:ST_RelationshipId", Required: true},
+	},
+	Children: []schema.Element{
+		{Space: NS, Local: "extLst", TypeSpace: NS, TypeName: "CT_ExtensionList"},
+	},
+}
+
+// SlideLayoutIdListEntry is a view of an element of the schema's p:CT_SlideLayoutIdListEntry, the type of p:sldLayoutId
+// (ECMA-376 Part 1, transitional/pml.xsd).
+type SlideLayoutIdListEntry struct{ Node markup.Node }
+
+// ID returns the id attribute. Text outside the schema's type reads as absent.
+func (v SlideLayoutIdListEntry) ID() (uint64, bool) {
+	return schema.Restrict(rPSlideLayoutId, v.Node, "", "id", schema.Uint)
+}
+
+// SetID sets the id attribute.
+func (v SlideLayoutIdListEntry) SetID(x uint64) error {
+	return rPSlideLayoutId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
+}
+
+// RID returns the r:id attribute.
+func (v SlideLayoutIdListEntry) RID() (string, bool) {
+	return v.Node.Attr(nsR, "id")
+}
+
+// SetRID sets the r:id attribute.
+func (v SlideLayoutIdListEntry) SetRID(x string) error {
+	return schema.SetAttr(v.Node, nsR, "id", x)
+}
+
+// ExtLst returns the first p:extLst child, zero if there is none.
+func (v SlideLayoutIdListEntry) ExtLst() ExtensionList {
+	return ExtensionList{v.Node.Child(NS, "extLst")}
+}
+
+// EnsureExtLst returns the first p:extLst child, inserting one if there is none.
+func (v SlideLayoutIdListEntry) EnsureExtLst() (ExtensionList, error) {
+	n, err := schema.Ensure(v.Node, &tSlideLayoutIdListEntry, 0)
+	return ExtensionList{n}, err
+}
+
+var tSlideLayoutIdList = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SlideLayoutIdList"}, View: "SlideLayoutIdList",
+	Children: []schema.Element{
+		{Space: NS, Local: "sldLayoutId", TypeSpace: NS, TypeName: "CT_SlideLayoutIdListEntry", Many: true},
+	},
+}
+
+// SlideLayoutIdList is a view of an element of the schema's p:CT_SlideLayoutIdList, the type of p:sldLayoutIdLst
+// (ECMA-376 Part 1, transitional/pml.xsd).
+type SlideLayoutIdList struct{ Node markup.Node }
+
+// SldLayoutId returns the first p:sldLayoutId child, zero if there is none.
+func (v SlideLayoutIdList) SldLayoutId() SlideLayoutIdListEntry {
+	return SlideLayoutIdListEntry{v.Node.Child(NS, "sldLayoutId")}
+}
+
+// EnsureSldLayoutId returns the first p:sldLayoutId child, inserting one if there is none.
+func (v SlideLayoutIdList) EnsureSldLayoutId() (SlideLayoutIdListEntry, error) {
+	n, err := schema.Ensure(v.Node, &tSlideLayoutIdList, 0)
+	return SlideLayoutIdListEntry{n}, err
+}
+
+// AddSldLayoutId inserts a new p:sldLayoutId child after those there are.
+func (v SlideLayoutIdList) AddSldLayoutId() (SlideLayoutIdListEntry, error) {
+	n, err := schema.Insert(v.Node, &tSlideLayoutIdList, 0)
+	return SlideLayoutIdListEntry{n}, err
+}
+
+// EachSldLayoutId iterates over the p:sldLayoutId children.
+func (v SlideLayoutIdList) EachSldLayoutId() iter.Seq[SlideLayoutIdListEntry] {
+	return schema.Views[SlideLayoutIdListEntry](v.Node, NS, "sldLayoutId")
+}
+
+var tSlideMaster = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SlideMaster"}, View: "SlideMaster",
+	Attributes: []schema.Attribute{
+		{Local: "preserve", Type: "xsd:boolean", Default: "false", HasDefault: true},
+	},
+	Children: []schema.Element{
+		{Space: NS, Local: "cSld", TypeSpace: NS, TypeName: "CT_CommonSlideData"},
+		{Space: NS, Local: "clrMap", TypeSpace: nsA, TypeName: "CT_ColorMapping", Rank: 1},
+		{Space: NS, Local: "sldLayoutIdLst", TypeSpace: NS, TypeName: "CT_SlideLayoutIdList", Rank: 2},
+		{Space: NS, Local: "transition", TypeSpace: NS, TypeName: "CT_SlideTransition", Rank: 3},
+		{Space: NS, Local: "timing", TypeSpace: NS, TypeName: "CT_SlideTiming", Rank: 4},
+		{Space: NS, Local: "hf", TypeSpace: NS, TypeName: "CT_HeaderFooter", Rank: 5},
+		{Space: NS, Local: "txStyles", TypeSpace: NS, TypeName: "CT_SlideMasterTextStyles", Rank: 6},
+		{Space: NS, Local: "extLst", TypeSpace: NS, TypeName: "CT_ExtensionListModify", Rank: 7},
+	},
+}
+
+// SlideMaster is a view of an element of the schema's p:CT_SlideMaster, the type of p:sldMaster
+// (ECMA-376 Part 1, transitional/pml.xsd).
+type SlideMaster struct{ Node markup.Node }
+
+// Preserve returns the preserve attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
+func (v SlideMaster) Preserve() (bool, bool) {
+	if _, ok := v.Node.Attr("", "preserve"); !ok {
+		return false, false
+	}
+	return schema.Restrict(rXsdBoolean, v.Node, "", "preserve", schema.Bool)
+}
+
+// SetPreserve sets the preserve attribute.
+func (v SlideMaster) SetPreserve(x bool) error {
+	return rXsdBoolean.SetBool(v.Node, "", "preserve", x)
+}
+
+// CSld returns the first p:cSld child, zero if there is none.
+func (v SlideMaster) CSld() CommonSlideData {
+	return CommonSlideData{v.Node.Child(NS, "cSld")}
+}
+
+// EnsureCSld returns the first p:cSld child, inserting one if there is none.
+func (v SlideMaster) EnsureCSld() (CommonSlideData, error) {
+	n, err := schema.Ensure(v.Node, &tSlideMaster, 0)
+	return CommonSlideData{n}, err
+}
+
+// ClrMap returns the first p:clrMap child, zero if there is none.
+func (v SlideMaster) ClrMap() dml.ColorMapping {
+	return dml.ColorMapping{Node: v.Node.Child(NS, "clrMap")}
+}
+
+// EnsureClrMap returns the first p:clrMap child, inserting one if there is none.
+func (v SlideMaster) EnsureClrMap() (dml.ColorMapping, error) {
+	n, err := schema.Ensure(v.Node, &tSlideMaster, 1)
+	return dml.ColorMapping{Node: n}, err
+}
+
+// SldLayoutIdLst returns the first p:sldLayoutIdLst child, zero if there is none.
+func (v SlideMaster) SldLayoutIdLst() SlideLayoutIdList {
+	return SlideLayoutIdList{v.Node.Child(NS, "sldLayoutIdLst")}
+}
+
+// EnsureSldLayoutIdLst returns the first p:sldLayoutIdLst child, inserting one if there is none.
+func (v SlideMaster) EnsureSldLayoutIdLst() (SlideLayoutIdList, error) {
+	n, err := schema.Ensure(v.Node, &tSlideMaster, 2)
+	return SlideLayoutIdList{n}, err
+}
+
+// Transition returns the first p:transition child, zero if there is none.
+func (v SlideMaster) Transition() SlideTransition {
+	return SlideTransition{v.Node.Child(NS, "transition")}
+}
+
+// EnsureTransition returns the first p:transition child, inserting one if there is none.
+func (v SlideMaster) EnsureTransition() (SlideTransition, error) {
+	n, err := schema.Ensure(v.Node, &tSlideMaster, 3)
+	return SlideTransition{n}, err
+}
+
+// Timing returns the first p:timing child, zero if there is none.
+func (v SlideMaster) Timing() SlideTiming {
+	return SlideTiming{v.Node.Child(NS, "timing")}
+}
+
+// EnsureTiming returns the first p:timing child, inserting one if there is none.
+func (v SlideMaster) EnsureTiming() (SlideTiming, error) {
+	n, err := schema.Ensure(v.Node, &tSlideMaster, 4)
+	return SlideTiming{n}, err
+}
+
+// Hf returns the first p:hf child, zero if there is none.
+func (v SlideMaster) Hf() HeaderFooter {
+	return HeaderFooter{v.Node.Child(NS, "hf")}
+}
+
+// EnsureHf returns the first p:hf child, inserting one if there is none.
+func (v SlideMaster) EnsureHf() (HeaderFooter, error) {
+	n, err := schema.Ensure(v.Node, &tSlideMaster, 5)
+	return HeaderFooter{n}, err
+}
+
+// TxStyles returns the first p:txStyles child, zero if there is none.
+func (v SlideMaster) TxStyles() SlideMasterTextStyles {
+	return SlideMasterTextStyles{v.Node.Child(NS, "txStyles")}
+}
+
+// EnsureTxStyles returns the first p:txStyles child, inserting one if there is none.
+func (v SlideMaster) EnsureTxStyles() (SlideMasterTextStyles, error) {
+	n, err := schema.Ensure(v.Node, &tSlideMaster, 6)
+	return SlideMasterTextStyles{n}, err
+}
+
+// ExtLst returns the first p:extLst child, zero if there is none.
+func (v SlideMaster) ExtLst() ExtensionListModify {
+	return ExtensionListModify{v.Node.Child(NS, "extLst")}
+}
+
+// EnsureExtLst returns the first p:extLst child, inserting one if there is none.
+func (v SlideMaster) EnsureExtLst() (ExtensionListModify, error) {
+	n, err := schema.Ensure(v.Node, &tSlideMaster, 7)
+	return ExtensionListModify{n}, err
+}
 
 var tHandoutMaster = schema.Type{Name: markup.Name{Space: NS, Local: "CT_HandoutMaster"}, View: "HandoutMaster",
 	Children: []schema.Element{
@@ -142,8 +763,8 @@ func (v NotesMaster) EnsureExtLst() (ExtensionListModify, error) {
 
 var tNotesSlide = schema.Type{Name: markup.Name{Space: NS, Local: "CT_NotesSlide"}, View: "NotesSlide",
 	Attributes: []schema.Attribute{
-		{Local: "showMasterSp", Type: "xsd:boolean", Default: "true"},
-		{Local: "showMasterPhAnim", Type: "xsd:boolean", Default: "true"},
+		{Local: "showMasterSp", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "showMasterPhAnim", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "cSld", TypeSpace: NS, TypeName: "CT_CommonSlideData"},
@@ -156,30 +777,30 @@ var tNotesSlide = schema.Type{Name: markup.Name{Space: NS, Local: "CT_NotesSlide
 // (ECMA-376 Part 1, transitional/pml.xsd).
 type NotesSlide struct{ Node markup.Node }
 
-// ShowMasterSp returns the showMasterSp attribute, or "true" and false when it is absent.
+// ShowMasterSp returns the showMasterSp attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v NotesSlide) ShowMasterSp() (bool, bool) {
 	if _, ok := v.Node.Attr("", "showMasterSp"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "showMasterSp")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showMasterSp", schema.Bool)
 }
 
 // SetShowMasterSp sets the showMasterSp attribute.
 func (v NotesSlide) SetShowMasterSp(x bool) error {
-	return schema.SetBool(v.Node, "", "showMasterSp", x)
+	return rXsdBoolean.SetBool(v.Node, "", "showMasterSp", x)
 }
 
-// ShowMasterPhAnim returns the showMasterPhAnim attribute, or "true" and false when it is absent.
+// ShowMasterPhAnim returns the showMasterPhAnim attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v NotesSlide) ShowMasterPhAnim() (bool, bool) {
 	if _, ok := v.Node.Attr("", "showMasterPhAnim"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "showMasterPhAnim")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showMasterPhAnim", schema.Bool)
 }
 
 // SetShowMasterPhAnim sets the showMasterPhAnim attribute.
 func (v NotesSlide) SetShowMasterPhAnim(x bool) error {
-	return schema.SetBool(v.Node, "", "showMasterPhAnim", x)
+	return rXsdBoolean.SetBool(v.Node, "", "showMasterPhAnim", x)
 }
 
 // CSld returns the first p:cSld child, zero if there is none.
@@ -337,7 +958,7 @@ func (v TagList) EachTag() iter.Seq[StringTag] {
 var tNormalViewPortion = schema.Type{Name: markup.Name{Space: NS, Local: "CT_NormalViewPortion"}, View: "NormalViewPortion",
 	Attributes: []schema.Attribute{
 		{Local: "sz", Type: "a:ST_PositiveFixedPercentage", Required: true},
-		{Local: "autoAdjust", Type: "xsd:boolean", Default: "true"},
+		{Local: "autoAdjust", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 }
 
@@ -345,36 +966,36 @@ var tNormalViewPortion = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Nor
 // (ECMA-376 Part 1, transitional/pml.xsd).
 type NormalViewPortion struct{ Node markup.Node }
 
-// Sz returns the sz attribute.
+// Sz returns the sz attribute. Text outside the schema's type reads as absent.
 func (v NormalViewPortion) Sz() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "sz")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "sz", schema.PercentAttr)
 }
 
 // SetSz sets the sz attribute.
 func (v NormalViewPortion) SetSz(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "sz", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "sz", x)
 }
 
-// AutoAdjust returns the autoAdjust attribute, or "true" and false when it is absent.
+// AutoAdjust returns the autoAdjust attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v NormalViewPortion) AutoAdjust() (bool, bool) {
 	if _, ok := v.Node.Attr("", "autoAdjust"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "autoAdjust")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "autoAdjust", schema.Bool)
 }
 
 // SetAutoAdjust sets the autoAdjust attribute.
 func (v NormalViewPortion) SetAutoAdjust(x bool) error {
-	return schema.SetBool(v.Node, "", "autoAdjust", x)
+	return rXsdBoolean.SetBool(v.Node, "", "autoAdjust", x)
 }
 
 var tNormalViewProperties = schema.Type{Name: markup.Name{Space: NS, Local: "CT_NormalViewProperties"}, View: "NormalViewProperties",
 	Attributes: []schema.Attribute{
-		{Local: "showOutlineIcons", Type: "xsd:boolean", Default: "true"},
-		{Local: "snapVertSplitter", Type: "xsd:boolean", Default: "false"},
-		{Local: "vertBarState", Type: "p:ST_SplitterBarState", Default: "restored"},
-		{Local: "horzBarState", Type: "p:ST_SplitterBarState", Default: "restored"},
-		{Local: "preferSingleView", Type: "xsd:boolean", Default: "false"},
+		{Local: "showOutlineIcons", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "snapVertSplitter", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "vertBarState", Type: "p:ST_SplitterBarState", Default: "restored", HasDefault: true},
+		{Local: "horzBarState", Type: "p:ST_SplitterBarState", Default: "restored", HasDefault: true},
+		{Local: "preferSingleView", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "restoredLeft", TypeSpace: NS, TypeName: "CT_NormalViewPortion"},
@@ -387,69 +1008,69 @@ var tNormalViewProperties = schema.Type{Name: markup.Name{Space: NS, Local: "CT_
 // (ECMA-376 Part 1, transitional/pml.xsd).
 type NormalViewProperties struct{ Node markup.Node }
 
-// ShowOutlineIcons returns the showOutlineIcons attribute, or "true" and false when it is absent.
+// ShowOutlineIcons returns the showOutlineIcons attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v NormalViewProperties) ShowOutlineIcons() (bool, bool) {
 	if _, ok := v.Node.Attr("", "showOutlineIcons"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "showOutlineIcons")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showOutlineIcons", schema.Bool)
 }
 
 // SetShowOutlineIcons sets the showOutlineIcons attribute.
 func (v NormalViewProperties) SetShowOutlineIcons(x bool) error {
-	return schema.SetBool(v.Node, "", "showOutlineIcons", x)
+	return rXsdBoolean.SetBool(v.Node, "", "showOutlineIcons", x)
 }
 
-// SnapVertSplitter returns the snapVertSplitter attribute, or "false" and false when it is absent.
+// SnapVertSplitter returns the snapVertSplitter attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v NormalViewProperties) SnapVertSplitter() (bool, bool) {
 	if _, ok := v.Node.Attr("", "snapVertSplitter"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "snapVertSplitter")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "snapVertSplitter", schema.Bool)
 }
 
 // SetSnapVertSplitter sets the snapVertSplitter attribute.
 func (v NormalViewProperties) SetSnapVertSplitter(x bool) error {
-	return schema.SetBool(v.Node, "", "snapVertSplitter", x)
+	return rXsdBoolean.SetBool(v.Node, "", "snapVertSplitter", x)
 }
 
-// VertBarState returns the vertBarState attribute, or "restored" and false when it is absent.
+// VertBarState returns the vertBarState attribute, or "restored" and false when it is absent. Text outside the schema's type reads as absent.
 func (v NormalViewProperties) VertBarState() (SplitterBarState, bool) {
 	if _, ok := v.Node.Attr("", "vertBarState"); !ok {
 		return SplitterBarState("restored"), false
 	}
-	return schema.Enum[SplitterBarState](v.Node, "", "vertBarState")
+	return schema.Restrict(rPSplitterBarState, v.Node, "", "vertBarState", schema.Enum[SplitterBarState])
 }
 
 // SetVertBarState sets the vertBarState attribute.
 func (v NormalViewProperties) SetVertBarState(x SplitterBarState) error {
-	return schema.SetAttr(v.Node, "", "vertBarState", string(x))
+	return rPSplitterBarState.Set(v.Node, "", "vertBarState", string(x))
 }
 
-// HorzBarState returns the horzBarState attribute, or "restored" and false when it is absent.
+// HorzBarState returns the horzBarState attribute, or "restored" and false when it is absent. Text outside the schema's type reads as absent.
 func (v NormalViewProperties) HorzBarState() (SplitterBarState, bool) {
 	if _, ok := v.Node.Attr("", "horzBarState"); !ok {
 		return SplitterBarState("restored"), false
 	}
-	return schema.Enum[SplitterBarState](v.Node, "", "horzBarState")
+	return schema.Restrict(rPSplitterBarState, v.Node, "", "horzBarState", schema.Enum[SplitterBarState])
 }
 
 // SetHorzBarState sets the horzBarState attribute.
 func (v NormalViewProperties) SetHorzBarState(x SplitterBarState) error {
-	return schema.SetAttr(v.Node, "", "horzBarState", string(x))
+	return rPSplitterBarState.Set(v.Node, "", "horzBarState", string(x))
 }
 
-// PreferSingleView returns the preferSingleView attribute, or "false" and false when it is absent.
+// PreferSingleView returns the preferSingleView attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v NormalViewProperties) PreferSingleView() (bool, bool) {
 	if _, ok := v.Node.Attr("", "preferSingleView"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "preferSingleView")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "preferSingleView", schema.Bool)
 }
 
 // SetPreferSingleView sets the preferSingleView attribute.
 func (v NormalViewProperties) SetPreferSingleView(x bool) error {
-	return schema.SetBool(v.Node, "", "preferSingleView", x)
+	return rXsdBoolean.SetBool(v.Node, "", "preferSingleView", x)
 }
 
 // RestoredLeft returns the first p:restoredLeft child, zero if there is none.
@@ -487,7 +1108,7 @@ func (v NormalViewProperties) EnsureExtLst() (ExtensionList, error) {
 
 var tCommonViewProperties = schema.Type{Name: markup.Name{Space: NS, Local: "CT_CommonViewProperties"}, View: "CommonViewProperties",
 	Attributes: []schema.Attribute{
-		{Local: "varScale", Type: "xsd:boolean", Default: "false"},
+		{Local: "varScale", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "scale", TypeSpace: nsA, TypeName: "CT_Scale2D"},
@@ -499,17 +1120,17 @@ var tCommonViewProperties = schema.Type{Name: markup.Name{Space: NS, Local: "CT_
 // (ECMA-376 Part 1, transitional/pml.xsd).
 type CommonViewProperties struct{ Node markup.Node }
 
-// VarScale returns the varScale attribute, or "false" and false when it is absent.
+// VarScale returns the varScale attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CommonViewProperties) VarScale() (bool, bool) {
 	if _, ok := v.Node.Attr("", "varScale"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "varScale")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "varScale", schema.Bool)
 }
 
 // SetVarScale sets the varScale attribute.
 func (v CommonViewProperties) SetVarScale(x bool) error {
-	return schema.SetBool(v.Node, "", "varScale", x)
+	return rXsdBoolean.SetBool(v.Node, "", "varScale", x)
 }
 
 // Scale returns the first p:scale child, zero if there is none.
@@ -570,7 +1191,7 @@ func (v NotesTextViewProperties) EnsureExtLst() (ExtensionList, error) {
 var tOutlineViewSlideEntry = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OutlineViewSlideEntry"}, View: "OutlineViewSlideEntry",
 	Attributes: []schema.Attribute{
 		{Space: nsR, Local: "id", Type: "r:ST_RelationshipId", Required: true},
-		{Local: "collapse", Type: "xsd:boolean", Default: "false"},
+		{Local: "collapse", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -588,17 +1209,17 @@ func (v OutlineViewSlideEntry) SetRID(x string) error {
 	return schema.SetAttr(v.Node, nsR, "id", x)
 }
 
-// Collapse returns the collapse attribute, or "false" and false when it is absent.
+// Collapse returns the collapse attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v OutlineViewSlideEntry) Collapse() (bool, bool) {
 	if _, ok := v.Node.Attr("", "collapse"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "collapse")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "collapse", schema.Bool)
 }
 
 // SetCollapse sets the collapse attribute.
 func (v OutlineViewSlideEntry) SetCollapse(x bool) error {
-	return schema.SetBool(v.Node, "", "collapse", x)
+	return rXsdBoolean.SetBool(v.Node, "", "collapse", x)
 }
 
 var tOutlineViewSlideList = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OutlineViewSlideList"}, View: "OutlineViewSlideList",
@@ -680,7 +1301,7 @@ func (v OutlineViewProperties) EnsureExtLst() (ExtensionList, error) {
 
 var tSlideSorterViewProperties = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SlideSorterViewProperties"}, View: "SlideSorterViewProperties",
 	Attributes: []schema.Attribute{
-		{Local: "showFormatting", Type: "xsd:boolean", Default: "true"},
+		{Local: "showFormatting", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "cViewPr", TypeSpace: NS, TypeName: "CT_CommonViewProperties"},
@@ -692,17 +1313,17 @@ var tSlideSorterViewProperties = schema.Type{Name: markup.Name{Space: NS, Local:
 // (ECMA-376 Part 1, transitional/pml.xsd).
 type SlideSorterViewProperties struct{ Node markup.Node }
 
-// ShowFormatting returns the showFormatting attribute, or "true" and false when it is absent.
+// ShowFormatting returns the showFormatting attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v SlideSorterViewProperties) ShowFormatting() (bool, bool) {
 	if _, ok := v.Node.Attr("", "showFormatting"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "showFormatting")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showFormatting", schema.Bool)
 }
 
 // SetShowFormatting sets the showFormatting attribute.
 func (v SlideSorterViewProperties) SetShowFormatting(x bool) error {
-	return schema.SetBool(v.Node, "", "showFormatting", x)
+	return rXsdBoolean.SetBool(v.Node, "", "showFormatting", x)
 }
 
 // CViewPr returns the first p:cViewPr child, zero if there is none.
@@ -729,8 +1350,8 @@ func (v SlideSorterViewProperties) EnsureExtLst() (ExtensionList, error) {
 
 var tGuide = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Guide"}, View: "Guide",
 	Attributes: []schema.Attribute{
-		{Local: "orient", Type: "p:ST_Direction", Default: "vert"},
-		{Local: "pos", Type: "a:ST_Coordinate32", Default: "0"},
+		{Local: "orient", Type: "p:ST_Direction", Default: "vert", HasDefault: true},
+		{Local: "pos", Type: "a:ST_Coordinate32", Default: "0", HasDefault: true},
 	},
 }
 
@@ -738,30 +1359,30 @@ var tGuide = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Guide"}, View: 
 // (ECMA-376 Part 1, transitional/pml.xsd).
 type Guide struct{ Node markup.Node }
 
-// Orient returns the orient attribute, or "vert" and false when it is absent.
+// Orient returns the orient attribute, or "vert" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Guide) Orient() (Direction, bool) {
 	if _, ok := v.Node.Attr("", "orient"); !ok {
 		return Direction("vert"), false
 	}
-	return schema.Enum[Direction](v.Node, "", "orient")
+	return schema.Restrict(rPDirection, v.Node, "", "orient", schema.Enum[Direction])
 }
 
 // SetOrient sets the orient attribute.
 func (v Guide) SetOrient(x Direction) error {
-	return schema.SetAttr(v.Node, "", "orient", string(x))
+	return rPDirection.Set(v.Node, "", "orient", string(x))
 }
 
-// Pos returns the pos attribute, or "0" and false when it is absent.
+// Pos returns the pos attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Guide) Pos() (schema.EMU, bool) {
 	if _, ok := v.Node.Attr("", "pos"); !ok {
 		return schema.EMU(0), false
 	}
-	return schema.Measure[schema.EMU](v.Node, "", "pos")
+	return schema.Restrict(rACoordinate32, v.Node, "", "pos", schema.Measure[schema.EMU])
 }
 
 // SetPos sets the pos attribute.
 func (v Guide) SetPos(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "pos", x)
+	return rACoordinate32.Set(v.Node, "", "pos", strconv.FormatInt(int64(x), 10))
 }
 
 var tGuideList = schema.Type{Name: markup.Name{Space: NS, Local: "CT_GuideList"}, View: "GuideList",
@@ -798,9 +1419,9 @@ func (v GuideList) EachGuide() iter.Seq[Guide] {
 
 var tCommonSlideViewProperties = schema.Type{Name: markup.Name{Space: NS, Local: "CT_CommonSlideViewProperties"}, View: "CommonSlideViewProperties",
 	Attributes: []schema.Attribute{
-		{Local: "snapToGrid", Type: "xsd:boolean", Default: "true"},
-		{Local: "snapToObjects", Type: "xsd:boolean", Default: "false"},
-		{Local: "showGuides", Type: "xsd:boolean", Default: "false"},
+		{Local: "snapToGrid", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "snapToObjects", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "showGuides", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "cViewPr", TypeSpace: NS, TypeName: "CT_CommonViewProperties"},
@@ -812,43 +1433,43 @@ var tCommonSlideViewProperties = schema.Type{Name: markup.Name{Space: NS, Local:
 // (ECMA-376 Part 1, transitional/pml.xsd).
 type CommonSlideViewProperties struct{ Node markup.Node }
 
-// SnapToGrid returns the snapToGrid attribute, or "true" and false when it is absent.
+// SnapToGrid returns the snapToGrid attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CommonSlideViewProperties) SnapToGrid() (bool, bool) {
 	if _, ok := v.Node.Attr("", "snapToGrid"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "snapToGrid")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "snapToGrid", schema.Bool)
 }
 
 // SetSnapToGrid sets the snapToGrid attribute.
 func (v CommonSlideViewProperties) SetSnapToGrid(x bool) error {
-	return schema.SetBool(v.Node, "", "snapToGrid", x)
+	return rXsdBoolean.SetBool(v.Node, "", "snapToGrid", x)
 }
 
-// SnapToObjects returns the snapToObjects attribute, or "false" and false when it is absent.
+// SnapToObjects returns the snapToObjects attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CommonSlideViewProperties) SnapToObjects() (bool, bool) {
 	if _, ok := v.Node.Attr("", "snapToObjects"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "snapToObjects")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "snapToObjects", schema.Bool)
 }
 
 // SetSnapToObjects sets the snapToObjects attribute.
 func (v CommonSlideViewProperties) SetSnapToObjects(x bool) error {
-	return schema.SetBool(v.Node, "", "snapToObjects", x)
+	return rXsdBoolean.SetBool(v.Node, "", "snapToObjects", x)
 }
 
-// ShowGuides returns the showGuides attribute, or "false" and false when it is absent.
+// ShowGuides returns the showGuides attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CommonSlideViewProperties) ShowGuides() (bool, bool) {
 	if _, ok := v.Node.Attr("", "showGuides"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "showGuides")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showGuides", schema.Bool)
 }
 
 // SetShowGuides sets the showGuides attribute.
 func (v CommonSlideViewProperties) SetShowGuides(x bool) error {
-	return schema.SetBool(v.Node, "", "showGuides", x)
+	return rXsdBoolean.SetBool(v.Node, "", "showGuides", x)
 }
 
 // CViewPr returns the first p:cViewPr child, zero if there is none.
@@ -941,8 +1562,8 @@ func (v NotesViewProperties) EnsureExtLst() (ExtensionList, error) {
 
 var tViewProperties = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ViewProperties"}, View: "ViewProperties",
 	Attributes: []schema.Attribute{
-		{Local: "lastView", Type: "p:ST_ViewType", Default: "sldView"},
-		{Local: "showComments", Type: "xsd:boolean", Default: "true"},
+		{Local: "lastView", Type: "p:ST_ViewType", Default: "sldView", HasDefault: true},
+		{Local: "showComments", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "normalViewPr", TypeSpace: NS, TypeName: "CT_NormalViewProperties"},
@@ -960,30 +1581,30 @@ var tViewProperties = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ViewPr
 // (ECMA-376 Part 1, transitional/pml.xsd).
 type ViewProperties struct{ Node markup.Node }
 
-// LastView returns the lastView attribute, or "sldView" and false when it is absent.
+// LastView returns the lastView attribute, or "sldView" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ViewProperties) LastView() (ViewType, bool) {
 	if _, ok := v.Node.Attr("", "lastView"); !ok {
 		return ViewType("sldView"), false
 	}
-	return schema.Enum[ViewType](v.Node, "", "lastView")
+	return schema.Restrict(rPViewType, v.Node, "", "lastView", schema.Enum[ViewType])
 }
 
 // SetLastView sets the lastView attribute.
 func (v ViewProperties) SetLastView(x ViewType) error {
-	return schema.SetAttr(v.Node, "", "lastView", string(x))
+	return rPViewType.Set(v.Node, "", "lastView", string(x))
 }
 
-// ShowComments returns the showComments attribute, or "true" and false when it is absent.
+// ShowComments returns the showComments attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ViewProperties) ShowComments() (bool, bool) {
 	if _, ok := v.Node.Attr("", "showComments"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "showComments")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showComments", schema.Bool)
 }
 
 // SetShowComments sets the showComments attribute.
 func (v ViewProperties) SetShowComments(x bool) error {
-	return schema.SetBool(v.Node, "", "showComments", x)
+	return rXsdBoolean.SetBool(v.Node, "", "showComments", x)
 }
 
 // NormalViewPr returns the first p:normalViewPr child, zero if there is none.

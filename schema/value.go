@@ -13,12 +13,13 @@ import (
 func trim(s string) string { return strings.Trim(s, " \t\r\n") }
 
 // ParseBool reads a boolean as XML Schema writes it, or as the ST_OnOff of
-// Transitional documents does ("on" and "off").
+// Transitional documents does ("on" and "off"), and as VML writes it ("t",
+// "f", "True" and "False").
 func ParseBool(s string) (value, ok bool) {
 	switch trim(s) {
-	case "1", "true", "on":
+	case "1", "true", "on", "t", "True":
 		return true, true
-	case "0", "false", "off":
+	case "0", "false", "off", "f", "False":
 		return false, true
 	}
 	return false, false

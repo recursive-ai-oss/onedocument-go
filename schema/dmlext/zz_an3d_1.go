@@ -11,6 +11,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dml"
+	"strconv"
 )
 
 var tAn3dEmbeddedAnimation = schema.Type{Name: markup.Name{Space: NSAn3d, Local: "CT_EmbeddedAnimation"}, View: "An3dEmbeddedAnimation",
@@ -27,14 +28,14 @@ var tAn3dEmbeddedAnimation = schema.Type{Name: markup.Name{Space: NSAn3d, Local:
 // (a Microsoft extension, microsoft/MS-ODRAWXML/34-drawing-2018-animation-model3d.xsd).
 type An3dEmbeddedAnimation struct{ Node markup.Node }
 
-// AnimId returns the animId attribute.
+// AnimId returns the animId attribute. Text outside the schema's type reads as absent.
 func (v An3dEmbeddedAnimation) AnimId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "animId")
+	return schema.Restrict(rAn3dEmbeddedAnimationID, v.Node, "", "animId", schema.Uint)
 }
 
 // SetAnimId sets the animId attribute.
 func (v An3dEmbeddedAnimation) SetAnimId(x uint64) error {
-	return schema.SetUint(v.Node, "", "animId", x)
+	return rAn3dEmbeddedAnimationID.Set(v.Node, "", "animId", strconv.FormatUint(x, 10))
 }
 
 // AnimPr returns the first an3d:animPr child, zero if there is none.
@@ -62,7 +63,7 @@ func (v An3dEmbeddedAnimation) EnsureExtLst() (dml.OfficeArtExtensionList, error
 var tAn3dPosterFrame = schema.Type{Name: markup.Name{Space: NSAn3d, Local: "CT_PosterFrame"}, View: "An3dPosterFrame",
 	Attributes: []schema.Attribute{
 		{Local: "animId", Type: "an3d:ST_EmbeddedAnimationID", Required: true},
-		{Local: "frame", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
+		{Local: "frame", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
 	},
 }
 
@@ -70,25 +71,25 @@ var tAn3dPosterFrame = schema.Type{Name: markup.Name{Space: NSAn3d, Local: "CT_P
 // (a Microsoft extension, microsoft/MS-ODRAWXML/34-drawing-2018-animation-model3d.xsd).
 type An3dPosterFrame struct{ Node markup.Node }
 
-// AnimId returns the animId attribute.
+// AnimId returns the animId attribute. Text outside the schema's type reads as absent.
 func (v An3dPosterFrame) AnimId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "animId")
+	return schema.Restrict(rAn3dEmbeddedAnimationID, v.Node, "", "animId", schema.Uint)
 }
 
 // SetAnimId sets the animId attribute.
 func (v An3dPosterFrame) SetAnimId(x uint64) error {
-	return schema.SetUint(v.Node, "", "animId", x)
+	return rAn3dEmbeddedAnimationID.Set(v.Node, "", "animId", strconv.FormatUint(x, 10))
 }
 
-// Frame returns the frame attribute, or "0" and false when it is absent.
+// Frame returns the frame attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v An3dPosterFrame) Frame() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "frame"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "frame")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "frame", schema.PercentAttr)
 }
 
 // SetFrame sets the frame attribute.
 func (v An3dPosterFrame) SetFrame(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "frame", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "frame", x)
 }

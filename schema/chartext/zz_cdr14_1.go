@@ -17,7 +17,7 @@ import (
 var tCdr14ApplicationNonVisualDrawingProps = schema.Type{Name: markup.Name{Space: NSCdr14, Local: "CT_ApplicationNonVisualDrawingProps"}, View: "Cdr14ApplicationNonVisualDrawingProps",
 	Attributes: []schema.Attribute{
 		{Local: "macro", Type: "xsd:string"},
-		{Local: "fPublished", Type: "xsd:boolean", Default: "false"},
+		{Local: "fPublished", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -35,17 +35,17 @@ func (v Cdr14ApplicationNonVisualDrawingProps) SetMacro(x string) error {
 	return schema.SetAttr(v.Node, "", "macro", x)
 }
 
-// FPublished returns the fPublished attribute, or "false" and false when it is absent.
+// FPublished returns the fPublished attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Cdr14ApplicationNonVisualDrawingProps) FPublished() (bool, bool) {
 	if _, ok := v.Node.Attr("", "fPublished"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "fPublished")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "fPublished", schema.Bool)
 }
 
 // SetFPublished sets the fPublished attribute.
 func (v Cdr14ApplicationNonVisualDrawingProps) SetFPublished(x bool) error {
-	return schema.SetBool(v.Node, "", "fPublished", x)
+	return rXsdBoolean.SetBool(v.Node, "", "fPublished", x)
 }
 
 var tCdr14ContentPartNonVisual = schema.Type{Name: markup.Name{Space: NSCdr14, Local: "CT_ContentPartNonVisual"}, View: "Cdr14ContentPartNonVisual",
@@ -84,7 +84,7 @@ func (v Cdr14ContentPartNonVisual) EnsureCNvContentPartPr() (dmlext.A14NonVisual
 var tCdr14ContentPart = schema.Type{Name: markup.Name{Space: NSCdr14, Local: "CT_ContentPart"}, View: "Cdr14ContentPart",
 	Attributes: []schema.Attribute{
 		{Space: nsR, Local: "id", Type: "r:ST_RelationshipId", Required: true},
-		{Local: "bwMode", Type: "a:ST_BlackWhiteMode", Default: "auto"},
+		{Local: "bwMode", Type: "a:ST_BlackWhiteMode", Default: "auto", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSCdr14, Local: "nvContentPartPr", TypeSpace: NSCdr14, TypeName: "CT_ContentPartNonVisual"},
@@ -108,17 +108,17 @@ func (v Cdr14ContentPart) SetRID(x string) error {
 	return schema.SetAttr(v.Node, nsR, "id", x)
 }
 
-// BwMode returns the bwMode attribute, or "auto" and false when it is absent.
+// BwMode returns the bwMode attribute, or "auto" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Cdr14ContentPart) BwMode() (dml.BlackWhiteMode, bool) {
 	if _, ok := v.Node.Attr("", "bwMode"); !ok {
 		return dml.BlackWhiteMode("auto"), false
 	}
-	return schema.Enum[dml.BlackWhiteMode](v.Node, "", "bwMode")
+	return schema.Restrict(rABlackWhiteMode, v.Node, "", "bwMode", schema.Enum[dml.BlackWhiteMode])
 }
 
 // SetBwMode sets the bwMode attribute.
 func (v Cdr14ContentPart) SetBwMode(x dml.BlackWhiteMode) error {
-	return schema.SetAttr(v.Node, "", "bwMode", string(x))
+	return rABlackWhiteMode.Set(v.Node, "", "bwMode", string(x))
 }
 
 // NvContentPartPr returns the first cdr14:nvContentPartPr child, zero if there is none.

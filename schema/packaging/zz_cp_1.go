@@ -115,91 +115,91 @@ func (v CoreProperties) EnsureVersion() (schema.StringElement, error) {
 }
 
 // Created returns the first dcterms:created child, zero if there is none.
-func (v CoreProperties) Created() markup.Node {
-	return v.Node.Child(nsDcterms, "created")
+func (v CoreProperties) Created() schema.StringElement {
+	return schema.StringElement{Node: v.Node.Child(nsDcterms, "created")}
 }
 
 // EnsureCreated returns the first dcterms:created child, inserting one if there is none.
-func (v CoreProperties) EnsureCreated() (markup.Node, error) {
+func (v CoreProperties) EnsureCreated() (schema.StringElement, error) {
 	n, err := schema.Ensure(v.Node, &tCoreProperties, 2)
-	return n, err
+	return schema.StringElement{Node: n}, err
 }
 
 // Creator returns the first dc:creator child, zero if there is none.
-func (v CoreProperties) Creator() markup.Node {
-	return v.Node.Child(nsDc, "creator")
+func (v CoreProperties) Creator() schema.StringElement {
+	return schema.StringElement{Node: v.Node.Child(nsDc, "creator")}
 }
 
 // EnsureCreator returns the first dc:creator child, inserting one if there is none.
-func (v CoreProperties) EnsureCreator() (markup.Node, error) {
+func (v CoreProperties) EnsureCreator() (schema.StringElement, error) {
 	n, err := schema.Ensure(v.Node, &tCoreProperties, 3)
-	return n, err
+	return schema.StringElement{Node: n}, err
 }
 
 // Description returns the first dc:description child, zero if there is none.
-func (v CoreProperties) Description() markup.Node {
-	return v.Node.Child(nsDc, "description")
+func (v CoreProperties) Description() schema.StringElement {
+	return schema.StringElement{Node: v.Node.Child(nsDc, "description")}
 }
 
 // EnsureDescription returns the first dc:description child, inserting one if there is none.
-func (v CoreProperties) EnsureDescription() (markup.Node, error) {
+func (v CoreProperties) EnsureDescription() (schema.StringElement, error) {
 	n, err := schema.Ensure(v.Node, &tCoreProperties, 4)
-	return n, err
+	return schema.StringElement{Node: n}, err
 }
 
 // Identifier returns the first dc:identifier child, zero if there is none.
-func (v CoreProperties) Identifier() markup.Node {
-	return v.Node.Child(nsDc, "identifier")
+func (v CoreProperties) Identifier() schema.StringElement {
+	return schema.StringElement{Node: v.Node.Child(nsDc, "identifier")}
 }
 
 // EnsureIdentifier returns the first dc:identifier child, inserting one if there is none.
-func (v CoreProperties) EnsureIdentifier() (markup.Node, error) {
+func (v CoreProperties) EnsureIdentifier() (schema.StringElement, error) {
 	n, err := schema.Ensure(v.Node, &tCoreProperties, 5)
-	return n, err
+	return schema.StringElement{Node: n}, err
 }
 
 // Language returns the first dc:language child, zero if there is none.
-func (v CoreProperties) Language() markup.Node {
-	return v.Node.Child(nsDc, "language")
+func (v CoreProperties) Language() schema.StringElement {
+	return schema.StringElement{Node: v.Node.Child(nsDc, "language")}
 }
 
 // EnsureLanguage returns the first dc:language child, inserting one if there is none.
-func (v CoreProperties) EnsureLanguage() (markup.Node, error) {
+func (v CoreProperties) EnsureLanguage() (schema.StringElement, error) {
 	n, err := schema.Ensure(v.Node, &tCoreProperties, 7)
-	return n, err
+	return schema.StringElement{Node: n}, err
 }
 
 // Modified returns the first dcterms:modified child, zero if there is none.
-func (v CoreProperties) Modified() markup.Node {
-	return v.Node.Child(nsDcterms, "modified")
+func (v CoreProperties) Modified() schema.StringElement {
+	return schema.StringElement{Node: v.Node.Child(nsDcterms, "modified")}
 }
 
 // EnsureModified returns the first dcterms:modified child, inserting one if there is none.
-func (v CoreProperties) EnsureModified() (markup.Node, error) {
+func (v CoreProperties) EnsureModified() (schema.StringElement, error) {
 	n, err := schema.Ensure(v.Node, &tCoreProperties, 10)
-	return n, err
+	return schema.StringElement{Node: n}, err
 }
 
 // Subject returns the first dc:subject child, zero if there is none.
-func (v CoreProperties) Subject() markup.Node {
-	return v.Node.Child(nsDc, "subject")
+func (v CoreProperties) Subject() schema.StringElement {
+	return schema.StringElement{Node: v.Node.Child(nsDc, "subject")}
 }
 
 // EnsureSubject returns the first dc:subject child, inserting one if there is none.
-func (v CoreProperties) EnsureSubject() (markup.Node, error) {
+func (v CoreProperties) EnsureSubject() (schema.StringElement, error) {
 	n, err := schema.Ensure(v.Node, &tCoreProperties, 12)
-	return n, err
+	return schema.StringElement{Node: n}, err
 }
 
 // Title returns the first dc:title child, zero if there is none.
-func (v CoreProperties) Title() markup.Node {
-	return v.Node.Child(nsDc, "title")
+func (v CoreProperties) Title() schema.StringElement {
+	return schema.StringElement{Node: v.Node.Child(nsDc, "title")}
 }
 
 // EnsureTitle returns the first dc:title child, inserting one if there is none.
-func (v CoreProperties) EnsureTitle() (markup.Node, error) {
+func (v CoreProperties) EnsureTitle() (schema.StringElement, error) {
 	n, err := schema.Ensure(v.Node, &tCoreProperties, 13)
-	return n, err
+	return schema.StringElement{Node: n}, err
 }
 
 var tKeywords = schema.Type{Name: markup.Name{Space: NSCp, Local: "CT_Keywords"}, View: "Keywords",

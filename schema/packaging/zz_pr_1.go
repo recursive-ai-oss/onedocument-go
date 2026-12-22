@@ -69,14 +69,14 @@ func (v Relationship) SetValue(x string) error {
 	return schema.SetText(v.Node, x)
 }
 
-// TargetMode returns the TargetMode attribute.
+// TargetMode returns the TargetMode attribute. Text outside the schema's type reads as absent.
 func (v Relationship) TargetMode() (TargetMode, bool) {
-	return schema.Enum[TargetMode](v.Node, "", "TargetMode")
+	return schema.Restrict(rPrTargetMode, v.Node, "", "TargetMode", schema.Enum[TargetMode])
 }
 
 // SetTargetMode sets the TargetMode attribute.
 func (v Relationship) SetTargetMode(x TargetMode) error {
-	return schema.SetAttr(v.Node, "", "TargetMode", string(x))
+	return rPrTargetMode.Set(v.Node, "", "TargetMode", string(x))
 }
 
 // Target returns the Target attribute.

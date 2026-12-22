@@ -72,8 +72,10 @@ type Attribute struct {
 	// Type is the simple type, such as "w:ST_Jc" or "xsd:int".
 	Type     string
 	Required bool
-	// Default is the value the schema gives an absent attribute, if any.
-	Default string
+	// Default is the value the schema gives an absent attribute, when
+	// HasDefault says it gives one. The typed getter returns it, with false.
+	Default    string
+	HasDefault bool
 }
 
 // Element describes a child element.
@@ -84,7 +86,8 @@ type Element struct {
 	// element. Both are "" where no pinned schema declares it.
 	TypeSpace, TypeName string
 	// Rank is the position among the children: a child comes after every child
-	// of lower rank. Children that may be mixed freely share a rank.
+	// of lower rank. Children that may be mixed freely share a rank, except
+	// in run and font properties, which take the order the schema lists.
 	Rank uint16
 	// Choice is non-zero for a child that is one alternative of a choice made
 	// once: two children with the same Choice and different Alternative

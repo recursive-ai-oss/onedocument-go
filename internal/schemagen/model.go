@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"recursiveai.org/go/onedocument/markup"
@@ -21,6 +22,10 @@ type attribute struct {
 	typ          name
 	required     bool
 	def          string
+	hasDef       bool
+	// inline is the anonymous simple type of the declaration, if it has one.
+	inline     markup.Node
+	inlineFrom def
 }
 
 type element struct {
@@ -66,6 +71,9 @@ type builder struct {
 	owner   name
 	choices int
 	stack   map[string]bool // groups being expanded
+	// listed is set inside a group of properties, whose members are inserted in
+	// the order the schema lists them although it lets them stand in any.
+	listed bool
 }
 
 func buildModel(l *library) (*model, error) {
@@ -214,6 +222,11 @@ type pos struct {
 	many        bool // within a repeated group
 }
 
+// listedProperties are the types that are themselves such a group of properties.
+var listedProperties = map[name]bool{
+	{Space: nsSML, Local: "CT_Font"}: true, {Space: nsSML, Local: "CT_RPrElt"}: true,
+}
+
 // complexBody reads the content of a complexType, complexContent extension or
 // similar, returning the first rank not taken.
 func (b *builder) complexBody(n markup.Node, d def, at pos) (int, error) {
@@ -232,9 +245,10 @@ func (b *builder) complexBody(n markup.Node, d def, at pos) (int, error) {
 			b.t.anyAttr = true
 		case "simpleContent", "complexContent":
 			if c.LocalName() == "simpleContent" {
-				err = b.derived(c, d, at, true)
+				rank, err = b.derived(c, d, at, true)
 			} else {
-				err = b.derived(c, d, at, false)
+				at.rank = rank
+				rank, err = b.derived(c, d, at, false)
 			}
 		case "annotation":
 		default:
@@ -247,7 +261,7 @@ func (b *builder) complexBody(n markup.Node, d def, at pos) (int, error) {
 	return rank, nil
 }
 
-func (b *builder) derived(n markup.Node, d def, at pos, simple bool) error {
+func (b *builder) derived(n markup.Node, d def, at pos, simple bool) (int, error) {
 	for c := range n.Elements() {
 		how := c.LocalName()
 		if how != "extension" && how != "restriction" {
@@ -259,17 +273,16 @@ func (b *builder) derived(n markup.Node, d def, at pos, simple bool) error {
 			if how == "extension" {
 				rank, err := b.complexBody(bd.node, bd, at)
 				if err != nil {
-					return err
+					return 0, err
 				}
 				at.rank = rank
 			}
 		} else if simple {
 			b.t.text = base
 		}
-		_, err := b.complexBody(c, d, at)
-		return err
+		return b.complexBody(c, d, at)
 	}
-	return fmt.Errorf("content that is neither extension nor restriction")
+	return 0, fmt.Errorf("content that is neither extension nor restriction")
 }
 
 func occurs(n markup.Node) (many bool) {
@@ -292,6 +305,10 @@ func (b *builder) particle(n markup.Node, d def, at pos) (int, error) {
 		inner := at
 		inner.many = at.many || many
 		inner.mixed = at.mixed || many || kind == "all"
+		if kind == "choice" && (b.listed || listedProperties[b.owner]) {
+			// Ranked like a sequence; each may still occur, and more than once.
+			kind, inner.mixed, inner.many = "sequence", false, true
+		}
 		alternatives := 0
 		for c := range n.Elements() {
 			if c.LocalName() != "annotation" {
@@ -350,6 +367,10 @@ func (b *builder) particle(n markup.Node, d def, at pos) (int, error) {
 		inner := at
 		inner.many = at.many || many
 		inner.mixed = at.mixed || many
+		if ref == (name{Space: nsWML, Local: "EG_RPrBase"}) {
+			b.listed, inner.mixed = true, false
+			defer func() { b.listed = false }()
+		}
 		next := at.rank
 		for c := range g.node.Elements() {
 			if c.LocalName() == "annotation" {
@@ -479,7 +500,8 @@ func (b *builder) attribute(n markup.Node, d def, global bool) {
 	if attr(n, "use") == "prohibited" {
 		return
 	}
-	a := &attribute{required: attr(n, "use") == "required", def: attr(n, "default")}
+	a := &attribute{required: attr(n, "use") == "required"}
+	a.def, a.hasDef = n.Attr("", "default")
 	decl, x := n, d.schema
 	if ref := attr(n, "ref"); ref != "" {
 		key := qname(n, d.schema, ref)
@@ -489,8 +511,8 @@ func (b *builder) attribute(n markup.Node, d def, global bool) {
 			decl = markup.Node{} // xml:space and the like
 		} else {
 			decl, x = g.node, g.schema
-			if a.def == "" {
-				a.def = attr(decl, "default")
+			if !a.hasDef {
+				a.def, a.hasDef = decl.Attr("", "default")
 			}
 		}
 	} else {
@@ -507,6 +529,7 @@ func (b *builder) attribute(n markup.Node, d def, global bool) {
 		} else {
 			for c := range decl.Elements() {
 				if is(c, "simpleType") {
+					a.inline, a.inlineFrom = c, def{c, x}
 					for r := range c.Elements() {
 						if is(r, "restriction") {
 							a.typ = qname(r, x, attr(r, "base"))
@@ -526,7 +549,7 @@ func (b *builder) attribute(n markup.Node, d def, global bool) {
 
 // kind is how a value of a simple type appears in Go.
 type kind struct {
-	k    string // string, bool, int, uint, float, bytes, list, enum, measure, percent, numberOrPercent
+	k    string // string, bool, int, uint, float, bytes, list, enum, measure, percent, numberOrPercent, numberOrToken
 	enum name
 	unit string
 }
@@ -556,6 +579,15 @@ type facts struct {
 }
 
 func (m *model) facts(t name, depth int, f *facts) {
+	for _, d := range m.lib.defs["simpleType"][t] {
+		for c := range d.node.Elements() {
+			for p := range c.Elements() {
+				if is(p, "pattern") && strings.HasSuffix(attr(p, "value"), "%") {
+					f.percent = true
+				}
+			}
+		}
+	}
 	if t.Space == nsShared && strings.HasSuffix(t.Local, "Percentage") {
 		f.percent, f.percentString = true, true
 	}
@@ -618,7 +650,20 @@ func (m *model) enumValues(t name) []string {
 	return out
 }
 
+// shared redirects a simple type that a schema names in a main vocabulary's
+// namespace and only the shared types declare, as the Word extensions do with
+// ST_OnOff.
+func (m *model) shared(t name) name {
+	if t.Space != nsXSD && m.lib.defs["simpleType"][t] == nil {
+		if s := (name{Space: nsShared, Local: t.Local}); m.lib.defs["simpleType"][s] != nil {
+			return s
+		}
+	}
+	return t
+}
+
 func (m *model) kind(t name, depth int) kind {
+	t = m.shared(t)
 	if t.Space == nsXSD {
 		switch t.Local {
 		case "boolean":
@@ -644,18 +689,35 @@ func (m *model) kind(t name, depth int) kind {
 	if len(defs) == 0 || depth > 16 {
 		return kind{k: "string"}
 	}
+	// A union with words is judged before its percentages are.
+	if d := defs[0]; unionOf(d) {
+		if k := m.unionKind(m.ruleOf(t, false, 0), bases(d), depth); k.k == "numberOrToken" {
+			return k
+		}
+	}
 	var f facts
 	m.facts(t, 0, &f)
 	if f.percent {
 		switch {
 		case f.universal:
 			return kind{k: "string"}
-		case t.Space == nsDML:
-			return kind{k: "percent"}
+		case t.Space != nsShared && slices.Equal(bases(defs[0]), []name{{Space: nsXSD, Local: "string"}}):
+			// A pattern of its own, as a:ST_TextBulletSizePercent, stays text.
+			return kind{k: "string"}
+		case t.Space == nsWML || namespaces[t.Space].pkg == "chartml":
+			return kind{k: "numberOrPercent"}
 		}
-		return kind{k: "numberOrPercent"}
+		return kind{k: "percent"}
 	}
-	if len(m.enumValues(t)) > 0 {
+	if values := m.enumValues(t); len(values) > 0 {
+		if booleanWords(values) && (strings.Contains(t.Local, "TrueFalse") || strings.Contains(t.Local, "OnOff")) {
+			return kind{k: "bool"}
+		}
+		if b := bases(defs[0]); len(b) == 1 && numbers(values) {
+			if k := m.kind(b[0], depth+1); k.k == "int" || k.k == "uint" {
+				return k
+			}
+		}
 		return kind{k: "enum", enum: t}
 	}
 	for c := range defs[0].node.Elements() {
@@ -663,22 +725,7 @@ func (m *model) kind(t name, depth int) kind {
 		case "list":
 			return kind{k: "list"}
 		case "union":
-			var out kind
-			for i, b := range bases(defs[0]) {
-				k := m.kind(b, depth+1)
-				switch {
-				case k.k == "bool":
-					return k
-				case i == 0:
-					out = k
-				case out != k:
-					out = kind{k: "string"}
-				}
-			}
-			if out.k == "enum" || out.k == "" {
-				return kind{k: "string"}
-			}
-			return out
+			return m.unionKind(m.ruleOf(t, false, 0), bases(defs[0]), depth)
 		}
 	}
 	if b := bases(defs[0]); len(b) > 0 {
@@ -713,4 +760,85 @@ func (m *model) uses() {
 			m.types[typ].used += " among others"
 		}
 	}
+}
+
+// unionKind chooses the Go form of a union: the form its members share, a number or a word
+// where they are numbers and words, and a string otherwise.
+func (m *model) unionKind(r *rule, members []name, depth int) kind {
+	var number, word, boolean bool
+	var free bool
+	var visit func(*rule)
+	visit = func(r *rule) {
+		switch {
+		case r.union != nil:
+			for _, u := range r.union {
+				visit(u)
+			}
+		case r.free():
+			free = true
+		case r.prim == "Boolean" || r.values != nil && r.prim == "" && booleanWords(append([]string{"t", "f"}, r.values...)):
+			boolean = true
+		case r.prim == "Integer" || r.prim == "Number":
+			number = true
+		case r.values != nil:
+			word = true
+		}
+	}
+	visit(r)
+	switch {
+	case free:
+		return kind{k: "string"}
+	case number && (word || boolean):
+		return kind{k: "numberOrToken"}
+	case boolean && !word:
+		return kind{k: "bool"}
+	}
+	var out kind
+	for i, b := range members {
+		k := m.kind(b, depth+1)
+		if i == 0 {
+			out = k
+		} else if out != k {
+			return kind{k: "string"}
+		}
+	}
+	if out.k == "enum" || out.k == "" {
+		return kind{k: "string"}
+	}
+	return out
+}
+
+// booleanWords reports whether an enumeration spells true and false only.
+func booleanWords(values []string) bool {
+	var yes, no bool
+	for _, v := range values {
+		switch v {
+		case "t", "true", "True", "on":
+			yes = true
+		case "f", "false", "False", "off":
+			no = true
+		case "", "0", "1":
+		default:
+			return false
+		}
+	}
+	return yes && no
+}
+
+func numbers(values []string) bool {
+	for _, v := range values {
+		if _, err := strconv.Atoi(v); err != nil {
+			return false
+		}
+	}
+	return true
+}
+
+func unionOf(d def) bool {
+	for c := range d.node.Elements() {
+		if c.LocalName() == "union" {
+			return true
+		}
+	}
+	return false
 }

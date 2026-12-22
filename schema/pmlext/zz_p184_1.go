@@ -22,12 +22,12 @@ var tP184ClassificationOutcome = schema.Type{Name: markup.Name{Space: NSP184, Lo
 // (a Microsoft extension, microsoft/MS-PPTX/13-powerpoint-2018-4-main.xsd).
 type P184ClassificationOutcome struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v P184ClassificationOutcome) Val() (P184ClassificationOutcomeType, bool) {
-	return schema.Enum[P184ClassificationOutcomeType](v.Node, "", "val")
+	return schema.Restrict(rP184ClassificationOutcomeType, v.Node, "", "val", schema.Enum[P184ClassificationOutcomeType])
 }
 
 // SetVal sets the val attribute.
 func (v P184ClassificationOutcome) SetVal(x P184ClassificationOutcomeType) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rP184ClassificationOutcomeType.Set(v.Node, "", "val", string(x))
 }

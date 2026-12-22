@@ -11,7 +11,10 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 )
 
-type name = markup.Name
+type (
+	name = markup.Name
+	node = markup.Node
+)
 
 // def is one definition of a global component: a node of one schema file.
 type def struct {

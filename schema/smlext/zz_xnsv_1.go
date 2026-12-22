@@ -12,6 +12,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/sml"
+	"strconv"
 )
 
 var tXnsvNamedSheetViews = schema.Type{Name: markup.Name{Space: NSXnsv, Local: "CT_NamedSheetViews"}, View: "XnsvNamedSheetViews",
@@ -163,14 +164,14 @@ func (v XnsvNsvFilter) SetRef(x string) error {
 	return schema.SetAttr(v.Node, "", "ref", x)
 }
 
-// TableId returns the tableId attribute.
+// TableId returns the tableId attribute. Text outside the schema's type reads as absent.
 func (v XnsvNsvFilter) TableId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "tableId")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "tableId", schema.Uint)
 }
 
 // SetTableId sets the tableId attribute.
 func (v XnsvNsvFilter) SetTableId(x uint64) error {
-	return schema.SetUint(v.Node, "", "tableId", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "tableId", strconv.FormatUint(x, 10))
 }
 
 // ColumnFilter returns the first xnsv:columnFilter child, zero if there is none.
@@ -233,14 +234,14 @@ var tXnsvColumnFilter = schema.Type{Name: markup.Name{Space: NSXnsv, Local: "CT_
 // (a Microsoft extension, microsoft/MS-XLSX/26-spreadsheetml-2019-namedsheetviews.xsd).
 type XnsvColumnFilter struct{ Node markup.Node }
 
-// ColId returns the colId attribute.
+// ColId returns the colId attribute. Text outside the schema's type reads as absent.
 func (v XnsvColumnFilter) ColId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "colId")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "colId", schema.Uint)
 }
 
 // SetColId sets the colId attribute.
 func (v XnsvColumnFilter) SetColId(x uint64) error {
-	return schema.SetUint(v.Node, "", "colId", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "colId", strconv.FormatUint(x, 10))
 }
 
 // ID returns the id attribute.
@@ -299,8 +300,8 @@ func (v XnsvColumnFilter) EnsureExtLst() (sml.ExtensionList, error) {
 
 var tXnsvSortRules = schema.Type{Name: markup.Name{Space: NSXnsv, Local: "CT_SortRules"}, View: "XnsvSortRules",
 	Attributes: []schema.Attribute{
-		{Local: "sortMethod", Type: "x:ST_SortMethod", Default: "none"},
-		{Local: "caseSensitive", Type: "xsd:boolean", Default: "false"},
+		{Local: "sortMethod", Type: "x:ST_SortMethod", Default: "none", HasDefault: true},
+		{Local: "caseSensitive", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSXnsv, Local: "sortRule", TypeSpace: NSXnsv, TypeName: "CT_SortRule", Many: true},
@@ -312,30 +313,30 @@ var tXnsvSortRules = schema.Type{Name: markup.Name{Space: NSXnsv, Local: "CT_Sor
 // (a Microsoft extension, microsoft/MS-XLSX/26-spreadsheetml-2019-namedsheetviews.xsd).
 type XnsvSortRules struct{ Node markup.Node }
 
-// SortMethod returns the sortMethod attribute, or "none" and false when it is absent.
+// SortMethod returns the sortMethod attribute, or "none" and false when it is absent. Text outside the schema's type reads as absent.
 func (v XnsvSortRules) SortMethod() (sml.SortMethod, bool) {
 	if _, ok := v.Node.Attr("", "sortMethod"); !ok {
 		return sml.SortMethod("none"), false
 	}
-	return schema.Enum[sml.SortMethod](v.Node, "", "sortMethod")
+	return schema.Restrict(rXSortMethod, v.Node, "", "sortMethod", schema.Enum[sml.SortMethod])
 }
 
 // SetSortMethod sets the sortMethod attribute.
 func (v XnsvSortRules) SetSortMethod(x sml.SortMethod) error {
-	return schema.SetAttr(v.Node, "", "sortMethod", string(x))
+	return rXSortMethod.Set(v.Node, "", "sortMethod", string(x))
 }
 
-// CaseSensitive returns the caseSensitive attribute, or "false" and false when it is absent.
+// CaseSensitive returns the caseSensitive attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v XnsvSortRules) CaseSensitive() (bool, bool) {
 	if _, ok := v.Node.Attr("", "caseSensitive"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "caseSensitive")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "caseSensitive", schema.Bool)
 }
 
 // SetCaseSensitive sets the caseSensitive attribute.
 func (v XnsvSortRules) SetCaseSensitive(x bool) error {
-	return schema.SetBool(v.Node, "", "caseSensitive", x)
+	return rXsdBoolean.SetBool(v.Node, "", "caseSensitive", x)
 }
 
 // SortRule returns the first xnsv:sortRule child, zero if there is none.
@@ -387,14 +388,14 @@ var tXnsvSortRule = schema.Type{Name: markup.Name{Space: NSXnsv, Local: "CT_Sort
 // (a Microsoft extension, microsoft/MS-XLSX/26-spreadsheetml-2019-namedsheetviews.xsd).
 type XnsvSortRule struct{ Node markup.Node }
 
-// ColId returns the colId attribute.
+// ColId returns the colId attribute. Text outside the schema's type reads as absent.
 func (v XnsvSortRule) ColId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "colId")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "colId", schema.Uint)
 }
 
 // SetColId sets the colId attribute.
 func (v XnsvSortRule) SetColId(x uint64) error {
-	return schema.SetUint(v.Node, "", "colId", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "colId", strconv.FormatUint(x, 10))
 }
 
 // ID returns the id attribute.

@@ -24,14 +24,14 @@ var tW15SdtAppearance = schema.Type{Name: markup.Name{Space: NSW15, Local: "CT_S
 // (a Microsoft extension, microsoft/MS-DOCX/02-word-2012-wordml.xsd).
 type W15SdtAppearance struct{ Node markup.Node }
 
-// Val returns the w15:val attribute.
+// Val returns the w15:val attribute. Text outside the schema's type reads as absent.
 func (v W15SdtAppearance) Val() (W15SdtAppearanceValue, bool) {
-	return schema.Enum[W15SdtAppearanceValue](v.Node, NSW15, "val")
+	return schema.Restrict(rW15SdtAppearance, v.Node, NSW15, "val", schema.Enum[W15SdtAppearanceValue])
 }
 
 // SetVal sets the w15:val attribute.
 func (v W15SdtAppearance) SetVal(x W15SdtAppearanceValue) error {
-	return schema.SetAttr(v.Node, NSW15, "val", string(x))
+	return rW15SdtAppearance.Set(v.Node, NSW15, "val", string(x))
 }
 
 var tW15CommentsEx = schema.Type{Name: markup.Name{Space: NSW15, Local: "CT_CommentsEx"}, View: "W15CommentsEx",
@@ -78,34 +78,34 @@ var tW15CommentEx = schema.Type{Name: markup.Name{Space: NSW15, Local: "CT_Comme
 // (a Microsoft extension, microsoft/MS-DOCX/02-word-2012-wordml.xsd).
 type W15CommentEx struct{ Node markup.Node }
 
-// ParaId returns the w15:paraId attribute.
+// ParaId returns the w15:paraId attribute. Text outside the schema's type reads as absent.
 func (v W15CommentEx) ParaId() (string, bool) {
-	return v.Node.Attr(NSW15, "paraId")
+	return schema.Restrict(rWLongHexNumber, v.Node, NSW15, "paraId", markup.Node.Attr)
 }
 
 // SetParaId sets the w15:paraId attribute.
 func (v W15CommentEx) SetParaId(x string) error {
-	return schema.SetAttr(v.Node, NSW15, "paraId", x)
+	return rWLongHexNumber.Set(v.Node, NSW15, "paraId", x)
 }
 
-// ParaIdParent returns the w15:paraIdParent attribute.
+// ParaIdParent returns the w15:paraIdParent attribute. Text outside the schema's type reads as absent.
 func (v W15CommentEx) ParaIdParent() (string, bool) {
-	return v.Node.Attr(NSW15, "paraIdParent")
+	return schema.Restrict(rWLongHexNumber, v.Node, NSW15, "paraIdParent", markup.Node.Attr)
 }
 
 // SetParaIdParent sets the w15:paraIdParent attribute.
 func (v W15CommentEx) SetParaIdParent(x string) error {
-	return schema.SetAttr(v.Node, NSW15, "paraIdParent", x)
+	return rWLongHexNumber.Set(v.Node, NSW15, "paraIdParent", x)
 }
 
-// Done returns the w15:done attribute.
-func (v W15CommentEx) Done() (string, bool) {
-	return v.Node.Attr(NSW15, "done")
+// Done returns the w15:done attribute. Text outside the schema's type reads as absent.
+func (v W15CommentEx) Done() (bool, bool) {
+	return schema.Restrict(rWOnOff, v.Node, NSW15, "done", schema.Bool)
 }
 
 // SetDone sets the w15:done attribute.
-func (v W15CommentEx) SetDone(x string) error {
-	return schema.SetAttr(v.Node, NSW15, "done", x)
+func (v W15CommentEx) SetDone(x bool) error {
+	return rWOnOff.SetBool(v.Node, NSW15, "done", x)
 }
 
 var tW15People = schema.Type{Name: markup.Name{Space: NSW15, Local: "CT_People"}, View: "W15People",
@@ -268,12 +268,12 @@ var tW15Attributes = schema.Type{Name: markup.Name{Space: NSW15, Local: "Attribu
 // (a Microsoft extension, microsoft/MS-DOCX/02-word-2012-wordml.xsd).
 type W15Attributes struct{ Node markup.Node }
 
-// RestartNumberingAfterBreak returns the w15:restartNumberingAfterBreak attribute.
-func (v W15Attributes) RestartNumberingAfterBreak() (string, bool) {
-	return v.Node.Attr(NSW15, "restartNumberingAfterBreak")
+// RestartNumberingAfterBreak returns the w15:restartNumberingAfterBreak attribute. Text outside the schema's type reads as absent.
+func (v W15Attributes) RestartNumberingAfterBreak() (bool, bool) {
+	return schema.Restrict(rWOnOff, v.Node, NSW15, "restartNumberingAfterBreak", schema.Bool)
 }
 
 // SetRestartNumberingAfterBreak sets the w15:restartNumberingAfterBreak attribute.
-func (v W15Attributes) SetRestartNumberingAfterBreak(x string) error {
-	return schema.SetAttr(v.Node, NSW15, "restartNumberingAfterBreak", x)
+func (v W15Attributes) SetRestartNumberingAfterBreak(x bool) error {
+	return rWOnOff.SetBool(v.Node, NSW15, "restartNumberingAfterBreak", x)
 }

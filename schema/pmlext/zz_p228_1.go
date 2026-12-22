@@ -55,14 +55,14 @@ var tP228TaskProgressEventInfo = schema.Type{Name: markup.Name{Space: NSP228, Lo
 // (a Microsoft extension, microsoft/MS-PPTX/19-powerpoint-2022-08-main.xsd).
 type P228TaskProgressEventInfo struct{ Node markup.Node }
 
-// Val returns the val attribute.
-func (v P228TaskProgressEventInfo) Val() (schema.NumberOrPercent, bool) {
-	return schema.NumberOrPercentAttr(v.Node, "", "val")
+// Val returns the val attribute. Text outside the schema's type reads as absent.
+func (v P228TaskProgressEventInfo) Val() (schema.Percent, bool) {
+	return schema.Restrict(rSPositiveFixedPercentage, v.Node, "", "val", schema.PercentAttr)
 }
 
 // SetVal sets the val attribute.
-func (v P228TaskProgressEventInfo) SetVal(x schema.NumberOrPercent) error {
-	return schema.SetNumberOrPercent(v.Node, "", "val", x)
+func (v P228TaskProgressEventInfo) SetVal(x schema.Percent) error {
+	return rSPositiveFixedPercentage.SetPercent(v.Node, "", "val", x)
 }
 
 var tP228TaskTitleEventInfo = schema.Type{Name: markup.Name{Space: NSP228, Local: "CT_TaskTitleEventInfo"}, View: "P228TaskTitleEventInfo",

@@ -11,6 +11,7 @@ import (
 	"iter"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tW16cidCommentsIds = schema.Type{Name: markup.Name{Space: NSW16cid, Local: "CT_CommentsIds"}, View: "W16cidCommentsIds",
@@ -56,24 +57,24 @@ var tW16cidCommentId = schema.Type{Name: markup.Name{Space: NSW16cid, Local: "CT
 // (a Microsoft extension, microsoft/MS-DOCX/04-word-2016-wordml-cid.xsd).
 type W16cidCommentId struct{ Node markup.Node }
 
-// ParaId returns the w16cid:paraId attribute.
+// ParaId returns the w16cid:paraId attribute. Text outside the schema's type reads as absent.
 func (v W16cidCommentId) ParaId() (string, bool) {
-	return v.Node.Attr(NSW16cid, "paraId")
+	return schema.Restrict(rWLongHexNumber, v.Node, NSW16cid, "paraId", markup.Node.Attr)
 }
 
 // SetParaId sets the w16cid:paraId attribute.
 func (v W16cidCommentId) SetParaId(x string) error {
-	return schema.SetAttr(v.Node, NSW16cid, "paraId", x)
+	return rWLongHexNumber.Set(v.Node, NSW16cid, "paraId", x)
 }
 
-// DurableId returns the w16cid:durableId attribute.
+// DurableId returns the w16cid:durableId attribute. Text outside the schema's type reads as absent.
 func (v W16cidCommentId) DurableId() (string, bool) {
-	return v.Node.Attr(NSW16cid, "durableId")
+	return schema.Restrict(rWLongHexNumber, v.Node, NSW16cid, "durableId", markup.Node.Attr)
 }
 
 // SetDurableId sets the w16cid:durableId attribute.
 func (v W16cidCommentId) SetDurableId(x string) error {
-	return schema.SetAttr(v.Node, NSW16cid, "durableId", x)
+	return rWLongHexNumber.Set(v.Node, NSW16cid, "durableId", x)
 }
 
 var tW16cidDecimaldurableId = schema.Type{Name: markup.Name{Space: NSW16cid, Local: "decimaldurableId"}, View: "W16cidDecimaldurableId",
@@ -86,12 +87,12 @@ var tW16cidDecimaldurableId = schema.Type{Name: markup.Name{Space: NSW16cid, Loc
 // (a Microsoft extension, microsoft/MS-DOCX/04-word-2016-wordml-cid.xsd).
 type W16cidDecimaldurableId struct{ Node markup.Node }
 
-// DurableId returns the w16cid:durableId attribute.
+// DurableId returns the w16cid:durableId attribute. Text outside the schema's type reads as absent.
 func (v W16cidDecimaldurableId) DurableId() (int64, bool) {
-	return schema.Int(v.Node, NSW16cid, "durableId")
+	return schema.Restrict(rWDecimalNumber, v.Node, NSW16cid, "durableId", schema.Int)
 }
 
 // SetDurableId sets the w16cid:durableId attribute.
 func (v W16cidDecimaldurableId) SetDurableId(x int64) error {
-	return schema.SetInt(v.Node, NSW16cid, "durableId", x)
+	return rWDecimalNumber.Set(v.Node, NSW16cid, "durableId", strconv.FormatInt(x, 10))
 }

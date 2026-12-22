@@ -11,6 +11,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/pml"
+	"strconv"
 )
 
 var tPslzSlideZoomObject = schema.Type{Name: markup.Name{Space: NSPslz, Local: "CT_SlideZoomObject"}, View: "PslzSlideZoomObject",
@@ -28,24 +29,24 @@ var tPslzSlideZoomObject = schema.Type{Name: markup.Name{Space: NSPslz, Local: "
 // (a Microsoft extension, microsoft/MS-PPTX/09-powerpoint-2016-slidezoom.xsd).
 type PslzSlideZoomObject struct{ Node markup.Node }
 
-// SldId returns the sldId attribute.
+// SldId returns the sldId attribute. Text outside the schema's type reads as absent.
 func (v PslzSlideZoomObject) SldId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "sldId")
+	return schema.Restrict(rPSlideId, v.Node, "", "sldId", schema.Uint)
 }
 
 // SetSldId sets the sldId attribute.
 func (v PslzSlideZoomObject) SetSldId(x uint64) error {
-	return schema.SetUint(v.Node, "", "sldId", x)
+	return rPSlideId.Set(v.Node, "", "sldId", strconv.FormatUint(x, 10))
 }
 
-// CId returns the cId attribute.
+// CId returns the cId attribute. Text outside the schema's type reads as absent.
 func (v PslzSlideZoomObject) CId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "cId")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "cId", schema.Uint)
 }
 
 // SetCId sets the cId attribute.
 func (v PslzSlideZoomObject) SetCId(x uint64) error {
-	return schema.SetUint(v.Node, "", "cId", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "cId", strconv.FormatUint(x, 10))
 }
 
 // ZmPr returns the first pslz:zmPr child, zero if there is none.

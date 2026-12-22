@@ -51,8 +51,8 @@ var tShape2 = schema.Type{Name: markup.Name{Space: NSCdr, Local: "CT_Shape"}, Vi
 	Attributes: []schema.Attribute{
 		{Local: "macro", Type: "xsd:string"},
 		{Local: "textlink", Type: "xsd:string"},
-		{Local: "fLocksText", Type: "xsd:boolean", Default: "true"},
-		{Local: "fPublished", Type: "xsd:boolean", Default: "false"},
+		{Local: "fLocksText", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "fPublished", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSCdr, Local: "nvSpPr", TypeSpace: NSCdr, TypeName: "CT_ShapeNonVisual"},
@@ -86,30 +86,30 @@ func (v Shape2) SetTextlink(x string) error {
 	return schema.SetAttr(v.Node, "", "textlink", x)
 }
 
-// FLocksText returns the fLocksText attribute, or "true" and false when it is absent.
+// FLocksText returns the fLocksText attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Shape2) FLocksText() (bool, bool) {
 	if _, ok := v.Node.Attr("", "fLocksText"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "fLocksText")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "fLocksText", schema.Bool)
 }
 
 // SetFLocksText sets the fLocksText attribute.
 func (v Shape2) SetFLocksText(x bool) error {
-	return schema.SetBool(v.Node, "", "fLocksText", x)
+	return rXsdBoolean.SetBool(v.Node, "", "fLocksText", x)
 }
 
-// FPublished returns the fPublished attribute, or "false" and false when it is absent.
+// FPublished returns the fPublished attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Shape2) FPublished() (bool, bool) {
 	if _, ok := v.Node.Attr("", "fPublished"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "fPublished")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "fPublished", schema.Bool)
 }
 
 // SetFPublished sets the fPublished attribute.
 func (v Shape2) SetFPublished(x bool) error {
-	return schema.SetBool(v.Node, "", "fPublished", x)
+	return rXsdBoolean.SetBool(v.Node, "", "fPublished", x)
 }
 
 // NvSpPr returns the first cdr:nvSpPr child, zero if there is none.
@@ -192,7 +192,7 @@ func (v ConnectorNonVisual) EnsureCNvCxnSpPr() (dml.NonVisualConnectorProperties
 var tConnector = schema.Type{Name: markup.Name{Space: NSCdr, Local: "CT_Connector"}, View: "Connector",
 	Attributes: []schema.Attribute{
 		{Local: "macro", Type: "xsd:string"},
-		{Local: "fPublished", Type: "xsd:boolean", Default: "false"},
+		{Local: "fPublished", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSCdr, Local: "nvCxnSpPr", TypeSpace: NSCdr, TypeName: "CT_ConnectorNonVisual"},
@@ -215,17 +215,17 @@ func (v Connector) SetMacro(x string) error {
 	return schema.SetAttr(v.Node, "", "macro", x)
 }
 
-// FPublished returns the fPublished attribute, or "false" and false when it is absent.
+// FPublished returns the fPublished attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Connector) FPublished() (bool, bool) {
 	if _, ok := v.Node.Attr("", "fPublished"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "fPublished")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "fPublished", schema.Bool)
 }
 
 // SetFPublished sets the fPublished attribute.
 func (v Connector) SetFPublished(x bool) error {
-	return schema.SetBool(v.Node, "", "fPublished", x)
+	return rXsdBoolean.SetBool(v.Node, "", "fPublished", x)
 }
 
 // NvCxnSpPr returns the first cdr:nvCxnSpPr child, zero if there is none.
@@ -296,8 +296,8 @@ func (v PictureNonVisual) EnsureCNvPicPr() (dml.NonVisualPictureProperties, erro
 
 var tPicture = schema.Type{Name: markup.Name{Space: NSCdr, Local: "CT_Picture"}, View: "Picture",
 	Attributes: []schema.Attribute{
-		{Local: "macro", Type: "xsd:string"},
-		{Local: "fPublished", Type: "xsd:boolean", Default: "false"},
+		{Local: "macro", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "fPublished", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSCdr, Local: "nvPicPr", TypeSpace: NSCdr, TypeName: "CT_PictureNonVisual"},
@@ -311,8 +311,11 @@ var tPicture = schema.Type{Name: markup.Name{Space: NSCdr, Local: "CT_Picture"},
 // (ECMA-376 Part 1, transitional/dml-chartDrawing.xsd).
 type Picture struct{ Node markup.Node }
 
-// Macro returns the macro attribute.
+// Macro returns the macro attribute, or "" and false when it is absent.
 func (v Picture) Macro() (string, bool) {
+	if _, ok := v.Node.Attr("", "macro"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "macro")
 }
 
@@ -321,17 +324,17 @@ func (v Picture) SetMacro(x string) error {
 	return schema.SetAttr(v.Node, "", "macro", x)
 }
 
-// FPublished returns the fPublished attribute, or "false" and false when it is absent.
+// FPublished returns the fPublished attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Picture) FPublished() (bool, bool) {
 	if _, ok := v.Node.Attr("", "fPublished"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "fPublished")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "fPublished", schema.Bool)
 }
 
 // SetFPublished sets the fPublished attribute.
 func (v Picture) SetFPublished(x bool) error {
-	return schema.SetBool(v.Node, "", "fPublished", x)
+	return rXsdBoolean.SetBool(v.Node, "", "fPublished", x)
 }
 
 // NvPicPr returns the first cdr:nvPicPr child, zero if there is none.
@@ -414,7 +417,7 @@ func (v GraphicFrameNonVisual) EnsureCNvGraphicFramePr() (dml.NonVisualGraphicFr
 var tGraphicFrame = schema.Type{Name: markup.Name{Space: NSCdr, Local: "CT_GraphicFrame"}, View: "GraphicFrame",
 	Attributes: []schema.Attribute{
 		{Local: "macro", Type: "xsd:string"},
-		{Local: "fPublished", Type: "xsd:boolean", Default: "false"},
+		{Local: "fPublished", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSCdr, Local: "nvGraphicFramePr", TypeSpace: NSCdr, TypeName: "CT_GraphicFrameNonVisual"},
@@ -437,17 +440,17 @@ func (v GraphicFrame) SetMacro(x string) error {
 	return schema.SetAttr(v.Node, "", "macro", x)
 }
 
-// FPublished returns the fPublished attribute, or "false" and false when it is absent.
+// FPublished returns the fPublished attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GraphicFrame) FPublished() (bool, bool) {
 	if _, ok := v.Node.Attr("", "fPublished"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "fPublished")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "fPublished", schema.Bool)
 }
 
 // SetFPublished sets the fPublished attribute.
 func (v GraphicFrame) SetFPublished(x bool) error {
-	return schema.SetBool(v.Node, "", "fPublished", x)
+	return rXsdBoolean.SetBool(v.Node, "", "fPublished", x)
 }
 
 // NvGraphicFramePr returns the first cdr:nvGraphicFramePr child, zero if there is none.

@@ -12,11 +12,12 @@ import (
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dml"
 	"recursiveai.org/go/onedocument/schema/wml"
+	"strconv"
 )
 
 var tWpsTextboxInfo = schema.Type{Name: markup.Name{Space: NSWps, Local: "CT_TextboxInfo"}, View: "WpsTextboxInfo",
 	Attributes: []schema.Attribute{
-		{Local: "id", Type: "xsd:unsignedShort", Default: "0"},
+		{Local: "id", Type: "xsd:unsignedShort", Default: "0", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: nsW, Local: "txbxContent", TypeSpace: nsW, TypeName: "CT_TxbxContent"},
@@ -29,17 +30,17 @@ var tWpsTextboxInfo = schema.Type{Name: markup.Name{Space: NSWps, Local: "CT_Tex
 // (a Microsoft extension, microsoft/MS-ODRAWXML/02-word-2010-wordprocessingshape.xsd).
 type WpsTextboxInfo struct{ Node markup.Node }
 
-// ID returns the id attribute, or "0" and false when it is absent.
+// ID returns the id attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v WpsTextboxInfo) ID() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "id"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rXsdUnsignedShort, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v WpsTextboxInfo) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rXsdUnsignedShort.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // ExtLst returns the first wps:extLst child, zero if there is none.
@@ -89,24 +90,24 @@ var tWpsLinkedTextboxInformation = schema.Type{Name: markup.Name{Space: NSWps, L
 // (a Microsoft extension, microsoft/MS-ODRAWXML/02-word-2010-wordprocessingshape.xsd).
 type WpsLinkedTextboxInformation struct{ Node markup.Node }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v WpsLinkedTextboxInformation) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rXsdUnsignedShort, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v WpsLinkedTextboxInformation) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rXsdUnsignedShort.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
-// Seq returns the seq attribute.
+// Seq returns the seq attribute. Text outside the schema's type reads as absent.
 func (v WpsLinkedTextboxInformation) Seq() (uint64, bool) {
-	return schema.Uint(v.Node, "", "seq")
+	return schema.Restrict(rXsdUnsignedShort, v.Node, "", "seq", schema.Uint)
 }
 
 // SetSeq sets the seq attribute.
 func (v WpsLinkedTextboxInformation) SetSeq(x uint64) error {
-	return schema.SetUint(v.Node, "", "seq", x)
+	return rXsdUnsignedShort.Set(v.Node, "", "seq", strconv.FormatUint(x, 10))
 }
 
 // ExtLst returns the first wps:extLst child, zero if there is none.
@@ -122,7 +123,7 @@ func (v WpsLinkedTextboxInformation) EnsureExtLst() (dml.OfficeArtExtensionList,
 
 var tWpsWordprocessingShape = schema.Type{Name: markup.Name{Space: NSWps, Local: "CT_WordprocessingShape"}, View: "WpsWordprocessingShape",
 	Attributes: []schema.Attribute{
-		{Local: "normalEastAsianFlow", Type: "xsd:boolean", Default: "false"},
+		{Local: "normalEastAsianFlow", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSWps, Local: "cNvPr", TypeSpace: nsA, TypeName: "CT_NonVisualDrawingProps"},
@@ -141,17 +142,17 @@ var tWpsWordprocessingShape = schema.Type{Name: markup.Name{Space: NSWps, Local:
 // (a Microsoft extension, microsoft/MS-ODRAWXML/02-word-2010-wordprocessingshape.xsd).
 type WpsWordprocessingShape struct{ Node markup.Node }
 
-// NormalEastAsianFlow returns the normalEastAsianFlow attribute, or "false" and false when it is absent.
+// NormalEastAsianFlow returns the normalEastAsianFlow attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v WpsWordprocessingShape) NormalEastAsianFlow() (bool, bool) {
 	if _, ok := v.Node.Attr("", "normalEastAsianFlow"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "normalEastAsianFlow")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "normalEastAsianFlow", schema.Bool)
 }
 
 // SetNormalEastAsianFlow sets the normalEastAsianFlow attribute.
 func (v WpsWordprocessingShape) SetNormalEastAsianFlow(x bool) error {
-	return schema.SetBool(v.Node, "", "normalEastAsianFlow", x)
+	return rXsdBoolean.SetBool(v.Node, "", "normalEastAsianFlow", x)
 }
 
 // CNvPr returns the first wps:cNvPr child, zero if there is none.

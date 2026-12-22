@@ -27,6 +27,8 @@ type generator struct {
 	// untyped lists references left as plain nodes or strings because the
 	// packages may not depend on each other.
 	untyped map[string]bool
+	// rules holds, per package, the variable of each set of facets by its literal.
+	rules map[string]map[string]string
 }
 
 func pkgOf(t name) string { return namespaces[t.Space].pkg }
@@ -74,7 +76,7 @@ func stripKind(s string) string {
 func newGenerator(m *model) *generator {
 	g := &generator{m: m, views: map[name]string{}, enums: map[name]string{},
 		taken: map[string]map[string]bool{}, byPkg: map[string][]name{}, enumsOf: map[string][]name{},
-		spaces: map[string]map[string]bool{}, untyped: map[string]bool{}}
+		spaces: map[string]map[string]bool{}, untyped: map[string]bool{}, rules: map[string]map[string]string{}}
 	for _, p := range packages {
 		g.taken[p.name] = map[string]bool{"Schema": true, "NS": true}
 		g.spaces[p.name] = map[string]bool{}
@@ -264,6 +266,8 @@ func (g *generator) value(p string, t name) value {
 		return value{rt("Percent"), k}
 	case "numberOrPercent":
 		return value{rt("NumberOrPercent"), k}
+	case "numberOrToken":
+		return value{rt("NumberOrToken"), k}
 	case "enum":
 		to := pkgOf(k.enum)
 		if g.allowed(p, to) {
@@ -274,37 +278,36 @@ func (g *generator) value(p string, t name) value {
 	return value{"string", kind{k: "string"}}
 }
 
-// defaultValue writes the Go literal of a schema default, or "".
-func (v value) defaultValue(def string) string {
-	if def == "" {
-		return ""
-	}
+// defaultValue writes the Go literal of a schema default, and whether it has one.
+func (v value) defaultValue(def string) (string, bool) {
+	typ := v.goType
+	literal := func(s string) (string, bool) { return s, s != "" }
 	number := func(ok bool, n int64) string {
 		if !ok {
 			return ""
 		}
-		return v.goType + "(" + strconv.FormatInt(n, 10) + ")"
+		return typ + "(" + strconv.FormatInt(n, 10) + ")"
 	}
 	switch v.k.k {
 	case "string":
-		return strconv.Quote(def)
+		return strconv.Quote(def), true
 	case "enum":
-		return v.goType + "(" + strconv.Quote(def) + ")"
+		return typ + "(" + strconv.Quote(def) + ")", true
 	case "bool":
 		if b, ok := schema.ParseBool(def); ok {
-			return strconv.FormatBool(b)
+			return strconv.FormatBool(b), true
 		}
 	case "int", "uint":
 		if n, ok := schema.ParseInt(def); ok {
-			return strconv.FormatInt(n, 10)
+			return strconv.FormatInt(n, 10), true
 		}
 	case "float":
 		if f, ok := schema.ParseFloat(def); ok && !strings.ContainsAny(def, "Na") {
-			return strconv.FormatFloat(f, 'g', -1, 64)
+			return strconv.FormatFloat(f, 'g', -1, 64), true
 		}
 	case "percent":
 		n, ok := schema.ParsePercent(def)
-		return number(ok, int64(n))
+		return literal(number(ok, int64(n)))
 	case "measure":
 		var n int64
 		var ok bool
@@ -325,51 +328,153 @@ func (v value) defaultValue(def string) string {
 			x, k := schema.ParseMeasure[schema.Angle](def)
 			n, ok = int64(x), k
 		}
-		return number(ok, n)
+		return literal(number(ok, n))
+	case "list":
+		return fmt.Sprintf("%#v", strings.Fields(def)), true
+	case "numberOrPercent":
+		if n, ok := schema.ParseNumberOrPercent(def); ok {
+			return fmt.Sprintf("%s{Value: %v, Percent: %v}", typ, n.Value, n.Percent), true
+		}
+	case "numberOrToken":
+		if n, ok := schema.ParseNumberOrToken(def); ok {
+			return fmt.Sprintf("%s{Number: %v, Token: %q}", typ, n.Number, n.Token), true
+		}
 	}
-	return ""
+	return "", false
 }
 
 func (g *generator) attributeMethods(w *strings.Builder, p, view string, a *attribute, method string) {
 	v := g.value(p, a.typ)
 	space := g.spaceConst(p, a.space)
-	args := "v.Node, " + space + ", " + strconv.Quote(a.local)
+	attr := space + ", " + strconv.Quote(a.local)
+	args := "v.Node, " + attr
 	xmlName := qualified(a.space, a.local)
-	def := v.defaultValue(a.def)
+	def, hasDef := "", false
+	if a.hasDef {
+		def, hasDef = v.defaultValue(a.def)
+	}
 	note := ""
-	if def != "" {
+	if hasDef {
 		note = fmt.Sprintf(", or %q and false when it is absent", a.def)
 	}
+	rule := g.ruleVar(p, a.typ, a)
+	if rule != "" {
+		note += ". Text outside the schema's type reads as absent"
+	}
 	fmt.Fprintf(w, "// %s returns the %s attribute%s.\nfunc (v %s) %s() (%s, bool) {\n", method, xmlName, note, view, method, v.goType)
-	var get, set string
 	rt := func(n string) string { return g.goType(p, "schema", n) }
+	// get reads the typed value; plain and lexical write it, without and with facets.
+	var get, plain, lexical string
+	setter := "Set"
 	switch v.k.k {
 	case "string":
-		get = "v.Node.Attr(" + space + ", " + strconv.Quote(a.local) + ")"
-		set = rt("SetAttr") + "(" + args + ", x)"
+		get, lexical = "markup.Node.Attr", "x"
+		plain = rt("SetAttr") + "(" + args + ", x)"
 	case "enum":
-		get = rt("Enum") + "[" + v.goType + "](" + args + ")"
-		set = rt("SetAttr") + "(" + args + ", string(x))"
+		get, lexical = rt("Enum")+"["+v.goType+"]", "string(x)"
+		plain = rt("SetAttr") + "(" + args + ", string(x))"
 	case "bool", "int", "uint", "float", "bytes", "list":
 		n := map[string]string{"bool": "Bool", "int": "Int", "uint": "Uint", "float": "Float", "bytes": "Bytes", "list": "List"}[v.k.k]
-		get = rt(n) + "(" + args + ")"
-		set = rt("Set"+n) + "(" + args + ", x)"
+		get = rt(n)
+		plain = rt("Set"+n) + "(" + args + ", x)"
+		switch v.k.k {
+		case "bool":
+			setter, lexical = "SetBool", "x"
+		case "int":
+			lexical = "strconv.FormatInt(x, 10)"
+		case "uint":
+			lexical = "strconv.FormatUint(x, 10)"
+		case "float":
+			lexical = rt("FormatFloat") + "(x)"
+		case "bytes":
+			lexical = "base64.StdEncoding.EncodeToString(x)"
+		case "list":
+			lexical = `strings.Join(x, " ")`
+		}
 	case "measure":
-		get = rt("Measure") + "[" + v.goType + "](" + args + ")"
-		set = rt("SetMeasure") + "(" + args + ", x)"
+		get, lexical = rt("Measure")+"["+v.goType+"]", "strconv.FormatInt(int64(x), 10)"
+		plain = rt("SetMeasure") + "(" + args + ", x)"
 	case "percent":
-		get = rt("PercentAttr") + "(" + args + ")"
-		set = rt("SetPercent") + "(" + args + ", x)"
+		get, setter, lexical = rt("PercentAttr"), "SetPercent", "x"
+		plain = rt("SetPercent") + "(" + args + ", x)"
 	case "numberOrPercent":
-		get = rt("NumberOrPercentAttr") + "(" + args + ")"
-		set = rt("SetNumberOrPercent") + "(" + args + ", x)"
+		get, setter, lexical = rt("NumberOrPercentAttr"), "SetNumberOrPercent", "x"
+		plain = rt("SetNumberOrPercent") + "(" + args + ", x)"
+	case "numberOrToken":
+		get, setter, lexical = rt("NumberOrTokenAttr"), "SetNumberOrToken", "x"
+		plain = rt("SetAttr") + "(" + args + ", x.String())"
 	}
-	if def != "" {
-		fmt.Fprintf(w, "if _, ok := v.Node.Attr(%s, %q); !ok {\nreturn %s, false\n}\n", space, a.local, def)
+	if hasDef {
+		fmt.Fprintf(w, "if _, ok := v.Node.Attr(%s); !ok {\nreturn %s, false\n}\n", attr, def)
 	}
-	fmt.Fprintf(w, "return %s\n}\n\n", get)
+	set := plain
+	if rule == "" {
+		if v.k.k == "string" {
+			fmt.Fprintf(w, "return v.Node.Attr(%s)\n}\n\n", attr)
+		} else {
+			fmt.Fprintf(w, "return %s(%s)\n}\n\n", get, args)
+		}
+	} else {
+		fmt.Fprintf(w, "return %s(%s, %s, %s)\n}\n\n", rt("Restrict"), rule, args, get)
+		set = rule + "." + setter + "(" + args + ", " + lexical + ")"
+		g.lexicalImports(lexical)
+	}
 	fmt.Fprintf(w, "// Set%s sets the %s attribute.\nfunc (v %s) Set%s(x %s) error {\nreturn %s\n}\n\n",
 		method, xmlName, view, method, v.goType, set)
+}
+
+func (g *generator) lexicalImports(expr string) {
+	for prefix, path := range map[string]string{"strconv.": "strconv", "strings.": "strings", "base64.": "encoding/base64"} {
+		if strings.HasPrefix(expr, prefix) {
+			g.imports[path] = true
+		}
+	}
+}
+
+// ruleVar returns the variable of package p that holds the facets of a type,
+// or of the anonymous type of attribute a; "" where any text will do.
+func (g *generator) ruleVar(p string, typ name, a *attribute) string {
+	var lax, strict *rule
+	var title, base string
+	switch {
+	case a != nil && !a.inline.IsZero():
+		lax = g.m.ruleAt(a.inlineFrom, a.inline, false, 0)
+		strict = lax
+		title = "the type of " + qualified(a.space, a.local)
+		base = "Anon" + camel(a.local)
+	default:
+		lax, strict = g.m.ruleOf(typ, false, 0), g.m.ruleOf(typ, true, 0)
+		title = qualified(typ.Space, typ.Local)
+		base = camel(prefixOf(typ.Space)) + camel(strings.TrimPrefix(typ.Local, "ST_"))
+	}
+	if lax.free() && strict.free() {
+		return ""
+	}
+	q := "schema."
+	if p == "schema" {
+		q = ""
+	}
+	sub := ""
+	if s := strict.literal(q, "", ""); s != lax.literal(q, "", "") {
+		sub = s
+	}
+	lit := lax.literal(q, title, sub)
+	if g.rules[p] == nil {
+		g.rules[p] = map[string]string{}
+	}
+	if v, ok := g.rules[p][lit]; ok {
+		return v
+	}
+	used := map[string]bool{}
+	for _, v := range g.rules[p] {
+		used[v] = true
+	}
+	v := "r" + base
+	for i := 2; used[v]; i++ {
+		v = "r" + base + strconv.Itoa(i)
+	}
+	g.rules[p][lit] = v
+	return v
 }
 
 // childType returns the view type of a child element, "" when it is left as a
@@ -390,12 +495,23 @@ func (g *generator) childType(p string, e *element) string {
 			return rt("BoolElement")
 		case "int":
 			return rt("IntElement")
+		case "uint":
+			return rt("UintElement")
+		case "percent":
+			return rt("PercentElement")
+		case "measure":
+			return rt("MeasureElement") + "[" + v.goType + "]"
 		case "float":
 			return rt("FloatElement")
 		case "enum":
 			return rt("EnumElement") + "[" + v.goType + "]"
 		}
 		return rt("StringElement")
+	case unknownType:
+		// The Dublin Core elements of core properties hold text.
+		if strings.HasPrefix(e.space, "http://purl.org/dc/") {
+			return g.goType(p, "schema", "StringElement")
+		}
 	}
 	return ""
 }
@@ -450,8 +566,8 @@ func (g *generator) emitType(w *strings.Builder, p string, t *ctype) {
 			if a.required {
 				w.WriteString(", Required: true")
 			}
-			if a.def != "" {
-				fmt.Fprintf(w, ", Default: %q", a.def)
+			if a.hasDef {
+				fmt.Fprintf(w, ", Default: %q, HasDefault: true", a.def)
 			}
 			w.WriteString("},\n")
 		}
@@ -525,12 +641,17 @@ func (g *generator) emitType(w *strings.Builder, p string, t *ctype) {
 		default:
 			get, ret, set, goType = "v.Node.Text()", "string", "x", "string"
 		}
+		write := rt("SetText") + "(v.Node, "
+		if rule := g.ruleVar(p, t.text, nil); rule != "" {
+			get = strings.Replace(get, "v.Node.Text()", rule+".Text(v.Node)", 1)
+			write = rule + ".SetText(v.Node, "
+		}
 		if strings.HasPrefix(set, "strconv.") {
 			g.imports["strconv"] = true
 		}
 		fmt.Fprintf(w, "// %s returns the character content.\nfunc (v %s) %s() %s {\nreturn %s\n}\n\n", m, view, m, ret, get)
-		fmt.Fprintf(w, "// Set%s replaces the character content.\nfunc (v %s) Set%s(x %s) error {\nreturn %s(v.Node, %s)\n}\n\n",
-			m, view, m, goType, rt("SetText"), set)
+		fmt.Fprintf(w, "// Set%s replaces the character content.\nfunc (v %s) Set%s(x %s) error {\nreturn %s%s)\n}\n\n",
+			m, view, m, goType, write, set)
 	}
 	for _, a := range t.attrs {
 		base := camel(a.local)
@@ -752,6 +873,10 @@ func (g *generator) emitPackage(dir string, p pkg) error {
 		return err
 	}
 
+	if err := g.emitRules(out, p.name); err != nil {
+		return err
+	}
+
 	// The set, then the package clause with its namespaces.
 	for _, r := range g.m.roots {
 		if pkgOf(r.name) == p.name {
@@ -859,4 +984,21 @@ func writeGo(file, src string) error {
 		return fmt.Errorf("%s: %w", file, err)
 	}
 	return os.WriteFile(file, out, 0o644)
+}
+
+// emitRules writes the facets the views of package p check.
+func (g *generator) emitRules(out, p string) error {
+	if len(g.rules[p]) == 0 {
+		return nil
+	}
+	var lines []string
+	for lit, v := range g.rules[p] {
+		lines = append(lines, v+" = "+lit)
+	}
+	slices.Sort(lines)
+	src := "// Code generated by schemagen. DO NOT EDIT.\n\npackage " + p + "\n\n"
+	if p != "schema" {
+		src += "import " + strconv.Quote(runtimeImport) + "\n\n"
+	}
+	return writeGo(filepath.Join(out, "zz_rules.go"), src+"var (\n"+strings.Join(lines, "\n")+"\n)\n")
 }

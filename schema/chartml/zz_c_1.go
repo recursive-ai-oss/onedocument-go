@@ -12,11 +12,12 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dml"
+	"strconv"
 )
 
 var tBoolean = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Boolean"}, View: "Boolean",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "xsd:boolean", Default: "true"},
+		{Local: "val", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 }
 
@@ -24,17 +25,17 @@ var tBoolean = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Boolean"}, Vi
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type Boolean struct{ Node markup.Node }
 
-// Val returns the val attribute, or "true" and false when it is absent.
+// Val returns the val attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Boolean) Val() (bool, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v Boolean) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }
 
 var tDouble = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Double"}, View: "Double",
@@ -47,14 +48,14 @@ var tDouble = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Double"}, View
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type Double struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v Double) Val() (float64, bool) {
-	return schema.Float(v.Node, "", "val")
+	return schema.Restrict(rXsdDouble, v.Node, "", "val", schema.Float)
 }
 
 // SetVal sets the val attribute.
 func (v Double) SetVal(x float64) error {
-	return schema.SetFloat(v.Node, "", "val", x)
+	return rXsdDouble.Set(v.Node, "", "val", schema.FormatFloat(x))
 }
 
 var tUnsignedInt = schema.Type{Name: markup.Name{Space: NS, Local: "CT_UnsignedInt"}, View: "UnsignedInt",
@@ -67,14 +68,14 @@ var tUnsignedInt = schema.Type{Name: markup.Name{Space: NS, Local: "CT_UnsignedI
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type UnsignedInt struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v UnsignedInt) Val() (uint64, bool) {
-	return schema.Uint(v.Node, "", "val")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
 func (v UnsignedInt) SetVal(x uint64) error {
-	return schema.SetUint(v.Node, "", "val", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
 var tRelId = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RelId"}, View: "RelId",
@@ -164,14 +165,14 @@ var tNumVal = schema.Type{Name: markup.Name{Space: NS, Local: "CT_NumVal"}, View
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type NumVal struct{ Node markup.Node }
 
-// Idx returns the idx attribute.
+// Idx returns the idx attribute. Text outside the schema's type reads as absent.
 func (v NumVal) Idx() (uint64, bool) {
-	return schema.Uint(v.Node, "", "idx")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "idx", schema.Uint)
 }
 
 // SetIdx sets the idx attribute.
 func (v NumVal) SetIdx(x uint64) error {
-	return schema.SetUint(v.Node, "", "idx", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "idx", strconv.FormatUint(x, 10))
 }
 
 // FormatCode returns the formatCode attribute.
@@ -354,14 +355,14 @@ var tStrVal = schema.Type{Name: markup.Name{Space: NS, Local: "CT_StrVal"}, View
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type StrVal struct{ Node markup.Node }
 
-// Idx returns the idx attribute.
+// Idx returns the idx attribute. Text outside the schema's type reads as absent.
 func (v StrVal) Idx() (uint64, bool) {
-	return schema.Uint(v.Node, "", "idx")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "idx", schema.Uint)
 }
 
 // SetIdx sets the idx attribute.
 func (v StrVal) SetIdx(x uint64) error {
-	return schema.SetUint(v.Node, "", "idx", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "idx", strconv.FormatUint(x, 10))
 }
 
 // V returns the first c:v child, zero if there is none.
@@ -766,7 +767,7 @@ func (v SerTx) EnsureV() (schema.StringElement, error) {
 
 var tLayoutTarget = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LayoutTarget"}, View: "LayoutTarget",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_LayoutTarget", Default: "outer"},
+		{Local: "val", Type: "c:ST_LayoutTarget", Default: "outer", HasDefault: true},
 	},
 }
 
@@ -774,22 +775,22 @@ var tLayoutTarget = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LayoutTa
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type LayoutTarget struct{ Node markup.Node }
 
-// Val returns the val attribute, or "outer" and false when it is absent.
+// Val returns the val attribute, or "outer" and false when it is absent. Text outside the schema's type reads as absent.
 func (v LayoutTarget) Val() (LayoutTargetValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return LayoutTargetValue("outer"), false
 	}
-	return schema.Enum[LayoutTargetValue](v.Node, "", "val")
+	return schema.Restrict(rCLayoutTarget, v.Node, "", "val", schema.Enum[LayoutTargetValue])
 }
 
 // SetVal sets the val attribute.
 func (v LayoutTarget) SetVal(x LayoutTargetValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCLayoutTarget.Set(v.Node, "", "val", string(x))
 }
 
 var tLayoutMode = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LayoutMode"}, View: "LayoutMode",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_LayoutMode", Default: "factor"},
+		{Local: "val", Type: "c:ST_LayoutMode", Default: "factor", HasDefault: true},
 	},
 }
 
@@ -797,17 +798,17 @@ var tLayoutMode = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LayoutMode
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type LayoutMode struct{ Node markup.Node }
 
-// Val returns the val attribute, or "factor" and false when it is absent.
+// Val returns the val attribute, or "factor" and false when it is absent. Text outside the schema's type reads as absent.
 func (v LayoutMode) Val() (LayoutModeValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return LayoutModeValue("factor"), false
 	}
-	return schema.Enum[LayoutModeValue](v.Node, "", "val")
+	return schema.Restrict(rCLayoutMode, v.Node, "", "val", schema.Enum[LayoutModeValue])
 }
 
 // SetVal sets the val attribute.
 func (v LayoutMode) SetVal(x LayoutModeValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCLayoutMode.Set(v.Node, "", "val", string(x))
 }
 
 var tManualLayout = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ManualLayout"}, View: "ManualLayout",
@@ -1055,7 +1056,7 @@ func (v Title) EnsureExtLst() (ExtensionList, error) {
 
 var tRotX = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RotX"}, View: "RotX",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_RotX", Default: "0"},
+		{Local: "val", Type: "c:ST_RotX", Default: "0", HasDefault: true},
 	},
 }
 
@@ -1063,22 +1064,22 @@ var tRotX = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RotX"}, View: "R
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type RotX struct{ Node markup.Node }
 
-// Val returns the val attribute, or "0" and false when it is absent.
+// Val returns the val attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v RotX) Val() (int64, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return 0, false
 	}
-	return schema.Int(v.Node, "", "val")
+	return schema.Restrict(rCRotX, v.Node, "", "val", schema.Int)
 }
 
 // SetVal sets the val attribute.
 func (v RotX) SetVal(x int64) error {
-	return schema.SetInt(v.Node, "", "val", x)
+	return rCRotX.Set(v.Node, "", "val", strconv.FormatInt(x, 10))
 }
 
 var tHPercent = schema.Type{Name: markup.Name{Space: NS, Local: "CT_HPercent"}, View: "HPercent",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_HPercent", Default: "100%"},
+		{Local: "val", Type: "c:ST_HPercent", Default: "100%", HasDefault: true},
 	},
 }
 
@@ -1086,22 +1087,22 @@ var tHPercent = schema.Type{Name: markup.Name{Space: NS, Local: "CT_HPercent"}, 
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type HPercent struct{ Node markup.Node }
 
-// Val returns the val attribute, or "100%" and false when it is absent.
-func (v HPercent) Val() (string, bool) {
+// Val returns the val attribute, or "100%" and false when it is absent. Text outside the schema's type reads as absent.
+func (v HPercent) Val() (schema.NumberOrPercent, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
-		return "100%", false
+		return schema.NumberOrPercent{Value: 100, Percent: true}, false
 	}
-	return v.Node.Attr("", "val")
+	return schema.Restrict(rCHPercent, v.Node, "", "val", schema.NumberOrPercentAttr)
 }
 
 // SetVal sets the val attribute.
-func (v HPercent) SetVal(x string) error {
-	return schema.SetAttr(v.Node, "", "val", x)
+func (v HPercent) SetVal(x schema.NumberOrPercent) error {
+	return rCHPercent.SetNumberOrPercent(v.Node, "", "val", x)
 }
 
 var tRotY = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RotY"}, View: "RotY",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_RotY", Default: "0"},
+		{Local: "val", Type: "c:ST_RotY", Default: "0", HasDefault: true},
 	},
 }
 
@@ -1109,22 +1110,22 @@ var tRotY = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RotY"}, View: "R
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type RotY struct{ Node markup.Node }
 
-// Val returns the val attribute, or "0" and false when it is absent.
+// Val returns the val attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v RotY) Val() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, "", "val")
+	return schema.Restrict(rCRotY, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
 func (v RotY) SetVal(x uint64) error {
-	return schema.SetUint(v.Node, "", "val", x)
+	return rCRotY.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
 var tDepthPercent = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DepthPercent"}, View: "DepthPercent",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_DepthPercent", Default: "100%"},
+		{Local: "val", Type: "c:ST_DepthPercent", Default: "100%", HasDefault: true},
 	},
 }
 
@@ -1132,22 +1133,22 @@ var tDepthPercent = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DepthPer
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type DepthPercent struct{ Node markup.Node }
 
-// Val returns the val attribute, or "100%" and false when it is absent.
-func (v DepthPercent) Val() (string, bool) {
+// Val returns the val attribute, or "100%" and false when it is absent. Text outside the schema's type reads as absent.
+func (v DepthPercent) Val() (schema.NumberOrPercent, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
-		return "100%", false
+		return schema.NumberOrPercent{Value: 100, Percent: true}, false
 	}
-	return v.Node.Attr("", "val")
+	return schema.Restrict(rCDepthPercent, v.Node, "", "val", schema.NumberOrPercentAttr)
 }
 
 // SetVal sets the val attribute.
-func (v DepthPercent) SetVal(x string) error {
-	return schema.SetAttr(v.Node, "", "val", x)
+func (v DepthPercent) SetVal(x schema.NumberOrPercent) error {
+	return rCDepthPercent.SetNumberOrPercent(v.Node, "", "val", x)
 }
 
 var tPerspective = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Perspective"}, View: "Perspective",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_Perspective", Default: "30"},
+		{Local: "val", Type: "c:ST_Perspective", Default: "30", HasDefault: true},
 	},
 }
 
@@ -1155,17 +1156,17 @@ var tPerspective = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Perspecti
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type Perspective struct{ Node markup.Node }
 
-// Val returns the val attribute, or "30" and false when it is absent.
+// Val returns the val attribute, or "30" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Perspective) Val() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return 30, false
 	}
-	return schema.Uint(v.Node, "", "val")
+	return schema.Restrict(rCPerspective, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
 func (v Perspective) SetVal(x uint64) error {
-	return schema.SetUint(v.Node, "", "val", x)
+	return rCPerspective.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
 var tView3D = schema.Type{Name: markup.Name{Space: NS, Local: "CT_View3D"}, View: "View3D",
@@ -1328,14 +1329,14 @@ var tThickness = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Thickness"}
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type Thickness struct{ Node markup.Node }
 
-// Val returns the val attribute.
-func (v Thickness) Val() (string, bool) {
-	return v.Node.Attr("", "val")
+// Val returns the val attribute. Text outside the schema's type reads as absent.
+func (v Thickness) Val() (schema.NumberOrPercent, bool) {
+	return schema.Restrict(rCThickness, v.Node, "", "val", schema.NumberOrPercentAttr)
 }
 
 // SetVal sets the val attribute.
-func (v Thickness) SetVal(x string) error {
-	return schema.SetAttr(v.Node, "", "val", x)
+func (v Thickness) SetVal(x schema.NumberOrPercent) error {
+	return rCThickness.SetNumberOrPercent(v.Node, "", "val", x)
 }
 
 var tDTable = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DTable"}, View: "DTable",
@@ -1433,7 +1434,7 @@ func (v DTable) EnsureExtLst() (ExtensionList, error) {
 
 var tGapAmount = schema.Type{Name: markup.Name{Space: NS, Local: "CT_GapAmount"}, View: "GapAmount",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_GapAmount", Default: "150%"},
+		{Local: "val", Type: "c:ST_GapAmount", Default: "150%", HasDefault: true},
 	},
 }
 
@@ -1441,22 +1442,22 @@ var tGapAmount = schema.Type{Name: markup.Name{Space: NS, Local: "CT_GapAmount"}
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type GapAmount struct{ Node markup.Node }
 
-// Val returns the val attribute, or "150%" and false when it is absent.
-func (v GapAmount) Val() (string, bool) {
+// Val returns the val attribute, or "150%" and false when it is absent. Text outside the schema's type reads as absent.
+func (v GapAmount) Val() (schema.NumberOrPercent, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
-		return "150%", false
+		return schema.NumberOrPercent{Value: 150, Percent: true}, false
 	}
-	return v.Node.Attr("", "val")
+	return schema.Restrict(rCGapAmount, v.Node, "", "val", schema.NumberOrPercentAttr)
 }
 
 // SetVal sets the val attribute.
-func (v GapAmount) SetVal(x string) error {
-	return schema.SetAttr(v.Node, "", "val", x)
+func (v GapAmount) SetVal(x schema.NumberOrPercent) error {
+	return rCGapAmount.SetNumberOrPercent(v.Node, "", "val", x)
 }
 
 var tOverlap = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Overlap"}, View: "Overlap",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_Overlap", Default: "0%"},
+		{Local: "val", Type: "c:ST_Overlap", Default: "0%", HasDefault: true},
 	},
 }
 
@@ -1464,22 +1465,22 @@ var tOverlap = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Overlap"}, Vi
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type Overlap struct{ Node markup.Node }
 
-// Val returns the val attribute, or "0%" and false when it is absent.
-func (v Overlap) Val() (string, bool) {
+// Val returns the val attribute, or "0%" and false when it is absent. Text outside the schema's type reads as absent.
+func (v Overlap) Val() (schema.NumberOrPercent, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
-		return "0%", false
+		return schema.NumberOrPercent{Value: 0, Percent: true}, false
 	}
-	return v.Node.Attr("", "val")
+	return schema.Restrict(rCOverlap, v.Node, "", "val", schema.NumberOrPercentAttr)
 }
 
 // SetVal sets the val attribute.
-func (v Overlap) SetVal(x string) error {
-	return schema.SetAttr(v.Node, "", "val", x)
+func (v Overlap) SetVal(x schema.NumberOrPercent) error {
+	return rCOverlap.SetNumberOrPercent(v.Node, "", "val", x)
 }
 
 var tBubbleScale = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BubbleScale"}, View: "BubbleScale",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_BubbleScale", Default: "100%"},
+		{Local: "val", Type: "c:ST_BubbleScale", Default: "100%", HasDefault: true},
 	},
 }
 
@@ -1487,22 +1488,22 @@ var tBubbleScale = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BubbleSca
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type BubbleScale struct{ Node markup.Node }
 
-// Val returns the val attribute, or "100%" and false when it is absent.
-func (v BubbleScale) Val() (string, bool) {
+// Val returns the val attribute, or "100%" and false when it is absent. Text outside the schema's type reads as absent.
+func (v BubbleScale) Val() (schema.NumberOrPercent, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
-		return "100%", false
+		return schema.NumberOrPercent{Value: 100, Percent: true}, false
 	}
-	return v.Node.Attr("", "val")
+	return schema.Restrict(rCBubbleScale, v.Node, "", "val", schema.NumberOrPercentAttr)
 }
 
 // SetVal sets the val attribute.
-func (v BubbleScale) SetVal(x string) error {
-	return schema.SetAttr(v.Node, "", "val", x)
+func (v BubbleScale) SetVal(x schema.NumberOrPercent) error {
+	return rCBubbleScale.SetNumberOrPercent(v.Node, "", "val", x)
 }
 
 var tSizeRepresents = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SizeRepresents"}, View: "SizeRepresents",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_SizeRepresents", Default: "area"},
+		{Local: "val", Type: "c:ST_SizeRepresents", Default: "area", HasDefault: true},
 	},
 }
 
@@ -1510,22 +1511,22 @@ var tSizeRepresents = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SizeRe
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type SizeRepresents struct{ Node markup.Node }
 
-// Val returns the val attribute, or "area" and false when it is absent.
+// Val returns the val attribute, or "area" and false when it is absent. Text outside the schema's type reads as absent.
 func (v SizeRepresents) Val() (SizeRepresentsValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return SizeRepresentsValue("area"), false
 	}
-	return schema.Enum[SizeRepresentsValue](v.Node, "", "val")
+	return schema.Restrict(rCSizeRepresents, v.Node, "", "val", schema.Enum[SizeRepresentsValue])
 }
 
 // SetVal sets the val attribute.
 func (v SizeRepresents) SetVal(x SizeRepresentsValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCSizeRepresents.Set(v.Node, "", "val", string(x))
 }
 
 var tFirstSliceAng = schema.Type{Name: markup.Name{Space: NS, Local: "CT_FirstSliceAng"}, View: "FirstSliceAng",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_FirstSliceAng", Default: "0"},
+		{Local: "val", Type: "c:ST_FirstSliceAng", Default: "0", HasDefault: true},
 	},
 }
 
@@ -1533,22 +1534,22 @@ var tFirstSliceAng = schema.Type{Name: markup.Name{Space: NS, Local: "CT_FirstSl
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type FirstSliceAng struct{ Node markup.Node }
 
-// Val returns the val attribute, or "0" and false when it is absent.
+// Val returns the val attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v FirstSliceAng) Val() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, "", "val")
+	return schema.Restrict(rCFirstSliceAng, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
 func (v FirstSliceAng) SetVal(x uint64) error {
-	return schema.SetUint(v.Node, "", "val", x)
+	return rCFirstSliceAng.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
 var tHoleSize = schema.Type{Name: markup.Name{Space: NS, Local: "CT_HoleSize"}, View: "HoleSize",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_HoleSize", Default: "10%"},
+		{Local: "val", Type: "c:ST_HoleSize", Default: "10%", HasDefault: true},
 	},
 }
 
@@ -1556,22 +1557,22 @@ var tHoleSize = schema.Type{Name: markup.Name{Space: NS, Local: "CT_HoleSize"}, 
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type HoleSize struct{ Node markup.Node }
 
-// Val returns the val attribute, or "10%" and false when it is absent.
-func (v HoleSize) Val() (string, bool) {
+// Val returns the val attribute, or "10%" and false when it is absent. Text outside the schema's type reads as absent.
+func (v HoleSize) Val() (schema.NumberOrPercent, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
-		return "10%", false
+		return schema.NumberOrPercent{Value: 10, Percent: true}, false
 	}
-	return v.Node.Attr("", "val")
+	return schema.Restrict(rCHoleSize, v.Node, "", "val", schema.NumberOrPercentAttr)
 }
 
 // SetVal sets the val attribute.
-func (v HoleSize) SetVal(x string) error {
-	return schema.SetAttr(v.Node, "", "val", x)
+func (v HoleSize) SetVal(x schema.NumberOrPercent) error {
+	return rCHoleSize.SetNumberOrPercent(v.Node, "", "val", x)
 }
 
 var tSplitType = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SplitType"}, View: "SplitType",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_SplitType", Default: "auto"},
+		{Local: "val", Type: "c:ST_SplitType", Default: "auto", HasDefault: true},
 	},
 }
 
@@ -1579,17 +1580,17 @@ var tSplitType = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SplitType"}
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type SplitType struct{ Node markup.Node }
 
-// Val returns the val attribute, or "auto" and false when it is absent.
+// Val returns the val attribute, or "auto" and false when it is absent. Text outside the schema's type reads as absent.
 func (v SplitType) Val() (SplitTypeValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return SplitTypeValue("auto"), false
 	}
-	return schema.Enum[SplitTypeValue](v.Node, "", "val")
+	return schema.Restrict(rCSplitType, v.Node, "", "val", schema.Enum[SplitTypeValue])
 }
 
 // SetVal sets the val attribute.
 func (v SplitType) SetVal(x SplitTypeValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCSplitType.Set(v.Node, "", "val", string(x))
 }
 
 var tCustSplit = schema.Type{Name: markup.Name{Space: NS, Local: "CT_CustSplit"}, View: "CustSplit",
@@ -1626,7 +1627,7 @@ func (v CustSplit) EachSecondPiePt() iter.Seq[UnsignedInt] {
 
 var tSecondPieSize = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SecondPieSize"}, View: "SecondPieSize",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_SecondPieSize", Default: "75%"},
+		{Local: "val", Type: "c:ST_SecondPieSize", Default: "75%", HasDefault: true},
 	},
 }
 
@@ -1634,17 +1635,17 @@ var tSecondPieSize = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SecondP
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type SecondPieSize struct{ Node markup.Node }
 
-// Val returns the val attribute, or "75%" and false when it is absent.
-func (v SecondPieSize) Val() (string, bool) {
+// Val returns the val attribute, or "75%" and false when it is absent. Text outside the schema's type reads as absent.
+func (v SecondPieSize) Val() (schema.NumberOrPercent, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
-		return "75%", false
+		return schema.NumberOrPercent{Value: 75, Percent: true}, false
 	}
-	return v.Node.Attr("", "val")
+	return schema.Restrict(rCSecondPieSize, v.Node, "", "val", schema.NumberOrPercentAttr)
 }
 
 // SetVal sets the val attribute.
-func (v SecondPieSize) SetVal(x string) error {
-	return schema.SetAttr(v.Node, "", "val", x)
+func (v SecondPieSize) SetVal(x schema.NumberOrPercent) error {
+	return rCSecondPieSize.SetNumberOrPercent(v.Node, "", "val", x)
 }
 
 var tNumFmt = schema.Type{Name: markup.Name{Space: NS, Local: "CT_NumFmt"}, View: "NumFmt",
@@ -1668,14 +1669,14 @@ func (v NumFmt) SetFormatCode(x string) error {
 	return schema.SetAttr(v.Node, "", "formatCode", x)
 }
 
-// SourceLinked returns the sourceLinked attribute.
+// SourceLinked returns the sourceLinked attribute. Text outside the schema's type reads as absent.
 func (v NumFmt) SourceLinked() (bool, bool) {
-	return schema.Bool(v.Node, "", "sourceLinked")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "sourceLinked", schema.Bool)
 }
 
 // SetSourceLinked sets the sourceLinked attribute.
 func (v NumFmt) SetSourceLinked(x bool) error {
-	return schema.SetBool(v.Node, "", "sourceLinked", x)
+	return rXsdBoolean.SetBool(v.Node, "", "sourceLinked", x)
 }
 
 var tLblAlgn = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LblAlgn"}, View: "LblAlgn",
@@ -1688,14 +1689,14 @@ var tLblAlgn = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LblAlgn"}, Vi
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type LblAlgn struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v LblAlgn) Val() (LblAlgnValue, bool) {
-	return schema.Enum[LblAlgnValue](v.Node, "", "val")
+	return schema.Restrict(rCLblAlgn, v.Node, "", "val", schema.Enum[LblAlgnValue])
 }
 
 // SetVal sets the val attribute.
 func (v LblAlgn) SetVal(x LblAlgnValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCLblAlgn.Set(v.Node, "", "val", string(x))
 }
 
 var tDLblPos = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DLblPos"}, View: "DLblPos",
@@ -1708,14 +1709,14 @@ var tDLblPos = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DLblPos"}, Vi
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type DLblPos struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v DLblPos) Val() (DLblPosValue, bool) {
-	return schema.Enum[DLblPosValue](v.Node, "", "val")
+	return schema.Restrict(rCDLblPos, v.Node, "", "val", schema.Enum[DLblPosValue])
 }
 
 // SetVal sets the val attribute.
 func (v DLblPos) SetVal(x DLblPosValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCDLblPos.Set(v.Node, "", "val", string(x))
 }
 
 var tDLbl = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DLbl"}, View: "DLbl",
@@ -2141,19 +2142,19 @@ var tMarkerStyle = schema.Type{Name: markup.Name{Space: NS, Local: "CT_MarkerSty
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type MarkerStyle struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v MarkerStyle) Val() (MarkerStyleValue, bool) {
-	return schema.Enum[MarkerStyleValue](v.Node, "", "val")
+	return schema.Restrict(rCMarkerStyle, v.Node, "", "val", schema.Enum[MarkerStyleValue])
 }
 
 // SetVal sets the val attribute.
 func (v MarkerStyle) SetVal(x MarkerStyleValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCMarkerStyle.Set(v.Node, "", "val", string(x))
 }
 
 var tMarkerSize = schema.Type{Name: markup.Name{Space: NS, Local: "CT_MarkerSize"}, View: "MarkerSize",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_MarkerSize", Default: "5"},
+		{Local: "val", Type: "c:ST_MarkerSize", Default: "5", HasDefault: true},
 	},
 }
 
@@ -2161,17 +2162,17 @@ var tMarkerSize = schema.Type{Name: markup.Name{Space: NS, Local: "CT_MarkerSize
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type MarkerSize struct{ Node markup.Node }
 
-// Val returns the val attribute, or "5" and false when it is absent.
+// Val returns the val attribute, or "5" and false when it is absent. Text outside the schema's type reads as absent.
 func (v MarkerSize) Val() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return 5, false
 	}
-	return schema.Uint(v.Node, "", "val")
+	return schema.Restrict(rCMarkerSize, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
 func (v MarkerSize) SetVal(x uint64) error {
-	return schema.SetUint(v.Node, "", "val", x)
+	return rCMarkerSize.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
 var tMarker = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Marker"}, View: "Marker",
@@ -2338,7 +2339,7 @@ func (v DPt) EnsureExtLst() (ExtensionList, error) {
 
 var tTrendlineType = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TrendlineType"}, View: "TrendlineType",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_TrendlineType", Default: "linear"},
+		{Local: "val", Type: "c:ST_TrendlineType", Default: "linear", HasDefault: true},
 	},
 }
 
@@ -2346,22 +2347,22 @@ var tTrendlineType = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Trendli
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type TrendlineType struct{ Node markup.Node }
 
-// Val returns the val attribute, or "linear" and false when it is absent.
+// Val returns the val attribute, or "linear" and false when it is absent. Text outside the schema's type reads as absent.
 func (v TrendlineType) Val() (TrendlineTypeValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return TrendlineTypeValue("linear"), false
 	}
-	return schema.Enum[TrendlineTypeValue](v.Node, "", "val")
+	return schema.Restrict(rCTrendlineType, v.Node, "", "val", schema.Enum[TrendlineTypeValue])
 }
 
 // SetVal sets the val attribute.
 func (v TrendlineType) SetVal(x TrendlineTypeValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCTrendlineType.Set(v.Node, "", "val", string(x))
 }
 
 var tOrder = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Order"}, View: "Order",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_Order", Default: "2"},
+		{Local: "val", Type: "c:ST_Order", Default: "2", HasDefault: true},
 	},
 }
 
@@ -2369,22 +2370,22 @@ var tOrder = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Order"}, View: 
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type Order struct{ Node markup.Node }
 
-// Val returns the val attribute, or "2" and false when it is absent.
+// Val returns the val attribute, or "2" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Order) Val() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return 2, false
 	}
-	return schema.Uint(v.Node, "", "val")
+	return schema.Restrict(rCOrder, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
 func (v Order) SetVal(x uint64) error {
-	return schema.SetUint(v.Node, "", "val", x)
+	return rCOrder.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
 var tPeriod = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Period"}, View: "Period",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_Period", Default: "2"},
+		{Local: "val", Type: "c:ST_Period", Default: "2", HasDefault: true},
 	},
 }
 
@@ -2392,17 +2393,17 @@ var tPeriod = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Period"}, View
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type Period struct{ Node markup.Node }
 
-// Val returns the val attribute, or "2" and false when it is absent.
+// Val returns the val attribute, or "2" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Period) Val() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return 2, false
 	}
-	return schema.Uint(v.Node, "", "val")
+	return schema.Restrict(rCPeriod, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
 func (v Period) SetVal(x uint64) error {
-	return schema.SetUint(v.Node, "", "val", x)
+	return rCPeriod.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
 var tTrendlineLbl = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TrendlineLbl"}, View: "TrendlineLbl",
@@ -2649,19 +2650,19 @@ var tErrDir = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ErrDir"}, View
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type ErrDir struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v ErrDir) Val() (ErrDirValue, bool) {
-	return schema.Enum[ErrDirValue](v.Node, "", "val")
+	return schema.Restrict(rCErrDir, v.Node, "", "val", schema.Enum[ErrDirValue])
 }
 
 // SetVal sets the val attribute.
 func (v ErrDir) SetVal(x ErrDirValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCErrDir.Set(v.Node, "", "val", string(x))
 }
 
 var tErrBarType = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ErrBarType"}, View: "ErrBarType",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_ErrBarType", Default: "both"},
+		{Local: "val", Type: "c:ST_ErrBarType", Default: "both", HasDefault: true},
 	},
 }
 
@@ -2669,22 +2670,22 @@ var tErrBarType = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ErrBarType
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type ErrBarType struct{ Node markup.Node }
 
-// Val returns the val attribute, or "both" and false when it is absent.
+// Val returns the val attribute, or "both" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ErrBarType) Val() (ErrBarTypeValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return ErrBarTypeValue("both"), false
 	}
-	return schema.Enum[ErrBarTypeValue](v.Node, "", "val")
+	return schema.Restrict(rCErrBarType, v.Node, "", "val", schema.Enum[ErrBarTypeValue])
 }
 
 // SetVal sets the val attribute.
 func (v ErrBarType) SetVal(x ErrBarTypeValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCErrBarType.Set(v.Node, "", "val", string(x))
 }
 
 var tErrValType = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ErrValType"}, View: "ErrValType",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_ErrValType", Default: "fixedVal"},
+		{Local: "val", Type: "c:ST_ErrValType", Default: "fixedVal", HasDefault: true},
 	},
 }
 
@@ -2692,17 +2693,17 @@ var tErrValType = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ErrValType
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type ErrValType struct{ Node markup.Node }
 
-// Val returns the val attribute, or "fixedVal" and false when it is absent.
+// Val returns the val attribute, or "fixedVal" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ErrValType) Val() (ErrValTypeValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return ErrValTypeValue("fixedVal"), false
 	}
-	return schema.Enum[ErrValTypeValue](v.Node, "", "val")
+	return schema.Restrict(rCErrValType, v.Node, "", "val", schema.Enum[ErrValTypeValue])
 }
 
 // SetVal sets the val attribute.
 func (v ErrValType) SetVal(x ErrValTypeValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCErrValType.Set(v.Node, "", "val", string(x))
 }
 
 var tErrBars = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ErrBars"}, View: "ErrBars",
@@ -4255,7 +4256,7 @@ func (v SurfaceSer) EnsureExtLst() (ExtensionList, error) {
 
 var tGrouping = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Grouping"}, View: "Grouping",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_Grouping", Default: "standard"},
+		{Local: "val", Type: "c:ST_Grouping", Default: "standard", HasDefault: true},
 	},
 }
 
@@ -4263,17 +4264,17 @@ var tGrouping = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Grouping"}, 
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type Grouping struct{ Node markup.Node }
 
-// Val returns the val attribute, or "standard" and false when it is absent.
+// Val returns the val attribute, or "standard" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Grouping) Val() (GroupingValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return GroupingValue("standard"), false
 	}
-	return schema.Enum[GroupingValue](v.Node, "", "val")
+	return schema.Restrict(rCGrouping, v.Node, "", "val", schema.Enum[GroupingValue])
 }
 
 // SetVal sets the val attribute.
 func (v Grouping) SetVal(x GroupingValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCGrouping.Set(v.Node, "", "val", string(x))
 }
 
 var tChartLines = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ChartLines"}, View: "ChartLines",
@@ -4704,7 +4705,7 @@ func (v StockChart) EnsureExtLst() (ExtensionList, error) {
 
 var tScatterStyle = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ScatterStyle"}, View: "ScatterStyle",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_ScatterStyle", Default: "marker"},
+		{Local: "val", Type: "c:ST_ScatterStyle", Default: "marker", HasDefault: true},
 	},
 }
 
@@ -4712,17 +4713,17 @@ var tScatterStyle = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ScatterS
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type ScatterStyle struct{ Node markup.Node }
 
-// Val returns the val attribute, or "marker" and false when it is absent.
+// Val returns the val attribute, or "marker" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ScatterStyle) Val() (ScatterStyleValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return ScatterStyleValue("marker"), false
 	}
-	return schema.Enum[ScatterStyleValue](v.Node, "", "val")
+	return schema.Restrict(rCScatterStyle, v.Node, "", "val", schema.Enum[ScatterStyleValue])
 }
 
 // SetVal sets the val attribute.
 func (v ScatterStyle) SetVal(x ScatterStyleValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCScatterStyle.Set(v.Node, "", "val", string(x))
 }
 
 var tScatterChart = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ScatterChart"}, View: "ScatterChart",
@@ -4830,7 +4831,7 @@ func (v ScatterChart) EnsureExtLst() (ExtensionList, error) {
 
 var tRadarStyle = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RadarStyle"}, View: "RadarStyle",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_RadarStyle", Default: "standard"},
+		{Local: "val", Type: "c:ST_RadarStyle", Default: "standard", HasDefault: true},
 	},
 }
 
@@ -4838,17 +4839,17 @@ var tRadarStyle = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RadarStyle
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type RadarStyle struct{ Node markup.Node }
 
-// Val returns the val attribute, or "standard" and false when it is absent.
+// Val returns the val attribute, or "standard" and false when it is absent. Text outside the schema's type reads as absent.
 func (v RadarStyle) Val() (RadarStyleValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return RadarStyleValue("standard"), false
 	}
-	return schema.Enum[RadarStyleValue](v.Node, "", "val")
+	return schema.Restrict(rCRadarStyle, v.Node, "", "val", schema.Enum[RadarStyleValue])
 }
 
 // SetVal sets the val attribute.
 func (v RadarStyle) SetVal(x RadarStyleValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCRadarStyle.Set(v.Node, "", "val", string(x))
 }
 
 var tRadarChart = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RadarChart"}, View: "RadarChart",
@@ -4956,7 +4957,7 @@ func (v RadarChart) EnsureExtLst() (ExtensionList, error) {
 
 var tBarGrouping = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BarGrouping"}, View: "BarGrouping",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_BarGrouping", Default: "clustered"},
+		{Local: "val", Type: "c:ST_BarGrouping", Default: "clustered", HasDefault: true},
 	},
 }
 
@@ -4964,22 +4965,22 @@ var tBarGrouping = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BarGroupi
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type BarGrouping struct{ Node markup.Node }
 
-// Val returns the val attribute, or "clustered" and false when it is absent.
+// Val returns the val attribute, or "clustered" and false when it is absent. Text outside the schema's type reads as absent.
 func (v BarGrouping) Val() (BarGroupingValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return BarGroupingValue("clustered"), false
 	}
-	return schema.Enum[BarGroupingValue](v.Node, "", "val")
+	return schema.Restrict(rCBarGrouping, v.Node, "", "val", schema.Enum[BarGroupingValue])
 }
 
 // SetVal sets the val attribute.
 func (v BarGrouping) SetVal(x BarGroupingValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCBarGrouping.Set(v.Node, "", "val", string(x))
 }
 
 var tBarDir = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BarDir"}, View: "BarDir",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_BarDir", Default: "col"},
+		{Local: "val", Type: "c:ST_BarDir", Default: "col", HasDefault: true},
 	},
 }
 
@@ -4987,22 +4988,22 @@ var tBarDir = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BarDir"}, View
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type BarDir struct{ Node markup.Node }
 
-// Val returns the val attribute, or "col" and false when it is absent.
+// Val returns the val attribute, or "col" and false when it is absent. Text outside the schema's type reads as absent.
 func (v BarDir) Val() (BarDirValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return BarDirValue("col"), false
 	}
-	return schema.Enum[BarDirValue](v.Node, "", "val")
+	return schema.Restrict(rCBarDir, v.Node, "", "val", schema.Enum[BarDirValue])
 }
 
 // SetVal sets the val attribute.
 func (v BarDir) SetVal(x BarDirValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCBarDir.Set(v.Node, "", "val", string(x))
 }
 
 var tShape = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Shape"}, View: "Shape",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_Shape", Default: "box"},
+		{Local: "val", Type: "c:ST_Shape", Default: "box", HasDefault: true},
 	},
 }
 
@@ -5010,17 +5011,17 @@ var tShape = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Shape"}, View: 
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type Shape struct{ Node markup.Node }
 
-// Val returns the val attribute, or "box" and false when it is absent.
+// Val returns the val attribute, or "box" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Shape) Val() (ShapeValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return ShapeValue("box"), false
 	}
-	return schema.Enum[ShapeValue](v.Node, "", "val")
+	return schema.Restrict(rCShape, v.Node, "", "val", schema.Enum[ShapeValue])
 }
 
 // SetVal sets the val attribute.
 func (v Shape) SetVal(x ShapeValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCShape.Set(v.Node, "", "val", string(x))
 }
 
 var tBarChart = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BarChart"}, View: "BarChart",
@@ -5820,7 +5821,7 @@ func (v DoughnutChart) EnsureExtLst() (ExtensionList, error) {
 
 var tOfPieType = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OfPieType"}, View: "OfPieType",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_OfPieType", Default: "pie"},
+		{Local: "val", Type: "c:ST_OfPieType", Default: "pie", HasDefault: true},
 	},
 }
 
@@ -5828,17 +5829,17 @@ var tOfPieType = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OfPieType"}
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type OfPieType struct{ Node markup.Node }
 
-// Val returns the val attribute, or "pie" and false when it is absent.
+// Val returns the val attribute, or "pie" and false when it is absent. Text outside the schema's type reads as absent.
 func (v OfPieType) Val() (OfPieTypeValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return OfPieTypeValue("pie"), false
 	}
-	return schema.Enum[OfPieTypeValue](v.Node, "", "val")
+	return schema.Restrict(rCOfPieType, v.Node, "", "val", schema.Enum[OfPieTypeValue])
 }
 
 // SetVal sets the val attribute.
 func (v OfPieType) SetVal(x OfPieTypeValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCOfPieType.Set(v.Node, "", "val", string(x))
 }
 
 var tOfPieChart = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OfPieChart"}, View: "OfPieChart",
@@ -6400,14 +6401,14 @@ var tAxPos = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AxPos"}, View: 
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type AxPos struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v AxPos) Val() (AxPosValue, bool) {
-	return schema.Enum[AxPosValue](v.Node, "", "val")
+	return schema.Restrict(rCAxPos, v.Node, "", "val", schema.Enum[AxPosValue])
 }
 
 // SetVal sets the val attribute.
 func (v AxPos) SetVal(x AxPosValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCAxPos.Set(v.Node, "", "val", string(x))
 }
 
 var tCrosses = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Crosses"}, View: "Crosses",
@@ -6420,14 +6421,14 @@ var tCrosses = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Crosses"}, Vi
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type Crosses struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v Crosses) Val() (CrossesValue, bool) {
-	return schema.Enum[CrossesValue](v.Node, "", "val")
+	return schema.Restrict(rCCrosses, v.Node, "", "val", schema.Enum[CrossesValue])
 }
 
 // SetVal sets the val attribute.
 func (v Crosses) SetVal(x CrossesValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCCrosses.Set(v.Node, "", "val", string(x))
 }
 
 var tCrossBetween = schema.Type{Name: markup.Name{Space: NS, Local: "CT_CrossBetween"}, View: "CrossBetween",
@@ -6440,19 +6441,19 @@ var tCrossBetween = schema.Type{Name: markup.Name{Space: NS, Local: "CT_CrossBet
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type CrossBetween struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v CrossBetween) Val() (CrossBetweenValue, bool) {
-	return schema.Enum[CrossBetweenValue](v.Node, "", "val")
+	return schema.Restrict(rCCrossBetween, v.Node, "", "val", schema.Enum[CrossBetweenValue])
 }
 
 // SetVal sets the val attribute.
 func (v CrossBetween) SetVal(x CrossBetweenValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCCrossBetween.Set(v.Node, "", "val", string(x))
 }
 
 var tTickMark = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TickMark"}, View: "TickMark",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_TickMark", Default: "cross"},
+		{Local: "val", Type: "c:ST_TickMark", Default: "cross", HasDefault: true},
 	},
 }
 
@@ -6460,22 +6461,22 @@ var tTickMark = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TickMark"}, 
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type TickMark struct{ Node markup.Node }
 
-// Val returns the val attribute, or "cross" and false when it is absent.
+// Val returns the val attribute, or "cross" and false when it is absent. Text outside the schema's type reads as absent.
 func (v TickMark) Val() (TickMarkValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return TickMarkValue("cross"), false
 	}
-	return schema.Enum[TickMarkValue](v.Node, "", "val")
+	return schema.Restrict(rCTickMark, v.Node, "", "val", schema.Enum[TickMarkValue])
 }
 
 // SetVal sets the val attribute.
 func (v TickMark) SetVal(x TickMarkValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCTickMark.Set(v.Node, "", "val", string(x))
 }
 
 var tTickLblPos = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TickLblPos"}, View: "TickLblPos",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_TickLblPos", Default: "nextTo"},
+		{Local: "val", Type: "c:ST_TickLblPos", Default: "nextTo", HasDefault: true},
 	},
 }
 
@@ -6483,17 +6484,17 @@ var tTickLblPos = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TickLblPos
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type TickLblPos struct{ Node markup.Node }
 
-// Val returns the val attribute, or "nextTo" and false when it is absent.
+// Val returns the val attribute, or "nextTo" and false when it is absent. Text outside the schema's type reads as absent.
 func (v TickLblPos) Val() (TickLblPosValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return TickLblPosValue("nextTo"), false
 	}
-	return schema.Enum[TickLblPosValue](v.Node, "", "val")
+	return schema.Restrict(rCTickLblPos, v.Node, "", "val", schema.Enum[TickLblPosValue])
 }
 
 // SetVal sets the val attribute.
 func (v TickLblPos) SetVal(x TickLblPosValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCTickLblPos.Set(v.Node, "", "val", string(x))
 }
 
 var tSkip = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Skip"}, View: "Skip",
@@ -6506,19 +6507,19 @@ var tSkip = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Skip"}, View: "S
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type Skip struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v Skip) Val() (uint64, bool) {
-	return schema.Uint(v.Node, "", "val")
+	return schema.Restrict(rCSkip, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
 func (v Skip) SetVal(x uint64) error {
-	return schema.SetUint(v.Node, "", "val", x)
+	return rCSkip.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
 var tTimeUnit = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TimeUnit"}, View: "TimeUnit",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_TimeUnit", Default: "days"},
+		{Local: "val", Type: "c:ST_TimeUnit", Default: "days", HasDefault: true},
 	},
 }
 
@@ -6526,17 +6527,17 @@ var tTimeUnit = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TimeUnit"}, 
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type TimeUnit struct{ Node markup.Node }
 
-// Val returns the val attribute, or "days" and false when it is absent.
+// Val returns the val attribute, or "days" and false when it is absent. Text outside the schema's type reads as absent.
 func (v TimeUnit) Val() (TimeUnitValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return TimeUnitValue("days"), false
 	}
-	return schema.Enum[TimeUnitValue](v.Node, "", "val")
+	return schema.Restrict(rCTimeUnit, v.Node, "", "val", schema.Enum[TimeUnitValue])
 }
 
 // SetVal sets the val attribute.
 func (v TimeUnit) SetVal(x TimeUnitValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCTimeUnit.Set(v.Node, "", "val", string(x))
 }
 
 var tAxisUnit = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AxisUnit"}, View: "AxisUnit",
@@ -6549,19 +6550,19 @@ var tAxisUnit = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AxisUnit"}, 
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type AxisUnit struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v AxisUnit) Val() (float64, bool) {
-	return schema.Float(v.Node, "", "val")
+	return schema.Restrict(rCAxisUnit, v.Node, "", "val", schema.Float)
 }
 
 // SetVal sets the val attribute.
 func (v AxisUnit) SetVal(x float64) error {
-	return schema.SetFloat(v.Node, "", "val", x)
+	return rCAxisUnit.Set(v.Node, "", "val", schema.FormatFloat(x))
 }
 
 var tBuiltInUnit = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BuiltInUnit"}, View: "BuiltInUnit",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_BuiltInUnit", Default: "thousands"},
+		{Local: "val", Type: "c:ST_BuiltInUnit", Default: "thousands", HasDefault: true},
 	},
 }
 
@@ -6569,17 +6570,17 @@ var tBuiltInUnit = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BuiltInUn
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type BuiltInUnit struct{ Node markup.Node }
 
-// Val returns the val attribute, or "thousands" and false when it is absent.
+// Val returns the val attribute, or "thousands" and false when it is absent. Text outside the schema's type reads as absent.
 func (v BuiltInUnit) Val() (BuiltInUnitValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return BuiltInUnitValue("thousands"), false
 	}
-	return schema.Enum[BuiltInUnitValue](v.Node, "", "val")
+	return schema.Restrict(rCBuiltInUnit, v.Node, "", "val", schema.Enum[BuiltInUnitValue])
 }
 
 // SetVal sets the val attribute.
 func (v BuiltInUnit) SetVal(x BuiltInUnitValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCBuiltInUnit.Set(v.Node, "", "val", string(x))
 }
 
 var tPictureFormat = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PictureFormat"}, View: "PictureFormat",
@@ -6592,14 +6593,14 @@ var tPictureFormat = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Picture
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type PictureFormat struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v PictureFormat) Val() (PictureFormatValue, bool) {
-	return schema.Enum[PictureFormatValue](v.Node, "", "val")
+	return schema.Restrict(rCPictureFormat, v.Node, "", "val", schema.Enum[PictureFormatValue])
 }
 
 // SetVal sets the val attribute.
 func (v PictureFormat) SetVal(x PictureFormatValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCPictureFormat.Set(v.Node, "", "val", string(x))
 }
 
 var tPictureStackUnit = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PictureStackUnit"}, View: "PictureStackUnit",
@@ -6612,14 +6613,14 @@ var tPictureStackUnit = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Pict
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type PictureStackUnit struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v PictureStackUnit) Val() (float64, bool) {
-	return schema.Float(v.Node, "", "val")
+	return schema.Restrict(rCPictureStackUnit, v.Node, "", "val", schema.Float)
 }
 
 // SetVal sets the val attribute.
 func (v PictureStackUnit) SetVal(x float64) error {
-	return schema.SetFloat(v.Node, "", "val", x)
+	return rCPictureStackUnit.Set(v.Node, "", "val", schema.FormatFloat(x))
 }
 
 var tPictureOptions = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PictureOptions"}, View: "PictureOptions",
@@ -6807,7 +6808,7 @@ func (v DispUnits) EnsureExtLst() (ExtensionList, error) {
 
 var tOrientation = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Orientation"}, View: "Orientation",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_Orientation", Default: "minMax"},
+		{Local: "val", Type: "c:ST_Orientation", Default: "minMax", HasDefault: true},
 	},
 }
 
@@ -6815,17 +6816,17 @@ var tOrientation = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Orientati
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type Orientation struct{ Node markup.Node }
 
-// Val returns the val attribute, or "minMax" and false when it is absent.
+// Val returns the val attribute, or "minMax" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Orientation) Val() (OrientationValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return OrientationValue("minMax"), false
 	}
-	return schema.Enum[OrientationValue](v.Node, "", "val")
+	return schema.Restrict(rCOrientation, v.Node, "", "val", schema.Enum[OrientationValue])
 }
 
 // SetVal sets the val attribute.
 func (v Orientation) SetVal(x OrientationValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCOrientation.Set(v.Node, "", "val", string(x))
 }
 
 var tLogBase = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LogBase"}, View: "LogBase",
@@ -6838,14 +6839,14 @@ var tLogBase = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LogBase"}, Vi
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type LogBase struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v LogBase) Val() (float64, bool) {
-	return schema.Float(v.Node, "", "val")
+	return schema.Restrict(rCLogBase, v.Node, "", "val", schema.Float)
 }
 
 // SetVal sets the val attribute.
 func (v LogBase) SetVal(x float64) error {
-	return schema.SetFloat(v.Node, "", "val", x)
+	return rCLogBase.Set(v.Node, "", "val", schema.FormatFloat(x))
 }
 
 var tScaling = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Scaling"}, View: "Scaling",
@@ -6919,7 +6920,7 @@ func (v Scaling) EnsureExtLst() (ExtensionList, error) {
 
 var tLblOffset = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LblOffset"}, View: "LblOffset",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_LblOffset", Default: "100%"},
+		{Local: "val", Type: "c:ST_LblOffset", Default: "100%", HasDefault: true},
 	},
 }
 
@@ -6927,17 +6928,17 @@ var tLblOffset = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LblOffset"}
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type LblOffset struct{ Node markup.Node }
 
-// Val returns the val attribute, or "100%" and false when it is absent.
-func (v LblOffset) Val() (string, bool) {
+// Val returns the val attribute, or "100%" and false when it is absent. Text outside the schema's type reads as absent.
+func (v LblOffset) Val() (schema.NumberOrPercent, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
-		return "100%", false
+		return schema.NumberOrPercent{Value: 100, Percent: true}, false
 	}
-	return v.Node.Attr("", "val")
+	return schema.Restrict(rCLblOffset, v.Node, "", "val", schema.NumberOrPercentAttr)
 }
 
 // SetVal sets the val attribute.
-func (v LblOffset) SetVal(x string) error {
-	return schema.SetAttr(v.Node, "", "val", x)
+func (v LblOffset) SetVal(x schema.NumberOrPercent) error {
+	return rCLblOffset.SetNumberOrPercent(v.Node, "", "val", x)
 }
 
 var tCatAx = schema.Type{Name: markup.Name{Space: NS, Local: "CT_CatAx"}, View: "CatAx",

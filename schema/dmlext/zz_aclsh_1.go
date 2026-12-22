@@ -22,12 +22,12 @@ var tAclshClassificationOutcome = schema.Type{Name: markup.Name{Space: NSAclsh, 
 // (a Microsoft extension, microsoft/MS-ODRAWXML/37-drawing-2020-classificationshape.xsd).
 type AclshClassificationOutcome struct{ Node markup.Node }
 
-// ClassificationOutcomeType returns the classificationOutcomeType attribute.
+// ClassificationOutcomeType returns the classificationOutcomeType attribute. Text outside the schema's type reads as absent.
 func (v AclshClassificationOutcome) ClassificationOutcomeType() (AclshClassificationOutcomeType, bool) {
-	return schema.Enum[AclshClassificationOutcomeType](v.Node, "", "classificationOutcomeType")
+	return schema.Restrict(rAclshClassificationOutcomeType, v.Node, "", "classificationOutcomeType", schema.Enum[AclshClassificationOutcomeType])
 }
 
 // SetClassificationOutcomeType sets the classificationOutcomeType attribute.
 func (v AclshClassificationOutcome) SetClassificationOutcomeType(x AclshClassificationOutcomeType) error {
-	return schema.SetAttr(v.Node, "", "classificationOutcomeType", string(x))
+	return rAclshClassificationOutcomeType.Set(v.Node, "", "classificationOutcomeType", string(x))
 }

@@ -8,9 +8,11 @@
 package vml
 
 import (
+	"encoding/base64"
 	"iter"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tOfficeShapeDefaults = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_ShapeDefaults"}, View: "OfficeShapeDefaults",
@@ -42,24 +44,24 @@ var tOfficeShapeDefaults = schema.Type{Name: markup.Name{Space: NSOffice, Local:
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeShapeDefaults struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeShapeDefaults) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeShapeDefaults) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
-// Spidmax returns the spidmax attribute.
+// Spidmax returns the spidmax attribute. Text outside the schema's type reads as absent.
 func (v OfficeShapeDefaults) Spidmax() (int64, bool) {
-	return schema.Int(v.Node, "", "spidmax")
+	return schema.Restrict(rXsdInteger, v.Node, "", "spidmax", schema.Int)
 }
 
 // SetSpidmax sets the spidmax attribute.
 func (v OfficeShapeDefaults) SetSpidmax(x int64) error {
-	return schema.SetInt(v.Node, "", "spidmax", x)
+	return rXsdInteger.Set(v.Node, "", "spidmax", strconv.FormatInt(x, 10))
 }
 
 // Style returns the style attribute.
@@ -72,14 +74,14 @@ func (v OfficeShapeDefaults) SetStyle(x string) error {
 	return schema.SetAttr(v.Node, "", "style", x)
 }
 
-// Fill returns the fill attribute.
-func (v OfficeShapeDefaults) Fill() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "fill")
+// Fill returns the fill attribute. Text outside the schema's type reads as absent.
+func (v OfficeShapeDefaults) Fill() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "fill", schema.Bool)
 }
 
 // SetFill sets the fill attribute.
-func (v OfficeShapeDefaults) SetFill(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "fill", string(x))
+func (v OfficeShapeDefaults) SetFill(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "fill", x)
 }
 
 // Fillcolor returns the fillcolor attribute.
@@ -92,14 +94,14 @@ func (v OfficeShapeDefaults) SetFillcolor(x string) error {
 	return schema.SetAttr(v.Node, "", "fillcolor", x)
 }
 
-// Stroke returns the stroke attribute.
-func (v OfficeShapeDefaults) Stroke() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "stroke")
+// Stroke returns the stroke attribute. Text outside the schema's type reads as absent.
+func (v OfficeShapeDefaults) Stroke() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "stroke", schema.Bool)
 }
 
 // SetStroke sets the stroke attribute.
-func (v OfficeShapeDefaults) SetStroke(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "stroke", string(x))
+func (v OfficeShapeDefaults) SetStroke(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "stroke", x)
 }
 
 // Strokecolor returns the strokecolor attribute.
@@ -112,14 +114,14 @@ func (v OfficeShapeDefaults) SetStrokecolor(x string) error {
 	return schema.SetAttr(v.Node, "", "strokecolor", x)
 }
 
-// Allowincell returns the o:allowincell attribute.
-func (v OfficeShapeDefaults) Allowincell() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "allowincell")
+// Allowincell returns the o:allowincell attribute. Text outside the schema's type reads as absent.
+func (v OfficeShapeDefaults) Allowincell() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "allowincell", schema.Bool)
 }
 
 // SetAllowincell sets the o:allowincell attribute.
-func (v OfficeShapeDefaults) SetAllowincell(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "allowincell", string(x))
+func (v OfficeShapeDefaults) SetAllowincell(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "allowincell", x)
 }
 
 // Skew returns the first o:skew child, zero if there is none.
@@ -254,14 +256,14 @@ func (v OfficeInk) SetI(x string) error {
 	return schema.SetAttr(v.Node, "", "i", x)
 }
 
-// Annotation returns the annotation attribute.
-func (v OfficeInk) Annotation() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "annotation")
+// Annotation returns the annotation attribute. Text outside the schema's type reads as absent.
+func (v OfficeInk) Annotation() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "annotation", schema.Bool)
 }
 
 // SetAnnotation sets the annotation attribute.
-func (v OfficeInk) SetAnnotation(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "annotation", string(x))
+func (v OfficeInk) SetAnnotation(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "annotation", x)
 }
 
 // ContentType returns the contentType attribute.
@@ -296,24 +298,24 @@ var tOfficeSignatureLine = schema.Type{Name: markup.Name{Space: NSOffice, Local:
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeSignatureLine struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeSignatureLine) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeSignatureLine) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
-// Issignatureline returns the issignatureline attribute.
-func (v OfficeSignatureLine) Issignatureline() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "issignatureline")
+// Issignatureline returns the issignatureline attribute. Text outside the schema's type reads as absent.
+func (v OfficeSignatureLine) Issignatureline() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "issignatureline", schema.Bool)
 }
 
 // SetIssignatureline sets the issignatureline attribute.
-func (v OfficeSignatureLine) SetIssignatureline(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "issignatureline", string(x))
+func (v OfficeSignatureLine) SetIssignatureline(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "issignatureline", x)
 }
 
 // ID returns the id attribute.
@@ -336,34 +338,34 @@ func (v OfficeSignatureLine) SetProvid(x string) error {
 	return schema.SetAttr(v.Node, "", "provid", x)
 }
 
-// Signinginstructionsset returns the signinginstructionsset attribute.
-func (v OfficeSignatureLine) Signinginstructionsset() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "signinginstructionsset")
+// Signinginstructionsset returns the signinginstructionsset attribute. Text outside the schema's type reads as absent.
+func (v OfficeSignatureLine) Signinginstructionsset() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "signinginstructionsset", schema.Bool)
 }
 
 // SetSigninginstructionsset sets the signinginstructionsset attribute.
-func (v OfficeSignatureLine) SetSigninginstructionsset(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "signinginstructionsset", string(x))
+func (v OfficeSignatureLine) SetSigninginstructionsset(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "signinginstructionsset", x)
 }
 
-// Allowcomments returns the allowcomments attribute.
-func (v OfficeSignatureLine) Allowcomments() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "allowcomments")
+// Allowcomments returns the allowcomments attribute. Text outside the schema's type reads as absent.
+func (v OfficeSignatureLine) Allowcomments() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "allowcomments", schema.Bool)
 }
 
 // SetAllowcomments sets the allowcomments attribute.
-func (v OfficeSignatureLine) SetAllowcomments(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "allowcomments", string(x))
+func (v OfficeSignatureLine) SetAllowcomments(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "allowcomments", x)
 }
 
-// Showsigndate returns the showsigndate attribute.
-func (v OfficeSignatureLine) Showsigndate() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "showsigndate")
+// Showsigndate returns the showsigndate attribute. Text outside the schema's type reads as absent.
+func (v OfficeSignatureLine) Showsigndate() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "showsigndate", schema.Bool)
 }
 
 // SetShowsigndate sets the showsigndate attribute.
-func (v OfficeSignatureLine) SetShowsigndate(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "showsigndate", string(x))
+func (v OfficeSignatureLine) SetShowsigndate(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "showsigndate", x)
 }
 
 // Suggestedsigner returns the o:suggestedsigner attribute.
@@ -441,14 +443,14 @@ var tOfficeShapeLayout = schema.Type{Name: markup.Name{Space: NSOffice, Local: "
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeShapeLayout struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeShapeLayout) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeShapeLayout) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
 // Idmap returns the first o:idmap child, zero if there is none.
@@ -495,14 +497,14 @@ var tOfficeIdMap = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_IdM
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeIdMap struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeIdMap) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeIdMap) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
 // Data returns the data attribute.
@@ -528,14 +530,14 @@ var tOfficeRegroupTable = schema.Type{Name: markup.Name{Space: NSOffice, Local: 
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeRegroupTable struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeRegroupTable) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeRegroupTable) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
 // Entry returns the first o:entry child, zero if there is none.
@@ -571,24 +573,24 @@ var tOfficeEntry = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_Ent
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeEntry struct{ Node markup.Node }
 
-// New returns the new attribute.
+// New returns the new attribute. Text outside the schema's type reads as absent.
 func (v OfficeEntry) New() (int64, bool) {
-	return schema.Int(v.Node, "", "new")
+	return schema.Restrict(rXsdInt, v.Node, "", "new", schema.Int)
 }
 
 // SetNew sets the new attribute.
 func (v OfficeEntry) SetNew(x int64) error {
-	return schema.SetInt(v.Node, "", "new", x)
+	return rXsdInt.Set(v.Node, "", "new", strconv.FormatInt(x, 10))
 }
 
-// Old returns the old attribute.
+// Old returns the old attribute. Text outside the schema's type reads as absent.
 func (v OfficeEntry) Old() (int64, bool) {
-	return schema.Int(v.Node, "", "old")
+	return schema.Restrict(rXsdInt, v.Node, "", "old", schema.Int)
 }
 
 // SetOld sets the old attribute.
 func (v OfficeEntry) SetOld(x int64) error {
-	return schema.SetInt(v.Node, "", "old", x)
+	return rXsdInt.Set(v.Node, "", "old", strconv.FormatInt(x, 10))
 }
 
 var tOfficeRules = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_Rules"}, View: "OfficeRules",
@@ -604,14 +606,14 @@ var tOfficeRules = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_Rul
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeRules struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeRules) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeRules) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
 // R returns the first o:r child, zero if there is none.
@@ -662,24 +664,24 @@ func (v OfficeR) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 
-// Type returns the type attribute.
+// Type returns the type attribute. Text outside the schema's type reads as absent.
 func (v OfficeR) Type() (OfficeRType, bool) {
-	return schema.Enum[OfficeRType](v.Node, "", "type")
+	return schema.Restrict(rORType, v.Node, "", "type", schema.Enum[OfficeRType])
 }
 
 // SetType sets the type attribute.
 func (v OfficeR) SetType(x OfficeRType) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rORType.Set(v.Node, "", "type", string(x))
 }
 
-// How returns the how attribute.
+// How returns the how attribute. Text outside the schema's type reads as absent.
 func (v OfficeR) How() (OfficeHow, bool) {
-	return schema.Enum[OfficeHow](v.Node, "", "how")
+	return schema.Restrict(rOHow, v.Node, "", "how", schema.Enum[OfficeHow])
 }
 
 // SetHow sets the how attribute.
 func (v OfficeR) SetHow(x OfficeHow) error {
-	return schema.SetAttr(v.Node, "", "how", string(x))
+	return rOHow.Set(v.Node, "", "how", string(x))
 }
 
 // Idref returns the idref attribute.
@@ -716,8 +718,8 @@ func (v OfficeR) EachProxy() iter.Seq[OfficeProxy] {
 
 var tOfficeProxy = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_Proxy"}, View: "OfficeProxy",
 	Attributes: []schema.Attribute{
-		{Local: "start", Type: "s:ST_TrueFalseBlank", Default: "false"},
-		{Local: "end", Type: "s:ST_TrueFalseBlank", Default: "false"},
+		{Local: "start", Type: "s:ST_TrueFalseBlank", Default: "false", HasDefault: true},
+		{Local: "end", Type: "s:ST_TrueFalseBlank", Default: "false", HasDefault: true},
 		{Local: "idref", Type: "xsd:string"},
 		{Local: "connectloc", Type: "xsd:int"},
 	},
@@ -727,30 +729,30 @@ var tOfficeProxy = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_Pro
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeProxy struct{ Node markup.Node }
 
-// Start returns the start attribute, or "false" and false when it is absent.
-func (v OfficeProxy) Start() (schema.TrueFalseBlank, bool) {
+// Start returns the start attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
+func (v OfficeProxy) Start() (bool, bool) {
 	if _, ok := v.Node.Attr("", "start"); !ok {
-		return schema.TrueFalseBlank("false"), false
+		return false, false
 	}
-	return schema.Enum[schema.TrueFalseBlank](v.Node, "", "start")
+	return schema.Restrict(rSTrueFalseBlank, v.Node, "", "start", schema.Bool)
 }
 
 // SetStart sets the start attribute.
-func (v OfficeProxy) SetStart(x schema.TrueFalseBlank) error {
-	return schema.SetAttr(v.Node, "", "start", string(x))
+func (v OfficeProxy) SetStart(x bool) error {
+	return rSTrueFalseBlank.SetBool(v.Node, "", "start", x)
 }
 
-// End returns the end attribute, or "false" and false when it is absent.
-func (v OfficeProxy) End() (schema.TrueFalseBlank, bool) {
+// End returns the end attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
+func (v OfficeProxy) End() (bool, bool) {
 	if _, ok := v.Node.Attr("", "end"); !ok {
-		return schema.TrueFalseBlank("false"), false
+		return false, false
 	}
-	return schema.Enum[schema.TrueFalseBlank](v.Node, "", "end")
+	return schema.Restrict(rSTrueFalseBlank, v.Node, "", "end", schema.Bool)
 }
 
 // SetEnd sets the end attribute.
-func (v OfficeProxy) SetEnd(x schema.TrueFalseBlank) error {
-	return schema.SetAttr(v.Node, "", "end", string(x))
+func (v OfficeProxy) SetEnd(x bool) error {
+	return rSTrueFalseBlank.SetBool(v.Node, "", "end", x)
 }
 
 // Idref returns the idref attribute.
@@ -763,14 +765,14 @@ func (v OfficeProxy) SetIdref(x string) error {
 	return schema.SetAttr(v.Node, "", "idref", x)
 }
 
-// Connectloc returns the connectloc attribute.
+// Connectloc returns the connectloc attribute. Text outside the schema's type reads as absent.
 func (v OfficeProxy) Connectloc() (int64, bool) {
-	return schema.Int(v.Node, "", "connectloc")
+	return schema.Restrict(rXsdInt, v.Node, "", "connectloc", schema.Int)
 }
 
 // SetConnectloc sets the connectloc attribute.
 func (v OfficeProxy) SetConnectloc(x int64) error {
-	return schema.SetInt(v.Node, "", "connectloc", x)
+	return rXsdInt.Set(v.Node, "", "connectloc", strconv.FormatInt(x, 10))
 }
 
 var tOfficeDiagram = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_Diagram"}, View: "OfficeDiagram",
@@ -795,84 +797,84 @@ var tOfficeDiagram = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_D
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeDiagram struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeDiagram) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeDiagram) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
-// Dgmstyle returns the dgmstyle attribute.
+// Dgmstyle returns the dgmstyle attribute. Text outside the schema's type reads as absent.
 func (v OfficeDiagram) Dgmstyle() (int64, bool) {
-	return schema.Int(v.Node, "", "dgmstyle")
+	return schema.Restrict(rXsdInteger, v.Node, "", "dgmstyle", schema.Int)
 }
 
 // SetDgmstyle sets the dgmstyle attribute.
 func (v OfficeDiagram) SetDgmstyle(x int64) error {
-	return schema.SetInt(v.Node, "", "dgmstyle", x)
+	return rXsdInteger.Set(v.Node, "", "dgmstyle", strconv.FormatInt(x, 10))
 }
 
-// Autoformat returns the autoformat attribute.
-func (v OfficeDiagram) Autoformat() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "autoformat")
+// Autoformat returns the autoformat attribute. Text outside the schema's type reads as absent.
+func (v OfficeDiagram) Autoformat() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "autoformat", schema.Bool)
 }
 
 // SetAutoformat sets the autoformat attribute.
-func (v OfficeDiagram) SetAutoformat(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "autoformat", string(x))
+func (v OfficeDiagram) SetAutoformat(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "autoformat", x)
 }
 
-// Reverse returns the reverse attribute.
-func (v OfficeDiagram) Reverse() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "reverse")
+// Reverse returns the reverse attribute. Text outside the schema's type reads as absent.
+func (v OfficeDiagram) Reverse() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "reverse", schema.Bool)
 }
 
 // SetReverse sets the reverse attribute.
-func (v OfficeDiagram) SetReverse(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "reverse", string(x))
+func (v OfficeDiagram) SetReverse(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "reverse", x)
 }
 
-// Autolayout returns the autolayout attribute.
-func (v OfficeDiagram) Autolayout() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "autolayout")
+// Autolayout returns the autolayout attribute. Text outside the schema's type reads as absent.
+func (v OfficeDiagram) Autolayout() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "autolayout", schema.Bool)
 }
 
 // SetAutolayout sets the autolayout attribute.
-func (v OfficeDiagram) SetAutolayout(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "autolayout", string(x))
+func (v OfficeDiagram) SetAutolayout(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "autolayout", x)
 }
 
-// Dgmscalex returns the dgmscalex attribute.
+// Dgmscalex returns the dgmscalex attribute. Text outside the schema's type reads as absent.
 func (v OfficeDiagram) Dgmscalex() (int64, bool) {
-	return schema.Int(v.Node, "", "dgmscalex")
+	return schema.Restrict(rXsdInteger, v.Node, "", "dgmscalex", schema.Int)
 }
 
 // SetDgmscalex sets the dgmscalex attribute.
 func (v OfficeDiagram) SetDgmscalex(x int64) error {
-	return schema.SetInt(v.Node, "", "dgmscalex", x)
+	return rXsdInteger.Set(v.Node, "", "dgmscalex", strconv.FormatInt(x, 10))
 }
 
-// Dgmscaley returns the dgmscaley attribute.
+// Dgmscaley returns the dgmscaley attribute. Text outside the schema's type reads as absent.
 func (v OfficeDiagram) Dgmscaley() (int64, bool) {
-	return schema.Int(v.Node, "", "dgmscaley")
+	return schema.Restrict(rXsdInteger, v.Node, "", "dgmscaley", schema.Int)
 }
 
 // SetDgmscaley sets the dgmscaley attribute.
 func (v OfficeDiagram) SetDgmscaley(x int64) error {
-	return schema.SetInt(v.Node, "", "dgmscaley", x)
+	return rXsdInteger.Set(v.Node, "", "dgmscaley", strconv.FormatInt(x, 10))
 }
 
-// Dgmfontsize returns the dgmfontsize attribute.
+// Dgmfontsize returns the dgmfontsize attribute. Text outside the schema's type reads as absent.
 func (v OfficeDiagram) Dgmfontsize() (int64, bool) {
-	return schema.Int(v.Node, "", "dgmfontsize")
+	return schema.Restrict(rXsdInteger, v.Node, "", "dgmfontsize", schema.Int)
 }
 
 // SetDgmfontsize sets the dgmfontsize attribute.
 func (v OfficeDiagram) SetDgmfontsize(x int64) error {
-	return schema.SetInt(v.Node, "", "dgmfontsize", x)
+	return rXsdInteger.Set(v.Node, "", "dgmfontsize", strconv.FormatInt(x, 10))
 }
 
 // Constrainbounds returns the constrainbounds attribute.
@@ -885,14 +887,14 @@ func (v OfficeDiagram) SetConstrainbounds(x string) error {
 	return schema.SetAttr(v.Node, "", "constrainbounds", x)
 }
 
-// Dgmbasetextscale returns the dgmbasetextscale attribute.
+// Dgmbasetextscale returns the dgmbasetextscale attribute. Text outside the schema's type reads as absent.
 func (v OfficeDiagram) Dgmbasetextscale() (int64, bool) {
-	return schema.Int(v.Node, "", "dgmbasetextscale")
+	return schema.Restrict(rXsdInteger, v.Node, "", "dgmbasetextscale", schema.Int)
 }
 
 // SetDgmbasetextscale sets the dgmbasetextscale attribute.
 func (v OfficeDiagram) SetDgmbasetextscale(x int64) error {
-	return schema.SetInt(v.Node, "", "dgmbasetextscale", x)
+	return rXsdInteger.Set(v.Node, "", "dgmbasetextscale", strconv.FormatInt(x, 10))
 }
 
 // Relationtable returns the first o:relationtable child, zero if there is none.
@@ -940,14 +942,14 @@ var tOfficeRelationTable = schema.Type{Name: markup.Name{Space: NSOffice, Local:
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeRelationTable struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeRelationTable) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeRelationTable) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
 // Rel returns the first o:rel child, zero if there is none.
@@ -985,14 +987,14 @@ var tOfficeRelation = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeRelation struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeRelation) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeRelation) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
 // Idsrc returns the idsrc attribute.
@@ -1036,14 +1038,14 @@ var tOfficeColorMru = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeColorMru struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeColorMru) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeColorMru) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
 // Colors returns the colors attribute.
@@ -1070,14 +1072,14 @@ var tOfficeColorMenu = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeColorMenu struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeColorMenu) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeColorMenu) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
 // Strokecolor returns the strokecolor attribute.
@@ -1135,14 +1137,14 @@ var tOfficeSkew = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_Skew
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeSkew struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeSkew) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeSkew) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
 // ID returns the id attribute.
@@ -1155,14 +1157,14 @@ func (v OfficeSkew) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 
-// On returns the on attribute.
-func (v OfficeSkew) On() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "on")
+// On returns the on attribute. Text outside the schema's type reads as absent.
+func (v OfficeSkew) On() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "on", schema.Bool)
 }
 
 // SetOn sets the on attribute.
-func (v OfficeSkew) SetOn(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "on", string(x))
+func (v OfficeSkew) SetOn(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "on", x)
 }
 
 // Offset returns the offset attribute.
@@ -1199,11 +1201,11 @@ var tOfficeExtrusion = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT
 	Attributes: []schema.Attribute{
 		{Space: NS, Local: "ext", Type: "v:ST_Ext"},
 		{Local: "on", Type: "s:ST_TrueFalse"},
-		{Local: "type", Type: "o:ST_ExtrusionType", Default: "parallel"},
-		{Local: "render", Type: "o:ST_ExtrusionRender", Default: "solid"},
+		{Local: "type", Type: "o:ST_ExtrusionType", Default: "parallel", HasDefault: true},
+		{Local: "render", Type: "o:ST_ExtrusionRender", Default: "solid", HasDefault: true},
 		{Local: "viewpointorigin", Type: "xsd:string"},
 		{Local: "viewpoint", Type: "xsd:string"},
-		{Local: "plane", Type: "o:ST_ExtrusionPlane", Default: "XY"},
+		{Local: "plane", Type: "o:ST_ExtrusionPlane", Default: "XY", HasDefault: true},
 		{Local: "skewangle", Type: "xsd:float"},
 		{Local: "skewamt", Type: "xsd:string"},
 		{Local: "foredepth", Type: "xsd:string"},
@@ -1237,50 +1239,50 @@ var tOfficeExtrusion = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeExtrusion struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeExtrusion) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeExtrusion) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
-// On returns the on attribute.
-func (v OfficeExtrusion) On() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "on")
+// On returns the on attribute. Text outside the schema's type reads as absent.
+func (v OfficeExtrusion) On() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "on", schema.Bool)
 }
 
 // SetOn sets the on attribute.
-func (v OfficeExtrusion) SetOn(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "on", string(x))
+func (v OfficeExtrusion) SetOn(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "on", x)
 }
 
-// Type returns the type attribute, or "parallel" and false when it is absent.
+// Type returns the type attribute, or "parallel" and false when it is absent. Text outside the schema's type reads as absent.
 func (v OfficeExtrusion) Type() (OfficeExtrusionType, bool) {
 	if _, ok := v.Node.Attr("", "type"); !ok {
 		return OfficeExtrusionType("parallel"), false
 	}
-	return schema.Enum[OfficeExtrusionType](v.Node, "", "type")
+	return schema.Restrict(rOExtrusionType, v.Node, "", "type", schema.Enum[OfficeExtrusionType])
 }
 
 // SetType sets the type attribute.
 func (v OfficeExtrusion) SetType(x OfficeExtrusionType) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rOExtrusionType.Set(v.Node, "", "type", string(x))
 }
 
-// Render returns the render attribute, or "solid" and false when it is absent.
+// Render returns the render attribute, or "solid" and false when it is absent. Text outside the schema's type reads as absent.
 func (v OfficeExtrusion) Render() (OfficeExtrusionRender, bool) {
 	if _, ok := v.Node.Attr("", "render"); !ok {
 		return OfficeExtrusionRender("solid"), false
 	}
-	return schema.Enum[OfficeExtrusionRender](v.Node, "", "render")
+	return schema.Restrict(rOExtrusionRender, v.Node, "", "render", schema.Enum[OfficeExtrusionRender])
 }
 
 // SetRender sets the render attribute.
 func (v OfficeExtrusion) SetRender(x OfficeExtrusionRender) error {
-	return schema.SetAttr(v.Node, "", "render", string(x))
+	return rOExtrusionRender.Set(v.Node, "", "render", string(x))
 }
 
 // Viewpointorigin returns the viewpointorigin attribute.
@@ -1303,27 +1305,27 @@ func (v OfficeExtrusion) SetViewpoint(x string) error {
 	return schema.SetAttr(v.Node, "", "viewpoint", x)
 }
 
-// Plane returns the plane attribute, or "XY" and false when it is absent.
+// Plane returns the plane attribute, or "XY" and false when it is absent. Text outside the schema's type reads as absent.
 func (v OfficeExtrusion) Plane() (OfficeExtrusionPlane, bool) {
 	if _, ok := v.Node.Attr("", "plane"); !ok {
 		return OfficeExtrusionPlane("XY"), false
 	}
-	return schema.Enum[OfficeExtrusionPlane](v.Node, "", "plane")
+	return schema.Restrict(rOExtrusionPlane, v.Node, "", "plane", schema.Enum[OfficeExtrusionPlane])
 }
 
 // SetPlane sets the plane attribute.
 func (v OfficeExtrusion) SetPlane(x OfficeExtrusionPlane) error {
-	return schema.SetAttr(v.Node, "", "plane", string(x))
+	return rOExtrusionPlane.Set(v.Node, "", "plane", string(x))
 }
 
-// Skewangle returns the skewangle attribute.
+// Skewangle returns the skewangle attribute. Text outside the schema's type reads as absent.
 func (v OfficeExtrusion) Skewangle() (float64, bool) {
-	return schema.Float(v.Node, "", "skewangle")
+	return schema.Restrict(rXsdFloat, v.Node, "", "skewangle", schema.Float)
 }
 
 // SetSkewangle sets the skewangle attribute.
 func (v OfficeExtrusion) SetSkewangle(x float64) error {
-	return schema.SetFloat(v.Node, "", "skewangle", x)
+	return rXsdFloat.Set(v.Node, "", "skewangle", schema.FormatFloat(x))
 }
 
 // Skewamt returns the skewamt attribute.
@@ -1366,34 +1368,34 @@ func (v OfficeExtrusion) SetOrientation(x string) error {
 	return schema.SetAttr(v.Node, "", "orientation", x)
 }
 
-// Orientationangle returns the orientationangle attribute.
+// Orientationangle returns the orientationangle attribute. Text outside the schema's type reads as absent.
 func (v OfficeExtrusion) Orientationangle() (float64, bool) {
-	return schema.Float(v.Node, "", "orientationangle")
+	return schema.Restrict(rXsdFloat, v.Node, "", "orientationangle", schema.Float)
 }
 
 // SetOrientationangle sets the orientationangle attribute.
 func (v OfficeExtrusion) SetOrientationangle(x float64) error {
-	return schema.SetFloat(v.Node, "", "orientationangle", x)
+	return rXsdFloat.Set(v.Node, "", "orientationangle", schema.FormatFloat(x))
 }
 
-// Lockrotationcenter returns the lockrotationcenter attribute.
-func (v OfficeExtrusion) Lockrotationcenter() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "lockrotationcenter")
+// Lockrotationcenter returns the lockrotationcenter attribute. Text outside the schema's type reads as absent.
+func (v OfficeExtrusion) Lockrotationcenter() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "lockrotationcenter", schema.Bool)
 }
 
 // SetLockrotationcenter sets the lockrotationcenter attribute.
-func (v OfficeExtrusion) SetLockrotationcenter(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "lockrotationcenter", string(x))
+func (v OfficeExtrusion) SetLockrotationcenter(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "lockrotationcenter", x)
 }
 
-// Autorotationcenter returns the autorotationcenter attribute.
-func (v OfficeExtrusion) Autorotationcenter() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "autorotationcenter")
+// Autorotationcenter returns the autorotationcenter attribute. Text outside the schema's type reads as absent.
+func (v OfficeExtrusion) Autorotationcenter() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "autorotationcenter", schema.Bool)
 }
 
 // SetAutorotationcenter sets the autorotationcenter attribute.
-func (v OfficeExtrusion) SetAutorotationcenter(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "autorotationcenter", string(x))
+func (v OfficeExtrusion) SetAutorotationcenter(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "autorotationcenter", x)
 }
 
 // Rotationcenter returns the rotationcenter attribute.
@@ -1416,14 +1418,14 @@ func (v OfficeExtrusion) SetRotationangle(x string) error {
 	return schema.SetAttr(v.Node, "", "rotationangle", x)
 }
 
-// Colormode returns the colormode attribute.
+// Colormode returns the colormode attribute. Text outside the schema's type reads as absent.
 func (v OfficeExtrusion) Colormode() (OfficeColorMode, bool) {
-	return schema.Enum[OfficeColorMode](v.Node, "", "colormode")
+	return schema.Restrict(rOColorMode, v.Node, "", "colormode", schema.Enum[OfficeColorMode])
 }
 
 // SetColormode sets the colormode attribute.
 func (v OfficeExtrusion) SetColormode(x OfficeColorMode) error {
-	return schema.SetAttr(v.Node, "", "colormode", string(x))
+	return rOColorMode.Set(v.Node, "", "colormode", string(x))
 }
 
 // Color returns the color attribute.
@@ -1436,14 +1438,14 @@ func (v OfficeExtrusion) SetColor(x string) error {
 	return schema.SetAttr(v.Node, "", "color", x)
 }
 
-// Shininess returns the shininess attribute.
+// Shininess returns the shininess attribute. Text outside the schema's type reads as absent.
 func (v OfficeExtrusion) Shininess() (float64, bool) {
-	return schema.Float(v.Node, "", "shininess")
+	return schema.Restrict(rXsdFloat, v.Node, "", "shininess", schema.Float)
 }
 
 // SetShininess sets the shininess attribute.
 func (v OfficeExtrusion) SetShininess(x float64) error {
-	return schema.SetFloat(v.Node, "", "shininess", x)
+	return rXsdFloat.Set(v.Node, "", "shininess", schema.FormatFloat(x))
 }
 
 // Specularity returns the specularity attribute.
@@ -1466,14 +1468,14 @@ func (v OfficeExtrusion) SetDiffusity(x string) error {
 	return schema.SetAttr(v.Node, "", "diffusity", x)
 }
 
-// Metal returns the metal attribute.
-func (v OfficeExtrusion) Metal() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "metal")
+// Metal returns the metal attribute. Text outside the schema's type reads as absent.
+func (v OfficeExtrusion) Metal() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "metal", schema.Bool)
 }
 
 // SetMetal sets the metal attribute.
-func (v OfficeExtrusion) SetMetal(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "metal", string(x))
+func (v OfficeExtrusion) SetMetal(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "metal", x)
 }
 
 // Edge returns the edge attribute.
@@ -1496,14 +1498,14 @@ func (v OfficeExtrusion) SetFacet(x string) error {
 	return schema.SetAttr(v.Node, "", "facet", x)
 }
 
-// Lightface returns the lightface attribute.
-func (v OfficeExtrusion) Lightface() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "lightface")
+// Lightface returns the lightface attribute. Text outside the schema's type reads as absent.
+func (v OfficeExtrusion) Lightface() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "lightface", schema.Bool)
 }
 
 // SetLightface sets the lightface attribute.
-func (v OfficeExtrusion) SetLightface(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "lightface", string(x))
+func (v OfficeExtrusion) SetLightface(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "lightface", x)
 }
 
 // Brightness returns the brightness attribute.
@@ -1536,14 +1538,14 @@ func (v OfficeExtrusion) SetLightlevel(x string) error {
 	return schema.SetAttr(v.Node, "", "lightlevel", x)
 }
 
-// Lightharsh returns the lightharsh attribute.
-func (v OfficeExtrusion) Lightharsh() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "lightharsh")
+// Lightharsh returns the lightharsh attribute. Text outside the schema's type reads as absent.
+func (v OfficeExtrusion) Lightharsh() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "lightharsh", schema.Bool)
 }
 
 // SetLightharsh sets the lightharsh attribute.
-func (v OfficeExtrusion) SetLightharsh(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "lightharsh", string(x))
+func (v OfficeExtrusion) SetLightharsh(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "lightharsh", x)
 }
 
 // Lightposition2 returns the lightposition2 attribute.
@@ -1566,14 +1568,14 @@ func (v OfficeExtrusion) SetLightlevel2(x string) error {
 	return schema.SetAttr(v.Node, "", "lightlevel2", x)
 }
 
-// Lightharsh2 returns the lightharsh2 attribute.
-func (v OfficeExtrusion) Lightharsh2() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "lightharsh2")
+// Lightharsh2 returns the lightharsh2 attribute. Text outside the schema's type reads as absent.
+func (v OfficeExtrusion) Lightharsh2() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "lightharsh2", schema.Bool)
 }
 
 // SetLightharsh2 sets the lightharsh2 attribute.
-func (v OfficeExtrusion) SetLightharsh2(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "lightharsh2", string(x))
+func (v OfficeExtrusion) SetLightharsh2(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "lightharsh2", x)
 }
 
 var tOfficeCallout = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_Callout"}, View: "OfficeCallout",
@@ -1586,7 +1588,7 @@ var tOfficeCallout = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_C
 		{Local: "dropauto", Type: "s:ST_TrueFalse"},
 		{Local: "drop", Type: "o:ST_CalloutDrop"},
 		{Local: "distance", Type: "xsd:string"},
-		{Local: "lengthspecified", Type: "s:ST_TrueFalse", Default: "f"},
+		{Local: "lengthspecified", Type: "s:ST_TrueFalse", Default: "f", HasDefault: true},
 		{Local: "length", Type: "xsd:string"},
 		{Local: "accentbar", Type: "s:ST_TrueFalse"},
 		{Local: "textborder", Type: "s:ST_TrueFalse"},
@@ -1599,24 +1601,24 @@ var tOfficeCallout = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_C
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeCallout struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeCallout) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeCallout) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
-// On returns the on attribute.
-func (v OfficeCallout) On() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "on")
+// On returns the on attribute. Text outside the schema's type reads as absent.
+func (v OfficeCallout) On() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "on", schema.Bool)
 }
 
 // SetOn sets the on attribute.
-func (v OfficeCallout) SetOn(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "on", string(x))
+func (v OfficeCallout) SetOn(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "on", x)
 }
 
 // Type returns the type attribute.
@@ -1639,24 +1641,24 @@ func (v OfficeCallout) SetGap(x string) error {
 	return schema.SetAttr(v.Node, "", "gap", x)
 }
 
-// Angle returns the angle attribute.
+// Angle returns the angle attribute. Text outside the schema's type reads as absent.
 func (v OfficeCallout) Angle() (OfficeAngle, bool) {
-	return schema.Enum[OfficeAngle](v.Node, "", "angle")
+	return schema.Restrict(rOAngle, v.Node, "", "angle", schema.Enum[OfficeAngle])
 }
 
 // SetAngle sets the angle attribute.
 func (v OfficeCallout) SetAngle(x OfficeAngle) error {
-	return schema.SetAttr(v.Node, "", "angle", string(x))
+	return rOAngle.Set(v.Node, "", "angle", string(x))
 }
 
-// Dropauto returns the dropauto attribute.
-func (v OfficeCallout) Dropauto() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "dropauto")
+// Dropauto returns the dropauto attribute. Text outside the schema's type reads as absent.
+func (v OfficeCallout) Dropauto() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "dropauto", schema.Bool)
 }
 
 // SetDropauto sets the dropauto attribute.
-func (v OfficeCallout) SetDropauto(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "dropauto", string(x))
+func (v OfficeCallout) SetDropauto(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "dropauto", x)
 }
 
 // Drop returns the drop attribute.
@@ -1679,17 +1681,17 @@ func (v OfficeCallout) SetDistance(x string) error {
 	return schema.SetAttr(v.Node, "", "distance", x)
 }
 
-// Lengthspecified returns the lengthspecified attribute, or "f" and false when it is absent.
-func (v OfficeCallout) Lengthspecified() (schema.TrueFalse, bool) {
+// Lengthspecified returns the lengthspecified attribute, or "f" and false when it is absent. Text outside the schema's type reads as absent.
+func (v OfficeCallout) Lengthspecified() (bool, bool) {
 	if _, ok := v.Node.Attr("", "lengthspecified"); !ok {
-		return schema.TrueFalse("f"), false
+		return false, false
 	}
-	return schema.Enum[schema.TrueFalse](v.Node, "", "lengthspecified")
+	return schema.Restrict(rSTrueFalse, v.Node, "", "lengthspecified", schema.Bool)
 }
 
 // SetLengthspecified sets the lengthspecified attribute.
-func (v OfficeCallout) SetLengthspecified(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "lengthspecified", string(x))
+func (v OfficeCallout) SetLengthspecified(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "lengthspecified", x)
 }
 
 // Length returns the length attribute.
@@ -1702,44 +1704,44 @@ func (v OfficeCallout) SetLength(x string) error {
 	return schema.SetAttr(v.Node, "", "length", x)
 }
 
-// Accentbar returns the accentbar attribute.
-func (v OfficeCallout) Accentbar() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "accentbar")
+// Accentbar returns the accentbar attribute. Text outside the schema's type reads as absent.
+func (v OfficeCallout) Accentbar() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "accentbar", schema.Bool)
 }
 
 // SetAccentbar sets the accentbar attribute.
-func (v OfficeCallout) SetAccentbar(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "accentbar", string(x))
+func (v OfficeCallout) SetAccentbar(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "accentbar", x)
 }
 
-// Textborder returns the textborder attribute.
-func (v OfficeCallout) Textborder() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "textborder")
+// Textborder returns the textborder attribute. Text outside the schema's type reads as absent.
+func (v OfficeCallout) Textborder() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "textborder", schema.Bool)
 }
 
 // SetTextborder sets the textborder attribute.
-func (v OfficeCallout) SetTextborder(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "textborder", string(x))
+func (v OfficeCallout) SetTextborder(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "textborder", x)
 }
 
-// Minusx returns the minusx attribute.
-func (v OfficeCallout) Minusx() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "minusx")
+// Minusx returns the minusx attribute. Text outside the schema's type reads as absent.
+func (v OfficeCallout) Minusx() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "minusx", schema.Bool)
 }
 
 // SetMinusx sets the minusx attribute.
-func (v OfficeCallout) SetMinusx(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "minusx", string(x))
+func (v OfficeCallout) SetMinusx(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "minusx", x)
 }
 
-// Minusy returns the minusy attribute.
-func (v OfficeCallout) Minusy() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "minusy")
+// Minusy returns the minusy attribute. Text outside the schema's type reads as absent.
+func (v OfficeCallout) Minusy() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "minusy", schema.Bool)
 }
 
 // SetMinusy sets the minusy attribute.
-func (v OfficeCallout) SetMinusy(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "minusy", string(x))
+func (v OfficeCallout) SetMinusy(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "minusy", x)
 }
 
 var tOfficeLock = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_Lock"}, View: "OfficeLock",
@@ -1763,124 +1765,124 @@ var tOfficeLock = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_Lock
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeLock struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeLock) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeLock) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
-// Position returns the position attribute.
-func (v OfficeLock) Position() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "position")
+// Position returns the position attribute. Text outside the schema's type reads as absent.
+func (v OfficeLock) Position() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "position", schema.Bool)
 }
 
 // SetPosition sets the position attribute.
-func (v OfficeLock) SetPosition(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "position", string(x))
+func (v OfficeLock) SetPosition(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "position", x)
 }
 
-// Selection returns the selection attribute.
-func (v OfficeLock) Selection() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "selection")
+// Selection returns the selection attribute. Text outside the schema's type reads as absent.
+func (v OfficeLock) Selection() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "selection", schema.Bool)
 }
 
 // SetSelection sets the selection attribute.
-func (v OfficeLock) SetSelection(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "selection", string(x))
+func (v OfficeLock) SetSelection(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "selection", x)
 }
 
-// Grouping returns the grouping attribute.
-func (v OfficeLock) Grouping() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "grouping")
+// Grouping returns the grouping attribute. Text outside the schema's type reads as absent.
+func (v OfficeLock) Grouping() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "grouping", schema.Bool)
 }
 
 // SetGrouping sets the grouping attribute.
-func (v OfficeLock) SetGrouping(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "grouping", string(x))
+func (v OfficeLock) SetGrouping(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "grouping", x)
 }
 
-// Ungrouping returns the ungrouping attribute.
-func (v OfficeLock) Ungrouping() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "ungrouping")
+// Ungrouping returns the ungrouping attribute. Text outside the schema's type reads as absent.
+func (v OfficeLock) Ungrouping() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "ungrouping", schema.Bool)
 }
 
 // SetUngrouping sets the ungrouping attribute.
-func (v OfficeLock) SetUngrouping(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "ungrouping", string(x))
+func (v OfficeLock) SetUngrouping(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "ungrouping", x)
 }
 
-// Rotation returns the rotation attribute.
-func (v OfficeLock) Rotation() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "rotation")
+// Rotation returns the rotation attribute. Text outside the schema's type reads as absent.
+func (v OfficeLock) Rotation() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "rotation", schema.Bool)
 }
 
 // SetRotation sets the rotation attribute.
-func (v OfficeLock) SetRotation(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "rotation", string(x))
+func (v OfficeLock) SetRotation(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "rotation", x)
 }
 
-// Cropping returns the cropping attribute.
-func (v OfficeLock) Cropping() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "cropping")
+// Cropping returns the cropping attribute. Text outside the schema's type reads as absent.
+func (v OfficeLock) Cropping() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "cropping", schema.Bool)
 }
 
 // SetCropping sets the cropping attribute.
-func (v OfficeLock) SetCropping(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "cropping", string(x))
+func (v OfficeLock) SetCropping(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "cropping", x)
 }
 
-// Verticies returns the verticies attribute.
-func (v OfficeLock) Verticies() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "verticies")
+// Verticies returns the verticies attribute. Text outside the schema's type reads as absent.
+func (v OfficeLock) Verticies() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "verticies", schema.Bool)
 }
 
 // SetVerticies sets the verticies attribute.
-func (v OfficeLock) SetVerticies(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "verticies", string(x))
+func (v OfficeLock) SetVerticies(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "verticies", x)
 }
 
-// Adjusthandles returns the adjusthandles attribute.
-func (v OfficeLock) Adjusthandles() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "adjusthandles")
+// Adjusthandles returns the adjusthandles attribute. Text outside the schema's type reads as absent.
+func (v OfficeLock) Adjusthandles() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "adjusthandles", schema.Bool)
 }
 
 // SetAdjusthandles sets the adjusthandles attribute.
-func (v OfficeLock) SetAdjusthandles(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "adjusthandles", string(x))
+func (v OfficeLock) SetAdjusthandles(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "adjusthandles", x)
 }
 
-// Text returns the text attribute.
-func (v OfficeLock) Text() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "text")
+// Text returns the text attribute. Text outside the schema's type reads as absent.
+func (v OfficeLock) Text() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "text", schema.Bool)
 }
 
 // SetText sets the text attribute.
-func (v OfficeLock) SetText(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "text", string(x))
+func (v OfficeLock) SetText(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "text", x)
 }
 
-// Aspectratio returns the aspectratio attribute.
-func (v OfficeLock) Aspectratio() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "aspectratio")
+// Aspectratio returns the aspectratio attribute. Text outside the schema's type reads as absent.
+func (v OfficeLock) Aspectratio() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "aspectratio", schema.Bool)
 }
 
 // SetAspectratio sets the aspectratio attribute.
-func (v OfficeLock) SetAspectratio(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "aspectratio", string(x))
+func (v OfficeLock) SetAspectratio(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "aspectratio", x)
 }
 
-// Shapetype returns the shapetype attribute.
-func (v OfficeLock) Shapetype() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "shapetype")
+// Shapetype returns the shapetype attribute. Text outside the schema's type reads as absent.
+func (v OfficeLock) Shapetype() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "shapetype", schema.Bool)
 }
 
 // SetShapetype sets the shapetype attribute.
-func (v OfficeLock) SetShapetype(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "shapetype", string(x))
+func (v OfficeLock) SetShapetype(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "shapetype", x)
 }
 
 var tOfficeOLEObject = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_OLEObject"}, View: "OfficeOLEObject",
@@ -1904,14 +1906,14 @@ var tOfficeOLEObject = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeOLEObject struct{ Node markup.Node }
 
-// Type returns the Type attribute.
+// Type returns the Type attribute. Text outside the schema's type reads as absent.
 func (v OfficeOLEObject) Type() (OfficeOLEType, bool) {
-	return schema.Enum[OfficeOLEType](v.Node, "", "Type")
+	return schema.Restrict(rOOLEType, v.Node, "", "Type", schema.Enum[OfficeOLEType])
 }
 
 // SetType sets the Type attribute.
 func (v OfficeOLEObject) SetType(x OfficeOLEType) error {
-	return schema.SetAttr(v.Node, "", "Type", string(x))
+	return rOOLEType.Set(v.Node, "", "Type", string(x))
 }
 
 // ProgID returns the ProgID attribute.
@@ -1934,14 +1936,14 @@ func (v OfficeOLEObject) SetShapeID(x string) error {
 	return schema.SetAttr(v.Node, "", "ShapeID", x)
 }
 
-// DrawAspect returns the DrawAspect attribute.
+// DrawAspect returns the DrawAspect attribute. Text outside the schema's type reads as absent.
 func (v OfficeOLEObject) DrawAspect() (OfficeOLEDrawAspect, bool) {
-	return schema.Enum[OfficeOLEDrawAspect](v.Node, "", "DrawAspect")
+	return schema.Restrict(rOOLEDrawAspect, v.Node, "", "DrawAspect", schema.Enum[OfficeOLEDrawAspect])
 }
 
 // SetDrawAspect sets the DrawAspect attribute.
 func (v OfficeOLEObject) SetDrawAspect(x OfficeOLEDrawAspect) error {
-	return schema.SetAttr(v.Node, "", "DrawAspect", string(x))
+	return rOOLEDrawAspect.Set(v.Node, "", "DrawAspect", string(x))
 }
 
 // ObjectID returns the ObjectID attribute.
@@ -1964,14 +1966,14 @@ func (v OfficeOLEObject) SetRID(x string) error {
 	return schema.SetAttr(v.Node, nsR, "id", x)
 }
 
-// UpdateMode returns the UpdateMode attribute.
+// UpdateMode returns the UpdateMode attribute. Text outside the schema's type reads as absent.
 func (v OfficeOLEObject) UpdateMode() (OfficeOLEUpdateMode, bool) {
-	return schema.Enum[OfficeOLEUpdateMode](v.Node, "", "UpdateMode")
+	return schema.Restrict(rOOLEUpdateMode, v.Node, "", "UpdateMode", schema.Enum[OfficeOLEUpdateMode])
 }
 
 // SetUpdateMode sets the UpdateMode attribute.
 func (v OfficeOLEObject) SetUpdateMode(x OfficeOLEUpdateMode) error {
-	return schema.SetAttr(v.Node, "", "UpdateMode", string(x))
+	return rOOLEUpdateMode.Set(v.Node, "", "UpdateMode", string(x))
 }
 
 // LinkType returns the first o:LinkType child, zero if there is none.
@@ -1986,14 +1988,14 @@ func (v OfficeOLEObject) EnsureLinkType() (schema.StringElement, error) {
 }
 
 // LockedField returns the first o:LockedField child, zero if there is none.
-func (v OfficeOLEObject) LockedField() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSOffice, "LockedField")}
+func (v OfficeOLEObject) LockedField() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSOffice, "LockedField")}
 }
 
 // EnsureLockedField returns the first o:LockedField child, inserting one if there is none.
-func (v OfficeOLEObject) EnsureLockedField() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v OfficeOLEObject) EnsureLockedField() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tOfficeOLEObject, 1)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // FieldCodes returns the first o:FieldCodes child, zero if there is none.
@@ -2017,14 +2019,14 @@ var tOfficeComplex = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_C
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeComplex struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeComplex) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeComplex) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
 var tOfficeStrokeChild = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_StrokeChild"}, View: "OfficeStrokeChild",
@@ -2063,24 +2065,24 @@ var tOfficeStrokeChild = schema.Type{Name: markup.Name{Space: NSOffice, Local: "
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeStrokeChild struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeStrokeChild) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeStrokeChild) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
-// On returns the on attribute.
-func (v OfficeStrokeChild) On() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "on")
+// On returns the on attribute. Text outside the schema's type reads as absent.
+func (v OfficeStrokeChild) On() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "on", schema.Bool)
 }
 
 // SetOn sets the on attribute.
-func (v OfficeStrokeChild) SetOn(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "on", string(x))
+func (v OfficeStrokeChild) SetOn(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "on", x)
 }
 
 // Weight returns the weight attribute.
@@ -2123,44 +2125,44 @@ func (v OfficeStrokeChild) SetOpacity(x string) error {
 	return schema.SetAttr(v.Node, "", "opacity", x)
 }
 
-// Linestyle returns the linestyle attribute.
+// Linestyle returns the linestyle attribute. Text outside the schema's type reads as absent.
 func (v OfficeStrokeChild) Linestyle() (StrokeLineStyle, bool) {
-	return schema.Enum[StrokeLineStyle](v.Node, "", "linestyle")
+	return schema.Restrict(rVStrokeLineStyle, v.Node, "", "linestyle", schema.Enum[StrokeLineStyle])
 }
 
 // SetLinestyle sets the linestyle attribute.
 func (v OfficeStrokeChild) SetLinestyle(x StrokeLineStyle) error {
-	return schema.SetAttr(v.Node, "", "linestyle", string(x))
+	return rVStrokeLineStyle.Set(v.Node, "", "linestyle", string(x))
 }
 
-// Miterlimit returns the miterlimit attribute.
+// Miterlimit returns the miterlimit attribute. Text outside the schema's type reads as absent.
 func (v OfficeStrokeChild) Miterlimit() (float64, bool) {
-	return schema.Float(v.Node, "", "miterlimit")
+	return schema.Restrict(rXsdDecimal, v.Node, "", "miterlimit", schema.Float)
 }
 
 // SetMiterlimit sets the miterlimit attribute.
 func (v OfficeStrokeChild) SetMiterlimit(x float64) error {
-	return schema.SetFloat(v.Node, "", "miterlimit", x)
+	return rXsdDecimal.Set(v.Node, "", "miterlimit", schema.FormatFloat(x))
 }
 
-// Joinstyle returns the joinstyle attribute.
+// Joinstyle returns the joinstyle attribute. Text outside the schema's type reads as absent.
 func (v OfficeStrokeChild) Joinstyle() (StrokeJoinStyle, bool) {
-	return schema.Enum[StrokeJoinStyle](v.Node, "", "joinstyle")
+	return schema.Restrict(rVStrokeJoinStyle, v.Node, "", "joinstyle", schema.Enum[StrokeJoinStyle])
 }
 
 // SetJoinstyle sets the joinstyle attribute.
 func (v OfficeStrokeChild) SetJoinstyle(x StrokeJoinStyle) error {
-	return schema.SetAttr(v.Node, "", "joinstyle", string(x))
+	return rVStrokeJoinStyle.Set(v.Node, "", "joinstyle", string(x))
 }
 
-// Endcap returns the endcap attribute.
+// Endcap returns the endcap attribute. Text outside the schema's type reads as absent.
 func (v OfficeStrokeChild) Endcap() (StrokeEndCap, bool) {
-	return schema.Enum[StrokeEndCap](v.Node, "", "endcap")
+	return schema.Restrict(rVStrokeEndCap, v.Node, "", "endcap", schema.Enum[StrokeEndCap])
 }
 
 // SetEndcap sets the endcap attribute.
 func (v OfficeStrokeChild) SetEndcap(x StrokeEndCap) error {
-	return schema.SetAttr(v.Node, "", "endcap", string(x))
+	return rVStrokeEndCap.Set(v.Node, "", "endcap", string(x))
 }
 
 // Dashstyle returns the dashstyle attribute.
@@ -2173,24 +2175,24 @@ func (v OfficeStrokeChild) SetDashstyle(x string) error {
 	return schema.SetAttr(v.Node, "", "dashstyle", x)
 }
 
-// Insetpen returns the insetpen attribute.
-func (v OfficeStrokeChild) Insetpen() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "insetpen")
+// Insetpen returns the insetpen attribute. Text outside the schema's type reads as absent.
+func (v OfficeStrokeChild) Insetpen() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "insetpen", schema.Bool)
 }
 
 // SetInsetpen sets the insetpen attribute.
-func (v OfficeStrokeChild) SetInsetpen(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "insetpen", string(x))
+func (v OfficeStrokeChild) SetInsetpen(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "insetpen", x)
 }
 
-// Filltype returns the filltype attribute.
+// Filltype returns the filltype attribute. Text outside the schema's type reads as absent.
 func (v OfficeStrokeChild) Filltype() (FillType, bool) {
-	return schema.Enum[FillType](v.Node, "", "filltype")
+	return schema.Restrict(rVFillType, v.Node, "", "filltype", schema.Enum[FillType])
 }
 
 // SetFilltype sets the filltype attribute.
 func (v OfficeStrokeChild) SetFilltype(x FillType) error {
-	return schema.SetAttr(v.Node, "", "filltype", string(x))
+	return rVFillType.Set(v.Node, "", "filltype", string(x))
 }
 
 // Src returns the src attribute.
@@ -2203,14 +2205,14 @@ func (v OfficeStrokeChild) SetSrc(x string) error {
 	return schema.SetAttr(v.Node, "", "src", x)
 }
 
-// Imageaspect returns the imageaspect attribute.
+// Imageaspect returns the imageaspect attribute. Text outside the schema's type reads as absent.
 func (v OfficeStrokeChild) Imageaspect() (ImageAspect, bool) {
-	return schema.Enum[ImageAspect](v.Node, "", "imageaspect")
+	return schema.Restrict(rVImageAspect, v.Node, "", "imageaspect", schema.Enum[ImageAspect])
 }
 
 // SetImageaspect sets the imageaspect attribute.
 func (v OfficeStrokeChild) SetImageaspect(x ImageAspect) error {
-	return schema.SetAttr(v.Node, "", "imageaspect", string(x))
+	return rVImageAspect.Set(v.Node, "", "imageaspect", string(x))
 }
 
 // Imagesize returns the imagesize attribute.
@@ -2223,74 +2225,74 @@ func (v OfficeStrokeChild) SetImagesize(x string) error {
 	return schema.SetAttr(v.Node, "", "imagesize", x)
 }
 
-// Imagealignshape returns the imagealignshape attribute.
-func (v OfficeStrokeChild) Imagealignshape() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, "", "imagealignshape")
+// Imagealignshape returns the imagealignshape attribute. Text outside the schema's type reads as absent.
+func (v OfficeStrokeChild) Imagealignshape() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, "", "imagealignshape", schema.Bool)
 }
 
 // SetImagealignshape sets the imagealignshape attribute.
-func (v OfficeStrokeChild) SetImagealignshape(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, "", "imagealignshape", string(x))
+func (v OfficeStrokeChild) SetImagealignshape(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, "", "imagealignshape", x)
 }
 
-// Startarrow returns the startarrow attribute.
+// Startarrow returns the startarrow attribute. Text outside the schema's type reads as absent.
 func (v OfficeStrokeChild) Startarrow() (StrokeArrowType, bool) {
-	return schema.Enum[StrokeArrowType](v.Node, "", "startarrow")
+	return schema.Restrict(rVStrokeArrowType, v.Node, "", "startarrow", schema.Enum[StrokeArrowType])
 }
 
 // SetStartarrow sets the startarrow attribute.
 func (v OfficeStrokeChild) SetStartarrow(x StrokeArrowType) error {
-	return schema.SetAttr(v.Node, "", "startarrow", string(x))
+	return rVStrokeArrowType.Set(v.Node, "", "startarrow", string(x))
 }
 
-// Startarrowwidth returns the startarrowwidth attribute.
+// Startarrowwidth returns the startarrowwidth attribute. Text outside the schema's type reads as absent.
 func (v OfficeStrokeChild) Startarrowwidth() (StrokeArrowWidth, bool) {
-	return schema.Enum[StrokeArrowWidth](v.Node, "", "startarrowwidth")
+	return schema.Restrict(rVStrokeArrowWidth, v.Node, "", "startarrowwidth", schema.Enum[StrokeArrowWidth])
 }
 
 // SetStartarrowwidth sets the startarrowwidth attribute.
 func (v OfficeStrokeChild) SetStartarrowwidth(x StrokeArrowWidth) error {
-	return schema.SetAttr(v.Node, "", "startarrowwidth", string(x))
+	return rVStrokeArrowWidth.Set(v.Node, "", "startarrowwidth", string(x))
 }
 
-// Startarrowlength returns the startarrowlength attribute.
+// Startarrowlength returns the startarrowlength attribute. Text outside the schema's type reads as absent.
 func (v OfficeStrokeChild) Startarrowlength() (StrokeArrowLength, bool) {
-	return schema.Enum[StrokeArrowLength](v.Node, "", "startarrowlength")
+	return schema.Restrict(rVStrokeArrowLength, v.Node, "", "startarrowlength", schema.Enum[StrokeArrowLength])
 }
 
 // SetStartarrowlength sets the startarrowlength attribute.
 func (v OfficeStrokeChild) SetStartarrowlength(x StrokeArrowLength) error {
-	return schema.SetAttr(v.Node, "", "startarrowlength", string(x))
+	return rVStrokeArrowLength.Set(v.Node, "", "startarrowlength", string(x))
 }
 
-// Endarrow returns the endarrow attribute.
+// Endarrow returns the endarrow attribute. Text outside the schema's type reads as absent.
 func (v OfficeStrokeChild) Endarrow() (StrokeArrowType, bool) {
-	return schema.Enum[StrokeArrowType](v.Node, "", "endarrow")
+	return schema.Restrict(rVStrokeArrowType, v.Node, "", "endarrow", schema.Enum[StrokeArrowType])
 }
 
 // SetEndarrow sets the endarrow attribute.
 func (v OfficeStrokeChild) SetEndarrow(x StrokeArrowType) error {
-	return schema.SetAttr(v.Node, "", "endarrow", string(x))
+	return rVStrokeArrowType.Set(v.Node, "", "endarrow", string(x))
 }
 
-// Endarrowwidth returns the endarrowwidth attribute.
+// Endarrowwidth returns the endarrowwidth attribute. Text outside the schema's type reads as absent.
 func (v OfficeStrokeChild) Endarrowwidth() (StrokeArrowWidth, bool) {
-	return schema.Enum[StrokeArrowWidth](v.Node, "", "endarrowwidth")
+	return schema.Restrict(rVStrokeArrowWidth, v.Node, "", "endarrowwidth", schema.Enum[StrokeArrowWidth])
 }
 
 // SetEndarrowwidth sets the endarrowwidth attribute.
 func (v OfficeStrokeChild) SetEndarrowwidth(x StrokeArrowWidth) error {
-	return schema.SetAttr(v.Node, "", "endarrowwidth", string(x))
+	return rVStrokeArrowWidth.Set(v.Node, "", "endarrowwidth", string(x))
 }
 
-// Endarrowlength returns the endarrowlength attribute.
+// Endarrowlength returns the endarrowlength attribute. Text outside the schema's type reads as absent.
 func (v OfficeStrokeChild) Endarrowlength() (StrokeArrowLength, bool) {
-	return schema.Enum[StrokeArrowLength](v.Node, "", "endarrowlength")
+	return schema.Restrict(rVStrokeArrowLength, v.Node, "", "endarrowlength", schema.Enum[StrokeArrowLength])
 }
 
 // SetEndarrowlength sets the endarrowlength attribute.
 func (v OfficeStrokeChild) SetEndarrowlength(x StrokeArrowLength) error {
-	return schema.SetAttr(v.Node, "", "endarrowlength", string(x))
+	return rVStrokeArrowLength.Set(v.Node, "", "endarrowlength", string(x))
 }
 
 // Href returns the o:href attribute.
@@ -2323,14 +2325,14 @@ func (v OfficeStrokeChild) SetTitle(x string) error {
 	return schema.SetAttr(v.Node, NSOffice, "title", x)
 }
 
-// Forcedash returns the o:forcedash attribute.
-func (v OfficeStrokeChild) Forcedash() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "forcedash")
+// Forcedash returns the o:forcedash attribute. Text outside the schema's type reads as absent.
+func (v OfficeStrokeChild) Forcedash() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "forcedash", schema.Bool)
 }
 
 // SetForcedash sets the o:forcedash attribute.
-func (v OfficeStrokeChild) SetForcedash(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "forcedash", string(x))
+func (v OfficeStrokeChild) SetForcedash(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "forcedash", x)
 }
 
 var tOfficeClipPath = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_ClipPath"}, View: "OfficeClipPath",
@@ -2364,24 +2366,24 @@ var tOfficeFill = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_Fill
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeFill struct{ Node markup.Node }
 
-// VExt returns the v:ext attribute.
+// VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
 func (v OfficeFill) VExt() (Ext, bool) {
-	return schema.Enum[Ext](v.Node, NS, "ext")
+	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
 func (v OfficeFill) SetVExt(x Ext) error {
-	return schema.SetAttr(v.Node, NS, "ext", string(x))
+	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
-// Type returns the type attribute.
+// Type returns the type attribute. Text outside the schema's type reads as absent.
 func (v OfficeFill) Type() (OfficeFillType, bool) {
-	return schema.Enum[OfficeFillType](v.Node, "", "type")
+	return schema.Restrict(rOFillType, v.Node, "", "type", schema.Enum[OfficeFillType])
 }
 
 // SetType sets the type attribute.
 func (v OfficeFill) SetType(x OfficeFillType) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rOFillType.Set(v.Node, "", "type", string(x))
 }
 
 var tOfficeAttributes = schema.Type{Name: markup.Name{Space: NSOffice, Local: "Attributes"}, View: "OfficeAttributes",
@@ -2390,13 +2392,13 @@ var tOfficeAttributes = schema.Type{Name: markup.Name{Space: NSOffice, Local: "A
 		{Space: NSOffice, Local: "bwpure", Type: "o:ST_BWMode"},
 		{Space: NSOffice, Local: "bwnormal", Type: "o:ST_BWMode"},
 		{Space: NSOffice, Local: "targetscreensize", Type: "o:ST_ScreenSize"},
-		{Space: NSOffice, Local: "insetmode", Type: "o:ST_InsetMode", Default: "custom"},
+		{Space: NSOffice, Local: "insetmode", Type: "o:ST_InsetMode", Default: "custom", HasDefault: true},
 		{Space: NSOffice, Local: "spt", Type: "xsd:float"},
 		{Space: NSOffice, Local: "wrapcoords", Type: "xsd:string"},
 		{Space: NSOffice, Local: "oned", Type: "s:ST_TrueFalse"},
 		{Space: NSOffice, Local: "regroupid", Type: "xsd:integer"},
 		{Space: NSOffice, Local: "doubleclicknotify", Type: "s:ST_TrueFalse"},
-		{Space: NSOffice, Local: "connectortype", Type: "o:ST_ConnectorType", Default: "straight"},
+		{Space: NSOffice, Local: "connectortype", Type: "o:ST_ConnectorType", Default: "straight", HasDefault: true},
 		{Space: NSOffice, Local: "button", Type: "s:ST_TrueFalse"},
 		{Space: NSOffice, Local: "userhidden", Type: "s:ST_TrueFalse"},
 		{Space: NSOffice, Local: "forcedash", Type: "s:ST_TrueFalse"},
@@ -2410,7 +2412,7 @@ var tOfficeAttributes = schema.Type{Name: markup.Name{Space: NSOffice, Local: "A
 		{Space: NSOffice, Local: "hrstd", Type: "s:ST_TrueFalse"},
 		{Space: NSOffice, Local: "hrnoshade", Type: "s:ST_TrueFalse"},
 		{Space: NSOffice, Local: "hrpct", Type: "xsd:float"},
-		{Space: NSOffice, Local: "hralign", Type: "o:ST_HrAlign", Default: "left"},
+		{Space: NSOffice, Local: "hralign", Type: "o:ST_HrAlign", Default: "left", HasDefault: true},
 		{Space: NSOffice, Local: "allowincell", Type: "s:ST_TrueFalse"},
 		{Space: NSOffice, Local: "allowoverlap", Type: "s:ST_TrueFalse"},
 		{Space: NSOffice, Local: "userdrawn", Type: "s:ST_TrueFalse"},
@@ -2446,67 +2448,67 @@ var tOfficeAttributes = schema.Type{Name: markup.Name{Space: NSOffice, Local: "A
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
 type OfficeAttributes struct{ Node markup.Node }
 
-// Bwmode returns the o:bwmode attribute.
+// Bwmode returns the o:bwmode attribute. Text outside the schema's type reads as absent.
 func (v OfficeAttributes) Bwmode() (OfficeBWMode, bool) {
-	return schema.Enum[OfficeBWMode](v.Node, NSOffice, "bwmode")
+	return schema.Restrict(rOBWMode, v.Node, NSOffice, "bwmode", schema.Enum[OfficeBWMode])
 }
 
 // SetBwmode sets the o:bwmode attribute.
 func (v OfficeAttributes) SetBwmode(x OfficeBWMode) error {
-	return schema.SetAttr(v.Node, NSOffice, "bwmode", string(x))
+	return rOBWMode.Set(v.Node, NSOffice, "bwmode", string(x))
 }
 
-// Bwpure returns the o:bwpure attribute.
+// Bwpure returns the o:bwpure attribute. Text outside the schema's type reads as absent.
 func (v OfficeAttributes) Bwpure() (OfficeBWMode, bool) {
-	return schema.Enum[OfficeBWMode](v.Node, NSOffice, "bwpure")
+	return schema.Restrict(rOBWMode, v.Node, NSOffice, "bwpure", schema.Enum[OfficeBWMode])
 }
 
 // SetBwpure sets the o:bwpure attribute.
 func (v OfficeAttributes) SetBwpure(x OfficeBWMode) error {
-	return schema.SetAttr(v.Node, NSOffice, "bwpure", string(x))
+	return rOBWMode.Set(v.Node, NSOffice, "bwpure", string(x))
 }
 
-// Bwnormal returns the o:bwnormal attribute.
+// Bwnormal returns the o:bwnormal attribute. Text outside the schema's type reads as absent.
 func (v OfficeAttributes) Bwnormal() (OfficeBWMode, bool) {
-	return schema.Enum[OfficeBWMode](v.Node, NSOffice, "bwnormal")
+	return schema.Restrict(rOBWMode, v.Node, NSOffice, "bwnormal", schema.Enum[OfficeBWMode])
 }
 
 // SetBwnormal sets the o:bwnormal attribute.
 func (v OfficeAttributes) SetBwnormal(x OfficeBWMode) error {
-	return schema.SetAttr(v.Node, NSOffice, "bwnormal", string(x))
+	return rOBWMode.Set(v.Node, NSOffice, "bwnormal", string(x))
 }
 
-// Targetscreensize returns the o:targetscreensize attribute.
+// Targetscreensize returns the o:targetscreensize attribute. Text outside the schema's type reads as absent.
 func (v OfficeAttributes) Targetscreensize() (OfficeScreenSize, bool) {
-	return schema.Enum[OfficeScreenSize](v.Node, NSOffice, "targetscreensize")
+	return schema.Restrict(rOScreenSize, v.Node, NSOffice, "targetscreensize", schema.Enum[OfficeScreenSize])
 }
 
 // SetTargetscreensize sets the o:targetscreensize attribute.
 func (v OfficeAttributes) SetTargetscreensize(x OfficeScreenSize) error {
-	return schema.SetAttr(v.Node, NSOffice, "targetscreensize", string(x))
+	return rOScreenSize.Set(v.Node, NSOffice, "targetscreensize", string(x))
 }
 
-// Insetmode returns the o:insetmode attribute, or "custom" and false when it is absent.
+// Insetmode returns the o:insetmode attribute, or "custom" and false when it is absent. Text outside the schema's type reads as absent.
 func (v OfficeAttributes) Insetmode() (OfficeInsetMode, bool) {
 	if _, ok := v.Node.Attr(NSOffice, "insetmode"); !ok {
 		return OfficeInsetMode("custom"), false
 	}
-	return schema.Enum[OfficeInsetMode](v.Node, NSOffice, "insetmode")
+	return schema.Restrict(rOInsetMode, v.Node, NSOffice, "insetmode", schema.Enum[OfficeInsetMode])
 }
 
 // SetInsetmode sets the o:insetmode attribute.
 func (v OfficeAttributes) SetInsetmode(x OfficeInsetMode) error {
-	return schema.SetAttr(v.Node, NSOffice, "insetmode", string(x))
+	return rOInsetMode.Set(v.Node, NSOffice, "insetmode", string(x))
 }
 
-// Spt returns the o:spt attribute.
+// Spt returns the o:spt attribute. Text outside the schema's type reads as absent.
 func (v OfficeAttributes) Spt() (float64, bool) {
-	return schema.Float(v.Node, NSOffice, "spt")
+	return schema.Restrict(rXsdFloat, v.Node, NSOffice, "spt", schema.Float)
 }
 
 // SetSpt sets the o:spt attribute.
 func (v OfficeAttributes) SetSpt(x float64) error {
-	return schema.SetFloat(v.Node, NSOffice, "spt", x)
+	return rXsdFloat.Set(v.Node, NSOffice, "spt", schema.FormatFloat(x))
 }
 
 // Wrapcoords returns the o:wrapcoords attribute.
@@ -2519,220 +2521,220 @@ func (v OfficeAttributes) SetWrapcoords(x string) error {
 	return schema.SetAttr(v.Node, NSOffice, "wrapcoords", x)
 }
 
-// Oned returns the o:oned attribute.
-func (v OfficeAttributes) Oned() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "oned")
+// Oned returns the o:oned attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Oned() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "oned", schema.Bool)
 }
 
 // SetOned sets the o:oned attribute.
-func (v OfficeAttributes) SetOned(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "oned", string(x))
+func (v OfficeAttributes) SetOned(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "oned", x)
 }
 
-// Regroupid returns the o:regroupid attribute.
+// Regroupid returns the o:regroupid attribute. Text outside the schema's type reads as absent.
 func (v OfficeAttributes) Regroupid() (int64, bool) {
-	return schema.Int(v.Node, NSOffice, "regroupid")
+	return schema.Restrict(rXsdInteger, v.Node, NSOffice, "regroupid", schema.Int)
 }
 
 // SetRegroupid sets the o:regroupid attribute.
 func (v OfficeAttributes) SetRegroupid(x int64) error {
-	return schema.SetInt(v.Node, NSOffice, "regroupid", x)
+	return rXsdInteger.Set(v.Node, NSOffice, "regroupid", strconv.FormatInt(x, 10))
 }
 
-// Doubleclicknotify returns the o:doubleclicknotify attribute.
-func (v OfficeAttributes) Doubleclicknotify() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "doubleclicknotify")
+// Doubleclicknotify returns the o:doubleclicknotify attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Doubleclicknotify() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "doubleclicknotify", schema.Bool)
 }
 
 // SetDoubleclicknotify sets the o:doubleclicknotify attribute.
-func (v OfficeAttributes) SetDoubleclicknotify(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "doubleclicknotify", string(x))
+func (v OfficeAttributes) SetDoubleclicknotify(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "doubleclicknotify", x)
 }
 
-// Connectortype returns the o:connectortype attribute, or "straight" and false when it is absent.
+// Connectortype returns the o:connectortype attribute, or "straight" and false when it is absent. Text outside the schema's type reads as absent.
 func (v OfficeAttributes) Connectortype() (OfficeConnectorType, bool) {
 	if _, ok := v.Node.Attr(NSOffice, "connectortype"); !ok {
 		return OfficeConnectorType("straight"), false
 	}
-	return schema.Enum[OfficeConnectorType](v.Node, NSOffice, "connectortype")
+	return schema.Restrict(rOConnectorType, v.Node, NSOffice, "connectortype", schema.Enum[OfficeConnectorType])
 }
 
 // SetConnectortype sets the o:connectortype attribute.
 func (v OfficeAttributes) SetConnectortype(x OfficeConnectorType) error {
-	return schema.SetAttr(v.Node, NSOffice, "connectortype", string(x))
+	return rOConnectorType.Set(v.Node, NSOffice, "connectortype", string(x))
 }
 
-// Button returns the o:button attribute.
-func (v OfficeAttributes) Button() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "button")
+// Button returns the o:button attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Button() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "button", schema.Bool)
 }
 
 // SetButton sets the o:button attribute.
-func (v OfficeAttributes) SetButton(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "button", string(x))
+func (v OfficeAttributes) SetButton(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "button", x)
 }
 
-// Userhidden returns the o:userhidden attribute.
-func (v OfficeAttributes) Userhidden() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "userhidden")
+// Userhidden returns the o:userhidden attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Userhidden() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "userhidden", schema.Bool)
 }
 
 // SetUserhidden sets the o:userhidden attribute.
-func (v OfficeAttributes) SetUserhidden(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "userhidden", string(x))
+func (v OfficeAttributes) SetUserhidden(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "userhidden", x)
 }
 
-// Forcedash returns the o:forcedash attribute.
-func (v OfficeAttributes) Forcedash() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "forcedash")
+// Forcedash returns the o:forcedash attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Forcedash() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "forcedash", schema.Bool)
 }
 
 // SetForcedash sets the o:forcedash attribute.
-func (v OfficeAttributes) SetForcedash(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "forcedash", string(x))
+func (v OfficeAttributes) SetForcedash(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "forcedash", x)
 }
 
-// Oleicon returns the o:oleicon attribute.
-func (v OfficeAttributes) Oleicon() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "oleicon")
+// Oleicon returns the o:oleicon attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Oleicon() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "oleicon", schema.Bool)
 }
 
 // SetOleicon sets the o:oleicon attribute.
-func (v OfficeAttributes) SetOleicon(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "oleicon", string(x))
+func (v OfficeAttributes) SetOleicon(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "oleicon", x)
 }
 
-// Ole returns the o:ole attribute.
-func (v OfficeAttributes) Ole() (schema.TrueFalseBlank, bool) {
-	return schema.Enum[schema.TrueFalseBlank](v.Node, NSOffice, "ole")
+// Ole returns the o:ole attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Ole() (bool, bool) {
+	return schema.Restrict(rSTrueFalseBlank, v.Node, NSOffice, "ole", schema.Bool)
 }
 
 // SetOle sets the o:ole attribute.
-func (v OfficeAttributes) SetOle(x schema.TrueFalseBlank) error {
-	return schema.SetAttr(v.Node, NSOffice, "ole", string(x))
+func (v OfficeAttributes) SetOle(x bool) error {
+	return rSTrueFalseBlank.SetBool(v.Node, NSOffice, "ole", x)
 }
 
-// Preferrelative returns the o:preferrelative attribute.
-func (v OfficeAttributes) Preferrelative() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "preferrelative")
+// Preferrelative returns the o:preferrelative attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Preferrelative() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "preferrelative", schema.Bool)
 }
 
 // SetPreferrelative sets the o:preferrelative attribute.
-func (v OfficeAttributes) SetPreferrelative(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "preferrelative", string(x))
+func (v OfficeAttributes) SetPreferrelative(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "preferrelative", x)
 }
 
-// Cliptowrap returns the o:cliptowrap attribute.
-func (v OfficeAttributes) Cliptowrap() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "cliptowrap")
+// Cliptowrap returns the o:cliptowrap attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Cliptowrap() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "cliptowrap", schema.Bool)
 }
 
 // SetCliptowrap sets the o:cliptowrap attribute.
-func (v OfficeAttributes) SetCliptowrap(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "cliptowrap", string(x))
+func (v OfficeAttributes) SetCliptowrap(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "cliptowrap", x)
 }
 
-// Clip returns the o:clip attribute.
-func (v OfficeAttributes) Clip() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "clip")
+// Clip returns the o:clip attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Clip() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "clip", schema.Bool)
 }
 
 // SetClip sets the o:clip attribute.
-func (v OfficeAttributes) SetClip(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "clip", string(x))
+func (v OfficeAttributes) SetClip(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "clip", x)
 }
 
-// Bullet returns the o:bullet attribute.
-func (v OfficeAttributes) Bullet() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "bullet")
+// Bullet returns the o:bullet attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Bullet() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "bullet", schema.Bool)
 }
 
 // SetBullet sets the o:bullet attribute.
-func (v OfficeAttributes) SetBullet(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "bullet", string(x))
+func (v OfficeAttributes) SetBullet(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "bullet", x)
 }
 
-// Hr returns the o:hr attribute.
-func (v OfficeAttributes) Hr() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "hr")
+// Hr returns the o:hr attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Hr() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "hr", schema.Bool)
 }
 
 // SetHr sets the o:hr attribute.
-func (v OfficeAttributes) SetHr(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "hr", string(x))
+func (v OfficeAttributes) SetHr(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "hr", x)
 }
 
-// Hrstd returns the o:hrstd attribute.
-func (v OfficeAttributes) Hrstd() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "hrstd")
+// Hrstd returns the o:hrstd attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Hrstd() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "hrstd", schema.Bool)
 }
 
 // SetHrstd sets the o:hrstd attribute.
-func (v OfficeAttributes) SetHrstd(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "hrstd", string(x))
+func (v OfficeAttributes) SetHrstd(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "hrstd", x)
 }
 
-// Hrnoshade returns the o:hrnoshade attribute.
-func (v OfficeAttributes) Hrnoshade() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "hrnoshade")
+// Hrnoshade returns the o:hrnoshade attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Hrnoshade() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "hrnoshade", schema.Bool)
 }
 
 // SetHrnoshade sets the o:hrnoshade attribute.
-func (v OfficeAttributes) SetHrnoshade(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "hrnoshade", string(x))
+func (v OfficeAttributes) SetHrnoshade(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "hrnoshade", x)
 }
 
-// Hrpct returns the o:hrpct attribute.
+// Hrpct returns the o:hrpct attribute. Text outside the schema's type reads as absent.
 func (v OfficeAttributes) Hrpct() (float64, bool) {
-	return schema.Float(v.Node, NSOffice, "hrpct")
+	return schema.Restrict(rXsdFloat, v.Node, NSOffice, "hrpct", schema.Float)
 }
 
 // SetHrpct sets the o:hrpct attribute.
 func (v OfficeAttributes) SetHrpct(x float64) error {
-	return schema.SetFloat(v.Node, NSOffice, "hrpct", x)
+	return rXsdFloat.Set(v.Node, NSOffice, "hrpct", schema.FormatFloat(x))
 }
 
-// Hralign returns the o:hralign attribute, or "left" and false when it is absent.
+// Hralign returns the o:hralign attribute, or "left" and false when it is absent. Text outside the schema's type reads as absent.
 func (v OfficeAttributes) Hralign() (OfficeHrAlign, bool) {
 	if _, ok := v.Node.Attr(NSOffice, "hralign"); !ok {
 		return OfficeHrAlign("left"), false
 	}
-	return schema.Enum[OfficeHrAlign](v.Node, NSOffice, "hralign")
+	return schema.Restrict(rOHrAlign, v.Node, NSOffice, "hralign", schema.Enum[OfficeHrAlign])
 }
 
 // SetHralign sets the o:hralign attribute.
 func (v OfficeAttributes) SetHralign(x OfficeHrAlign) error {
-	return schema.SetAttr(v.Node, NSOffice, "hralign", string(x))
+	return rOHrAlign.Set(v.Node, NSOffice, "hralign", string(x))
 }
 
-// Allowincell returns the o:allowincell attribute.
-func (v OfficeAttributes) Allowincell() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "allowincell")
+// Allowincell returns the o:allowincell attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Allowincell() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "allowincell", schema.Bool)
 }
 
 // SetAllowincell sets the o:allowincell attribute.
-func (v OfficeAttributes) SetAllowincell(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "allowincell", string(x))
+func (v OfficeAttributes) SetAllowincell(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "allowincell", x)
 }
 
-// Allowoverlap returns the o:allowoverlap attribute.
-func (v OfficeAttributes) Allowoverlap() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "allowoverlap")
+// Allowoverlap returns the o:allowoverlap attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Allowoverlap() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "allowoverlap", schema.Bool)
 }
 
 // SetAllowoverlap sets the o:allowoverlap attribute.
-func (v OfficeAttributes) SetAllowoverlap(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "allowoverlap", string(x))
+func (v OfficeAttributes) SetAllowoverlap(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "allowoverlap", x)
 }
 
-// Userdrawn returns the o:userdrawn attribute.
-func (v OfficeAttributes) Userdrawn() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "userdrawn")
+// Userdrawn returns the o:userdrawn attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Userdrawn() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "userdrawn", schema.Bool)
 }
 
 // SetUserdrawn sets the o:userdrawn attribute.
-func (v OfficeAttributes) SetUserdrawn(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "userdrawn", string(x))
+func (v OfficeAttributes) SetUserdrawn(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "userdrawn", x)
 }
 
 // Bordertopcolor returns the o:bordertopcolor attribute.
@@ -2775,14 +2777,14 @@ func (v OfficeAttributes) SetBorderrightcolor(x string) error {
 	return schema.SetAttr(v.Node, NSOffice, "borderrightcolor", x)
 }
 
-// Connecttype returns the o:connecttype attribute.
+// Connecttype returns the o:connecttype attribute. Text outside the schema's type reads as absent.
 func (v OfficeAttributes) Connecttype() (OfficeConnectType, bool) {
-	return schema.Enum[OfficeConnectType](v.Node, NSOffice, "connecttype")
+	return schema.Restrict(rOConnectType, v.Node, NSOffice, "connecttype", schema.Enum[OfficeConnectType])
 }
 
 // SetConnecttype sets the o:connecttype attribute.
 func (v OfficeAttributes) SetConnecttype(x OfficeConnectType) error {
-	return schema.SetAttr(v.Node, NSOffice, "connecttype", string(x))
+	return rOConnectType.Set(v.Node, NSOffice, "connecttype", string(x))
 }
 
 // Connectlocs returns the o:connectlocs attribute.
@@ -2815,14 +2817,14 @@ func (v OfficeAttributes) SetMaster(x string) error {
 	return schema.SetAttr(v.Node, NSOffice, "master", x)
 }
 
-// Extrusionok returns the o:extrusionok attribute.
-func (v OfficeAttributes) Extrusionok() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "extrusionok")
+// Extrusionok returns the o:extrusionok attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Extrusionok() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "extrusionok", schema.Bool)
 }
 
 // SetExtrusionok sets the o:extrusionok attribute.
-func (v OfficeAttributes) SetExtrusionok(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "extrusionok", string(x))
+func (v OfficeAttributes) SetExtrusionok(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "extrusionok", x)
 }
 
 // Href returns the o:href attribute.
@@ -2855,44 +2857,44 @@ func (v OfficeAttributes) SetTitle(x string) error {
 	return schema.SetAttr(v.Node, NSOffice, "title", x)
 }
 
-// Singleclick returns the o:singleclick attribute.
-func (v OfficeAttributes) Singleclick() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "singleclick")
+// Singleclick returns the o:singleclick attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Singleclick() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "singleclick", schema.Bool)
 }
 
 // SetSingleclick sets the o:singleclick attribute.
-func (v OfficeAttributes) SetSingleclick(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "singleclick", string(x))
+func (v OfficeAttributes) SetSingleclick(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "singleclick", x)
 }
 
-// Oleid returns the o:oleid attribute.
+// Oleid returns the o:oleid attribute. Text outside the schema's type reads as absent.
 func (v OfficeAttributes) Oleid() (float64, bool) {
-	return schema.Float(v.Node, NSOffice, "oleid")
+	return schema.Restrict(rXsdFloat, v.Node, NSOffice, "oleid", schema.Float)
 }
 
 // SetOleid sets the o:oleid attribute.
 func (v OfficeAttributes) SetOleid(x float64) error {
-	return schema.SetFloat(v.Node, NSOffice, "oleid", x)
+	return rXsdFloat.Set(v.Node, NSOffice, "oleid", schema.FormatFloat(x))
 }
 
-// Detectmouseclick returns the o:detectmouseclick attribute.
-func (v OfficeAttributes) Detectmouseclick() (schema.TrueFalse, bool) {
-	return schema.Enum[schema.TrueFalse](v.Node, NSOffice, "detectmouseclick")
+// Detectmouseclick returns the o:detectmouseclick attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Detectmouseclick() (bool, bool) {
+	return schema.Restrict(rSTrueFalse, v.Node, NSOffice, "detectmouseclick", schema.Bool)
 }
 
 // SetDetectmouseclick sets the o:detectmouseclick attribute.
-func (v OfficeAttributes) SetDetectmouseclick(x schema.TrueFalse) error {
-	return schema.SetAttr(v.Node, NSOffice, "detectmouseclick", string(x))
+func (v OfficeAttributes) SetDetectmouseclick(x bool) error {
+	return rSTrueFalse.SetBool(v.Node, NSOffice, "detectmouseclick", x)
 }
 
-// Movie returns the o:movie attribute.
+// Movie returns the o:movie attribute. Text outside the schema's type reads as absent.
 func (v OfficeAttributes) Movie() (float64, bool) {
-	return schema.Float(v.Node, NSOffice, "movie")
+	return schema.Restrict(rXsdFloat, v.Node, NSOffice, "movie", schema.Float)
 }
 
 // SetMovie sets the o:movie attribute.
 func (v OfficeAttributes) SetMovie(x float64) error {
-	return schema.SetFloat(v.Node, NSOffice, "movie", x)
+	return rXsdFloat.Set(v.Node, NSOffice, "movie", schema.FormatFloat(x))
 }
 
 // Spid returns the o:spid attribute.
@@ -2925,44 +2927,44 @@ func (v OfficeAttributes) SetRelid(x string) error {
 	return schema.SetAttr(v.Node, NSOffice, "relid", x)
 }
 
-// Dgmlayout returns the o:dgmlayout attribute.
-func (v OfficeAttributes) Dgmlayout() (OfficeDiagramLayout, bool) {
-	return schema.Enum[OfficeDiagramLayout](v.Node, NSOffice, "dgmlayout")
+// Dgmlayout returns the o:dgmlayout attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Dgmlayout() (int64, bool) {
+	return schema.Restrict(rODiagramLayout, v.Node, NSOffice, "dgmlayout", schema.Int)
 }
 
 // SetDgmlayout sets the o:dgmlayout attribute.
-func (v OfficeAttributes) SetDgmlayout(x OfficeDiagramLayout) error {
-	return schema.SetAttr(v.Node, NSOffice, "dgmlayout", string(x))
+func (v OfficeAttributes) SetDgmlayout(x int64) error {
+	return rODiagramLayout.Set(v.Node, NSOffice, "dgmlayout", strconv.FormatInt(x, 10))
 }
 
-// Dgmnodekind returns the o:dgmnodekind attribute.
+// Dgmnodekind returns the o:dgmnodekind attribute. Text outside the schema's type reads as absent.
 func (v OfficeAttributes) Dgmnodekind() (int64, bool) {
-	return schema.Int(v.Node, NSOffice, "dgmnodekind")
+	return schema.Restrict(rXsdInteger, v.Node, NSOffice, "dgmnodekind", schema.Int)
 }
 
 // SetDgmnodekind sets the o:dgmnodekind attribute.
 func (v OfficeAttributes) SetDgmnodekind(x int64) error {
-	return schema.SetInt(v.Node, NSOffice, "dgmnodekind", x)
+	return rXsdInteger.Set(v.Node, NSOffice, "dgmnodekind", strconv.FormatInt(x, 10))
 }
 
-// Dgmlayoutmru returns the o:dgmlayoutmru attribute.
-func (v OfficeAttributes) Dgmlayoutmru() (OfficeDiagramLayout, bool) {
-	return schema.Enum[OfficeDiagramLayout](v.Node, NSOffice, "dgmlayoutmru")
+// Dgmlayoutmru returns the o:dgmlayoutmru attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) Dgmlayoutmru() (int64, bool) {
+	return schema.Restrict(rODiagramLayout, v.Node, NSOffice, "dgmlayoutmru", schema.Int)
 }
 
 // SetDgmlayoutmru sets the o:dgmlayoutmru attribute.
-func (v OfficeAttributes) SetDgmlayoutmru(x OfficeDiagramLayout) error {
-	return schema.SetAttr(v.Node, NSOffice, "dgmlayoutmru", string(x))
+func (v OfficeAttributes) SetDgmlayoutmru(x int64) error {
+	return rODiagramLayout.Set(v.Node, NSOffice, "dgmlayoutmru", strconv.FormatInt(x, 10))
 }
 
-// Gfxdata returns the o:gfxdata attribute.
+// Gfxdata returns the o:gfxdata attribute. Text outside the schema's type reads as absent.
 func (v OfficeAttributes) Gfxdata() ([]byte, bool) {
-	return schema.Bytes(v.Node, NSOffice, "gfxdata")
+	return schema.Restrict(rXsdBase64Binary, v.Node, NSOffice, "gfxdata", schema.Bytes)
 }
 
 // SetGfxdata sets the o:gfxdata attribute.
 func (v OfficeAttributes) SetGfxdata(x []byte) error {
-	return schema.SetBytes(v.Node, NSOffice, "gfxdata", x)
+	return rXsdBase64Binary.Set(v.Node, NSOffice, "gfxdata", base64.StdEncoding.EncodeToString(x))
 }
 
 // Tableproperties returns the o:tableproperties attribute.

@@ -72,14 +72,14 @@ var tW16cexCommentExtensible = schema.Type{Name: markup.Name{Space: NSW16cex, Lo
 // (a Microsoft extension, microsoft/MS-DOCX/06-word-2018-wordml-cex.xsd).
 type W16cexCommentExtensible struct{ Node markup.Node }
 
-// DurableId returns the w16cex:durableId attribute.
+// DurableId returns the w16cex:durableId attribute. Text outside the schema's type reads as absent.
 func (v W16cexCommentExtensible) DurableId() (string, bool) {
-	return v.Node.Attr(NSW16cex, "durableId")
+	return schema.Restrict(rWLongHexNumber, v.Node, NSW16cex, "durableId", markup.Node.Attr)
 }
 
 // SetDurableId sets the w16cex:durableId attribute.
 func (v W16cexCommentExtensible) SetDurableId(x string) error {
-	return schema.SetAttr(v.Node, NSW16cex, "durableId", x)
+	return rWLongHexNumber.Set(v.Node, NSW16cex, "durableId", x)
 }
 
 // DateUtc returns the w16cex:dateUtc attribute.
@@ -92,14 +92,14 @@ func (v W16cexCommentExtensible) SetDateUtc(x string) error {
 	return schema.SetAttr(v.Node, NSW16cex, "dateUtc", x)
 }
 
-// IntelligentPlaceholder returns the w16cex:intelligentPlaceholder attribute.
-func (v W16cexCommentExtensible) IntelligentPlaceholder() (string, bool) {
-	return v.Node.Attr(NSW16cex, "intelligentPlaceholder")
+// IntelligentPlaceholder returns the w16cex:intelligentPlaceholder attribute. Text outside the schema's type reads as absent.
+func (v W16cexCommentExtensible) IntelligentPlaceholder() (bool, bool) {
+	return schema.Restrict(rWOnOff, v.Node, NSW16cex, "intelligentPlaceholder", schema.Bool)
 }
 
 // SetIntelligentPlaceholder sets the w16cex:intelligentPlaceholder attribute.
-func (v W16cexCommentExtensible) SetIntelligentPlaceholder(x string) error {
-	return schema.SetAttr(v.Node, NSW16cex, "intelligentPlaceholder", x)
+func (v W16cexCommentExtensible) SetIntelligentPlaceholder(x bool) error {
+	return rWOnOff.SetBool(v.Node, NSW16cex, "intelligentPlaceholder", x)
 }
 
 // ExtLst returns the first w16cex:extLst child, zero if there is none.

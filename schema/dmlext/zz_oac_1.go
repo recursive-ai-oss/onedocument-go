@@ -11,6 +11,8 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dml"
+	"strconv"
+	"strings"
 )
 
 var tOacShapeMoniker = schema.Type{Name: markup.Name{Space: NSOac, Local: "CT_ShapeMoniker"}, View: "OacShapeMoniker",
@@ -24,14 +26,14 @@ var tOacShapeMoniker = schema.Type{Name: markup.Name{Space: NSOac, Local: "CT_Sh
 // (a Microsoft extension, microsoft/MS-ODRAWXML/27-drawing-2013-main-command.xsd).
 type OacShapeMoniker struct{ Node markup.Node }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v OacShapeMoniker) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rADrawingElementId, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v OacShapeMoniker) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rADrawingElementId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // CreationId returns the creationId attribute.
@@ -55,14 +57,14 @@ var tOacGroupShapeMoniker = schema.Type{Name: markup.Name{Space: NSOac, Local: "
 // (a Microsoft extension, microsoft/MS-ODRAWXML/27-drawing-2013-main-command.xsd).
 type OacGroupShapeMoniker struct{ Node markup.Node }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v OacGroupShapeMoniker) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rADrawingElementId, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v OacGroupShapeMoniker) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rADrawingElementId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // CreationId returns the creationId attribute.
@@ -86,14 +88,14 @@ var tOacGraphicFrameMoniker = schema.Type{Name: markup.Name{Space: NSOac, Local:
 // (a Microsoft extension, microsoft/MS-ODRAWXML/27-drawing-2013-main-command.xsd).
 type OacGraphicFrameMoniker struct{ Node markup.Node }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v OacGraphicFrameMoniker) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rADrawingElementId, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v OacGraphicFrameMoniker) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rADrawingElementId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // CreationId returns the creationId attribute.
@@ -117,14 +119,14 @@ var tOacConnectorMoniker = schema.Type{Name: markup.Name{Space: NSOac, Local: "C
 // (a Microsoft extension, microsoft/MS-ODRAWXML/27-drawing-2013-main-command.xsd).
 type OacConnectorMoniker struct{ Node markup.Node }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v OacConnectorMoniker) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rADrawingElementId, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v OacConnectorMoniker) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rADrawingElementId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // CreationId returns the creationId attribute.
@@ -148,14 +150,14 @@ var tOacPictureMoniker = schema.Type{Name: markup.Name{Space: NSOac, Local: "CT_
 // (a Microsoft extension, microsoft/MS-ODRAWXML/27-drawing-2013-main-command.xsd).
 type OacPictureMoniker struct{ Node markup.Node }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v OacPictureMoniker) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rADrawingElementId, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v OacPictureMoniker) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rADrawingElementId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // CreationId returns the creationId attribute.
@@ -179,14 +181,14 @@ var tOacInkMoniker = schema.Type{Name: markup.Name{Space: NSOac, Local: "CT_InkM
 // (a Microsoft extension, microsoft/MS-ODRAWXML/27-drawing-2013-main-command.xsd).
 type OacInkMoniker struct{ Node markup.Node }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v OacInkMoniker) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rADrawingElementId, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v OacInkMoniker) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rADrawingElementId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // CreationId returns the creationId attribute.
@@ -201,7 +203,7 @@ func (v OacInkMoniker) SetCreationId(x string) error {
 
 var tOacTextCharRangeContext = schema.Type{Name: markup.Name{Space: NSOac, Local: "CT_TextCharRangeContext"}, View: "OacTextCharRangeContext",
 	Attributes: []schema.Attribute{
-		{Local: "len", Type: "xsd:unsignedInt", Default: "0"},
+		{Local: "len", Type: "xsd:unsignedInt", Default: "0", HasDefault: true},
 		{Local: "hash", Type: "xsd:unsignedInt", Required: true},
 	},
 }
@@ -210,33 +212,33 @@ var tOacTextCharRangeContext = schema.Type{Name: markup.Name{Space: NSOac, Local
 // (a Microsoft extension, microsoft/MS-ODRAWXML/27-drawing-2013-main-command.xsd).
 type OacTextCharRangeContext struct{ Node markup.Node }
 
-// Len returns the len attribute, or "0" and false when it is absent.
+// Len returns the len attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v OacTextCharRangeContext) Len() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "len"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, "", "len")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "len", schema.Uint)
 }
 
 // SetLen sets the len attribute.
 func (v OacTextCharRangeContext) SetLen(x uint64) error {
-	return schema.SetUint(v.Node, "", "len", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "len", strconv.FormatUint(x, 10))
 }
 
-// Hash returns the hash attribute.
+// Hash returns the hash attribute. Text outside the schema's type reads as absent.
 func (v OacTextCharRangeContext) Hash() (uint64, bool) {
-	return schema.Uint(v.Node, "", "hash")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "hash", schema.Uint)
 }
 
 // SetHash sets the hash attribute.
 func (v OacTextCharRangeContext) SetHash(x uint64) error {
-	return schema.SetUint(v.Node, "", "hash", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "hash", strconv.FormatUint(x, 10))
 }
 
 var tOacTextCharRangeMoniker = schema.Type{Name: markup.Name{Space: NSOac, Local: "CT_TextCharRangeMoniker"}, View: "OacTextCharRangeMoniker",
 	Attributes: []schema.Attribute{
 		{Local: "cp", Type: "xsd:int", Required: true},
-		{Local: "len", Type: "xsd:int", Default: "0"},
+		{Local: "len", Type: "xsd:int", Default: "0", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSOac, Local: "context", TypeSpace: NSOac, TypeName: "CT_TextCharRangeContext"},
@@ -247,27 +249,27 @@ var tOacTextCharRangeMoniker = schema.Type{Name: markup.Name{Space: NSOac, Local
 // (a Microsoft extension, microsoft/MS-ODRAWXML/27-drawing-2013-main-command.xsd).
 type OacTextCharRangeMoniker struct{ Node markup.Node }
 
-// Cp returns the cp attribute.
+// Cp returns the cp attribute. Text outside the schema's type reads as absent.
 func (v OacTextCharRangeMoniker) Cp() (int64, bool) {
-	return schema.Int(v.Node, "", "cp")
+	return schema.Restrict(rXsdInt, v.Node, "", "cp", schema.Int)
 }
 
 // SetCp sets the cp attribute.
 func (v OacTextCharRangeMoniker) SetCp(x int64) error {
-	return schema.SetInt(v.Node, "", "cp", x)
+	return rXsdInt.Set(v.Node, "", "cp", strconv.FormatInt(x, 10))
 }
 
-// Len returns the len attribute, or "0" and false when it is absent.
+// Len returns the len attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v OacTextCharRangeMoniker) Len() (int64, bool) {
 	if _, ok := v.Node.Attr("", "len"); !ok {
 		return 0, false
 	}
-	return schema.Int(v.Node, "", "len")
+	return schema.Restrict(rXsdInt, v.Node, "", "len", schema.Int)
 }
 
 // SetLen sets the len attribute.
 func (v OacTextCharRangeMoniker) SetLen(x int64) error {
-	return schema.SetInt(v.Node, "", "len", x)
+	return rXsdInt.Set(v.Node, "", "len", strconv.FormatInt(x, 10))
 }
 
 // Context returns the first oac:context child, zero if there is none.
@@ -426,14 +428,14 @@ func (v OacChangesData) SetDt(x string) error {
 	return schema.SetAttr(v.Node, "", "dt", x)
 }
 
-// V returns the v attribute.
+// V returns the v attribute. Text outside the schema's type reads as absent.
 func (v OacChangesData) V() (uint64, bool) {
-	return schema.Uint(v.Node, "", "v")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "v", schema.Uint)
 }
 
 // SetV sets the v attribute.
 func (v OacChangesData) SetV(x uint64) error {
-	return schema.SetUint(v.Node, "", "v", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "v", strconv.FormatUint(x, 10))
 }
 
 // ID returns the id attribute.
@@ -446,14 +448,14 @@ func (v OacChangesData) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 
-// ActId returns the actId attribute.
+// ActId returns the actId attribute. Text outside the schema's type reads as absent.
 func (v OacChangesData) ActId() (int64, bool) {
-	return schema.Int(v.Node, "", "actId")
+	return schema.Restrict(rXsdInt, v.Node, "", "actId", schema.Int)
 }
 
 // SetActId sets the actId attribute.
 func (v OacChangesData) SetActId(x int64) error {
-	return schema.SetInt(v.Node, "", "actId", x)
+	return rXsdInt.Set(v.Node, "", "actId", strconv.FormatInt(x, 10))
 }
 
 // ExtLst returns the first oac:extLst child, zero if there is none.
@@ -482,14 +484,14 @@ var tOacShapeChanges = schema.Type{Name: markup.Name{Space: NSOac, Local: "CT_Sh
 // (a Microsoft extension, microsoft/MS-ODRAWXML/27-drawing-2013-main-command.xsd).
 type OacShapeChanges struct{ Node markup.Node }
 
-// Chg returns the chg attribute.
+// Chg returns the chg attribute. Text outside the schema's type reads as absent.
 func (v OacShapeChanges) Chg() ([]string, bool) {
-	return schema.List(v.Node, "", "chg")
+	return schema.Restrict(rOacShapeChangesBits, v.Node, "", "chg", schema.List)
 }
 
 // SetChg sets the chg attribute.
 func (v OacShapeChanges) SetChg(x []string) error {
-	return schema.SetList(v.Node, "", "chg", x)
+	return rOacShapeChangesBits.Set(v.Node, "", "chg", strings.Join(x, " "))
 }
 
 // ChgData returns the first oac:chgData child, zero if there is none.
@@ -540,14 +542,14 @@ var tOacGroupShapeChanges = schema.Type{Name: markup.Name{Space: NSOac, Local: "
 // (a Microsoft extension, microsoft/MS-ODRAWXML/27-drawing-2013-main-command.xsd).
 type OacGroupShapeChanges struct{ Node markup.Node }
 
-// Chg returns the chg attribute.
+// Chg returns the chg attribute. Text outside the schema's type reads as absent.
 func (v OacGroupShapeChanges) Chg() ([]string, bool) {
-	return schema.List(v.Node, "", "chg")
+	return schema.Restrict(rOacGroupShapeChangesBits, v.Node, "", "chg", schema.List)
 }
 
 // SetChg sets the chg attribute.
 func (v OacGroupShapeChanges) SetChg(x []string) error {
-	return schema.SetList(v.Node, "", "chg", x)
+	return rOacGroupShapeChangesBits.Set(v.Node, "", "chg", strings.Join(x, " "))
 }
 
 // ChgData returns the first oac:chgData child, zero if there is none.
@@ -598,14 +600,14 @@ var tOacConnectorChanges = schema.Type{Name: markup.Name{Space: NSOac, Local: "C
 // (a Microsoft extension, microsoft/MS-ODRAWXML/27-drawing-2013-main-command.xsd).
 type OacConnectorChanges struct{ Node markup.Node }
 
-// Chg returns the chg attribute.
+// Chg returns the chg attribute. Text outside the schema's type reads as absent.
 func (v OacConnectorChanges) Chg() ([]string, bool) {
-	return schema.List(v.Node, "", "chg")
+	return schema.Restrict(rOacConnectorChangesBits, v.Node, "", "chg", schema.List)
 }
 
 // SetChg sets the chg attribute.
 func (v OacConnectorChanges) SetChg(x []string) error {
-	return schema.SetList(v.Node, "", "chg", x)
+	return rOacConnectorChangesBits.Set(v.Node, "", "chg", strings.Join(x, " "))
 }
 
 // ChgData returns the first oac:chgData child, zero if there is none.
@@ -656,14 +658,14 @@ var tOacPictureChanges = schema.Type{Name: markup.Name{Space: NSOac, Local: "CT_
 // (a Microsoft extension, microsoft/MS-ODRAWXML/27-drawing-2013-main-command.xsd).
 type OacPictureChanges struct{ Node markup.Node }
 
-// Chg returns the chg attribute.
+// Chg returns the chg attribute. Text outside the schema's type reads as absent.
 func (v OacPictureChanges) Chg() ([]string, bool) {
-	return schema.List(v.Node, "", "chg")
+	return schema.Restrict(rOacPictureChangesBits, v.Node, "", "chg", schema.List)
 }
 
 // SetChg sets the chg attribute.
 func (v OacPictureChanges) SetChg(x []string) error {
-	return schema.SetList(v.Node, "", "chg", x)
+	return rOacPictureChangesBits.Set(v.Node, "", "chg", strings.Join(x, " "))
 }
 
 // ChgData returns the first oac:chgData child, zero if there is none.
@@ -714,14 +716,14 @@ var tOacInkChanges = schema.Type{Name: markup.Name{Space: NSOac, Local: "CT_InkC
 // (a Microsoft extension, microsoft/MS-ODRAWXML/27-drawing-2013-main-command.xsd).
 type OacInkChanges struct{ Node markup.Node }
 
-// Chg returns the chg attribute.
+// Chg returns the chg attribute. Text outside the schema's type reads as absent.
 func (v OacInkChanges) Chg() ([]string, bool) {
-	return schema.List(v.Node, "", "chg")
+	return schema.Restrict(rOacInkChangesBits, v.Node, "", "chg", schema.List)
 }
 
 // SetChg sets the chg attribute.
 func (v OacInkChanges) SetChg(x []string) error {
-	return schema.SetList(v.Node, "", "chg", x)
+	return rOacInkChangesBits.Set(v.Node, "", "chg", strings.Join(x, " "))
 }
 
 // ChgData returns the first oac:chgData child, zero if there is none.
@@ -772,14 +774,14 @@ var tOacGraphicFrameChanges = schema.Type{Name: markup.Name{Space: NSOac, Local:
 // (a Microsoft extension, microsoft/MS-ODRAWXML/27-drawing-2013-main-command.xsd).
 type OacGraphicFrameChanges struct{ Node markup.Node }
 
-// Chg returns the chg attribute.
+// Chg returns the chg attribute. Text outside the schema's type reads as absent.
 func (v OacGraphicFrameChanges) Chg() ([]string, bool) {
-	return schema.List(v.Node, "", "chg")
+	return schema.Restrict(rOacGraphicFrameChangesBits, v.Node, "", "chg", schema.List)
 }
 
 // SetChg sets the chg attribute.
 func (v OacGraphicFrameChanges) SetChg(x []string) error {
-	return schema.SetList(v.Node, "", "chg", x)
+	return rOacGraphicFrameChangesBits.Set(v.Node, "", "chg", strings.Join(x, " "))
 }
 
 // ChgData returns the first oac:chgData child, zero if there is none.

@@ -22,12 +22,12 @@ var tP1710ReadonlyRecommended = schema.Type{Name: markup.Name{Space: NSP1710, Lo
 // (a Microsoft extension, microsoft/MS-PPTX/11-powerpoint-2017-10-main.xsd).
 type P1710ReadonlyRecommended struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v P1710ReadonlyRecommended) Val() (bool, bool) {
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v P1710ReadonlyRecommended) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }

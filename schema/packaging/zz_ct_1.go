@@ -79,14 +79,14 @@ var tDefault = schema.Type{Name: markup.Name{Space: NSCt, Local: "CT_Default"}, 
 // (ECMA-376 Part 2, opc/opc-contentTypes.xsd).
 type Default struct{ Node markup.Node }
 
-// Extension returns the Extension attribute.
+// Extension returns the Extension attribute. Text outside the schema's type reads as absent.
 func (v Default) Extension() (string, bool) {
-	return v.Node.Attr("", "Extension")
+	return schema.Restrict(rCtExtension, v.Node, "", "Extension", markup.Node.Attr)
 }
 
 // SetExtension sets the Extension attribute.
 func (v Default) SetExtension(x string) error {
-	return schema.SetAttr(v.Node, "", "Extension", x)
+	return rCtExtension.Set(v.Node, "", "Extension", x)
 }
 
 // ContentType returns the ContentType attribute.

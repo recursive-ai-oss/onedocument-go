@@ -145,22 +145,22 @@ func (v X16CalculatedTimeColumn) SetColumnId(x string) error {
 	return schema.SetAttr(v.Node, "", "columnId", x)
 }
 
-// ContentType returns the contentType attribute.
+// ContentType returns the contentType attribute. Text outside the schema's type reads as absent.
 func (v X16CalculatedTimeColumn) ContentType() (X16ModelTimeGroupingContentType, bool) {
-	return schema.Enum[X16ModelTimeGroupingContentType](v.Node, "", "contentType")
+	return schema.Restrict(rX16ModelTimeGroupingContentType, v.Node, "", "contentType", schema.Enum[X16ModelTimeGroupingContentType])
 }
 
 // SetContentType sets the contentType attribute.
 func (v X16CalculatedTimeColumn) SetContentType(x X16ModelTimeGroupingContentType) error {
-	return schema.SetAttr(v.Node, "", "contentType", string(x))
+	return rX16ModelTimeGroupingContentType.Set(v.Node, "", "contentType", string(x))
 }
 
-// IsSelected returns the isSelected attribute.
+// IsSelected returns the isSelected attribute. Text outside the schema's type reads as absent.
 func (v X16CalculatedTimeColumn) IsSelected() (bool, bool) {
-	return schema.Bool(v.Node, "", "isSelected")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "isSelected", schema.Bool)
 }
 
 // SetIsSelected sets the isSelected attribute.
 func (v X16CalculatedTimeColumn) SetIsSelected(x bool) error {
-	return schema.SetBool(v.Node, "", "isSelected", x)
+	return rXsdBoolean.SetBool(v.Node, "", "isSelected", x)
 }

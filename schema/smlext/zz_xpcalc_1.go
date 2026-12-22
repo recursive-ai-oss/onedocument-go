@@ -11,6 +11,7 @@ import (
 	"iter"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tXpcalcAggregationInfo = schema.Type{Name: markup.Name{Space: NSXpcalc, Local: "CT_AggregationInfo"}, View: "XpcalcAggregationInfo",
@@ -24,24 +25,24 @@ var tXpcalcAggregationInfo = schema.Type{Name: markup.Name{Space: NSXpcalc, Loca
 // (a Microsoft extension, microsoft/MS-XLSX/40-spreadsheetml-2023-pivot2023calculation.xsd).
 type XpcalcAggregationInfo struct{ Node markup.Node }
 
-// AggregationType returns the aggregationType attribute.
+// AggregationType returns the aggregationType attribute. Text outside the schema's type reads as absent.
 func (v XpcalcAggregationInfo) AggregationType() (XpcalcAggregationType, bool) {
-	return schema.Enum[XpcalcAggregationType](v.Node, "", "aggregationType")
+	return schema.Restrict(rXpcalcAggregationType, v.Node, "", "aggregationType", schema.Enum[XpcalcAggregationType])
 }
 
 // SetAggregationType sets the aggregationType attribute.
 func (v XpcalcAggregationInfo) SetAggregationType(x XpcalcAggregationType) error {
-	return schema.SetAttr(v.Node, "", "aggregationType", string(x))
+	return rXpcalcAggregationType.Set(v.Node, "", "aggregationType", string(x))
 }
 
-// SourceField returns the sourceField attribute.
+// SourceField returns the sourceField attribute. Text outside the schema's type reads as absent.
 func (v XpcalcAggregationInfo) SourceField() (uint64, bool) {
-	return schema.Uint(v.Node, "", "sourceField")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sourceField", schema.Uint)
 }
 
 // SetSourceField sets the sourceField attribute.
 func (v XpcalcAggregationInfo) SetSourceField(x uint64) error {
-	return schema.SetUint(v.Node, "", "sourceField", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "sourceField", strconv.FormatUint(x, 10))
 }
 
 var tXpcalcFeatureSupport = schema.Type{Name: markup.Name{Space: NSXpcalc, Local: "CT_FeatureSupport"}, View: "XpcalcFeatureSupport",
@@ -107,24 +108,24 @@ var tXpcalcPivotItemSubtotal = schema.Type{Name: markup.Name{Space: NSXpcalc, Lo
 // (a Microsoft extension, microsoft/MS-XLSX/40-spreadsheetml-2023-pivot2023calculation.xsd).
 type XpcalcPivotItemSubtotal struct{ Node markup.Node }
 
-// SubtotalType returns the subtotalType attribute.
+// SubtotalType returns the subtotalType attribute. Text outside the schema's type reads as absent.
 func (v XpcalcPivotItemSubtotal) SubtotalType() (XpcalcAggregationType, bool) {
-	return schema.Enum[XpcalcAggregationType](v.Node, "", "subtotalType")
+	return schema.Restrict(rXpcalcAggregationType, v.Node, "", "subtotalType", schema.Enum[XpcalcAggregationType])
 }
 
 // SetSubtotalType sets the subtotalType attribute.
 func (v XpcalcPivotItemSubtotal) SetSubtotalType(x XpcalcAggregationType) error {
-	return schema.SetAttr(v.Node, "", "subtotalType", string(x))
+	return rXpcalcAggregationType.Set(v.Node, "", "subtotalType", string(x))
 }
 
-// ItemLocation returns the itemLocation attribute.
+// ItemLocation returns the itemLocation attribute. Text outside the schema's type reads as absent.
 func (v XpcalcPivotItemSubtotal) ItemLocation() (uint64, bool) {
-	return schema.Uint(v.Node, "", "itemLocation")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "itemLocation", schema.Uint)
 }
 
 // SetItemLocation sets the itemLocation attribute.
 func (v XpcalcPivotItemSubtotal) SetItemLocation(x uint64) error {
-	return schema.SetUint(v.Node, "", "itemLocation", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "itemLocation", strconv.FormatUint(x, 10))
 }
 
 var tXpcalcPivotAreaReferenceSubtotals = schema.Type{Name: markup.Name{Space: NSXpcalc, Local: "CT_PivotAreaReferenceSubtotals"}, View: "XpcalcPivotAreaReferenceSubtotals",
@@ -169,14 +170,14 @@ var tXpcalcPivotSubtotalType = schema.Type{Name: markup.Name{Space: NSXpcalc, Lo
 // (a Microsoft extension, microsoft/MS-XLSX/40-spreadsheetml-2023-pivot2023calculation.xsd).
 type XpcalcPivotSubtotalType struct{ Node markup.Node }
 
-// SubtotalType returns the subtotalType attribute.
+// SubtotalType returns the subtotalType attribute. Text outside the schema's type reads as absent.
 func (v XpcalcPivotSubtotalType) SubtotalType() (XpcalcAggregationType, bool) {
-	return schema.Enum[XpcalcAggregationType](v.Node, "", "subtotalType")
+	return schema.Restrict(rXpcalcAggregationType, v.Node, "", "subtotalType", schema.Enum[XpcalcAggregationType])
 }
 
 // SetSubtotalType sets the subtotalType attribute.
 func (v XpcalcPivotSubtotalType) SetSubtotalType(x XpcalcAggregationType) error {
-	return schema.SetAttr(v.Node, "", "subtotalType", string(x))
+	return rXpcalcAggregationType.Set(v.Node, "", "subtotalType", string(x))
 }
 
 var tXpcalcPivotTableSubtotalLineItems = schema.Type{Name: markup.Name{Space: NSXpcalc, Local: "CT_PivotTableSubtotalLineItems"}, View: "XpcalcPivotTableSubtotalLineItems",

@@ -11,11 +11,12 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dml"
+	"strconv"
 )
 
 var tC14BooleanTrue = schema.Type{Name: markup.Name{Space: NSC14, Local: "CT_BooleanTrue"}, View: "C14BooleanTrue",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "xsd:boolean", Default: "true"},
+		{Local: "val", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 }
 
@@ -23,22 +24,22 @@ var tC14BooleanTrue = schema.Type{Name: markup.Name{Space: NSC14, Local: "CT_Boo
 // (a Microsoft extension, microsoft/MS-ODRAWXML/10-drawing-2007-8-2-chart.xsd).
 type C14BooleanTrue struct{ Node markup.Node }
 
-// Val returns the val attribute, or "true" and false when it is absent.
+// Val returns the val attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v C14BooleanTrue) Val() (bool, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v C14BooleanTrue) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }
 
 var tC14BooleanFalse = schema.Type{Name: markup.Name{Space: NSC14, Local: "CT_BooleanFalse"}, View: "C14BooleanFalse",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "xsd:boolean", Default: "false"},
+		{Local: "val", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -46,17 +47,17 @@ var tC14BooleanFalse = schema.Type{Name: markup.Name{Space: NSC14, Local: "CT_Bo
 // (a Microsoft extension, microsoft/MS-ODRAWXML/10-drawing-2007-8-2-chart.xsd).
 type C14BooleanFalse struct{ Node markup.Node }
 
-// Val returns the val attribute, or "false" and false when it is absent.
+// Val returns the val attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v C14BooleanFalse) Val() (bool, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v C14BooleanFalse) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }
 
 var tC14InvertSolidFillFmt = schema.Type{Name: markup.Name{Space: NSC14, Local: "CT_InvertSolidFillFmt"}, View: "C14InvertSolidFillFmt",
@@ -159,12 +160,12 @@ var tC14Style = schema.Type{Name: markup.Name{Space: NSC14, Local: "CT_Style"}, 
 // (a Microsoft extension, microsoft/MS-ODRAWXML/10-drawing-2007-8-2-chart.xsd).
 type C14Style struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v C14Style) Val() (uint64, bool) {
-	return schema.Uint(v.Node, "", "val")
+	return schema.Restrict(rC14Style, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
 func (v C14Style) SetVal(x uint64) error {
-	return schema.SetUint(v.Node, "", "val", x)
+	return rC14Style.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }

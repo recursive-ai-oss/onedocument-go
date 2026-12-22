@@ -15,7 +15,7 @@ import (
 
 var tSchema2 = schema.Type{Name: markup.Name{Space: NSSl, Local: "CT_Schema"}, View: "Schema2",
 	Attributes: []schema.Attribute{
-		{Space: NSSl, Local: "uri", Type: "xsd:string"},
+		{Space: NSSl, Local: "uri", Type: "xsd:string", Default: "", HasDefault: true},
 		{Space: NSSl, Local: "manifestLocation", Type: "xsd:string"},
 		{Space: NSSl, Local: "schemaLocation", Type: "xsd:string"},
 		{Space: NSSl, Local: "schemaLanguage", Type: "xsd:token"},
@@ -26,8 +26,11 @@ var tSchema2 = schema.Type{Name: markup.Name{Space: NSSl, Local: "CT_Schema"}, V
 // (ECMA-376 Part 1, transitional/shared-customXmlSchemaProperties.xsd).
 type Schema2 struct{ Node markup.Node }
 
-// Uri returns the sl:uri attribute.
+// Uri returns the sl:uri attribute, or "" and false when it is absent.
 func (v Schema2) Uri() (string, bool) {
+	if _, ok := v.Node.Attr(NSSl, "uri"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(NSSl, "uri")
 }
 

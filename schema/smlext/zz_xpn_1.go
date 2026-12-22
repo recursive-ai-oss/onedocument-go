@@ -10,6 +10,7 @@ package smlext
 import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tXpnIgnorable = schema.Type{Name: markup.Name{Space: NSXpn, Local: "CT_Ignorable"}, View: "XpnIgnorable",
@@ -22,14 +23,14 @@ var tXpnIgnorable = schema.Type{Name: markup.Name{Space: NSXpn, Local: "CT_Ignor
 // (a Microsoft extension, microsoft/MS-XLSX/29-spreadsheetml-2020-pivotnov2020.xsd).
 type XpnIgnorable struct{ Node markup.Node }
 
-// Version returns the version attribute.
+// Version returns the version attribute. Text outside the schema's type reads as absent.
 func (v XpnIgnorable) Version() (uint64, bool) {
-	return schema.Uint(v.Node, "", "version")
+	return schema.Restrict(rXsdUnsignedByte, v.Node, "", "version", schema.Uint)
 }
 
 // SetVersion sets the version attribute.
 func (v XpnIgnorable) SetVersion(x uint64) error {
-	return schema.SetUint(v.Node, "", "version", x)
+	return rXsdUnsignedByte.Set(v.Node, "", "version", strconv.FormatUint(x, 10))
 }
 
 var tXpnDataFieldFutureData = schema.Type{Name: markup.Name{Space: NSXpn, Local: "CT_DataFieldFutureData"}, View: "XpnDataFieldFutureData",
@@ -43,22 +44,22 @@ var tXpnDataFieldFutureData = schema.Type{Name: markup.Name{Space: NSXpn, Local:
 // (a Microsoft extension, microsoft/MS-XLSX/29-spreadsheetml-2020-pivotnov2020.xsd).
 type XpnDataFieldFutureData struct{ Node markup.Node }
 
-// Version returns the version attribute.
+// Version returns the version attribute. Text outside the schema's type reads as absent.
 func (v XpnDataFieldFutureData) Version() (uint64, bool) {
-	return schema.Uint(v.Node, "", "version")
+	return schema.Restrict(rXsdUnsignedByte, v.Node, "", "version", schema.Uint)
 }
 
 // SetVersion sets the version attribute.
 func (v XpnDataFieldFutureData) SetVersion(x uint64) error {
-	return schema.SetUint(v.Node, "", "version", x)
+	return rXsdUnsignedByte.Set(v.Node, "", "version", strconv.FormatUint(x, 10))
 }
 
-// SourceField returns the sourceField attribute.
+// SourceField returns the sourceField attribute. Text outside the schema's type reads as absent.
 func (v XpnDataFieldFutureData) SourceField() (uint64, bool) {
-	return schema.Uint(v.Node, "", "sourceField")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sourceField", schema.Uint)
 }
 
 // SetSourceField sets the sourceField attribute.
 func (v XpnDataFieldFutureData) SetSourceField(x uint64) error {
-	return schema.SetUint(v.Node, "", "sourceField", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "sourceField", strconv.FormatUint(x, 10))
 }

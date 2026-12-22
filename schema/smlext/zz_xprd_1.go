@@ -15,7 +15,7 @@ import (
 var tXprdPivotCacheRichInfo = schema.Type{Name: markup.Name{Space: NSXprd, Local: "CT_PivotCacheRichInfo"}, View: "XprdPivotCacheRichInfo",
 	Attributes: []schema.Attribute{
 		{Local: "pivotCacheGuid", Type: "x:ST_Guid", Required: true},
-		{Local: "pivotIgnoreInvalidCache", Type: "xsd:boolean", Default: "false"},
+		{Local: "pivotIgnoreInvalidCache", Type: "xsd:boolean", Default: "false", HasDefault: true},
 		{Space: nsR, Local: "id", Type: "r:ST_RelationshipId"},
 	},
 }
@@ -34,17 +34,17 @@ func (v XprdPivotCacheRichInfo) SetPivotCacheGuid(x string) error {
 	return schema.SetAttr(v.Node, "", "pivotCacheGuid", x)
 }
 
-// PivotIgnoreInvalidCache returns the pivotIgnoreInvalidCache attribute, or "false" and false when it is absent.
+// PivotIgnoreInvalidCache returns the pivotIgnoreInvalidCache attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v XprdPivotCacheRichInfo) PivotIgnoreInvalidCache() (bool, bool) {
 	if _, ok := v.Node.Attr("", "pivotIgnoreInvalidCache"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "pivotIgnoreInvalidCache")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "pivotIgnoreInvalidCache", schema.Bool)
 }
 
 // SetPivotIgnoreInvalidCache sets the pivotIgnoreInvalidCache attribute.
 func (v XprdPivotCacheRichInfo) SetPivotIgnoreInvalidCache(x bool) error {
-	return schema.SetBool(v.Node, "", "pivotIgnoreInvalidCache", x)
+	return rXsdBoolean.SetBool(v.Node, "", "pivotIgnoreInvalidCache", x)
 }
 
 // RID returns the r:id attribute.

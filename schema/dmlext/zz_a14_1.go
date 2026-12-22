@@ -13,6 +13,7 @@ import (
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dml"
 	"recursiveai.org/go/onedocument/schema/omath"
+	"strconv"
 )
 
 var tA14TextMath = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_TextMath"}, View: "A14TextMath",
@@ -38,16 +39,16 @@ func (v A14TextMath) EnsureOMath() (omath.OMath, error) {
 
 var tA14ContentPartLocking = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_ContentPartLocking"}, View: "A14ContentPartLocking",
 	Attributes: []schema.Attribute{
-		{Local: "noGrp", Type: "xsd:boolean", Default: "false"},
-		{Local: "noSelect", Type: "xsd:boolean", Default: "false"},
-		{Local: "noRot", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeAspect", Type: "xsd:boolean", Default: "false"},
-		{Local: "noMove", Type: "xsd:boolean", Default: "false"},
-		{Local: "noResize", Type: "xsd:boolean", Default: "false"},
-		{Local: "noEditPoints", Type: "xsd:boolean", Default: "false"},
-		{Local: "noAdjustHandles", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeArrowheads", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeShapeType", Type: "xsd:boolean", Default: "false"},
+		{Local: "noGrp", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noSelect", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noRot", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeAspect", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noMove", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noResize", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noEditPoints", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noAdjustHandles", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeArrowheads", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeShapeType", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSA14, Local: "extLst", TypeSpace: nsA, TypeName: "CT_OfficeArtExtensionList"},
@@ -58,134 +59,134 @@ var tA14ContentPartLocking = schema.Type{Name: markup.Name{Space: NSA14, Local: 
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14ContentPartLocking struct{ Node markup.Node }
 
-// NoGrp returns the noGrp attribute, or "false" and false when it is absent.
+// NoGrp returns the noGrp attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14ContentPartLocking) NoGrp() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noGrp"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noGrp")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noGrp", schema.Bool)
 }
 
 // SetNoGrp sets the noGrp attribute.
 func (v A14ContentPartLocking) SetNoGrp(x bool) error {
-	return schema.SetBool(v.Node, "", "noGrp", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noGrp", x)
 }
 
-// NoSelect returns the noSelect attribute, or "false" and false when it is absent.
+// NoSelect returns the noSelect attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14ContentPartLocking) NoSelect() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noSelect"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noSelect")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noSelect", schema.Bool)
 }
 
 // SetNoSelect sets the noSelect attribute.
 func (v A14ContentPartLocking) SetNoSelect(x bool) error {
-	return schema.SetBool(v.Node, "", "noSelect", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noSelect", x)
 }
 
-// NoRot returns the noRot attribute, or "false" and false when it is absent.
+// NoRot returns the noRot attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14ContentPartLocking) NoRot() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noRot"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noRot")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noRot", schema.Bool)
 }
 
 // SetNoRot sets the noRot attribute.
 func (v A14ContentPartLocking) SetNoRot(x bool) error {
-	return schema.SetBool(v.Node, "", "noRot", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noRot", x)
 }
 
-// NoChangeAspect returns the noChangeAspect attribute, or "false" and false when it is absent.
+// NoChangeAspect returns the noChangeAspect attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14ContentPartLocking) NoChangeAspect() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeAspect"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeAspect")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeAspect", schema.Bool)
 }
 
 // SetNoChangeAspect sets the noChangeAspect attribute.
 func (v A14ContentPartLocking) SetNoChangeAspect(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeAspect", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeAspect", x)
 }
 
-// NoMove returns the noMove attribute, or "false" and false when it is absent.
+// NoMove returns the noMove attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14ContentPartLocking) NoMove() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noMove"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noMove")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noMove", schema.Bool)
 }
 
 // SetNoMove sets the noMove attribute.
 func (v A14ContentPartLocking) SetNoMove(x bool) error {
-	return schema.SetBool(v.Node, "", "noMove", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noMove", x)
 }
 
-// NoResize returns the noResize attribute, or "false" and false when it is absent.
+// NoResize returns the noResize attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14ContentPartLocking) NoResize() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noResize"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noResize")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noResize", schema.Bool)
 }
 
 // SetNoResize sets the noResize attribute.
 func (v A14ContentPartLocking) SetNoResize(x bool) error {
-	return schema.SetBool(v.Node, "", "noResize", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noResize", x)
 }
 
-// NoEditPoints returns the noEditPoints attribute, or "false" and false when it is absent.
+// NoEditPoints returns the noEditPoints attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14ContentPartLocking) NoEditPoints() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noEditPoints"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noEditPoints")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noEditPoints", schema.Bool)
 }
 
 // SetNoEditPoints sets the noEditPoints attribute.
 func (v A14ContentPartLocking) SetNoEditPoints(x bool) error {
-	return schema.SetBool(v.Node, "", "noEditPoints", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noEditPoints", x)
 }
 
-// NoAdjustHandles returns the noAdjustHandles attribute, or "false" and false when it is absent.
+// NoAdjustHandles returns the noAdjustHandles attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14ContentPartLocking) NoAdjustHandles() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noAdjustHandles"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noAdjustHandles")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noAdjustHandles", schema.Bool)
 }
 
 // SetNoAdjustHandles sets the noAdjustHandles attribute.
 func (v A14ContentPartLocking) SetNoAdjustHandles(x bool) error {
-	return schema.SetBool(v.Node, "", "noAdjustHandles", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noAdjustHandles", x)
 }
 
-// NoChangeArrowheads returns the noChangeArrowheads attribute, or "false" and false when it is absent.
+// NoChangeArrowheads returns the noChangeArrowheads attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14ContentPartLocking) NoChangeArrowheads() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeArrowheads"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeArrowheads")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeArrowheads", schema.Bool)
 }
 
 // SetNoChangeArrowheads sets the noChangeArrowheads attribute.
 func (v A14ContentPartLocking) SetNoChangeArrowheads(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeArrowheads", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeArrowheads", x)
 }
 
-// NoChangeShapeType returns the noChangeShapeType attribute, or "false" and false when it is absent.
+// NoChangeShapeType returns the noChangeShapeType attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14ContentPartLocking) NoChangeShapeType() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeShapeType"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeShapeType")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeShapeType", schema.Bool)
 }
 
 // SetNoChangeShapeType sets the noChangeShapeType attribute.
 func (v A14ContentPartLocking) SetNoChangeShapeType(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeShapeType", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeShapeType", x)
 }
 
 // ExtLst returns the first a14:extLst child, zero if there is none.
@@ -201,7 +202,7 @@ func (v A14ContentPartLocking) EnsureExtLst() (dml.OfficeArtExtensionList, error
 
 var tA14NonVisualInkContentPartProperties = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_NonVisualInkContentPartProperties"}, View: "A14NonVisualInkContentPartProperties",
 	Attributes: []schema.Attribute{
-		{Local: "isComment", Type: "xsd:boolean", Default: "true"},
+		{Local: "isComment", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSA14, Local: "cpLocks", TypeSpace: NSA14, TypeName: "CT_ContentPartLocking"},
@@ -213,17 +214,17 @@ var tA14NonVisualInkContentPartProperties = schema.Type{Name: markup.Name{Space:
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14NonVisualInkContentPartProperties struct{ Node markup.Node }
 
-// IsComment returns the isComment attribute, or "true" and false when it is absent.
+// IsComment returns the isComment attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14NonVisualInkContentPartProperties) IsComment() (bool, bool) {
 	if _, ok := v.Node.Attr("", "isComment"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "isComment")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "isComment", schema.Bool)
 }
 
 // SetIsComment sets the isComment attribute.
 func (v A14NonVisualInkContentPartProperties) SetIsComment(x bool) error {
-	return schema.SetBool(v.Node, "", "isComment", x)
+	return rXsdBoolean.SetBool(v.Node, "", "isComment", x)
 }
 
 // CpLocks returns the first a14:cpLocks child, zero if there is none.
@@ -251,7 +252,7 @@ func (v A14NonVisualInkContentPartProperties) EnsureExtLst() (dml.OfficeArtExten
 var tA14CameraTool = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_CameraTool"}, View: "A14CameraTool",
 	Attributes: []schema.Attribute{
 		{Local: "cellRange", Type: "xsd:string"},
-		{Local: "spid", Type: "xsd:string", Default: "0"},
+		{Local: "spid", Type: "xsd:string", Default: "0", HasDefault: true},
 	},
 }
 
@@ -312,14 +313,14 @@ var tA14IsGvmlCanvas = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_Is
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14IsGvmlCanvas struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v A14IsGvmlCanvas) Val() (bool, bool) {
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v A14IsGvmlCanvas) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }
 
 var tA14GvmlContentPartNonVisual = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_GvmlContentPartNonVisual"}, View: "A14GvmlContentPartNonVisual",
@@ -371,14 +372,14 @@ var tA14GvmlContentPart = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14GvmlContentPart struct{ Node markup.Node }
 
-// BwMode returns the bwMode attribute.
+// BwMode returns the bwMode attribute. Text outside the schema's type reads as absent.
 func (v A14GvmlContentPart) BwMode() (dml.BlackWhiteMode, bool) {
-	return schema.Enum[dml.BlackWhiteMode](v.Node, "", "bwMode")
+	return schema.Restrict(rABlackWhiteMode, v.Node, "", "bwMode", schema.Enum[dml.BlackWhiteMode])
 }
 
 // SetBwMode sets the bwMode attribute.
 func (v A14GvmlContentPart) SetBwMode(x dml.BlackWhiteMode) error {
-	return schema.SetAttr(v.Node, "", "bwMode", string(x))
+	return rABlackWhiteMode.Set(v.Node, "", "bwMode", string(x))
 }
 
 // RID returns the r:id attribute.
@@ -426,7 +427,7 @@ func (v A14GvmlContentPart) EnsureExtLst() (dml.OfficeArtExtensionList, error) {
 
 var tA14ShadowObscured = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_ShadowObscured"}, View: "A14ShadowObscured",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "xsd:boolean", Default: "false"},
+		{Local: "val", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -434,22 +435,22 @@ var tA14ShadowObscured = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14ShadowObscured struct{ Node markup.Node }
 
-// Val returns the val attribute, or "false" and false when it is absent.
+// Val returns the val attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14ShadowObscured) Val() (bool, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v A14ShadowObscured) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }
 
 var tA14PictureEffectBlur = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectBlur"}, View: "A14PictureEffectBlur",
 	Attributes: []schema.Attribute{
-		{Local: "radius", Type: "a14:ST_ArtisticEffectParam100", Default: "10"},
+		{Local: "radius", Type: "a14:ST_ArtisticEffectParam100", Default: "10", HasDefault: true},
 	},
 }
 
@@ -457,23 +458,23 @@ var tA14PictureEffectBlur = schema.Type{Name: markup.Name{Space: NSA14, Local: "
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectBlur struct{ Node markup.Node }
 
-// Radius returns the radius attribute, or "10" and false when it is absent.
+// Radius returns the radius attribute, or "10" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectBlur) Radius() (int64, bool) {
 	if _, ok := v.Node.Attr("", "radius"); !ok {
 		return 10, false
 	}
-	return schema.Int(v.Node, "", "radius")
+	return schema.Restrict(rA14ArtisticEffectParam100, v.Node, "", "radius", schema.Int)
 }
 
 // SetRadius sets the radius attribute.
 func (v A14PictureEffectBlur) SetRadius(x int64) error {
-	return schema.SetInt(v.Node, "", "radius", x)
+	return rA14ArtisticEffectParam100.Set(v.Node, "", "radius", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectCement = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectCement"}, View: "A14PictureEffectCement",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "crackSpacing", Type: "a14:ST_ArtisticEffectParam100", Default: "24"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "crackSpacing", Type: "a14:ST_ArtisticEffectParam100", Default: "24", HasDefault: true},
 	},
 }
 
@@ -481,36 +482,36 @@ var tA14PictureEffectCement = schema.Type{Name: markup.Name{Space: NSA14, Local:
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectCement struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectCement) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectCement) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// CrackSpacing returns the crackSpacing attribute, or "24" and false when it is absent.
+// CrackSpacing returns the crackSpacing attribute, or "24" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectCement) CrackSpacing() (int64, bool) {
 	if _, ok := v.Node.Attr("", "crackSpacing"); !ok {
 		return 24, false
 	}
-	return schema.Int(v.Node, "", "crackSpacing")
+	return schema.Restrict(rA14ArtisticEffectParam100, v.Node, "", "crackSpacing", schema.Int)
 }
 
 // SetCrackSpacing sets the crackSpacing attribute.
 func (v A14PictureEffectCement) SetCrackSpacing(x int64) error {
-	return schema.SetInt(v.Node, "", "crackSpacing", x)
+	return rA14ArtisticEffectParam100.Set(v.Node, "", "crackSpacing", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectChalkSketch = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectChalkSketch"}, View: "A14PictureEffectChalkSketch",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "pressure", Type: "a14:ST_ArtisticEffectParam4", Default: "0"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "pressure", Type: "a14:ST_ArtisticEffectParam4", Default: "0", HasDefault: true},
 	},
 }
 
@@ -518,36 +519,36 @@ var tA14PictureEffectChalkSketch = schema.Type{Name: markup.Name{Space: NSA14, L
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectChalkSketch struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectChalkSketch) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectChalkSketch) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// Pressure returns the pressure attribute, or "0" and false when it is absent.
+// Pressure returns the pressure attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectChalkSketch) Pressure() (int64, bool) {
 	if _, ok := v.Node.Attr("", "pressure"); !ok {
 		return 0, false
 	}
-	return schema.Int(v.Node, "", "pressure")
+	return schema.Restrict(rA14ArtisticEffectParam4, v.Node, "", "pressure", schema.Int)
 }
 
 // SetPressure sets the pressure attribute.
 func (v A14PictureEffectChalkSketch) SetPressure(x int64) error {
-	return schema.SetInt(v.Node, "", "pressure", x)
+	return rA14ArtisticEffectParam4.Set(v.Node, "", "pressure", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectCrisscrossEtching = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectCrisscrossEtching"}, View: "A14PictureEffectCrisscrossEtching",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "75"},
-		{Local: "pressure", Type: "a14:ST_ArtisticEffectParam100", Default: "30"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "75", HasDefault: true},
+		{Local: "pressure", Type: "a14:ST_ArtisticEffectParam100", Default: "30", HasDefault: true},
 	},
 }
 
@@ -555,36 +556,36 @@ var tA14PictureEffectCrisscrossEtching = schema.Type{Name: markup.Name{Space: NS
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectCrisscrossEtching struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "75" and false when it is absent.
+// Trans returns the trans attribute, or "75" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectCrisscrossEtching) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(75), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectCrisscrossEtching) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// Pressure returns the pressure attribute, or "30" and false when it is absent.
+// Pressure returns the pressure attribute, or "30" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectCrisscrossEtching) Pressure() (int64, bool) {
 	if _, ok := v.Node.Attr("", "pressure"); !ok {
 		return 30, false
 	}
-	return schema.Int(v.Node, "", "pressure")
+	return schema.Restrict(rA14ArtisticEffectParam100, v.Node, "", "pressure", schema.Int)
 }
 
 // SetPressure sets the pressure attribute.
 func (v A14PictureEffectCrisscrossEtching) SetPressure(x int64) error {
-	return schema.SetInt(v.Node, "", "pressure", x)
+	return rA14ArtisticEffectParam100.Set(v.Node, "", "pressure", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectCutout = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectCutout"}, View: "A14PictureEffectCutout",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "numberOfShades", Type: "a14:ST_ArtisticEffectParam6", Default: "2"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "numberOfShades", Type: "a14:ST_ArtisticEffectParam6", Default: "2", HasDefault: true},
 	},
 }
 
@@ -592,36 +593,36 @@ var tA14PictureEffectCutout = schema.Type{Name: markup.Name{Space: NSA14, Local:
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectCutout struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectCutout) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectCutout) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// NumberOfShades returns the numberOfShades attribute, or "2" and false when it is absent.
+// NumberOfShades returns the numberOfShades attribute, or "2" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectCutout) NumberOfShades() (int64, bool) {
 	if _, ok := v.Node.Attr("", "numberOfShades"); !ok {
 		return 2, false
 	}
-	return schema.Int(v.Node, "", "numberOfShades")
+	return schema.Restrict(rA14ArtisticEffectParam6, v.Node, "", "numberOfShades", schema.Int)
 }
 
 // SetNumberOfShades sets the numberOfShades attribute.
 func (v A14PictureEffectCutout) SetNumberOfShades(x int64) error {
-	return schema.SetInt(v.Node, "", "numberOfShades", x)
+	return rA14ArtisticEffectParam6.Set(v.Node, "", "numberOfShades", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectFilmGrain = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectFilmGrain"}, View: "A14PictureEffectFilmGrain",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "grainSize", Type: "a14:ST_ArtisticEffectParam100", Default: "40"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "grainSize", Type: "a14:ST_ArtisticEffectParam100", Default: "40", HasDefault: true},
 	},
 }
 
@@ -629,36 +630,36 @@ var tA14PictureEffectFilmGrain = schema.Type{Name: markup.Name{Space: NSA14, Loc
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectFilmGrain struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectFilmGrain) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectFilmGrain) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// GrainSize returns the grainSize attribute, or "40" and false when it is absent.
+// GrainSize returns the grainSize attribute, or "40" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectFilmGrain) GrainSize() (int64, bool) {
 	if _, ok := v.Node.Attr("", "grainSize"); !ok {
 		return 40, false
 	}
-	return schema.Int(v.Node, "", "grainSize")
+	return schema.Restrict(rA14ArtisticEffectParam100, v.Node, "", "grainSize", schema.Int)
 }
 
 // SetGrainSize sets the grainSize attribute.
 func (v A14PictureEffectFilmGrain) SetGrainSize(x int64) error {
-	return schema.SetInt(v.Node, "", "grainSize", x)
+	return rA14ArtisticEffectParam100.Set(v.Node, "", "grainSize", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectGlass = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectGlass"}, View: "A14PictureEffectGlass",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "scaling", Type: "a14:ST_ArtisticEffectParam100", Default: "34"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "scaling", Type: "a14:ST_ArtisticEffectParam100", Default: "34", HasDefault: true},
 	},
 }
 
@@ -666,36 +667,36 @@ var tA14PictureEffectGlass = schema.Type{Name: markup.Name{Space: NSA14, Local: 
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectGlass struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectGlass) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectGlass) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// Scaling returns the scaling attribute, or "34" and false when it is absent.
+// Scaling returns the scaling attribute, or "34" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectGlass) Scaling() (int64, bool) {
 	if _, ok := v.Node.Attr("", "scaling"); !ok {
 		return 34, false
 	}
-	return schema.Int(v.Node, "", "scaling")
+	return schema.Restrict(rA14ArtisticEffectParam100, v.Node, "", "scaling", schema.Int)
 }
 
 // SetScaling sets the scaling attribute.
 func (v A14PictureEffectGlass) SetScaling(x int64) error {
-	return schema.SetInt(v.Node, "", "scaling", x)
+	return rA14ArtisticEffectParam100.Set(v.Node, "", "scaling", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectGlowDiffused = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectGlowDiffused"}, View: "A14PictureEffectGlowDiffused",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "intensity", Type: "a14:ST_ArtisticEffectParam10", Default: "5"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "intensity", Type: "a14:ST_ArtisticEffectParam10", Default: "5", HasDefault: true},
 	},
 }
 
@@ -703,36 +704,36 @@ var tA14PictureEffectGlowDiffused = schema.Type{Name: markup.Name{Space: NSA14, 
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectGlowDiffused struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectGlowDiffused) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectGlowDiffused) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// Intensity returns the intensity attribute, or "5" and false when it is absent.
+// Intensity returns the intensity attribute, or "5" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectGlowDiffused) Intensity() (int64, bool) {
 	if _, ok := v.Node.Attr("", "intensity"); !ok {
 		return 5, false
 	}
-	return schema.Int(v.Node, "", "intensity")
+	return schema.Restrict(rA14ArtisticEffectParam10, v.Node, "", "intensity", schema.Int)
 }
 
 // SetIntensity sets the intensity attribute.
 func (v A14PictureEffectGlowDiffused) SetIntensity(x int64) error {
-	return schema.SetInt(v.Node, "", "intensity", x)
+	return rA14ArtisticEffectParam10.Set(v.Node, "", "intensity", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectGlowEdges = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectGlowEdges"}, View: "A14PictureEffectGlowEdges",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "15"},
-		{Local: "smoothness", Type: "a14:ST_ArtisticEffectParam10", Default: "3"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "15", HasDefault: true},
+		{Local: "smoothness", Type: "a14:ST_ArtisticEffectParam10", Default: "3", HasDefault: true},
 	},
 }
 
@@ -740,36 +741,36 @@ var tA14PictureEffectGlowEdges = schema.Type{Name: markup.Name{Space: NSA14, Loc
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectGlowEdges struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "15" and false when it is absent.
+// Trans returns the trans attribute, or "15" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectGlowEdges) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(15), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectGlowEdges) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// Smoothness returns the smoothness attribute, or "3" and false when it is absent.
+// Smoothness returns the smoothness attribute, or "3" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectGlowEdges) Smoothness() (int64, bool) {
 	if _, ok := v.Node.Attr("", "smoothness"); !ok {
 		return 3, false
 	}
-	return schema.Int(v.Node, "", "smoothness")
+	return schema.Restrict(rA14ArtisticEffectParam10, v.Node, "", "smoothness", schema.Int)
 }
 
 // SetSmoothness sets the smoothness attribute.
 func (v A14PictureEffectGlowEdges) SetSmoothness(x int64) error {
-	return schema.SetInt(v.Node, "", "smoothness", x)
+	return rA14ArtisticEffectParam10.Set(v.Node, "", "smoothness", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectLightScreen = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectLightScreen"}, View: "A14PictureEffectLightScreen",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "gridSize", Type: "a14:ST_ArtisticEffectParam10", Default: "4"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "gridSize", Type: "a14:ST_ArtisticEffectParam10", Default: "4", HasDefault: true},
 	},
 }
 
@@ -777,36 +778,36 @@ var tA14PictureEffectLightScreen = schema.Type{Name: markup.Name{Space: NSA14, L
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectLightScreen struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectLightScreen) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectLightScreen) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// GridSize returns the gridSize attribute, or "4" and false when it is absent.
+// GridSize returns the gridSize attribute, or "4" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectLightScreen) GridSize() (int64, bool) {
 	if _, ok := v.Node.Attr("", "gridSize"); !ok {
 		return 4, false
 	}
-	return schema.Int(v.Node, "", "gridSize")
+	return schema.Restrict(rA14ArtisticEffectParam10, v.Node, "", "gridSize", schema.Int)
 }
 
 // SetGridSize sets the gridSize attribute.
 func (v A14PictureEffectLightScreen) SetGridSize(x int64) error {
-	return schema.SetInt(v.Node, "", "gridSize", x)
+	return rA14ArtisticEffectParam10.Set(v.Node, "", "gridSize", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectLineDrawing = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectLineDrawing"}, View: "A14PictureEffectLineDrawing",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "25"},
-		{Local: "pencilSize", Type: "a14:ST_ArtisticEffectParam100", Default: "0"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "25", HasDefault: true},
+		{Local: "pencilSize", Type: "a14:ST_ArtisticEffectParam100", Default: "0", HasDefault: true},
 	},
 }
 
@@ -814,36 +815,36 @@ var tA14PictureEffectLineDrawing = schema.Type{Name: markup.Name{Space: NSA14, L
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectLineDrawing struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "25" and false when it is absent.
+// Trans returns the trans attribute, or "25" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectLineDrawing) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(25), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectLineDrawing) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// PencilSize returns the pencilSize attribute, or "0" and false when it is absent.
+// PencilSize returns the pencilSize attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectLineDrawing) PencilSize() (int64, bool) {
 	if _, ok := v.Node.Attr("", "pencilSize"); !ok {
 		return 0, false
 	}
-	return schema.Int(v.Node, "", "pencilSize")
+	return schema.Restrict(rA14ArtisticEffectParam100, v.Node, "", "pencilSize", schema.Int)
 }
 
 // SetPencilSize sets the pencilSize attribute.
 func (v A14PictureEffectLineDrawing) SetPencilSize(x int64) error {
-	return schema.SetInt(v.Node, "", "pencilSize", x)
+	return rA14ArtisticEffectParam100.Set(v.Node, "", "pencilSize", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectMarker = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectMarker"}, View: "A14PictureEffectMarker",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "size", Type: "a14:ST_ArtisticEffectParam100", Default: "97"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "size", Type: "a14:ST_ArtisticEffectParam100", Default: "97", HasDefault: true},
 	},
 }
 
@@ -851,36 +852,36 @@ var tA14PictureEffectMarker = schema.Type{Name: markup.Name{Space: NSA14, Local:
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectMarker struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectMarker) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectMarker) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// Size returns the size attribute, or "97" and false when it is absent.
+// Size returns the size attribute, or "97" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectMarker) Size() (int64, bool) {
 	if _, ok := v.Node.Attr("", "size"); !ok {
 		return 97, false
 	}
-	return schema.Int(v.Node, "", "size")
+	return schema.Restrict(rA14ArtisticEffectParam100, v.Node, "", "size", schema.Int)
 }
 
 // SetSize sets the size attribute.
 func (v A14PictureEffectMarker) SetSize(x int64) error {
-	return schema.SetInt(v.Node, "", "size", x)
+	return rA14ArtisticEffectParam100.Set(v.Node, "", "size", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectMosiaicBubbles = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectMosiaicBubbles"}, View: "A14PictureEffectMosiaicBubbles",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "pressure", Type: "a14:ST_ArtisticEffectParam100", Default: "14"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "pressure", Type: "a14:ST_ArtisticEffectParam100", Default: "14", HasDefault: true},
 	},
 }
 
@@ -888,36 +889,36 @@ var tA14PictureEffectMosiaicBubbles = schema.Type{Name: markup.Name{Space: NSA14
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectMosiaicBubbles struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectMosiaicBubbles) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectMosiaicBubbles) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// Pressure returns the pressure attribute, or "14" and false when it is absent.
+// Pressure returns the pressure attribute, or "14" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectMosiaicBubbles) Pressure() (int64, bool) {
 	if _, ok := v.Node.Attr("", "pressure"); !ok {
 		return 14, false
 	}
-	return schema.Int(v.Node, "", "pressure")
+	return schema.Restrict(rA14ArtisticEffectParam100, v.Node, "", "pressure", schema.Int)
 }
 
 // SetPressure sets the pressure attribute.
 func (v A14PictureEffectMosiaicBubbles) SetPressure(x int64) error {
-	return schema.SetInt(v.Node, "", "pressure", x)
+	return rA14ArtisticEffectParam100.Set(v.Node, "", "pressure", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectPaintBrush = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectPaintBrush"}, View: "A14PictureEffectPaintBrush",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "brushSize", Type: "a14:ST_ArtisticEffectParam10", Default: "2"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "brushSize", Type: "a14:ST_ArtisticEffectParam10", Default: "2", HasDefault: true},
 	},
 }
 
@@ -925,36 +926,36 @@ var tA14PictureEffectPaintBrush = schema.Type{Name: markup.Name{Space: NSA14, Lo
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectPaintBrush struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectPaintBrush) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectPaintBrush) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// BrushSize returns the brushSize attribute, or "2" and false when it is absent.
+// BrushSize returns the brushSize attribute, or "2" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectPaintBrush) BrushSize() (int64, bool) {
 	if _, ok := v.Node.Attr("", "brushSize"); !ok {
 		return 2, false
 	}
-	return schema.Int(v.Node, "", "brushSize")
+	return schema.Restrict(rA14ArtisticEffectParam10, v.Node, "", "brushSize", schema.Int)
 }
 
 // SetBrushSize sets the brushSize attribute.
 func (v A14PictureEffectPaintBrush) SetBrushSize(x int64) error {
-	return schema.SetInt(v.Node, "", "brushSize", x)
+	return rA14ArtisticEffectParam10.Set(v.Node, "", "brushSize", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectPaintStrokes = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectPaintStrokes"}, View: "A14PictureEffectPaintStrokes",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "intensity", Type: "a14:ST_ArtisticEffectParam10", Default: "5"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "intensity", Type: "a14:ST_ArtisticEffectParam10", Default: "5", HasDefault: true},
 	},
 }
 
@@ -962,36 +963,36 @@ var tA14PictureEffectPaintStrokes = schema.Type{Name: markup.Name{Space: NSA14, 
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectPaintStrokes struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectPaintStrokes) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectPaintStrokes) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// Intensity returns the intensity attribute, or "5" and false when it is absent.
+// Intensity returns the intensity attribute, or "5" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectPaintStrokes) Intensity() (int64, bool) {
 	if _, ok := v.Node.Attr("", "intensity"); !ok {
 		return 5, false
 	}
-	return schema.Int(v.Node, "", "intensity")
+	return schema.Restrict(rA14ArtisticEffectParam10, v.Node, "", "intensity", schema.Int)
 }
 
 // SetIntensity sets the intensity attribute.
 func (v A14PictureEffectPaintStrokes) SetIntensity(x int64) error {
-	return schema.SetInt(v.Node, "", "intensity", x)
+	return rA14ArtisticEffectParam10.Set(v.Node, "", "intensity", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectPastelsSmooth = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectPastelsSmooth"}, View: "A14PictureEffectPastelsSmooth",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "scaling", Type: "a14:ST_ArtisticEffectParam100", Default: "34"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "scaling", Type: "a14:ST_ArtisticEffectParam100", Default: "34", HasDefault: true},
 	},
 }
 
@@ -999,36 +1000,36 @@ var tA14PictureEffectPastelsSmooth = schema.Type{Name: markup.Name{Space: NSA14,
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectPastelsSmooth struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectPastelsSmooth) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectPastelsSmooth) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// Scaling returns the scaling attribute, or "34" and false when it is absent.
+// Scaling returns the scaling attribute, or "34" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectPastelsSmooth) Scaling() (int64, bool) {
 	if _, ok := v.Node.Attr("", "scaling"); !ok {
 		return 34, false
 	}
-	return schema.Int(v.Node, "", "scaling")
+	return schema.Restrict(rA14ArtisticEffectParam100, v.Node, "", "scaling", schema.Int)
 }
 
 // SetScaling sets the scaling attribute.
 func (v A14PictureEffectPastelsSmooth) SetScaling(x int64) error {
-	return schema.SetInt(v.Node, "", "scaling", x)
+	return rA14ArtisticEffectParam100.Set(v.Node, "", "scaling", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectPencilGrayscale = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectPencilGrayscale"}, View: "A14PictureEffectPencilGrayscale",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "pencilSize", Type: "a14:ST_ArtisticEffectParam100", Default: "27"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "pencilSize", Type: "a14:ST_ArtisticEffectParam100", Default: "27", HasDefault: true},
 	},
 }
 
@@ -1036,36 +1037,36 @@ var tA14PictureEffectPencilGrayscale = schema.Type{Name: markup.Name{Space: NSA1
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectPencilGrayscale struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectPencilGrayscale) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectPencilGrayscale) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// PencilSize returns the pencilSize attribute, or "27" and false when it is absent.
+// PencilSize returns the pencilSize attribute, or "27" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectPencilGrayscale) PencilSize() (int64, bool) {
 	if _, ok := v.Node.Attr("", "pencilSize"); !ok {
 		return 27, false
 	}
-	return schema.Int(v.Node, "", "pencilSize")
+	return schema.Restrict(rA14ArtisticEffectParam100, v.Node, "", "pencilSize", schema.Int)
 }
 
 // SetPencilSize sets the pencilSize attribute.
 func (v A14PictureEffectPencilGrayscale) SetPencilSize(x int64) error {
-	return schema.SetInt(v.Node, "", "pencilSize", x)
+	return rA14ArtisticEffectParam100.Set(v.Node, "", "pencilSize", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectPencilSketch = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectPencilSketch"}, View: "A14PictureEffectPencilSketch",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "pressure", Type: "a14:ST_ArtisticEffectParam100", Default: "22"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "pressure", Type: "a14:ST_ArtisticEffectParam100", Default: "22", HasDefault: true},
 	},
 }
 
@@ -1073,36 +1074,36 @@ var tA14PictureEffectPencilSketch = schema.Type{Name: markup.Name{Space: NSA14, 
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectPencilSketch struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectPencilSketch) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectPencilSketch) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// Pressure returns the pressure attribute, or "22" and false when it is absent.
+// Pressure returns the pressure attribute, or "22" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectPencilSketch) Pressure() (int64, bool) {
 	if _, ok := v.Node.Attr("", "pressure"); !ok {
 		return 22, false
 	}
-	return schema.Int(v.Node, "", "pressure")
+	return schema.Restrict(rA14ArtisticEffectParam100, v.Node, "", "pressure", schema.Int)
 }
 
 // SetPressure sets the pressure attribute.
 func (v A14PictureEffectPencilSketch) SetPressure(x int64) error {
-	return schema.SetInt(v.Node, "", "pressure", x)
+	return rA14ArtisticEffectParam100.Set(v.Node, "", "pressure", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectPhotocopy = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectPhotocopy"}, View: "A14PictureEffectPhotocopy",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "30"},
-		{Local: "detail", Type: "a14:ST_ArtisticEffectParam10", Default: "3"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "30", HasDefault: true},
+		{Local: "detail", Type: "a14:ST_ArtisticEffectParam10", Default: "3", HasDefault: true},
 	},
 }
 
@@ -1110,36 +1111,36 @@ var tA14PictureEffectPhotocopy = schema.Type{Name: markup.Name{Space: NSA14, Loc
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectPhotocopy struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "30" and false when it is absent.
+// Trans returns the trans attribute, or "30" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectPhotocopy) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(30), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectPhotocopy) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// Detail returns the detail attribute, or "3" and false when it is absent.
+// Detail returns the detail attribute, or "3" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectPhotocopy) Detail() (int64, bool) {
 	if _, ok := v.Node.Attr("", "detail"); !ok {
 		return 3, false
 	}
-	return schema.Int(v.Node, "", "detail")
+	return schema.Restrict(rA14ArtisticEffectParam10, v.Node, "", "detail", schema.Int)
 }
 
 // SetDetail sets the detail attribute.
 func (v A14PictureEffectPhotocopy) SetDetail(x int64) error {
-	return schema.SetInt(v.Node, "", "detail", x)
+	return rA14ArtisticEffectParam10.Set(v.Node, "", "detail", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectPlasticWrap = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectPlasticWrap"}, View: "A14PictureEffectPlasticWrap",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "smoothness", Type: "a14:ST_ArtisticEffectParam10", Default: "5"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "smoothness", Type: "a14:ST_ArtisticEffectParam10", Default: "5", HasDefault: true},
 	},
 }
 
@@ -1147,36 +1148,36 @@ var tA14PictureEffectPlasticWrap = schema.Type{Name: markup.Name{Space: NSA14, L
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectPlasticWrap struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectPlasticWrap) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectPlasticWrap) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// Smoothness returns the smoothness attribute, or "5" and false when it is absent.
+// Smoothness returns the smoothness attribute, or "5" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectPlasticWrap) Smoothness() (int64, bool) {
 	if _, ok := v.Node.Attr("", "smoothness"); !ok {
 		return 5, false
 	}
-	return schema.Int(v.Node, "", "smoothness")
+	return schema.Restrict(rA14ArtisticEffectParam10, v.Node, "", "smoothness", schema.Int)
 }
 
 // SetSmoothness sets the smoothness attribute.
 func (v A14PictureEffectPlasticWrap) SetSmoothness(x int64) error {
-	return schema.SetInt(v.Node, "", "smoothness", x)
+	return rA14ArtisticEffectParam10.Set(v.Node, "", "smoothness", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectTexturizer = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectTexturizer"}, View: "A14PictureEffectTexturizer",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "scaling", Type: "a14:ST_ArtisticEffectParam100", Default: "34"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "scaling", Type: "a14:ST_ArtisticEffectParam100", Default: "34", HasDefault: true},
 	},
 }
 
@@ -1184,36 +1185,36 @@ var tA14PictureEffectTexturizer = schema.Type{Name: markup.Name{Space: NSA14, Lo
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectTexturizer struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectTexturizer) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectTexturizer) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// Scaling returns the scaling attribute, or "34" and false when it is absent.
+// Scaling returns the scaling attribute, or "34" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectTexturizer) Scaling() (int64, bool) {
 	if _, ok := v.Node.Attr("", "scaling"); !ok {
 		return 34, false
 	}
-	return schema.Int(v.Node, "", "scaling")
+	return schema.Restrict(rA14ArtisticEffectParam100, v.Node, "", "scaling", schema.Int)
 }
 
 // SetScaling sets the scaling attribute.
 func (v A14PictureEffectTexturizer) SetScaling(x int64) error {
-	return schema.SetInt(v.Node, "", "scaling", x)
+	return rA14ArtisticEffectParam100.Set(v.Node, "", "scaling", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectWatercolorSponge = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectWatercolorSponge"}, View: "A14PictureEffectWatercolorSponge",
 	Attributes: []schema.Attribute{
-		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0"},
-		{Local: "brushSize", Type: "a14:ST_ArtisticEffectParam10", Default: "2"},
+		{Local: "trans", Type: "a:ST_PositiveFixedPercentage", Default: "0", HasDefault: true},
+		{Local: "brushSize", Type: "a14:ST_ArtisticEffectParam10", Default: "2", HasDefault: true},
 	},
 }
 
@@ -1221,30 +1222,30 @@ var tA14PictureEffectWatercolorSponge = schema.Type{Name: markup.Name{Space: NSA
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectWatercolorSponge struct{ Node markup.Node }
 
-// Trans returns the trans attribute, or "0" and false when it is absent.
+// Trans returns the trans attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectWatercolorSponge) Trans() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "trans"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "trans")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "trans", schema.PercentAttr)
 }
 
 // SetTrans sets the trans attribute.
 func (v A14PictureEffectWatercolorSponge) SetTrans(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "trans", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "trans", x)
 }
 
-// BrushSize returns the brushSize attribute, or "2" and false when it is absent.
+// BrushSize returns the brushSize attribute, or "2" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectWatercolorSponge) BrushSize() (int64, bool) {
 	if _, ok := v.Node.Attr("", "brushSize"); !ok {
 		return 2, false
 	}
-	return schema.Int(v.Node, "", "brushSize")
+	return schema.Restrict(rA14ArtisticEffectParam10, v.Node, "", "brushSize", schema.Int)
 }
 
 // SetBrushSize sets the brushSize attribute.
 func (v A14PictureEffectWatercolorSponge) SetBrushSize(x int64) error {
-	return schema.SetInt(v.Node, "", "brushSize", x)
+	return rA14ArtisticEffectParam10.Set(v.Node, "", "brushSize", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectBackgroundRemovalForegroundMark = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectBackgroundRemovalForegroundMark"}, View: "A14PictureEffectBackgroundRemovalForegroundMark",
@@ -1260,44 +1261,44 @@ var tA14PictureEffectBackgroundRemovalForegroundMark = schema.Type{Name: markup.
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectBackgroundRemovalForegroundMark struct{ Node markup.Node }
 
-// X1 returns the x1 attribute.
+// X1 returns the x1 attribute. Text outside the schema's type reads as absent.
 func (v A14PictureEffectBackgroundRemovalForegroundMark) X1() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "x1")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "x1", schema.PercentAttr)
 }
 
 // SetX1 sets the x1 attribute.
 func (v A14PictureEffectBackgroundRemovalForegroundMark) SetX1(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "x1", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "x1", x)
 }
 
-// Y1 returns the y1 attribute.
+// Y1 returns the y1 attribute. Text outside the schema's type reads as absent.
 func (v A14PictureEffectBackgroundRemovalForegroundMark) Y1() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "y1")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "y1", schema.PercentAttr)
 }
 
 // SetY1 sets the y1 attribute.
 func (v A14PictureEffectBackgroundRemovalForegroundMark) SetY1(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "y1", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "y1", x)
 }
 
-// X2 returns the x2 attribute.
+// X2 returns the x2 attribute. Text outside the schema's type reads as absent.
 func (v A14PictureEffectBackgroundRemovalForegroundMark) X2() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "x2")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "x2", schema.PercentAttr)
 }
 
 // SetX2 sets the x2 attribute.
 func (v A14PictureEffectBackgroundRemovalForegroundMark) SetX2(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "x2", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "x2", x)
 }
 
-// Y2 returns the y2 attribute.
+// Y2 returns the y2 attribute. Text outside the schema's type reads as absent.
 func (v A14PictureEffectBackgroundRemovalForegroundMark) Y2() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "y2")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "y2", schema.PercentAttr)
 }
 
 // SetY2 sets the y2 attribute.
 func (v A14PictureEffectBackgroundRemovalForegroundMark) SetY2(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "y2", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "y2", x)
 }
 
 var tA14PictureEffectBackgroundRemovalBackgroundMark = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectBackgroundRemovalBackgroundMark"}, View: "A14PictureEffectBackgroundRemovalBackgroundMark",
@@ -1313,44 +1314,44 @@ var tA14PictureEffectBackgroundRemovalBackgroundMark = schema.Type{Name: markup.
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectBackgroundRemovalBackgroundMark struct{ Node markup.Node }
 
-// X1 returns the x1 attribute.
+// X1 returns the x1 attribute. Text outside the schema's type reads as absent.
 func (v A14PictureEffectBackgroundRemovalBackgroundMark) X1() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "x1")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "x1", schema.PercentAttr)
 }
 
 // SetX1 sets the x1 attribute.
 func (v A14PictureEffectBackgroundRemovalBackgroundMark) SetX1(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "x1", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "x1", x)
 }
 
-// Y1 returns the y1 attribute.
+// Y1 returns the y1 attribute. Text outside the schema's type reads as absent.
 func (v A14PictureEffectBackgroundRemovalBackgroundMark) Y1() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "y1")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "y1", schema.PercentAttr)
 }
 
 // SetY1 sets the y1 attribute.
 func (v A14PictureEffectBackgroundRemovalBackgroundMark) SetY1(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "y1", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "y1", x)
 }
 
-// X2 returns the x2 attribute.
+// X2 returns the x2 attribute. Text outside the schema's type reads as absent.
 func (v A14PictureEffectBackgroundRemovalBackgroundMark) X2() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "x2")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "x2", schema.PercentAttr)
 }
 
 // SetX2 sets the x2 attribute.
 func (v A14PictureEffectBackgroundRemovalBackgroundMark) SetX2(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "x2", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "x2", x)
 }
 
-// Y2 returns the y2 attribute.
+// Y2 returns the y2 attribute. Text outside the schema's type reads as absent.
 func (v A14PictureEffectBackgroundRemovalBackgroundMark) Y2() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "y2")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "y2", schema.PercentAttr)
 }
 
 // SetY2 sets the y2 attribute.
 func (v A14PictureEffectBackgroundRemovalBackgroundMark) SetY2(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "y2", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "y2", x)
 }
 
 var tA14PictureEffectBackgroundRemoval = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectBackgroundRemoval"}, View: "A14PictureEffectBackgroundRemoval",
@@ -1370,44 +1371,44 @@ var tA14PictureEffectBackgroundRemoval = schema.Type{Name: markup.Name{Space: NS
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectBackgroundRemoval struct{ Node markup.Node }
 
-// T returns the t attribute.
+// T returns the t attribute. Text outside the schema's type reads as absent.
 func (v A14PictureEffectBackgroundRemoval) T() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "t")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "t", schema.PercentAttr)
 }
 
 // SetT sets the t attribute.
 func (v A14PictureEffectBackgroundRemoval) SetT(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "t", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "t", x)
 }
 
-// B returns the b attribute.
+// B returns the b attribute. Text outside the schema's type reads as absent.
 func (v A14PictureEffectBackgroundRemoval) B() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "b")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "b", schema.PercentAttr)
 }
 
 // SetB sets the b attribute.
 func (v A14PictureEffectBackgroundRemoval) SetB(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "b", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "b", x)
 }
 
-// L returns the l attribute.
+// L returns the l attribute. Text outside the schema's type reads as absent.
 func (v A14PictureEffectBackgroundRemoval) L() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "l")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "l", schema.PercentAttr)
 }
 
 // SetL sets the l attribute.
 func (v A14PictureEffectBackgroundRemoval) SetL(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "l", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "l", x)
 }
 
-// R returns the r attribute.
+// R returns the r attribute. Text outside the schema's type reads as absent.
 func (v A14PictureEffectBackgroundRemoval) R() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "r")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "r", schema.PercentAttr)
 }
 
 // SetR sets the r attribute.
 func (v A14PictureEffectBackgroundRemoval) SetR(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "r", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "r", x)
 }
 
 // ForegroundMark returns the first a14:foregroundMark child, zero if there is none.
@@ -1456,8 +1457,8 @@ func (v A14PictureEffectBackgroundRemoval) EachBackgroundMark() iter.Seq[A14Pict
 
 var tA14PictureEffectBrightnessContrast = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectBrightnessContrast"}, View: "A14PictureEffectBrightnessContrast",
 	Attributes: []schema.Attribute{
-		{Local: "bright", Type: "a:ST_FixedPercentage", Default: "0"},
-		{Local: "contrast", Type: "a:ST_FixedPercentage", Default: "0"},
+		{Local: "bright", Type: "a:ST_FixedPercentage", Default: "0", HasDefault: true},
+		{Local: "contrast", Type: "a:ST_FixedPercentage", Default: "0", HasDefault: true},
 	},
 }
 
@@ -1465,35 +1466,35 @@ var tA14PictureEffectBrightnessContrast = schema.Type{Name: markup.Name{Space: N
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectBrightnessContrast struct{ Node markup.Node }
 
-// Bright returns the bright attribute, or "0" and false when it is absent.
+// Bright returns the bright attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectBrightnessContrast) Bright() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "bright"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "bright")
+	return schema.Restrict(rAFixedPercentage, v.Node, "", "bright", schema.PercentAttr)
 }
 
 // SetBright sets the bright attribute.
 func (v A14PictureEffectBrightnessContrast) SetBright(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "bright", x)
+	return rAFixedPercentage.SetPercent(v.Node, "", "bright", x)
 }
 
-// Contrast returns the contrast attribute, or "0" and false when it is absent.
+// Contrast returns the contrast attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectBrightnessContrast) Contrast() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "contrast"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "contrast")
+	return schema.Restrict(rAFixedPercentage, v.Node, "", "contrast", schema.PercentAttr)
 }
 
 // SetContrast sets the contrast attribute.
 func (v A14PictureEffectBrightnessContrast) SetContrast(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "contrast", x)
+	return rAFixedPercentage.SetPercent(v.Node, "", "contrast", x)
 }
 
 var tA14PictureEffectColorTemperature = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectColorTemperature"}, View: "A14PictureEffectColorTemperature",
 	Attributes: []schema.Attribute{
-		{Local: "colorTemp", Type: "a14:ST_ColorTemperature", Default: "6500"},
+		{Local: "colorTemp", Type: "a14:ST_ColorTemperature", Default: "6500", HasDefault: true},
 	},
 }
 
@@ -1501,22 +1502,22 @@ var tA14PictureEffectColorTemperature = schema.Type{Name: markup.Name{Space: NSA
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectColorTemperature struct{ Node markup.Node }
 
-// ColorTemp returns the colorTemp attribute, or "6500" and false when it is absent.
+// ColorTemp returns the colorTemp attribute, or "6500" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectColorTemperature) ColorTemp() (int64, bool) {
 	if _, ok := v.Node.Attr("", "colorTemp"); !ok {
 		return 6500, false
 	}
-	return schema.Int(v.Node, "", "colorTemp")
+	return schema.Restrict(rA14ColorTemperature, v.Node, "", "colorTemp", schema.Int)
 }
 
 // SetColorTemp sets the colorTemp attribute.
 func (v A14PictureEffectColorTemperature) SetColorTemp(x int64) error {
-	return schema.SetInt(v.Node, "", "colorTemp", x)
+	return rA14ColorTemperature.Set(v.Node, "", "colorTemp", strconv.FormatInt(x, 10))
 }
 
 var tA14PictureEffectSaturation = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectSaturation"}, View: "A14PictureEffectSaturation",
 	Attributes: []schema.Attribute{
-		{Local: "sat", Type: "a14:ST_SaturationAmount", Default: "100"},
+		{Local: "sat", Type: "a14:ST_SaturationAmount", Default: "100", HasDefault: true},
 	},
 }
 
@@ -1524,19 +1525,22 @@ var tA14PictureEffectSaturation = schema.Type{Name: markup.Name{Space: NSA14, Lo
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectSaturation struct{ Node markup.Node }
 
-// Sat returns the sat attribute.
-func (v A14PictureEffectSaturation) Sat() (schema.NumberOrPercent, bool) {
-	return schema.NumberOrPercentAttr(v.Node, "", "sat")
+// Sat returns the sat attribute, or "100" and false when it is absent. Text outside the schema's type reads as absent.
+func (v A14PictureEffectSaturation) Sat() (schema.Percent, bool) {
+	if _, ok := v.Node.Attr("", "sat"); !ok {
+		return schema.Percent(100), false
+	}
+	return schema.Restrict(rA14SaturationAmount, v.Node, "", "sat", schema.PercentAttr)
 }
 
 // SetSat sets the sat attribute.
-func (v A14PictureEffectSaturation) SetSat(x schema.NumberOrPercent) error {
-	return schema.SetNumberOrPercent(v.Node, "", "sat", x)
+func (v A14PictureEffectSaturation) SetSat(x schema.Percent) error {
+	return rA14SaturationAmount.SetPercent(v.Node, "", "sat", x)
 }
 
 var tA14PictureEffectSharpenSoften = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffectSharpenSoften"}, View: "A14PictureEffectSharpenSoften",
 	Attributes: []schema.Attribute{
-		{Local: "amount", Type: "a:ST_FixedPercentage", Default: "0"},
+		{Local: "amount", Type: "a:ST_FixedPercentage", Default: "0", HasDefault: true},
 	},
 }
 
@@ -1544,22 +1548,22 @@ var tA14PictureEffectSharpenSoften = schema.Type{Name: markup.Name{Space: NSA14,
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffectSharpenSoften struct{ Node markup.Node }
 
-// Amount returns the amount attribute, or "0" and false when it is absent.
+// Amount returns the amount attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffectSharpenSoften) Amount() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "amount"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "amount")
+	return schema.Restrict(rAFixedPercentage, v.Node, "", "amount", schema.PercentAttr)
 }
 
 // SetAmount sets the amount attribute.
 func (v A14PictureEffectSharpenSoften) SetAmount(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "amount", x)
+	return rAFixedPercentage.SetPercent(v.Node, "", "amount", x)
 }
 
 var tA14PictureEffect = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureEffect"}, View: "A14PictureEffect",
 	Attributes: []schema.Attribute{
-		{Local: "visible", Type: "xsd:boolean", Default: "true"},
+		{Local: "visible", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSA14, Local: "artisticBlur", TypeSpace: NSA14, TypeName: "CT_PictureEffectBlur", Choice: 1, Alternative: 0},
@@ -1596,17 +1600,17 @@ var tA14PictureEffect = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_P
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureEffect struct{ Node markup.Node }
 
-// Visible returns the visible attribute, or "true" and false when it is absent.
+// Visible returns the visible attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14PictureEffect) Visible() (bool, bool) {
 	if _, ok := v.Node.Attr("", "visible"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "visible")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "visible", schema.Bool)
 }
 
 // SetVisible sets the visible attribute.
 func (v A14PictureEffect) SetVisible(x bool) error {
-	return schema.SetBool(v.Node, "", "visible", x)
+	return rXsdBoolean.SetBool(v.Node, "", "visible", x)
 }
 
 // ArtisticBlur returns the first a14:artisticBlur child, zero if there is none.
@@ -1908,7 +1912,7 @@ func (v A14PictureEffect) EnsureSharpenSoften() (A14PictureEffectSharpenSoften, 
 
 var tA14PictureLayer = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_PictureLayer"}, View: "A14PictureLayer",
 	Attributes: []schema.Attribute{
-		{Space: nsR, Local: "embed", Type: "r:ST_RelationshipId"},
+		{Space: nsR, Local: "embed", Type: "r:ST_RelationshipId", Default: "", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSA14, Local: "imgEffect", TypeSpace: NSA14, TypeName: "CT_PictureEffect", Many: true},
@@ -1919,8 +1923,11 @@ var tA14PictureLayer = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_Pi
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14PictureLayer struct{ Node markup.Node }
 
-// REmbed returns the r:embed attribute.
+// REmbed returns the r:embed attribute, or "" and false when it is absent.
 func (v A14PictureLayer) REmbed() (string, bool) {
+	if _, ok := v.Node.Attr(nsR, "embed"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(nsR, "embed")
 }
 
@@ -1974,7 +1981,7 @@ func (v A14Photo) EnsureImgLayer() (A14PictureLayer, error) {
 
 var tA14UseLocalDpi = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_UseLocalDpi"}, View: "A14UseLocalDpi",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "xsd:boolean", Default: "true"},
+		{Local: "val", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 }
 
@@ -1982,17 +1989,17 @@ var tA14UseLocalDpi = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_Use
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14UseLocalDpi struct{ Node markup.Node }
 
-// Val returns the val attribute, or "true" and false when it is absent.
+// Val returns the val attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v A14UseLocalDpi) Val() (bool, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v A14UseLocalDpi) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }
 
 var tA14Attributes = schema.Type{Name: markup.Name{Space: NSA14, Local: "Attributes"}, View: "A14Attributes",
@@ -2005,12 +2012,12 @@ var tA14Attributes = schema.Type{Name: markup.Name{Space: NSA14, Local: "Attribu
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14Attributes struct{ Node markup.Node }
 
-// LegacySpreadsheetColorIndex returns the a14:legacySpreadsheetColorIndex attribute.
+// LegacySpreadsheetColorIndex returns the a14:legacySpreadsheetColorIndex attribute. Text outside the schema's type reads as absent.
 func (v A14Attributes) LegacySpreadsheetColorIndex() (int64, bool) {
-	return schema.Int(v.Node, NSA14, "legacySpreadsheetColorIndex")
+	return schema.Restrict(rA14LegacySpreadsheetColorIndex, v.Node, NSA14, "legacySpreadsheetColorIndex", schema.Int)
 }
 
 // SetLegacySpreadsheetColorIndex sets the a14:legacySpreadsheetColorIndex attribute.
 func (v A14Attributes) SetLegacySpreadsheetColorIndex(x int64) error {
-	return schema.SetInt(v.Node, NSA14, "legacySpreadsheetColorIndex", x)
+	return rA14LegacySpreadsheetColorIndex.Set(v.Node, NSA14, "legacySpreadsheetColorIndex", strconv.FormatInt(x, 10))
 }

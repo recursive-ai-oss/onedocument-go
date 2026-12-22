@@ -13,6 +13,7 @@ import (
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dmlext"
 	"recursiveai.org/go/onedocument/schema/pml"
+	"strings"
 )
 
 var tPc2CommentReplyV2Changes = schema.Type{Name: markup.Name{Space: NSPc2, Local: "CT_CommentReplyV2Changes"}, View: "Pc2CommentReplyV2Changes",
@@ -30,14 +31,14 @@ var tPc2CommentReplyV2Changes = schema.Type{Name: markup.Name{Space: NSPc2, Loca
 // (a Microsoft extension, microsoft/MS-PPTX/18-powerpoint-2022-06-main-command.xsd).
 type Pc2CommentReplyV2Changes struct{ Node markup.Node }
 
-// Chg returns the chg attribute.
+// Chg returns the chg attribute. Text outside the schema's type reads as absent.
 func (v Pc2CommentReplyV2Changes) Chg() ([]string, bool) {
-	return schema.List(v.Node, "", "chg")
+	return schema.Restrict(rPc2CommentReplyV2ChangeBits, v.Node, "", "chg", schema.List)
 }
 
 // SetChg sets the chg attribute.
 func (v Pc2CommentReplyV2Changes) SetChg(x []string) error {
-	return schema.SetList(v.Node, "", "chg", x)
+	return rPc2CommentReplyV2ChangeBits.Set(v.Node, "", "chg", strings.Join(x, " "))
 }
 
 // ChgData returns the first pc2:chgData child, zero if there is none.
@@ -89,14 +90,14 @@ var tPc2CommentV2Changes = schema.Type{Name: markup.Name{Space: NSPc2, Local: "C
 // (a Microsoft extension, microsoft/MS-PPTX/18-powerpoint-2022-06-main-command.xsd).
 type Pc2CommentV2Changes struct{ Node markup.Node }
 
-// Chg returns the chg attribute.
+// Chg returns the chg attribute. Text outside the schema's type reads as absent.
 func (v Pc2CommentV2Changes) Chg() ([]string, bool) {
-	return schema.List(v.Node, "", "chg")
+	return schema.Restrict(rPc2CommentV2ChangeBits, v.Node, "", "chg", schema.List)
 }
 
 // SetChg sets the chg attribute.
 func (v Pc2CommentV2Changes) SetChg(x []string) error {
-	return schema.SetList(v.Node, "", "chg", x)
+	return rPc2CommentV2ChangeBits.Set(v.Node, "", "chg", strings.Join(x, " "))
 }
 
 // ChgData returns the first pc2:chgData child, zero if there is none.

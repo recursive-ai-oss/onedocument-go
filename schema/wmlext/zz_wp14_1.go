@@ -25,25 +25,25 @@ var tWp14SizeRelH = schema.Type{Name: markup.Name{Space: NSWp14, Local: "CT_Size
 // (a Microsoft extension, microsoft/MS-ODRAWXML/11-word-2010-wordprocessingdrawing.xsd).
 type Wp14SizeRelH struct{ Node markup.Node }
 
-// RelativeFrom returns the relativeFrom attribute.
+// RelativeFrom returns the relativeFrom attribute. Text outside the schema's type reads as absent.
 func (v Wp14SizeRelH) RelativeFrom() (Wp14SizeRelFromH, bool) {
-	return schema.Enum[Wp14SizeRelFromH](v.Node, "", "relativeFrom")
+	return schema.Restrict(rWp14SizeRelFromH, v.Node, "", "relativeFrom", schema.Enum[Wp14SizeRelFromH])
 }
 
 // SetRelativeFrom sets the relativeFrom attribute.
 func (v Wp14SizeRelH) SetRelativeFrom(x Wp14SizeRelFromH) error {
-	return schema.SetAttr(v.Node, "", "relativeFrom", string(x))
+	return rWp14SizeRelFromH.Set(v.Node, "", "relativeFrom", string(x))
 }
 
 // PctWidth returns the first wp14:pctWidth child, zero if there is none.
-func (v Wp14SizeRelH) PctWidth() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NSWp14, "pctWidth")}
+func (v Wp14SizeRelH) PctWidth() schema.PercentElement {
+	return schema.PercentElement{Node: v.Node.Child(NSWp14, "pctWidth")}
 }
 
 // EnsurePctWidth returns the first wp14:pctWidth child, inserting one if there is none.
-func (v Wp14SizeRelH) EnsurePctWidth() (schema.StringElement, error) {
+func (v Wp14SizeRelH) EnsurePctWidth() (schema.PercentElement, error) {
 	n, err := schema.Ensure(v.Node, &tWp14SizeRelH, 0)
-	return schema.StringElement{Node: n}, err
+	return schema.PercentElement{Node: n}, err
 }
 
 var tWp14SizeRelV = schema.Type{Name: markup.Name{Space: NSWp14, Local: "CT_SizeRelV"}, View: "Wp14SizeRelV",
@@ -59,25 +59,25 @@ var tWp14SizeRelV = schema.Type{Name: markup.Name{Space: NSWp14, Local: "CT_Size
 // (a Microsoft extension, microsoft/MS-ODRAWXML/11-word-2010-wordprocessingdrawing.xsd).
 type Wp14SizeRelV struct{ Node markup.Node }
 
-// RelativeFrom returns the relativeFrom attribute.
+// RelativeFrom returns the relativeFrom attribute. Text outside the schema's type reads as absent.
 func (v Wp14SizeRelV) RelativeFrom() (Wp14SizeRelFromV, bool) {
-	return schema.Enum[Wp14SizeRelFromV](v.Node, "", "relativeFrom")
+	return schema.Restrict(rWp14SizeRelFromV, v.Node, "", "relativeFrom", schema.Enum[Wp14SizeRelFromV])
 }
 
 // SetRelativeFrom sets the relativeFrom attribute.
 func (v Wp14SizeRelV) SetRelativeFrom(x Wp14SizeRelFromV) error {
-	return schema.SetAttr(v.Node, "", "relativeFrom", string(x))
+	return rWp14SizeRelFromV.Set(v.Node, "", "relativeFrom", string(x))
 }
 
 // PctHeight returns the first wp14:pctHeight child, zero if there is none.
-func (v Wp14SizeRelV) PctHeight() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NSWp14, "pctHeight")}
+func (v Wp14SizeRelV) PctHeight() schema.PercentElement {
+	return schema.PercentElement{Node: v.Node.Child(NSWp14, "pctHeight")}
 }
 
 // EnsurePctHeight returns the first wp14:pctHeight child, inserting one if there is none.
-func (v Wp14SizeRelV) EnsurePctHeight() (schema.StringElement, error) {
+func (v Wp14SizeRelV) EnsurePctHeight() (schema.PercentElement, error) {
 	n, err := schema.Ensure(v.Node, &tWp14SizeRelV, 0)
-	return schema.StringElement{Node: n}, err
+	return schema.PercentElement{Node: n}, err
 }
 
 var tWp14Attributes = schema.Type{Name: markup.Name{Space: NSWp14, Local: "Attributes"}, View: "Wp14Attributes",
@@ -91,22 +91,22 @@ var tWp14Attributes = schema.Type{Name: markup.Name{Space: NSWp14, Local: "Attri
 // (a Microsoft extension, microsoft/MS-ODRAWXML/11-word-2010-wordprocessingdrawing.xsd).
 type Wp14Attributes struct{ Node markup.Node }
 
-// AnchorId returns the wp14:anchorId attribute.
+// AnchorId returns the wp14:anchorId attribute. Text outside the schema's type reads as absent.
 func (v Wp14Attributes) AnchorId() (string, bool) {
-	return v.Node.Attr(NSWp14, "anchorId")
+	return schema.Restrict(rWp14EditId, v.Node, NSWp14, "anchorId", markup.Node.Attr)
 }
 
 // SetAnchorId sets the wp14:anchorId attribute.
 func (v Wp14Attributes) SetAnchorId(x string) error {
-	return schema.SetAttr(v.Node, NSWp14, "anchorId", x)
+	return rWp14EditId.Set(v.Node, NSWp14, "anchorId", x)
 }
 
-// EditId returns the wp14:editId attribute.
+// EditId returns the wp14:editId attribute. Text outside the schema's type reads as absent.
 func (v Wp14Attributes) EditId() (string, bool) {
-	return v.Node.Attr(NSWp14, "editId")
+	return schema.Restrict(rWp14EditId, v.Node, NSWp14, "editId", markup.Node.Attr)
 }
 
 // SetEditId sets the wp14:editId attribute.
 func (v Wp14Attributes) SetEditId(x string) error {
-	return schema.SetAttr(v.Node, NSWp14, "editId", x)
+	return rWp14EditId.Set(v.Node, NSWp14, "editId", x)
 }

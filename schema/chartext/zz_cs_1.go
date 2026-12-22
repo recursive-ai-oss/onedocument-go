@@ -12,6 +12,8 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dml"
+	"strconv"
+	"strings"
 )
 
 var tCsColorStyleVariation = schema.Type{Name: markup.Name{Space: NSCs, Local: "CT_ColorStyleVariation"}, View: "CsColorStyleVariation",
@@ -698,14 +700,14 @@ func (v CsColorStyle) SetMeth(x string) error {
 	return schema.SetAttr(v.Node, "", "meth", x)
 }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v CsColorStyle) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v CsColorStyle) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // Variation returns the first cs:variation child, zero if there is none.
@@ -1559,24 +1561,24 @@ var tCsStyleReference = schema.Type{Name: markup.Name{Space: NSCs, Local: "CT_St
 // (a Microsoft extension, microsoft/MS-ODRAWXML/15-drawing-2012-chartstyle.xsd).
 type CsStyleReference struct{ Node markup.Node }
 
-// Idx returns the idx attribute.
+// Idx returns the idx attribute. Text outside the schema's type reads as absent.
 func (v CsStyleReference) Idx() (uint64, bool) {
-	return schema.Uint(v.Node, "", "idx")
+	return schema.Restrict(rAStyleMatrixColumnIndex, v.Node, "", "idx", schema.Uint)
 }
 
 // SetIdx sets the idx attribute.
 func (v CsStyleReference) SetIdx(x uint64) error {
-	return schema.SetUint(v.Node, "", "idx", x)
+	return rAStyleMatrixColumnIndex.Set(v.Node, "", "idx", strconv.FormatUint(x, 10))
 }
 
-// Mods returns the mods attribute.
+// Mods returns the mods attribute. Text outside the schema's type reads as absent.
 func (v CsStyleReference) Mods() ([]string, bool) {
-	return schema.List(v.Node, "", "mods")
+	return schema.Restrict(rCsStyleReferenceModifierList, v.Node, "", "mods", schema.List)
 }
 
 // SetMods sets the mods attribute.
 func (v CsStyleReference) SetMods(x []string) error {
-	return schema.SetList(v.Node, "", "mods", x)
+	return rCsStyleReferenceModifierList.Set(v.Node, "", "mods", strings.Join(x, " "))
 }
 
 // StyleClr returns the first cs:styleClr child, zero if there is none.
@@ -1676,24 +1678,24 @@ var tCsFontReference = schema.Type{Name: markup.Name{Space: NSCs, Local: "CT_Fon
 // (a Microsoft extension, microsoft/MS-ODRAWXML/15-drawing-2012-chartstyle.xsd).
 type CsFontReference struct{ Node markup.Node }
 
-// Idx returns the idx attribute.
+// Idx returns the idx attribute. Text outside the schema's type reads as absent.
 func (v CsFontReference) Idx() (dml.FontCollectionIndex, bool) {
-	return schema.Enum[dml.FontCollectionIndex](v.Node, "", "idx")
+	return schema.Restrict(rAFontCollectionIndex, v.Node, "", "idx", schema.Enum[dml.FontCollectionIndex])
 }
 
 // SetIdx sets the idx attribute.
 func (v CsFontReference) SetIdx(x dml.FontCollectionIndex) error {
-	return schema.SetAttr(v.Node, "", "idx", string(x))
+	return rAFontCollectionIndex.Set(v.Node, "", "idx", string(x))
 }
 
-// Mods returns the mods attribute.
+// Mods returns the mods attribute. Text outside the schema's type reads as absent.
 func (v CsFontReference) Mods() ([]string, bool) {
-	return schema.List(v.Node, "", "mods")
+	return schema.Restrict(rCsStyleReferenceModifierList, v.Node, "", "mods", schema.List)
 }
 
 // SetMods sets the mods attribute.
 func (v CsFontReference) SetMods(x []string) error {
-	return schema.SetList(v.Node, "", "mods", x)
+	return rCsStyleReferenceModifierList.Set(v.Node, "", "mods", strings.Join(x, " "))
 }
 
 // StyleClr returns the first cs:styleClr child, zero if there is none.
@@ -1784,24 +1786,24 @@ var tCsMarkerLayout = schema.Type{Name: markup.Name{Space: NSCs, Local: "CT_Mark
 // (a Microsoft extension, microsoft/MS-ODRAWXML/15-drawing-2012-chartstyle.xsd).
 type CsMarkerLayout struct{ Node markup.Node }
 
-// Symbol returns the symbol attribute.
+// Symbol returns the symbol attribute. Text outside the schema's type reads as absent.
 func (v CsMarkerLayout) Symbol() (CsMarkerStyle, bool) {
-	return schema.Enum[CsMarkerStyle](v.Node, "", "symbol")
+	return schema.Restrict(rCsMarkerStyle, v.Node, "", "symbol", schema.Enum[CsMarkerStyle])
 }
 
 // SetSymbol sets the symbol attribute.
 func (v CsMarkerLayout) SetSymbol(x CsMarkerStyle) error {
-	return schema.SetAttr(v.Node, "", "symbol", string(x))
+	return rCsMarkerStyle.Set(v.Node, "", "symbol", string(x))
 }
 
-// Size returns the size attribute.
+// Size returns the size attribute. Text outside the schema's type reads as absent.
 func (v CsMarkerLayout) Size() (uint64, bool) {
-	return schema.Uint(v.Node, "", "size")
+	return schema.Restrict(rCsMarkerSize, v.Node, "", "size", schema.Uint)
 }
 
 // SetSize sets the size attribute.
 func (v CsMarkerLayout) SetSize(x uint64) error {
-	return schema.SetUint(v.Node, "", "size", x)
+	return rCsMarkerSize.Set(v.Node, "", "size", strconv.FormatUint(x, 10))
 }
 
 var tCsStyleEntry = schema.Type{Name: markup.Name{Space: NSCs, Local: "CT_StyleEntry"}, View: "CsStyleEntry",
@@ -1825,14 +1827,14 @@ var tCsStyleEntry = schema.Type{Name: markup.Name{Space: NSCs, Local: "CT_StyleE
 // (a Microsoft extension, microsoft/MS-ODRAWXML/15-drawing-2012-chartstyle.xsd).
 type CsStyleEntry struct{ Node markup.Node }
 
-// Mods returns the mods attribute.
+// Mods returns the mods attribute. Text outside the schema's type reads as absent.
 func (v CsStyleEntry) Mods() ([]string, bool) {
-	return schema.List(v.Node, "", "mods")
+	return schema.Restrict(rCsStyleEntryModifierList, v.Node, "", "mods", schema.List)
 }
 
 // SetMods sets the mods attribute.
 func (v CsStyleEntry) SetMods(x []string) error {
-	return schema.SetList(v.Node, "", "mods", x)
+	return rCsStyleEntryModifierList.Set(v.Node, "", "mods", strings.Join(x, " "))
 }
 
 // LnRef returns the first cs:lnRef child, zero if there is none.
@@ -1978,14 +1980,14 @@ var tCsChartStyle = schema.Type{Name: markup.Name{Space: NSCs, Local: "CT_ChartS
 // (a Microsoft extension, microsoft/MS-ODRAWXML/15-drawing-2012-chartstyle.xsd).
 type CsChartStyle struct{ Node markup.Node }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v CsChartStyle) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v CsChartStyle) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // AxisTitle returns the first cs:axisTitle child, zero if there is none.

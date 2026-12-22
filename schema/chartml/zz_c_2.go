@@ -12,6 +12,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dml"
+	"strconv"
 )
 
 var tPivotFmt = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PivotFmt"}, View: "PivotFmt",
@@ -129,7 +130,7 @@ func (v PivotFmts) EachPivotFmt() iter.Seq[PivotFmt] {
 
 var tLegendPos = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LegendPos"}, View: "LegendPos",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_LegendPos", Default: "r"},
+		{Local: "val", Type: "c:ST_LegendPos", Default: "r", HasDefault: true},
 	},
 }
 
@@ -137,17 +138,17 @@ var tLegendPos = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LegendPos"}
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type LegendPos struct{ Node markup.Node }
 
-// Val returns the val attribute, or "r" and false when it is absent.
+// Val returns the val attribute, or "r" and false when it is absent. Text outside the schema's type reads as absent.
 func (v LegendPos) Val() (LegendPosValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return LegendPosValue("r"), false
 	}
-	return schema.Enum[LegendPosValue](v.Node, "", "val")
+	return schema.Restrict(rCLegendPos, v.Node, "", "val", schema.Enum[LegendPosValue])
 }
 
 // SetVal sets the val attribute.
 func (v LegendPos) SetVal(x LegendPosValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCLegendPos.Set(v.Node, "", "val", string(x))
 }
 
 var tLegendEntry = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LegendEntry"}, View: "LegendEntry",
@@ -313,7 +314,7 @@ func (v Legend) EnsureExtLst() (ExtensionList, error) {
 
 var tDispBlanksAs = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DispBlanksAs"}, View: "DispBlanksAs",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "c:ST_DispBlanksAs", Default: "zero"},
+		{Local: "val", Type: "c:ST_DispBlanksAs", Default: "zero", HasDefault: true},
 	},
 }
 
@@ -321,17 +322,17 @@ var tDispBlanksAs = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DispBlan
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type DispBlanksAs struct{ Node markup.Node }
 
-// Val returns the val attribute, or "zero" and false when it is absent.
+// Val returns the val attribute, or "zero" and false when it is absent. Text outside the schema's type reads as absent.
 func (v DispBlanksAs) Val() (DispBlanksAsValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return DispBlanksAsValue("zero"), false
 	}
-	return schema.Enum[DispBlanksAsValue](v.Node, "", "val")
+	return schema.Restrict(rCDispBlanksAs, v.Node, "", "val", schema.Enum[DispBlanksAsValue])
 }
 
 // SetVal sets the val attribute.
 func (v DispBlanksAs) SetVal(x DispBlanksAsValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCDispBlanksAs.Set(v.Node, "", "val", string(x))
 }
 
 var tChart = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Chart"}, View: "Chart",
@@ -509,14 +510,14 @@ var tStyle = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Style"}, View: 
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type Style struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v Style) Val() (uint64, bool) {
-	return schema.Uint(v.Node, "", "val")
+	return schema.Restrict(rCStyle, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
 func (v Style) SetVal(x uint64) error {
-	return schema.SetUint(v.Node, "", "val", x)
+	return rCStyle.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
 var tPivotSource = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PivotSource"}, View: "PivotSource",
@@ -646,9 +647,9 @@ func (v Protection) EnsureUserInterface() (Boolean, error) {
 
 var tHeaderFooter = schema.Type{Name: markup.Name{Space: NS, Local: "CT_HeaderFooter"}, View: "HeaderFooter",
 	Attributes: []schema.Attribute{
-		{Local: "alignWithMargins", Type: "xsd:boolean", Default: "true"},
-		{Local: "differentOddEven", Type: "xsd:boolean", Default: "false"},
-		{Local: "differentFirst", Type: "xsd:boolean", Default: "false"},
+		{Local: "alignWithMargins", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "differentOddEven", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "differentFirst", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "oddHeader", TypeSpace: nsS, TypeName: "ST_Xstring"},
@@ -664,43 +665,43 @@ var tHeaderFooter = schema.Type{Name: markup.Name{Space: NS, Local: "CT_HeaderFo
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type HeaderFooter struct{ Node markup.Node }
 
-// AlignWithMargins returns the alignWithMargins attribute, or "true" and false when it is absent.
+// AlignWithMargins returns the alignWithMargins attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v HeaderFooter) AlignWithMargins() (bool, bool) {
 	if _, ok := v.Node.Attr("", "alignWithMargins"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "alignWithMargins")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "alignWithMargins", schema.Bool)
 }
 
 // SetAlignWithMargins sets the alignWithMargins attribute.
 func (v HeaderFooter) SetAlignWithMargins(x bool) error {
-	return schema.SetBool(v.Node, "", "alignWithMargins", x)
+	return rXsdBoolean.SetBool(v.Node, "", "alignWithMargins", x)
 }
 
-// DifferentOddEven returns the differentOddEven attribute, or "false" and false when it is absent.
+// DifferentOddEven returns the differentOddEven attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v HeaderFooter) DifferentOddEven() (bool, bool) {
 	if _, ok := v.Node.Attr("", "differentOddEven"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "differentOddEven")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "differentOddEven", schema.Bool)
 }
 
 // SetDifferentOddEven sets the differentOddEven attribute.
 func (v HeaderFooter) SetDifferentOddEven(x bool) error {
-	return schema.SetBool(v.Node, "", "differentOddEven", x)
+	return rXsdBoolean.SetBool(v.Node, "", "differentOddEven", x)
 }
 
-// DifferentFirst returns the differentFirst attribute, or "false" and false when it is absent.
+// DifferentFirst returns the differentFirst attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v HeaderFooter) DifferentFirst() (bool, bool) {
 	if _, ok := v.Node.Attr("", "differentFirst"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "differentFirst")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "differentFirst", schema.Bool)
 }
 
 // SetDifferentFirst sets the differentFirst attribute.
 func (v HeaderFooter) SetDifferentFirst(x bool) error {
-	return schema.SetBool(v.Node, "", "differentFirst", x)
+	return rXsdBoolean.SetBool(v.Node, "", "differentFirst", x)
 }
 
 // OddHeader returns the first c:oddHeader child, zero if there is none.
@@ -784,64 +785,64 @@ var tPageMargins = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PageMargi
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type PageMargins struct{ Node markup.Node }
 
-// L returns the l attribute.
+// L returns the l attribute. Text outside the schema's type reads as absent.
 func (v PageMargins) L() (float64, bool) {
-	return schema.Float(v.Node, "", "l")
+	return schema.Restrict(rXsdDouble, v.Node, "", "l", schema.Float)
 }
 
 // SetL sets the l attribute.
 func (v PageMargins) SetL(x float64) error {
-	return schema.SetFloat(v.Node, "", "l", x)
+	return rXsdDouble.Set(v.Node, "", "l", schema.FormatFloat(x))
 }
 
-// R returns the r attribute.
+// R returns the r attribute. Text outside the schema's type reads as absent.
 func (v PageMargins) R() (float64, bool) {
-	return schema.Float(v.Node, "", "r")
+	return schema.Restrict(rXsdDouble, v.Node, "", "r", schema.Float)
 }
 
 // SetR sets the r attribute.
 func (v PageMargins) SetR(x float64) error {
-	return schema.SetFloat(v.Node, "", "r", x)
+	return rXsdDouble.Set(v.Node, "", "r", schema.FormatFloat(x))
 }
 
-// T returns the t attribute.
+// T returns the t attribute. Text outside the schema's type reads as absent.
 func (v PageMargins) T() (float64, bool) {
-	return schema.Float(v.Node, "", "t")
+	return schema.Restrict(rXsdDouble, v.Node, "", "t", schema.Float)
 }
 
 // SetT sets the t attribute.
 func (v PageMargins) SetT(x float64) error {
-	return schema.SetFloat(v.Node, "", "t", x)
+	return rXsdDouble.Set(v.Node, "", "t", schema.FormatFloat(x))
 }
 
-// B returns the b attribute.
+// B returns the b attribute. Text outside the schema's type reads as absent.
 func (v PageMargins) B() (float64, bool) {
-	return schema.Float(v.Node, "", "b")
+	return schema.Restrict(rXsdDouble, v.Node, "", "b", schema.Float)
 }
 
 // SetB sets the b attribute.
 func (v PageMargins) SetB(x float64) error {
-	return schema.SetFloat(v.Node, "", "b", x)
+	return rXsdDouble.Set(v.Node, "", "b", schema.FormatFloat(x))
 }
 
-// Header returns the header attribute.
+// Header returns the header attribute. Text outside the schema's type reads as absent.
 func (v PageMargins) Header() (float64, bool) {
-	return schema.Float(v.Node, "", "header")
+	return schema.Restrict(rXsdDouble, v.Node, "", "header", schema.Float)
 }
 
 // SetHeader sets the header attribute.
 func (v PageMargins) SetHeader(x float64) error {
-	return schema.SetFloat(v.Node, "", "header", x)
+	return rXsdDouble.Set(v.Node, "", "header", schema.FormatFloat(x))
 }
 
-// Footer returns the footer attribute.
+// Footer returns the footer attribute. Text outside the schema's type reads as absent.
 func (v PageMargins) Footer() (float64, bool) {
-	return schema.Float(v.Node, "", "footer")
+	return schema.Restrict(rXsdDouble, v.Node, "", "footer", schema.Float)
 }
 
 // SetFooter sets the footer attribute.
 func (v PageMargins) SetFooter(x float64) error {
-	return schema.SetFloat(v.Node, "", "footer", x)
+	return rXsdDouble.Set(v.Node, "", "footer", schema.FormatFloat(x))
 }
 
 var tExternalData = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ExternalData"}, View: "ExternalData",
@@ -880,17 +881,17 @@ func (v ExternalData) EnsureAutoUpdate() (Boolean, error) {
 
 var tPageSetup = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PageSetup"}, View: "PageSetup",
 	Attributes: []schema.Attribute{
-		{Local: "paperSize", Type: "xsd:unsignedInt", Default: "1"},
+		{Local: "paperSize", Type: "xsd:unsignedInt", Default: "1", HasDefault: true},
 		{Local: "paperHeight", Type: "s:ST_PositiveUniversalMeasure"},
 		{Local: "paperWidth", Type: "s:ST_PositiveUniversalMeasure"},
-		{Local: "firstPageNumber", Type: "xsd:unsignedInt", Default: "1"},
-		{Local: "orientation", Type: "c:ST_PageSetupOrientation", Default: "default"},
-		{Local: "blackAndWhite", Type: "xsd:boolean", Default: "false"},
-		{Local: "draft", Type: "xsd:boolean", Default: "false"},
-		{Local: "useFirstPageNumber", Type: "xsd:boolean", Default: "false"},
-		{Local: "horizontalDpi", Type: "xsd:int", Default: "600"},
-		{Local: "verticalDpi", Type: "xsd:int", Default: "600"},
-		{Local: "copies", Type: "xsd:unsignedInt", Default: "1"},
+		{Local: "firstPageNumber", Type: "xsd:unsignedInt", Default: "1", HasDefault: true},
+		{Local: "orientation", Type: "c:ST_PageSetupOrientation", Default: "default", HasDefault: true},
+		{Local: "blackAndWhite", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "draft", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "useFirstPageNumber", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "horizontalDpi", Type: "xsd:int", Default: "600", HasDefault: true},
+		{Local: "verticalDpi", Type: "xsd:int", Default: "600", HasDefault: true},
+		{Local: "copies", Type: "xsd:unsignedInt", Default: "1", HasDefault: true},
 	},
 }
 
@@ -898,141 +899,141 @@ var tPageSetup = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PageSetup"}
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type PageSetup struct{ Node markup.Node }
 
-// PaperSize returns the paperSize attribute, or "1" and false when it is absent.
+// PaperSize returns the paperSize attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PageSetup) PaperSize() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "paperSize"); !ok {
 		return 1, false
 	}
-	return schema.Uint(v.Node, "", "paperSize")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "paperSize", schema.Uint)
 }
 
 // SetPaperSize sets the paperSize attribute.
 func (v PageSetup) SetPaperSize(x uint64) error {
-	return schema.SetUint(v.Node, "", "paperSize", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "paperSize", strconv.FormatUint(x, 10))
 }
 
-// PaperHeight returns the paperHeight attribute.
+// PaperHeight returns the paperHeight attribute. Text outside the schema's type reads as absent.
 func (v PageSetup) PaperHeight() (string, bool) {
-	return v.Node.Attr("", "paperHeight")
+	return schema.Restrict(rSPositiveUniversalMeasure, v.Node, "", "paperHeight", markup.Node.Attr)
 }
 
 // SetPaperHeight sets the paperHeight attribute.
 func (v PageSetup) SetPaperHeight(x string) error {
-	return schema.SetAttr(v.Node, "", "paperHeight", x)
+	return rSPositiveUniversalMeasure.Set(v.Node, "", "paperHeight", x)
 }
 
-// PaperWidth returns the paperWidth attribute.
+// PaperWidth returns the paperWidth attribute. Text outside the schema's type reads as absent.
 func (v PageSetup) PaperWidth() (string, bool) {
-	return v.Node.Attr("", "paperWidth")
+	return schema.Restrict(rSPositiveUniversalMeasure, v.Node, "", "paperWidth", markup.Node.Attr)
 }
 
 // SetPaperWidth sets the paperWidth attribute.
 func (v PageSetup) SetPaperWidth(x string) error {
-	return schema.SetAttr(v.Node, "", "paperWidth", x)
+	return rSPositiveUniversalMeasure.Set(v.Node, "", "paperWidth", x)
 }
 
-// FirstPageNumber returns the firstPageNumber attribute, or "1" and false when it is absent.
+// FirstPageNumber returns the firstPageNumber attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PageSetup) FirstPageNumber() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "firstPageNumber"); !ok {
 		return 1, false
 	}
-	return schema.Uint(v.Node, "", "firstPageNumber")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "firstPageNumber", schema.Uint)
 }
 
 // SetFirstPageNumber sets the firstPageNumber attribute.
 func (v PageSetup) SetFirstPageNumber(x uint64) error {
-	return schema.SetUint(v.Node, "", "firstPageNumber", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "firstPageNumber", strconv.FormatUint(x, 10))
 }
 
-// Orientation returns the orientation attribute, or "default" and false when it is absent.
+// Orientation returns the orientation attribute, or "default" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PageSetup) Orientation() (PageSetupOrientation, bool) {
 	if _, ok := v.Node.Attr("", "orientation"); !ok {
 		return PageSetupOrientation("default"), false
 	}
-	return schema.Enum[PageSetupOrientation](v.Node, "", "orientation")
+	return schema.Restrict(rCPageSetupOrientation, v.Node, "", "orientation", schema.Enum[PageSetupOrientation])
 }
 
 // SetOrientation sets the orientation attribute.
 func (v PageSetup) SetOrientation(x PageSetupOrientation) error {
-	return schema.SetAttr(v.Node, "", "orientation", string(x))
+	return rCPageSetupOrientation.Set(v.Node, "", "orientation", string(x))
 }
 
-// BlackAndWhite returns the blackAndWhite attribute, or "false" and false when it is absent.
+// BlackAndWhite returns the blackAndWhite attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PageSetup) BlackAndWhite() (bool, bool) {
 	if _, ok := v.Node.Attr("", "blackAndWhite"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "blackAndWhite")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "blackAndWhite", schema.Bool)
 }
 
 // SetBlackAndWhite sets the blackAndWhite attribute.
 func (v PageSetup) SetBlackAndWhite(x bool) error {
-	return schema.SetBool(v.Node, "", "blackAndWhite", x)
+	return rXsdBoolean.SetBool(v.Node, "", "blackAndWhite", x)
 }
 
-// Draft returns the draft attribute, or "false" and false when it is absent.
+// Draft returns the draft attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PageSetup) Draft() (bool, bool) {
 	if _, ok := v.Node.Attr("", "draft"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "draft")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "draft", schema.Bool)
 }
 
 // SetDraft sets the draft attribute.
 func (v PageSetup) SetDraft(x bool) error {
-	return schema.SetBool(v.Node, "", "draft", x)
+	return rXsdBoolean.SetBool(v.Node, "", "draft", x)
 }
 
-// UseFirstPageNumber returns the useFirstPageNumber attribute, or "false" and false when it is absent.
+// UseFirstPageNumber returns the useFirstPageNumber attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PageSetup) UseFirstPageNumber() (bool, bool) {
 	if _, ok := v.Node.Attr("", "useFirstPageNumber"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "useFirstPageNumber")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "useFirstPageNumber", schema.Bool)
 }
 
 // SetUseFirstPageNumber sets the useFirstPageNumber attribute.
 func (v PageSetup) SetUseFirstPageNumber(x bool) error {
-	return schema.SetBool(v.Node, "", "useFirstPageNumber", x)
+	return rXsdBoolean.SetBool(v.Node, "", "useFirstPageNumber", x)
 }
 
-// HorizontalDpi returns the horizontalDpi attribute, or "600" and false when it is absent.
+// HorizontalDpi returns the horizontalDpi attribute, or "600" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PageSetup) HorizontalDpi() (int64, bool) {
 	if _, ok := v.Node.Attr("", "horizontalDpi"); !ok {
 		return 600, false
 	}
-	return schema.Int(v.Node, "", "horizontalDpi")
+	return schema.Restrict(rXsdInt, v.Node, "", "horizontalDpi", schema.Int)
 }
 
 // SetHorizontalDpi sets the horizontalDpi attribute.
 func (v PageSetup) SetHorizontalDpi(x int64) error {
-	return schema.SetInt(v.Node, "", "horizontalDpi", x)
+	return rXsdInt.Set(v.Node, "", "horizontalDpi", strconv.FormatInt(x, 10))
 }
 
-// VerticalDpi returns the verticalDpi attribute, or "600" and false when it is absent.
+// VerticalDpi returns the verticalDpi attribute, or "600" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PageSetup) VerticalDpi() (int64, bool) {
 	if _, ok := v.Node.Attr("", "verticalDpi"); !ok {
 		return 600, false
 	}
-	return schema.Int(v.Node, "", "verticalDpi")
+	return schema.Restrict(rXsdInt, v.Node, "", "verticalDpi", schema.Int)
 }
 
 // SetVerticalDpi sets the verticalDpi attribute.
 func (v PageSetup) SetVerticalDpi(x int64) error {
-	return schema.SetInt(v.Node, "", "verticalDpi", x)
+	return rXsdInt.Set(v.Node, "", "verticalDpi", strconv.FormatInt(x, 10))
 }
 
-// Copies returns the copies attribute, or "1" and false when it is absent.
+// Copies returns the copies attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PageSetup) Copies() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "copies"); !ok {
 		return 1, false
 	}
-	return schema.Uint(v.Node, "", "copies")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "copies", schema.Uint)
 }
 
 // SetCopies sets the copies attribute.
 func (v PageSetup) SetCopies(x uint64) error {
-	return schema.SetUint(v.Node, "", "copies", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "copies", strconv.FormatUint(x, 10))
 }
 
 var tPrintSettings = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PrintSettings"}, View: "PrintSettings",

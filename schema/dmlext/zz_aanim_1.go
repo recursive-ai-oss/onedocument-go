@@ -15,13 +15,13 @@ import (
 
 var tAanimAnimationProperties = schema.Type{Name: markup.Name{Space: NSAanim, Local: "CT_AnimationProperties"}, View: "AanimAnimationProperties",
 	Attributes: []schema.Attribute{
-		{Local: "name", Type: "aanim:ST_AnimationName"},
+		{Local: "name", Type: "aanim:ST_AnimationName", Default: "", HasDefault: true},
 		{Local: "length", Type: "aanim:ST_UniversalTimeOffset", Required: true},
-		{Local: "count", Type: "aanim:ST_PlayCount", Default: "1"},
-		{Local: "auto", Type: "xsd:boolean", Default: "true"},
-		{Local: "offset", Type: "aanim:ST_UniversalTimeOffset", Default: "0"},
-		{Local: "st", Type: "aanim:ST_UniversalTimeOffset", Default: "0"},
-		{Local: "end", Type: "aanim:ST_UniversalTimeOffset", Default: "0"},
+		{Local: "count", Type: "aanim:ST_PlayCount", Default: "1", HasDefault: true},
+		{Local: "auto", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "offset", Type: "aanim:ST_UniversalTimeOffset", Default: "0", HasDefault: true},
+		{Local: "st", Type: "aanim:ST_UniversalTimeOffset", Default: "0", HasDefault: true},
+		{Local: "end", Type: "aanim:ST_UniversalTimeOffset", Default: "0", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSAanim, Local: "extLst", TypeSpace: nsA, TypeName: "CT_OfficeArtExtensionList"},
@@ -32,8 +32,11 @@ var tAanimAnimationProperties = schema.Type{Name: markup.Name{Space: NSAanim, Lo
 // (a Microsoft extension, microsoft/MS-ODRAWXML/35-drawing-2018-animation.xsd).
 type AanimAnimationProperties struct{ Node markup.Node }
 
-// Name returns the name attribute.
+// Name returns the name attribute, or "" and false when it is absent.
 func (v AanimAnimationProperties) Name() (string, bool) {
+	if _, ok := v.Node.Attr("", "name"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "name")
 }
 
@@ -52,30 +55,30 @@ func (v AanimAnimationProperties) SetLength(x string) error {
 	return schema.SetAttr(v.Node, "", "length", x)
 }
 
-// Count returns the count attribute, or "1" and false when it is absent.
-func (v AanimAnimationProperties) Count() (string, bool) {
+// Count returns the count attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
+func (v AanimAnimationProperties) Count() (schema.NumberOrToken, bool) {
 	if _, ok := v.Node.Attr("", "count"); !ok {
-		return "1", false
+		return schema.NumberOrToken{Number: 1, Token: ""}, false
 	}
-	return v.Node.Attr("", "count")
+	return schema.Restrict(rAanimPlayCount, v.Node, "", "count", schema.NumberOrTokenAttr)
 }
 
 // SetCount sets the count attribute.
-func (v AanimAnimationProperties) SetCount(x string) error {
-	return schema.SetAttr(v.Node, "", "count", x)
+func (v AanimAnimationProperties) SetCount(x schema.NumberOrToken) error {
+	return rAanimPlayCount.SetNumberOrToken(v.Node, "", "count", x)
 }
 
-// Auto returns the auto attribute, or "true" and false when it is absent.
+// Auto returns the auto attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v AanimAnimationProperties) Auto() (bool, bool) {
 	if _, ok := v.Node.Attr("", "auto"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "auto")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "auto", schema.Bool)
 }
 
 // SetAuto sets the auto attribute.
 func (v AanimAnimationProperties) SetAuto(x bool) error {
-	return schema.SetBool(v.Node, "", "auto", x)
+	return rXsdBoolean.SetBool(v.Node, "", "auto", x)
 }
 
 // Offset returns the offset attribute, or "0" and false when it is absent.

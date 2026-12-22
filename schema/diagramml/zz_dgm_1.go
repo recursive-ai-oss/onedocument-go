@@ -12,11 +12,13 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dml"
+	"strconv"
+	"strings"
 )
 
 var tCTName = schema.Type{Name: markup.Name{Space: NS, Local: "CT_CTName"}, View: "CTName",
 	Attributes: []schema.Attribute{
-		{Local: "lang", Type: "xsd:string"},
+		{Local: "lang", Type: "xsd:string", Default: "", HasDefault: true},
 		{Local: "val", Type: "xsd:string", Required: true},
 	},
 }
@@ -25,8 +27,11 @@ var tCTName = schema.Type{Name: markup.Name{Space: NS, Local: "CT_CTName"}, View
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type CTName struct{ Node markup.Node }
 
-// Lang returns the lang attribute.
+// Lang returns the lang attribute, or "" and false when it is absent.
 func (v CTName) Lang() (string, bool) {
+	if _, ok := v.Node.Attr("", "lang"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "lang")
 }
 
@@ -47,7 +52,7 @@ func (v CTName) SetVal(x string) error {
 
 var tCTDescription = schema.Type{Name: markup.Name{Space: NS, Local: "CT_CTDescription"}, View: "CTDescription",
 	Attributes: []schema.Attribute{
-		{Local: "lang", Type: "xsd:string"},
+		{Local: "lang", Type: "xsd:string", Default: "", HasDefault: true},
 		{Local: "val", Type: "xsd:string", Required: true},
 	},
 }
@@ -56,8 +61,11 @@ var tCTDescription = schema.Type{Name: markup.Name{Space: NS, Local: "CT_CTDescr
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type CTDescription struct{ Node markup.Node }
 
-// Lang returns the lang attribute.
+// Lang returns the lang attribute, or "" and false when it is absent.
 func (v CTDescription) Lang() (string, bool) {
+	if _, ok := v.Node.Attr("", "lang"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "lang")
 }
 
@@ -97,14 +105,14 @@ func (v CTCategory) SetType(x string) error {
 	return schema.SetAttr(v.Node, "", "type", x)
 }
 
-// Pri returns the pri attribute.
+// Pri returns the pri attribute. Text outside the schema's type reads as absent.
 func (v CTCategory) Pri() (uint64, bool) {
-	return schema.Uint(v.Node, "", "pri")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "pri", schema.Uint)
 }
 
 // SetPri sets the pri attribute.
 func (v CTCategory) SetPri(x uint64) error {
-	return schema.SetUint(v.Node, "", "pri", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "pri", strconv.FormatUint(x, 10))
 }
 
 var tCTCategories = schema.Type{Name: markup.Name{Space: NS, Local: "CT_CTCategories"}, View: "CTCategories",
@@ -141,8 +149,8 @@ func (v CTCategories) EachCat() iter.Seq[CTCategory] {
 
 var tColors = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Colors"}, View: "Colors",
 	Attributes: []schema.Attribute{
-		{Local: "meth", Type: "dgm:ST_ClrAppMethod", Default: "span"},
-		{Local: "hueDir", Type: "dgm:ST_HueDir", Default: "cw"},
+		{Local: "meth", Type: "dgm:ST_ClrAppMethod", Default: "span", HasDefault: true},
+		{Local: "hueDir", Type: "dgm:ST_HueDir", Default: "cw", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: nsA, Local: "scrgbClr", TypeSpace: nsA, TypeName: "CT_ScRgbColor", Many: true},
@@ -158,30 +166,30 @@ var tColors = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Colors"}, View
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type Colors struct{ Node markup.Node }
 
-// Meth returns the meth attribute, or "span" and false when it is absent.
+// Meth returns the meth attribute, or "span" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Colors) Meth() (ClrAppMethod, bool) {
 	if _, ok := v.Node.Attr("", "meth"); !ok {
 		return ClrAppMethod("span"), false
 	}
-	return schema.Enum[ClrAppMethod](v.Node, "", "meth")
+	return schema.Restrict(rDgmClrAppMethod, v.Node, "", "meth", schema.Enum[ClrAppMethod])
 }
 
 // SetMeth sets the meth attribute.
 func (v Colors) SetMeth(x ClrAppMethod) error {
-	return schema.SetAttr(v.Node, "", "meth", string(x))
+	return rDgmClrAppMethod.Set(v.Node, "", "meth", string(x))
 }
 
-// HueDir returns the hueDir attribute, or "cw" and false when it is absent.
+// HueDir returns the hueDir attribute, or "cw" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Colors) HueDir() (HueDir, bool) {
 	if _, ok := v.Node.Attr("", "hueDir"); !ok {
 		return HueDir("cw"), false
 	}
-	return schema.Enum[HueDir](v.Node, "", "hueDir")
+	return schema.Restrict(rDgmHueDir, v.Node, "", "hueDir", schema.Enum[HueDir])
 }
 
 // SetHueDir sets the hueDir attribute.
 func (v Colors) SetHueDir(x HueDir) error {
-	return schema.SetAttr(v.Node, "", "hueDir", string(x))
+	return rDgmHueDir.Set(v.Node, "", "hueDir", string(x))
 }
 
 // ScrgbClr returns the first a:scrgbClr child, zero if there is none.
@@ -424,7 +432,7 @@ func (v CTStyleLabel) EnsureExtLst() (dml.OfficeArtExtensionList, error) {
 
 var tColorTransform = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ColorTransform"}, View: "ColorTransform",
 	Attributes: []schema.Attribute{
-		{Local: "uniqueId", Type: "xsd:string"},
+		{Local: "uniqueId", Type: "xsd:string", Default: "", HasDefault: true},
 		{Local: "minVer", Type: "xsd:string"},
 	},
 	Children: []schema.Element{
@@ -440,8 +448,11 @@ var tColorTransform = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ColorT
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type ColorTransform struct{ Node markup.Node }
 
-// UniqueId returns the uniqueId attribute.
+// UniqueId returns the uniqueId attribute, or "" and false when it is absent.
 func (v ColorTransform) UniqueId() (string, bool) {
+	if _, ok := v.Node.Attr("", "uniqueId"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "uniqueId")
 }
 
@@ -552,7 +563,7 @@ var tColorTransformHeader = schema.Type{Name: markup.Name{Space: NS, Local: "CT_
 	Attributes: []schema.Attribute{
 		{Local: "uniqueId", Type: "xsd:string", Required: true},
 		{Local: "minVer", Type: "xsd:string"},
-		{Local: "resId", Type: "xsd:int", Default: "0"},
+		{Local: "resId", Type: "xsd:int", Default: "0", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "title", TypeSpace: NS, TypeName: "CT_CTName", Many: true},
@@ -586,17 +597,17 @@ func (v ColorTransformHeader) SetMinVer(x string) error {
 	return schema.SetAttr(v.Node, "", "minVer", x)
 }
 
-// ResId returns the resId attribute, or "0" and false when it is absent.
+// ResId returns the resId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ColorTransformHeader) ResId() (int64, bool) {
 	if _, ok := v.Node.Attr("", "resId"); !ok {
 		return 0, false
 	}
-	return schema.Int(v.Node, "", "resId")
+	return schema.Restrict(rXsdInt, v.Node, "", "resId", schema.Int)
 }
 
 // SetResId sets the resId attribute.
 func (v ColorTransformHeader) SetResId(x int64) error {
-	return schema.SetInt(v.Node, "", "resId", x)
+	return rXsdInt.Set(v.Node, "", "resId", strconv.FormatInt(x, 10))
 }
 
 // Title returns the first dgm:title child, zero if there is none.
@@ -700,8 +711,8 @@ func (v ColorTransformHeaderLst) EachColorsDefHdr() iter.Seq[ColorTransformHeade
 var tPt = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Pt"}, View: "Pt",
 	Attributes: []schema.Attribute{
 		{Local: "modelId", Type: "dgm:ST_ModelId", Required: true},
-		{Local: "type", Type: "dgm:ST_PtType", Default: "node"},
-		{Local: "cxnId", Type: "dgm:ST_ModelId", Default: "0"},
+		{Local: "type", Type: "dgm:ST_PtType", Default: "node", HasDefault: true},
+		{Local: "cxnId", Type: "dgm:ST_ModelId", Default: "0", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "prSet", TypeSpace: NS, TypeName: "CT_ElemPropSet"},
@@ -725,17 +736,17 @@ func (v Pt) SetModelId(x string) error {
 	return schema.SetAttr(v.Node, "", "modelId", x)
 }
 
-// Type returns the type attribute, or "node" and false when it is absent.
+// Type returns the type attribute, or "node" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Pt) Type() (PtType, bool) {
 	if _, ok := v.Node.Attr("", "type"); !ok {
 		return PtType("node"), false
 	}
-	return schema.Enum[PtType](v.Node, "", "type")
+	return schema.Restrict(rDgmPtType, v.Node, "", "type", schema.Enum[PtType])
 }
 
 // SetType sets the type attribute.
 func (v Pt) SetType(x PtType) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rDgmPtType.Set(v.Node, "", "type", string(x))
 }
 
 // CxnId returns the cxnId attribute, or "0" and false when it is absent.
@@ -830,14 +841,14 @@ func (v PtList) EachPt() iter.Seq[Pt] {
 var tCxn = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Cxn"}, View: "Cxn",
 	Attributes: []schema.Attribute{
 		{Local: "modelId", Type: "dgm:ST_ModelId", Required: true},
-		{Local: "type", Type: "dgm:ST_CxnType", Default: "parOf"},
+		{Local: "type", Type: "dgm:ST_CxnType", Default: "parOf", HasDefault: true},
 		{Local: "srcId", Type: "dgm:ST_ModelId", Required: true},
 		{Local: "destId", Type: "dgm:ST_ModelId", Required: true},
 		{Local: "srcOrd", Type: "xsd:unsignedInt", Required: true},
 		{Local: "destOrd", Type: "xsd:unsignedInt", Required: true},
-		{Local: "parTransId", Type: "dgm:ST_ModelId", Default: "0"},
-		{Local: "sibTransId", Type: "dgm:ST_ModelId", Default: "0"},
-		{Local: "presId", Type: "xsd:string"},
+		{Local: "parTransId", Type: "dgm:ST_ModelId", Default: "0", HasDefault: true},
+		{Local: "sibTransId", Type: "dgm:ST_ModelId", Default: "0", HasDefault: true},
+		{Local: "presId", Type: "xsd:string", Default: "", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "extLst", TypeSpace: nsA, TypeName: "CT_OfficeArtExtensionList"},
@@ -858,17 +869,17 @@ func (v Cxn) SetModelId(x string) error {
 	return schema.SetAttr(v.Node, "", "modelId", x)
 }
 
-// Type returns the type attribute, or "parOf" and false when it is absent.
+// Type returns the type attribute, or "parOf" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Cxn) Type() (CxnType, bool) {
 	if _, ok := v.Node.Attr("", "type"); !ok {
 		return CxnType("parOf"), false
 	}
-	return schema.Enum[CxnType](v.Node, "", "type")
+	return schema.Restrict(rDgmCxnType, v.Node, "", "type", schema.Enum[CxnType])
 }
 
 // SetType sets the type attribute.
 func (v Cxn) SetType(x CxnType) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rDgmCxnType.Set(v.Node, "", "type", string(x))
 }
 
 // SrcId returns the srcId attribute.
@@ -891,24 +902,24 @@ func (v Cxn) SetDestId(x string) error {
 	return schema.SetAttr(v.Node, "", "destId", x)
 }
 
-// SrcOrd returns the srcOrd attribute.
+// SrcOrd returns the srcOrd attribute. Text outside the schema's type reads as absent.
 func (v Cxn) SrcOrd() (uint64, bool) {
-	return schema.Uint(v.Node, "", "srcOrd")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "srcOrd", schema.Uint)
 }
 
 // SetSrcOrd sets the srcOrd attribute.
 func (v Cxn) SetSrcOrd(x uint64) error {
-	return schema.SetUint(v.Node, "", "srcOrd", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "srcOrd", strconv.FormatUint(x, 10))
 }
 
-// DestOrd returns the destOrd attribute.
+// DestOrd returns the destOrd attribute. Text outside the schema's type reads as absent.
 func (v Cxn) DestOrd() (uint64, bool) {
-	return schema.Uint(v.Node, "", "destOrd")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "destOrd", schema.Uint)
 }
 
 // SetDestOrd sets the destOrd attribute.
 func (v Cxn) SetDestOrd(x uint64) error {
-	return schema.SetUint(v.Node, "", "destOrd", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "destOrd", strconv.FormatUint(x, 10))
 }
 
 // ParTransId returns the parTransId attribute, or "0" and false when it is absent.
@@ -937,8 +948,11 @@ func (v Cxn) SetSibTransId(x string) error {
 	return schema.SetAttr(v.Node, "", "sibTransId", x)
 }
 
-// PresId returns the presId attribute.
+// PresId returns the presId attribute, or "" and false when it is absent.
 func (v Cxn) PresId() (string, bool) {
+	if _, ok := v.Node.Attr("", "presId"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "presId")
 }
 
@@ -1062,16 +1076,16 @@ func (v DataModel) EnsureExtLst() (dml.OfficeArtExtensionList, error) {
 var tConstraint = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Constraint"}, View: "Constraint",
 	Attributes: []schema.Attribute{
 		{Local: "type", Type: "dgm:ST_ConstraintType", Required: true},
-		{Local: "for", Type: "dgm:ST_ConstraintRelationship", Default: "self"},
-		{Local: "forName", Type: "xsd:string"},
-		{Local: "ptType", Type: "dgm:ST_ElementType", Default: "all"},
-		{Local: "refType", Type: "dgm:ST_ConstraintType", Default: "none"},
-		{Local: "refFor", Type: "dgm:ST_ConstraintRelationship", Default: "self"},
-		{Local: "refForName", Type: "xsd:string"},
-		{Local: "refPtType", Type: "dgm:ST_ElementType", Default: "all"},
-		{Local: "op", Type: "dgm:ST_BoolOperator", Default: "none"},
-		{Local: "val", Type: "xsd:double", Default: "0"},
-		{Local: "fact", Type: "xsd:double", Default: "1"},
+		{Local: "for", Type: "dgm:ST_ConstraintRelationship", Default: "self", HasDefault: true},
+		{Local: "forName", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "ptType", Type: "dgm:ST_ElementType", Default: "all", HasDefault: true},
+		{Local: "refType", Type: "dgm:ST_ConstraintType", Default: "none", HasDefault: true},
+		{Local: "refFor", Type: "dgm:ST_ConstraintRelationship", Default: "self", HasDefault: true},
+		{Local: "refForName", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "refPtType", Type: "dgm:ST_ElementType", Default: "all", HasDefault: true},
+		{Local: "op", Type: "dgm:ST_BoolOperator", Default: "none", HasDefault: true},
+		{Local: "val", Type: "xsd:double", Default: "0", HasDefault: true},
+		{Local: "fact", Type: "xsd:double", Default: "1", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "extLst", TypeSpace: nsA, TypeName: "CT_OfficeArtExtensionList"},
@@ -1082,31 +1096,34 @@ var tConstraint = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Constraint
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type Constraint struct{ Node markup.Node }
 
-// Type returns the type attribute.
+// Type returns the type attribute. Text outside the schema's type reads as absent.
 func (v Constraint) Type() (ConstraintType, bool) {
-	return schema.Enum[ConstraintType](v.Node, "", "type")
+	return schema.Restrict(rDgmConstraintType, v.Node, "", "type", schema.Enum[ConstraintType])
 }
 
 // SetType sets the type attribute.
 func (v Constraint) SetType(x ConstraintType) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rDgmConstraintType.Set(v.Node, "", "type", string(x))
 }
 
-// For returns the for attribute, or "self" and false when it is absent.
+// For returns the for attribute, or "self" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Constraint) For() (ConstraintRelationship, bool) {
 	if _, ok := v.Node.Attr("", "for"); !ok {
 		return ConstraintRelationship("self"), false
 	}
-	return schema.Enum[ConstraintRelationship](v.Node, "", "for")
+	return schema.Restrict(rDgmConstraintRelationship, v.Node, "", "for", schema.Enum[ConstraintRelationship])
 }
 
 // SetFor sets the for attribute.
 func (v Constraint) SetFor(x ConstraintRelationship) error {
-	return schema.SetAttr(v.Node, "", "for", string(x))
+	return rDgmConstraintRelationship.Set(v.Node, "", "for", string(x))
 }
 
-// ForName returns the forName attribute.
+// ForName returns the forName attribute, or "" and false when it is absent.
 func (v Constraint) ForName() (string, bool) {
+	if _, ok := v.Node.Attr("", "forName"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "forName")
 }
 
@@ -1115,47 +1132,50 @@ func (v Constraint) SetForName(x string) error {
 	return schema.SetAttr(v.Node, "", "forName", x)
 }
 
-// PtType returns the ptType attribute, or "all" and false when it is absent.
+// PtType returns the ptType attribute, or "all" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Constraint) PtType() (ElementType, bool) {
 	if _, ok := v.Node.Attr("", "ptType"); !ok {
 		return ElementType("all"), false
 	}
-	return schema.Enum[ElementType](v.Node, "", "ptType")
+	return schema.Restrict(rDgmElementType, v.Node, "", "ptType", schema.Enum[ElementType])
 }
 
 // SetPtType sets the ptType attribute.
 func (v Constraint) SetPtType(x ElementType) error {
-	return schema.SetAttr(v.Node, "", "ptType", string(x))
+	return rDgmElementType.Set(v.Node, "", "ptType", string(x))
 }
 
-// RefType returns the refType attribute, or "none" and false when it is absent.
+// RefType returns the refType attribute, or "none" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Constraint) RefType() (ConstraintType, bool) {
 	if _, ok := v.Node.Attr("", "refType"); !ok {
 		return ConstraintType("none"), false
 	}
-	return schema.Enum[ConstraintType](v.Node, "", "refType")
+	return schema.Restrict(rDgmConstraintType, v.Node, "", "refType", schema.Enum[ConstraintType])
 }
 
 // SetRefType sets the refType attribute.
 func (v Constraint) SetRefType(x ConstraintType) error {
-	return schema.SetAttr(v.Node, "", "refType", string(x))
+	return rDgmConstraintType.Set(v.Node, "", "refType", string(x))
 }
 
-// RefFor returns the refFor attribute, or "self" and false when it is absent.
+// RefFor returns the refFor attribute, or "self" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Constraint) RefFor() (ConstraintRelationship, bool) {
 	if _, ok := v.Node.Attr("", "refFor"); !ok {
 		return ConstraintRelationship("self"), false
 	}
-	return schema.Enum[ConstraintRelationship](v.Node, "", "refFor")
+	return schema.Restrict(rDgmConstraintRelationship, v.Node, "", "refFor", schema.Enum[ConstraintRelationship])
 }
 
 // SetRefFor sets the refFor attribute.
 func (v Constraint) SetRefFor(x ConstraintRelationship) error {
-	return schema.SetAttr(v.Node, "", "refFor", string(x))
+	return rDgmConstraintRelationship.Set(v.Node, "", "refFor", string(x))
 }
 
-// RefForName returns the refForName attribute.
+// RefForName returns the refForName attribute, or "" and false when it is absent.
 func (v Constraint) RefForName() (string, bool) {
+	if _, ok := v.Node.Attr("", "refForName"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "refForName")
 }
 
@@ -1164,56 +1184,56 @@ func (v Constraint) SetRefForName(x string) error {
 	return schema.SetAttr(v.Node, "", "refForName", x)
 }
 
-// RefPtType returns the refPtType attribute, or "all" and false when it is absent.
+// RefPtType returns the refPtType attribute, or "all" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Constraint) RefPtType() (ElementType, bool) {
 	if _, ok := v.Node.Attr("", "refPtType"); !ok {
 		return ElementType("all"), false
 	}
-	return schema.Enum[ElementType](v.Node, "", "refPtType")
+	return schema.Restrict(rDgmElementType, v.Node, "", "refPtType", schema.Enum[ElementType])
 }
 
 // SetRefPtType sets the refPtType attribute.
 func (v Constraint) SetRefPtType(x ElementType) error {
-	return schema.SetAttr(v.Node, "", "refPtType", string(x))
+	return rDgmElementType.Set(v.Node, "", "refPtType", string(x))
 }
 
-// Op returns the op attribute, or "none" and false when it is absent.
+// Op returns the op attribute, or "none" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Constraint) Op() (BoolOperator, bool) {
 	if _, ok := v.Node.Attr("", "op"); !ok {
 		return BoolOperator("none"), false
 	}
-	return schema.Enum[BoolOperator](v.Node, "", "op")
+	return schema.Restrict(rDgmBoolOperator, v.Node, "", "op", schema.Enum[BoolOperator])
 }
 
 // SetOp sets the op attribute.
 func (v Constraint) SetOp(x BoolOperator) error {
-	return schema.SetAttr(v.Node, "", "op", string(x))
+	return rDgmBoolOperator.Set(v.Node, "", "op", string(x))
 }
 
-// Val returns the val attribute, or "0" and false when it is absent.
+// Val returns the val attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Constraint) Val() (float64, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return 0, false
 	}
-	return schema.Float(v.Node, "", "val")
+	return schema.Restrict(rXsdDouble, v.Node, "", "val", schema.Float)
 }
 
 // SetVal sets the val attribute.
 func (v Constraint) SetVal(x float64) error {
-	return schema.SetFloat(v.Node, "", "val", x)
+	return rXsdDouble.Set(v.Node, "", "val", schema.FormatFloat(x))
 }
 
-// Fact returns the fact attribute, or "1" and false when it is absent.
+// Fact returns the fact attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Constraint) Fact() (float64, bool) {
 	if _, ok := v.Node.Attr("", "fact"); !ok {
 		return 1, false
 	}
-	return schema.Float(v.Node, "", "fact")
+	return schema.Restrict(rXsdDouble, v.Node, "", "fact", schema.Float)
 }
 
 // SetFact sets the fact attribute.
 func (v Constraint) SetFact(x float64) error {
-	return schema.SetFloat(v.Node, "", "fact", x)
+	return rXsdDouble.Set(v.Node, "", "fact", schema.FormatFloat(x))
 }
 
 // ExtLst returns the first dgm:extLst child, zero if there is none.
@@ -1262,12 +1282,12 @@ func (v Constraints) EachConstr() iter.Seq[Constraint] {
 var tNumericRule = schema.Type{Name: markup.Name{Space: NS, Local: "CT_NumericRule"}, View: "NumericRule",
 	Attributes: []schema.Attribute{
 		{Local: "type", Type: "dgm:ST_ConstraintType", Required: true},
-		{Local: "for", Type: "dgm:ST_ConstraintRelationship", Default: "self"},
-		{Local: "forName", Type: "xsd:string"},
-		{Local: "ptType", Type: "dgm:ST_ElementType", Default: "all"},
-		{Local: "val", Type: "xsd:double", Default: "NaN"},
-		{Local: "fact", Type: "xsd:double", Default: "NaN"},
-		{Local: "max", Type: "xsd:double", Default: "NaN"},
+		{Local: "for", Type: "dgm:ST_ConstraintRelationship", Default: "self", HasDefault: true},
+		{Local: "forName", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "ptType", Type: "dgm:ST_ElementType", Default: "all", HasDefault: true},
+		{Local: "val", Type: "xsd:double", Default: "NaN", HasDefault: true},
+		{Local: "fact", Type: "xsd:double", Default: "NaN", HasDefault: true},
+		{Local: "max", Type: "xsd:double", Default: "NaN", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "extLst", TypeSpace: nsA, TypeName: "CT_OfficeArtExtensionList"},
@@ -1278,31 +1298,34 @@ var tNumericRule = schema.Type{Name: markup.Name{Space: NS, Local: "CT_NumericRu
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type NumericRule struct{ Node markup.Node }
 
-// Type returns the type attribute.
+// Type returns the type attribute. Text outside the schema's type reads as absent.
 func (v NumericRule) Type() (ConstraintType, bool) {
-	return schema.Enum[ConstraintType](v.Node, "", "type")
+	return schema.Restrict(rDgmConstraintType, v.Node, "", "type", schema.Enum[ConstraintType])
 }
 
 // SetType sets the type attribute.
 func (v NumericRule) SetType(x ConstraintType) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rDgmConstraintType.Set(v.Node, "", "type", string(x))
 }
 
-// For returns the for attribute, or "self" and false when it is absent.
+// For returns the for attribute, or "self" and false when it is absent. Text outside the schema's type reads as absent.
 func (v NumericRule) For() (ConstraintRelationship, bool) {
 	if _, ok := v.Node.Attr("", "for"); !ok {
 		return ConstraintRelationship("self"), false
 	}
-	return schema.Enum[ConstraintRelationship](v.Node, "", "for")
+	return schema.Restrict(rDgmConstraintRelationship, v.Node, "", "for", schema.Enum[ConstraintRelationship])
 }
 
 // SetFor sets the for attribute.
 func (v NumericRule) SetFor(x ConstraintRelationship) error {
-	return schema.SetAttr(v.Node, "", "for", string(x))
+	return rDgmConstraintRelationship.Set(v.Node, "", "for", string(x))
 }
 
-// ForName returns the forName attribute.
+// ForName returns the forName attribute, or "" and false when it is absent.
 func (v NumericRule) ForName() (string, bool) {
+	if _, ok := v.Node.Attr("", "forName"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "forName")
 }
 
@@ -1311,47 +1334,47 @@ func (v NumericRule) SetForName(x string) error {
 	return schema.SetAttr(v.Node, "", "forName", x)
 }
 
-// PtType returns the ptType attribute, or "all" and false when it is absent.
+// PtType returns the ptType attribute, or "all" and false when it is absent. Text outside the schema's type reads as absent.
 func (v NumericRule) PtType() (ElementType, bool) {
 	if _, ok := v.Node.Attr("", "ptType"); !ok {
 		return ElementType("all"), false
 	}
-	return schema.Enum[ElementType](v.Node, "", "ptType")
+	return schema.Restrict(rDgmElementType, v.Node, "", "ptType", schema.Enum[ElementType])
 }
 
 // SetPtType sets the ptType attribute.
 func (v NumericRule) SetPtType(x ElementType) error {
-	return schema.SetAttr(v.Node, "", "ptType", string(x))
+	return rDgmElementType.Set(v.Node, "", "ptType", string(x))
 }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v NumericRule) Val() (float64, bool) {
-	return schema.Float(v.Node, "", "val")
+	return schema.Restrict(rXsdDouble, v.Node, "", "val", schema.Float)
 }
 
 // SetVal sets the val attribute.
 func (v NumericRule) SetVal(x float64) error {
-	return schema.SetFloat(v.Node, "", "val", x)
+	return rXsdDouble.Set(v.Node, "", "val", schema.FormatFloat(x))
 }
 
-// Fact returns the fact attribute.
+// Fact returns the fact attribute. Text outside the schema's type reads as absent.
 func (v NumericRule) Fact() (float64, bool) {
-	return schema.Float(v.Node, "", "fact")
+	return schema.Restrict(rXsdDouble, v.Node, "", "fact", schema.Float)
 }
 
 // SetFact sets the fact attribute.
 func (v NumericRule) SetFact(x float64) error {
-	return schema.SetFloat(v.Node, "", "fact", x)
+	return rXsdDouble.Set(v.Node, "", "fact", schema.FormatFloat(x))
 }
 
-// Max returns the max attribute.
+// Max returns the max attribute. Text outside the schema's type reads as absent.
 func (v NumericRule) Max() (float64, bool) {
-	return schema.Float(v.Node, "", "max")
+	return schema.Restrict(rXsdDouble, v.Node, "", "max", schema.Float)
 }
 
 // SetMax sets the max attribute.
 func (v NumericRule) SetMax(x float64) error {
-	return schema.SetFloat(v.Node, "", "max", x)
+	return rXsdDouble.Set(v.Node, "", "max", schema.FormatFloat(x))
 }
 
 // ExtLst returns the first dgm:extLst child, zero if there is none.
@@ -1399,12 +1422,12 @@ func (v Rules) EachRule() iter.Seq[NumericRule] {
 
 var tPresentationOf = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PresentationOf"}, View: "PresentationOf",
 	Attributes: []schema.Attribute{
-		{Local: "axis", Type: "dgm:ST_AxisTypes", Default: "none"},
-		{Local: "ptType", Type: "dgm:ST_ElementTypes", Default: "all"},
-		{Local: "hideLastTrans", Type: "dgm:ST_Booleans", Default: "true"},
-		{Local: "st", Type: "dgm:ST_Ints", Default: "1"},
-		{Local: "cnt", Type: "dgm:ST_UnsignedInts", Default: "0"},
-		{Local: "step", Type: "dgm:ST_Ints", Default: "1"},
+		{Local: "axis", Type: "dgm:ST_AxisTypes", Default: "none", HasDefault: true},
+		{Local: "ptType", Type: "dgm:ST_ElementTypes", Default: "all", HasDefault: true},
+		{Local: "hideLastTrans", Type: "dgm:ST_Booleans", Default: "true", HasDefault: true},
+		{Local: "st", Type: "dgm:ST_Ints", Default: "1", HasDefault: true},
+		{Local: "cnt", Type: "dgm:ST_UnsignedInts", Default: "0", HasDefault: true},
+		{Local: "step", Type: "dgm:ST_Ints", Default: "1", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "extLst", TypeSpace: nsA, TypeName: "CT_OfficeArtExtensionList"},
@@ -1415,64 +1438,82 @@ var tPresentationOf = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Presen
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type PresentationOf struct{ Node markup.Node }
 
-// Axis returns the axis attribute.
+// Axis returns the axis attribute, or "none" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PresentationOf) Axis() ([]string, bool) {
-	return schema.List(v.Node, "", "axis")
+	if _, ok := v.Node.Attr("", "axis"); !ok {
+		return []string{"none"}, false
+	}
+	return schema.Restrict(rDgmAxisTypes, v.Node, "", "axis", schema.List)
 }
 
 // SetAxis sets the axis attribute.
 func (v PresentationOf) SetAxis(x []string) error {
-	return schema.SetList(v.Node, "", "axis", x)
+	return rDgmAxisTypes.Set(v.Node, "", "axis", strings.Join(x, " "))
 }
 
-// PtType returns the ptType attribute.
+// PtType returns the ptType attribute, or "all" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PresentationOf) PtType() ([]string, bool) {
-	return schema.List(v.Node, "", "ptType")
+	if _, ok := v.Node.Attr("", "ptType"); !ok {
+		return []string{"all"}, false
+	}
+	return schema.Restrict(rDgmElementTypes, v.Node, "", "ptType", schema.List)
 }
 
 // SetPtType sets the ptType attribute.
 func (v PresentationOf) SetPtType(x []string) error {
-	return schema.SetList(v.Node, "", "ptType", x)
+	return rDgmElementTypes.Set(v.Node, "", "ptType", strings.Join(x, " "))
 }
 
-// HideLastTrans returns the hideLastTrans attribute.
+// HideLastTrans returns the hideLastTrans attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PresentationOf) HideLastTrans() ([]string, bool) {
-	return schema.List(v.Node, "", "hideLastTrans")
+	if _, ok := v.Node.Attr("", "hideLastTrans"); !ok {
+		return []string{"true"}, false
+	}
+	return schema.Restrict(rDgmBooleans, v.Node, "", "hideLastTrans", schema.List)
 }
 
 // SetHideLastTrans sets the hideLastTrans attribute.
 func (v PresentationOf) SetHideLastTrans(x []string) error {
-	return schema.SetList(v.Node, "", "hideLastTrans", x)
+	return rDgmBooleans.Set(v.Node, "", "hideLastTrans", strings.Join(x, " "))
 }
 
-// St returns the st attribute.
+// St returns the st attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PresentationOf) St() ([]string, bool) {
-	return schema.List(v.Node, "", "st")
+	if _, ok := v.Node.Attr("", "st"); !ok {
+		return []string{"1"}, false
+	}
+	return schema.Restrict(rDgmInts, v.Node, "", "st", schema.List)
 }
 
 // SetSt sets the st attribute.
 func (v PresentationOf) SetSt(x []string) error {
-	return schema.SetList(v.Node, "", "st", x)
+	return rDgmInts.Set(v.Node, "", "st", strings.Join(x, " "))
 }
 
-// Cnt returns the cnt attribute.
+// Cnt returns the cnt attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PresentationOf) Cnt() ([]string, bool) {
-	return schema.List(v.Node, "", "cnt")
+	if _, ok := v.Node.Attr("", "cnt"); !ok {
+		return []string{"0"}, false
+	}
+	return schema.Restrict(rDgmUnsignedInts, v.Node, "", "cnt", schema.List)
 }
 
 // SetCnt sets the cnt attribute.
 func (v PresentationOf) SetCnt(x []string) error {
-	return schema.SetList(v.Node, "", "cnt", x)
+	return rDgmUnsignedInts.Set(v.Node, "", "cnt", strings.Join(x, " "))
 }
 
-// Step returns the step attribute.
+// Step returns the step attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PresentationOf) Step() ([]string, bool) {
-	return schema.List(v.Node, "", "step")
+	if _, ok := v.Node.Attr("", "step"); !ok {
+		return []string{"1"}, false
+	}
+	return schema.Restrict(rDgmInts, v.Node, "", "step", schema.List)
 }
 
 // SetStep sets the step attribute.
 func (v PresentationOf) SetStep(x []string) error {
-	return schema.SetList(v.Node, "", "step", x)
+	return rDgmInts.Set(v.Node, "", "step", strings.Join(x, " "))
 }
 
 // ExtLst returns the first dgm:extLst child, zero if there is none.
@@ -1497,24 +1538,24 @@ var tAdj = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Adj"}, View: "Adj
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type Adj struct{ Node markup.Node }
 
-// Idx returns the idx attribute.
+// Idx returns the idx attribute. Text outside the schema's type reads as absent.
 func (v Adj) Idx() (uint64, bool) {
-	return schema.Uint(v.Node, "", "idx")
+	return schema.Restrict(rDgmIndex1, v.Node, "", "idx", schema.Uint)
 }
 
 // SetIdx sets the idx attribute.
 func (v Adj) SetIdx(x uint64) error {
-	return schema.SetUint(v.Node, "", "idx", x)
+	return rDgmIndex1.Set(v.Node, "", "idx", strconv.FormatUint(x, 10))
 }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v Adj) Val() (float64, bool) {
-	return schema.Float(v.Node, "", "val")
+	return schema.Restrict(rXsdDouble, v.Node, "", "val", schema.Float)
 }
 
 // SetVal sets the val attribute.
 func (v Adj) SetVal(x float64) error {
-	return schema.SetFloat(v.Node, "", "val", x)
+	return rXsdDouble.Set(v.Node, "", "val", schema.FormatFloat(x))
 }
 
 var tAdjLst = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AdjLst"}, View: "AdjLst",
@@ -1551,13 +1592,13 @@ func (v AdjLst) EachAdj() iter.Seq[Adj] {
 
 var tShape = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Shape"}, View: "Shape",
 	Attributes: []schema.Attribute{
-		{Local: "rot", Type: "xsd:double", Default: "0"},
-		{Local: "type", Type: "dgm:ST_LayoutShapeType", Default: "none"},
-		{Space: nsR, Local: "blip", Type: "r:ST_RelationshipId"},
-		{Local: "zOrderOff", Type: "xsd:int", Default: "0"},
-		{Local: "hideGeom", Type: "xsd:boolean", Default: "false"},
-		{Local: "lkTxEntry", Type: "xsd:boolean", Default: "false"},
-		{Local: "blipPhldr", Type: "xsd:boolean", Default: "false"},
+		{Local: "rot", Type: "xsd:double", Default: "0", HasDefault: true},
+		{Local: "type", Type: "dgm:ST_LayoutShapeType", Default: "none", HasDefault: true},
+		{Space: nsR, Local: "blip", Type: "r:ST_RelationshipId", Default: "", HasDefault: true},
+		{Local: "zOrderOff", Type: "xsd:int", Default: "0", HasDefault: true},
+		{Local: "hideGeom", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "lkTxEntry", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "blipPhldr", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "adjLst", TypeSpace: NS, TypeName: "CT_AdjLst"},
@@ -1569,34 +1610,37 @@ var tShape = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Shape"}, View: 
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type Shape struct{ Node markup.Node }
 
-// Rot returns the rot attribute, or "0" and false when it is absent.
+// Rot returns the rot attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Shape) Rot() (float64, bool) {
 	if _, ok := v.Node.Attr("", "rot"); !ok {
 		return 0, false
 	}
-	return schema.Float(v.Node, "", "rot")
+	return schema.Restrict(rXsdDouble, v.Node, "", "rot", schema.Float)
 }
 
 // SetRot sets the rot attribute.
 func (v Shape) SetRot(x float64) error {
-	return schema.SetFloat(v.Node, "", "rot", x)
+	return rXsdDouble.Set(v.Node, "", "rot", schema.FormatFloat(x))
 }
 
-// Type returns the type attribute, or "none" and false when it is absent.
+// Type returns the type attribute, or "none" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Shape) Type() (string, bool) {
 	if _, ok := v.Node.Attr("", "type"); !ok {
 		return "none", false
 	}
-	return v.Node.Attr("", "type")
+	return schema.Restrict(rDgmLayoutShapeType, v.Node, "", "type", markup.Node.Attr)
 }
 
 // SetType sets the type attribute.
 func (v Shape) SetType(x string) error {
-	return schema.SetAttr(v.Node, "", "type", x)
+	return rDgmLayoutShapeType.Set(v.Node, "", "type", x)
 }
 
-// RBlip returns the r:blip attribute.
+// RBlip returns the r:blip attribute, or "" and false when it is absent.
 func (v Shape) RBlip() (string, bool) {
+	if _, ok := v.Node.Attr(nsR, "blip"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(nsR, "blip")
 }
 
@@ -1605,56 +1649,56 @@ func (v Shape) SetRBlip(x string) error {
 	return schema.SetAttr(v.Node, nsR, "blip", x)
 }
 
-// ZOrderOff returns the zOrderOff attribute, or "0" and false when it is absent.
+// ZOrderOff returns the zOrderOff attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Shape) ZOrderOff() (int64, bool) {
 	if _, ok := v.Node.Attr("", "zOrderOff"); !ok {
 		return 0, false
 	}
-	return schema.Int(v.Node, "", "zOrderOff")
+	return schema.Restrict(rXsdInt, v.Node, "", "zOrderOff", schema.Int)
 }
 
 // SetZOrderOff sets the zOrderOff attribute.
 func (v Shape) SetZOrderOff(x int64) error {
-	return schema.SetInt(v.Node, "", "zOrderOff", x)
+	return rXsdInt.Set(v.Node, "", "zOrderOff", strconv.FormatInt(x, 10))
 }
 
-// HideGeom returns the hideGeom attribute, or "false" and false when it is absent.
+// HideGeom returns the hideGeom attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Shape) HideGeom() (bool, bool) {
 	if _, ok := v.Node.Attr("", "hideGeom"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "hideGeom")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "hideGeom", schema.Bool)
 }
 
 // SetHideGeom sets the hideGeom attribute.
 func (v Shape) SetHideGeom(x bool) error {
-	return schema.SetBool(v.Node, "", "hideGeom", x)
+	return rXsdBoolean.SetBool(v.Node, "", "hideGeom", x)
 }
 
-// LkTxEntry returns the lkTxEntry attribute, or "false" and false when it is absent.
+// LkTxEntry returns the lkTxEntry attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Shape) LkTxEntry() (bool, bool) {
 	if _, ok := v.Node.Attr("", "lkTxEntry"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "lkTxEntry")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "lkTxEntry", schema.Bool)
 }
 
 // SetLkTxEntry sets the lkTxEntry attribute.
 func (v Shape) SetLkTxEntry(x bool) error {
-	return schema.SetBool(v.Node, "", "lkTxEntry", x)
+	return rXsdBoolean.SetBool(v.Node, "", "lkTxEntry", x)
 }
 
-// BlipPhldr returns the blipPhldr attribute, or "false" and false when it is absent.
+// BlipPhldr returns the blipPhldr attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Shape) BlipPhldr() (bool, bool) {
 	if _, ok := v.Node.Attr("", "blipPhldr"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "blipPhldr")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "blipPhldr", schema.Bool)
 }
 
 // SetBlipPhldr sets the blipPhldr attribute.
 func (v Shape) SetBlipPhldr(x bool) error {
-	return schema.SetBool(v.Node, "", "blipPhldr", x)
+	return rXsdBoolean.SetBool(v.Node, "", "blipPhldr", x)
 }
 
 // AdjLst returns the first dgm:adjLst child, zero if there is none.
@@ -1690,30 +1734,30 @@ var tParameter = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Parameter"}
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type Parameter struct{ Node markup.Node }
 
-// Type returns the type attribute.
+// Type returns the type attribute. Text outside the schema's type reads as absent.
 func (v Parameter) Type() (ParameterId, bool) {
-	return schema.Enum[ParameterId](v.Node, "", "type")
+	return schema.Restrict(rDgmParameterId, v.Node, "", "type", schema.Enum[ParameterId])
 }
 
 // SetType sets the type attribute.
 func (v Parameter) SetType(x ParameterId) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rDgmParameterId.Set(v.Node, "", "type", string(x))
 }
 
 // Val returns the val attribute.
-func (v Parameter) Val() (bool, bool) {
-	return schema.Bool(v.Node, "", "val")
+func (v Parameter) Val() (string, bool) {
+	return v.Node.Attr("", "val")
 }
 
 // SetVal sets the val attribute.
-func (v Parameter) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+func (v Parameter) SetVal(x string) error {
+	return schema.SetAttr(v.Node, "", "val", x)
 }
 
 var tAlgorithm = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Algorithm"}, View: "Algorithm",
 	Attributes: []schema.Attribute{
 		{Local: "type", Type: "dgm:ST_AlgorithmType", Required: true},
-		{Local: "rev", Type: "xsd:unsignedInt", Default: "0"},
+		{Local: "rev", Type: "xsd:unsignedInt", Default: "0", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "param", TypeSpace: NS, TypeName: "CT_Parameter", Many: true},
@@ -1725,27 +1769,27 @@ var tAlgorithm = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Algorithm"}
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type Algorithm struct{ Node markup.Node }
 
-// Type returns the type attribute.
+// Type returns the type attribute. Text outside the schema's type reads as absent.
 func (v Algorithm) Type() (AlgorithmType, bool) {
-	return schema.Enum[AlgorithmType](v.Node, "", "type")
+	return schema.Restrict(rDgmAlgorithmType, v.Node, "", "type", schema.Enum[AlgorithmType])
 }
 
 // SetType sets the type attribute.
 func (v Algorithm) SetType(x AlgorithmType) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rDgmAlgorithmType.Set(v.Node, "", "type", string(x))
 }
 
-// Rev returns the rev attribute, or "0" and false when it is absent.
+// Rev returns the rev attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Algorithm) Rev() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "rev"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, "", "rev")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "rev", schema.Uint)
 }
 
 // SetRev sets the rev attribute.
 func (v Algorithm) SetRev(x uint64) error {
-	return schema.SetUint(v.Node, "", "rev", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "rev", strconv.FormatUint(x, 10))
 }
 
 // Param returns the first dgm:param child, zero if there is none.
@@ -1783,10 +1827,10 @@ func (v Algorithm) EnsureExtLst() (dml.OfficeArtExtensionList, error) {
 
 var tLayoutNode = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LayoutNode"}, View: "LayoutNode",
 	Attributes: []schema.Attribute{
-		{Local: "name", Type: "xsd:string"},
-		{Local: "styleLbl", Type: "xsd:string"},
-		{Local: "chOrder", Type: "dgm:ST_ChildOrderType", Default: "b"},
-		{Local: "moveWith", Type: "xsd:string"},
+		{Local: "name", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "styleLbl", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "chOrder", Type: "dgm:ST_ChildOrderType", Default: "b", HasDefault: true},
+		{Local: "moveWith", Type: "xsd:string", Default: "", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "alg", TypeSpace: NS, TypeName: "CT_Algorithm", Many: true},
@@ -1806,8 +1850,11 @@ var tLayoutNode = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LayoutNode
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type LayoutNode struct{ Node markup.Node }
 
-// Name returns the name attribute.
+// Name returns the name attribute, or "" and false when it is absent.
 func (v LayoutNode) Name() (string, bool) {
+	if _, ok := v.Node.Attr("", "name"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "name")
 }
 
@@ -1816,8 +1863,11 @@ func (v LayoutNode) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// StyleLbl returns the styleLbl attribute.
+// StyleLbl returns the styleLbl attribute, or "" and false when it is absent.
 func (v LayoutNode) StyleLbl() (string, bool) {
+	if _, ok := v.Node.Attr("", "styleLbl"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "styleLbl")
 }
 
@@ -1826,21 +1876,24 @@ func (v LayoutNode) SetStyleLbl(x string) error {
 	return schema.SetAttr(v.Node, "", "styleLbl", x)
 }
 
-// ChOrder returns the chOrder attribute, or "b" and false when it is absent.
+// ChOrder returns the chOrder attribute, or "b" and false when it is absent. Text outside the schema's type reads as absent.
 func (v LayoutNode) ChOrder() (ChildOrderType, bool) {
 	if _, ok := v.Node.Attr("", "chOrder"); !ok {
 		return ChildOrderType("b"), false
 	}
-	return schema.Enum[ChildOrderType](v.Node, "", "chOrder")
+	return schema.Restrict(rDgmChildOrderType, v.Node, "", "chOrder", schema.Enum[ChildOrderType])
 }
 
 // SetChOrder sets the chOrder attribute.
 func (v LayoutNode) SetChOrder(x ChildOrderType) error {
-	return schema.SetAttr(v.Node, "", "chOrder", string(x))
+	return rDgmChildOrderType.Set(v.Node, "", "chOrder", string(x))
 }
 
-// MoveWith returns the moveWith attribute.
+// MoveWith returns the moveWith attribute, or "" and false when it is absent.
 func (v LayoutNode) MoveWith() (string, bool) {
+	if _, ok := v.Node.Attr("", "moveWith"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "moveWith")
 }
 
@@ -2071,14 +2124,14 @@ func (v LayoutNode) EachExtLst() iter.Seq[dml.OfficeArtExtensionList] {
 
 var tForEach = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ForEach"}, View: "ForEach",
 	Attributes: []schema.Attribute{
-		{Local: "name", Type: "xsd:string"},
-		{Local: "ref", Type: "xsd:string"},
-		{Local: "axis", Type: "dgm:ST_AxisTypes", Default: "none"},
-		{Local: "ptType", Type: "dgm:ST_ElementTypes", Default: "all"},
-		{Local: "hideLastTrans", Type: "dgm:ST_Booleans", Default: "true"},
-		{Local: "st", Type: "dgm:ST_Ints", Default: "1"},
-		{Local: "cnt", Type: "dgm:ST_UnsignedInts", Default: "0"},
-		{Local: "step", Type: "dgm:ST_Ints", Default: "1"},
+		{Local: "name", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "ref", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "axis", Type: "dgm:ST_AxisTypes", Default: "none", HasDefault: true},
+		{Local: "ptType", Type: "dgm:ST_ElementTypes", Default: "all", HasDefault: true},
+		{Local: "hideLastTrans", Type: "dgm:ST_Booleans", Default: "true", HasDefault: true},
+		{Local: "st", Type: "dgm:ST_Ints", Default: "1", HasDefault: true},
+		{Local: "cnt", Type: "dgm:ST_UnsignedInts", Default: "0", HasDefault: true},
+		{Local: "step", Type: "dgm:ST_Ints", Default: "1", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "alg", TypeSpace: NS, TypeName: "CT_Algorithm", Many: true},
@@ -2097,8 +2150,11 @@ var tForEach = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ForEach"}, Vi
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type ForEach struct{ Node markup.Node }
 
-// Name returns the name attribute.
+// Name returns the name attribute, or "" and false when it is absent.
 func (v ForEach) Name() (string, bool) {
+	if _, ok := v.Node.Attr("", "name"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "name")
 }
 
@@ -2107,8 +2163,11 @@ func (v ForEach) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// Ref returns the ref attribute.
+// Ref returns the ref attribute, or "" and false when it is absent.
 func (v ForEach) Ref() (string, bool) {
+	if _, ok := v.Node.Attr("", "ref"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "ref")
 }
 
@@ -2117,64 +2176,82 @@ func (v ForEach) SetRef(x string) error {
 	return schema.SetAttr(v.Node, "", "ref", x)
 }
 
-// Axis returns the axis attribute.
+// Axis returns the axis attribute, or "none" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ForEach) Axis() ([]string, bool) {
-	return schema.List(v.Node, "", "axis")
+	if _, ok := v.Node.Attr("", "axis"); !ok {
+		return []string{"none"}, false
+	}
+	return schema.Restrict(rDgmAxisTypes, v.Node, "", "axis", schema.List)
 }
 
 // SetAxis sets the axis attribute.
 func (v ForEach) SetAxis(x []string) error {
-	return schema.SetList(v.Node, "", "axis", x)
+	return rDgmAxisTypes.Set(v.Node, "", "axis", strings.Join(x, " "))
 }
 
-// PtType returns the ptType attribute.
+// PtType returns the ptType attribute, or "all" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ForEach) PtType() ([]string, bool) {
-	return schema.List(v.Node, "", "ptType")
+	if _, ok := v.Node.Attr("", "ptType"); !ok {
+		return []string{"all"}, false
+	}
+	return schema.Restrict(rDgmElementTypes, v.Node, "", "ptType", schema.List)
 }
 
 // SetPtType sets the ptType attribute.
 func (v ForEach) SetPtType(x []string) error {
-	return schema.SetList(v.Node, "", "ptType", x)
+	return rDgmElementTypes.Set(v.Node, "", "ptType", strings.Join(x, " "))
 }
 
-// HideLastTrans returns the hideLastTrans attribute.
+// HideLastTrans returns the hideLastTrans attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ForEach) HideLastTrans() ([]string, bool) {
-	return schema.List(v.Node, "", "hideLastTrans")
+	if _, ok := v.Node.Attr("", "hideLastTrans"); !ok {
+		return []string{"true"}, false
+	}
+	return schema.Restrict(rDgmBooleans, v.Node, "", "hideLastTrans", schema.List)
 }
 
 // SetHideLastTrans sets the hideLastTrans attribute.
 func (v ForEach) SetHideLastTrans(x []string) error {
-	return schema.SetList(v.Node, "", "hideLastTrans", x)
+	return rDgmBooleans.Set(v.Node, "", "hideLastTrans", strings.Join(x, " "))
 }
 
-// St returns the st attribute.
+// St returns the st attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ForEach) St() ([]string, bool) {
-	return schema.List(v.Node, "", "st")
+	if _, ok := v.Node.Attr("", "st"); !ok {
+		return []string{"1"}, false
+	}
+	return schema.Restrict(rDgmInts, v.Node, "", "st", schema.List)
 }
 
 // SetSt sets the st attribute.
 func (v ForEach) SetSt(x []string) error {
-	return schema.SetList(v.Node, "", "st", x)
+	return rDgmInts.Set(v.Node, "", "st", strings.Join(x, " "))
 }
 
-// Cnt returns the cnt attribute.
+// Cnt returns the cnt attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ForEach) Cnt() ([]string, bool) {
-	return schema.List(v.Node, "", "cnt")
+	if _, ok := v.Node.Attr("", "cnt"); !ok {
+		return []string{"0"}, false
+	}
+	return schema.Restrict(rDgmUnsignedInts, v.Node, "", "cnt", schema.List)
 }
 
 // SetCnt sets the cnt attribute.
 func (v ForEach) SetCnt(x []string) error {
-	return schema.SetList(v.Node, "", "cnt", x)
+	return rDgmUnsignedInts.Set(v.Node, "", "cnt", strings.Join(x, " "))
 }
 
-// Step returns the step attribute.
+// Step returns the step attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ForEach) Step() ([]string, bool) {
-	return schema.List(v.Node, "", "step")
+	if _, ok := v.Node.Attr("", "step"); !ok {
+		return []string{"1"}, false
+	}
+	return schema.Restrict(rDgmInts, v.Node, "", "step", schema.List)
 }
 
 // SetStep sets the step attribute.
 func (v ForEach) SetStep(x []string) error {
-	return schema.SetList(v.Node, "", "step", x)
+	return rDgmInts.Set(v.Node, "", "step", strings.Join(x, " "))
 }
 
 // Alg returns the first dgm:alg child, zero if there is none.
@@ -2377,15 +2454,15 @@ func (v ForEach) EachExtLst() iter.Seq[dml.OfficeArtExtensionList] {
 
 var tWhen = schema.Type{Name: markup.Name{Space: NS, Local: "CT_When"}, View: "When",
 	Attributes: []schema.Attribute{
-		{Local: "name", Type: "xsd:string"},
-		{Local: "axis", Type: "dgm:ST_AxisTypes", Default: "none"},
-		{Local: "ptType", Type: "dgm:ST_ElementTypes", Default: "all"},
-		{Local: "hideLastTrans", Type: "dgm:ST_Booleans", Default: "true"},
-		{Local: "st", Type: "dgm:ST_Ints", Default: "1"},
-		{Local: "cnt", Type: "dgm:ST_UnsignedInts", Default: "0"},
-		{Local: "step", Type: "dgm:ST_Ints", Default: "1"},
+		{Local: "name", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "axis", Type: "dgm:ST_AxisTypes", Default: "none", HasDefault: true},
+		{Local: "ptType", Type: "dgm:ST_ElementTypes", Default: "all", HasDefault: true},
+		{Local: "hideLastTrans", Type: "dgm:ST_Booleans", Default: "true", HasDefault: true},
+		{Local: "st", Type: "dgm:ST_Ints", Default: "1", HasDefault: true},
+		{Local: "cnt", Type: "dgm:ST_UnsignedInts", Default: "0", HasDefault: true},
+		{Local: "step", Type: "dgm:ST_Ints", Default: "1", HasDefault: true},
 		{Local: "func", Type: "dgm:ST_FunctionType", Required: true},
-		{Local: "arg", Type: "dgm:ST_FunctionArgument", Default: "none"},
+		{Local: "arg", Type: "dgm:ST_FunctionArgument", Default: "none", HasDefault: true},
 		{Local: "op", Type: "dgm:ST_FunctionOperator", Required: true},
 		{Local: "val", Type: "dgm:ST_FunctionValue", Required: true},
 	},
@@ -2406,8 +2483,11 @@ var tWhen = schema.Type{Name: markup.Name{Space: NS, Local: "CT_When"}, View: "W
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type When struct{ Node markup.Node }
 
-// Name returns the name attribute.
+// Name returns the name attribute, or "" and false when it is absent.
 func (v When) Name() (string, bool) {
+	if _, ok := v.Node.Attr("", "name"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "name")
 }
 
@@ -2416,107 +2496,125 @@ func (v When) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// Axis returns the axis attribute.
+// Axis returns the axis attribute, or "none" and false when it is absent. Text outside the schema's type reads as absent.
 func (v When) Axis() ([]string, bool) {
-	return schema.List(v.Node, "", "axis")
+	if _, ok := v.Node.Attr("", "axis"); !ok {
+		return []string{"none"}, false
+	}
+	return schema.Restrict(rDgmAxisTypes, v.Node, "", "axis", schema.List)
 }
 
 // SetAxis sets the axis attribute.
 func (v When) SetAxis(x []string) error {
-	return schema.SetList(v.Node, "", "axis", x)
+	return rDgmAxisTypes.Set(v.Node, "", "axis", strings.Join(x, " "))
 }
 
-// PtType returns the ptType attribute.
+// PtType returns the ptType attribute, or "all" and false when it is absent. Text outside the schema's type reads as absent.
 func (v When) PtType() ([]string, bool) {
-	return schema.List(v.Node, "", "ptType")
+	if _, ok := v.Node.Attr("", "ptType"); !ok {
+		return []string{"all"}, false
+	}
+	return schema.Restrict(rDgmElementTypes, v.Node, "", "ptType", schema.List)
 }
 
 // SetPtType sets the ptType attribute.
 func (v When) SetPtType(x []string) error {
-	return schema.SetList(v.Node, "", "ptType", x)
+	return rDgmElementTypes.Set(v.Node, "", "ptType", strings.Join(x, " "))
 }
 
-// HideLastTrans returns the hideLastTrans attribute.
+// HideLastTrans returns the hideLastTrans attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v When) HideLastTrans() ([]string, bool) {
-	return schema.List(v.Node, "", "hideLastTrans")
+	if _, ok := v.Node.Attr("", "hideLastTrans"); !ok {
+		return []string{"true"}, false
+	}
+	return schema.Restrict(rDgmBooleans, v.Node, "", "hideLastTrans", schema.List)
 }
 
 // SetHideLastTrans sets the hideLastTrans attribute.
 func (v When) SetHideLastTrans(x []string) error {
-	return schema.SetList(v.Node, "", "hideLastTrans", x)
+	return rDgmBooleans.Set(v.Node, "", "hideLastTrans", strings.Join(x, " "))
 }
 
-// St returns the st attribute.
+// St returns the st attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v When) St() ([]string, bool) {
-	return schema.List(v.Node, "", "st")
+	if _, ok := v.Node.Attr("", "st"); !ok {
+		return []string{"1"}, false
+	}
+	return schema.Restrict(rDgmInts, v.Node, "", "st", schema.List)
 }
 
 // SetSt sets the st attribute.
 func (v When) SetSt(x []string) error {
-	return schema.SetList(v.Node, "", "st", x)
+	return rDgmInts.Set(v.Node, "", "st", strings.Join(x, " "))
 }
 
-// Cnt returns the cnt attribute.
+// Cnt returns the cnt attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v When) Cnt() ([]string, bool) {
-	return schema.List(v.Node, "", "cnt")
+	if _, ok := v.Node.Attr("", "cnt"); !ok {
+		return []string{"0"}, false
+	}
+	return schema.Restrict(rDgmUnsignedInts, v.Node, "", "cnt", schema.List)
 }
 
 // SetCnt sets the cnt attribute.
 func (v When) SetCnt(x []string) error {
-	return schema.SetList(v.Node, "", "cnt", x)
+	return rDgmUnsignedInts.Set(v.Node, "", "cnt", strings.Join(x, " "))
 }
 
-// Step returns the step attribute.
+// Step returns the step attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v When) Step() ([]string, bool) {
-	return schema.List(v.Node, "", "step")
+	if _, ok := v.Node.Attr("", "step"); !ok {
+		return []string{"1"}, false
+	}
+	return schema.Restrict(rDgmInts, v.Node, "", "step", schema.List)
 }
 
 // SetStep sets the step attribute.
 func (v When) SetStep(x []string) error {
-	return schema.SetList(v.Node, "", "step", x)
+	return rDgmInts.Set(v.Node, "", "step", strings.Join(x, " "))
 }
 
-// Func returns the func attribute.
+// Func returns the func attribute. Text outside the schema's type reads as absent.
 func (v When) Func() (FunctionType, bool) {
-	return schema.Enum[FunctionType](v.Node, "", "func")
+	return schema.Restrict(rDgmFunctionType, v.Node, "", "func", schema.Enum[FunctionType])
 }
 
 // SetFunc sets the func attribute.
 func (v When) SetFunc(x FunctionType) error {
-	return schema.SetAttr(v.Node, "", "func", string(x))
+	return rDgmFunctionType.Set(v.Node, "", "func", string(x))
 }
 
-// Arg returns the arg attribute, or "none" and false when it is absent.
+// Arg returns the arg attribute, or "none" and false when it is absent. Text outside the schema's type reads as absent.
 func (v When) Arg() (string, bool) {
 	if _, ok := v.Node.Attr("", "arg"); !ok {
 		return "none", false
 	}
-	return v.Node.Attr("", "arg")
+	return schema.Restrict(rDgmFunctionArgument, v.Node, "", "arg", markup.Node.Attr)
 }
 
 // SetArg sets the arg attribute.
 func (v When) SetArg(x string) error {
-	return schema.SetAttr(v.Node, "", "arg", x)
+	return rDgmFunctionArgument.Set(v.Node, "", "arg", x)
 }
 
-// Op returns the op attribute.
+// Op returns the op attribute. Text outside the schema's type reads as absent.
 func (v When) Op() (FunctionOperator, bool) {
-	return schema.Enum[FunctionOperator](v.Node, "", "op")
+	return schema.Restrict(rDgmFunctionOperator, v.Node, "", "op", schema.Enum[FunctionOperator])
 }
 
 // SetOp sets the op attribute.
 func (v When) SetOp(x FunctionOperator) error {
-	return schema.SetAttr(v.Node, "", "op", string(x))
+	return rDgmFunctionOperator.Set(v.Node, "", "op", string(x))
 }
 
-// Val returns the val attribute.
-func (v When) Val() (bool, bool) {
-	return schema.Bool(v.Node, "", "val")
+// Val returns the val attribute. Text outside the schema's type reads as absent.
+func (v When) Val() (schema.NumberOrToken, bool) {
+	return schema.Restrict(rDgmFunctionValue, v.Node, "", "val", schema.NumberOrTokenAttr)
 }
 
 // SetVal sets the val attribute.
-func (v When) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+func (v When) SetVal(x schema.NumberOrToken) error {
+	return rDgmFunctionValue.SetNumberOrToken(v.Node, "", "val", x)
 }
 
 // Alg returns the first dgm:alg child, zero if there is none.
@@ -2719,7 +2817,7 @@ func (v When) EachExtLst() iter.Seq[dml.OfficeArtExtensionList] {
 
 var tOtherwise = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Otherwise"}, View: "Otherwise",
 	Attributes: []schema.Attribute{
-		{Local: "name", Type: "xsd:string"},
+		{Local: "name", Type: "xsd:string", Default: "", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "alg", TypeSpace: NS, TypeName: "CT_Algorithm", Many: true},
@@ -2738,8 +2836,11 @@ var tOtherwise = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Otherwise"}
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type Otherwise struct{ Node markup.Node }
 
-// Name returns the name attribute.
+// Name returns the name attribute, or "" and false when it is absent.
 func (v Otherwise) Name() (string, bool) {
+	if _, ok := v.Node.Attr("", "name"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "name")
 }
 
@@ -2948,7 +3049,7 @@ func (v Otherwise) EachExtLst() iter.Seq[dml.OfficeArtExtensionList] {
 
 var tChoose = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Choose"}, View: "Choose",
 	Attributes: []schema.Attribute{
-		{Local: "name", Type: "xsd:string"},
+		{Local: "name", Type: "xsd:string", Default: "", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "if", TypeSpace: NS, TypeName: "CT_When", Many: true},
@@ -2960,8 +3061,11 @@ var tChoose = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Choose"}, View
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type Choose struct{ Node markup.Node }
 
-// Name returns the name attribute.
+// Name returns the name attribute, or "" and false when it is absent.
 func (v Choose) Name() (string, bool) {
+	if _, ok := v.Node.Attr("", "name"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "name")
 }
 
@@ -3005,7 +3109,7 @@ func (v Choose) EnsureElse() (Otherwise, error) {
 
 var tSampleData = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SampleData"}, View: "SampleData",
 	Attributes: []schema.Attribute{
-		{Local: "useDef", Type: "xsd:boolean", Default: "false"},
+		{Local: "useDef", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "dataModel", TypeSpace: NS, TypeName: "CT_DataModel"},
@@ -3016,17 +3120,17 @@ var tSampleData = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SampleData
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type SampleData struct{ Node markup.Node }
 
-// UseDef returns the useDef attribute, or "false" and false when it is absent.
+// UseDef returns the useDef attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v SampleData) UseDef() (bool, bool) {
 	if _, ok := v.Node.Attr("", "useDef"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "useDef")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "useDef", schema.Bool)
 }
 
 // SetUseDef sets the useDef attribute.
 func (v SampleData) SetUseDef(x bool) error {
-	return schema.SetBool(v.Node, "", "useDef", x)
+	return rXsdBoolean.SetBool(v.Node, "", "useDef", x)
 }
 
 // DataModel returns the first dgm:dataModel child, zero if there is none.
@@ -3061,14 +3165,14 @@ func (v Category) SetType(x string) error {
 	return schema.SetAttr(v.Node, "", "type", x)
 }
 
-// Pri returns the pri attribute.
+// Pri returns the pri attribute. Text outside the schema's type reads as absent.
 func (v Category) Pri() (uint64, bool) {
-	return schema.Uint(v.Node, "", "pri")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "pri", schema.Uint)
 }
 
 // SetPri sets the pri attribute.
 func (v Category) SetPri(x uint64) error {
-	return schema.SetUint(v.Node, "", "pri", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "pri", strconv.FormatUint(x, 10))
 }
 
 var tCategories = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Categories"}, View: "Categories",
@@ -3105,7 +3209,7 @@ func (v Categories) EachCat() iter.Seq[Category] {
 
 var tName = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Name"}, View: "Name",
 	Attributes: []schema.Attribute{
-		{Local: "lang", Type: "xsd:string"},
+		{Local: "lang", Type: "xsd:string", Default: "", HasDefault: true},
 		{Local: "val", Type: "xsd:string", Required: true},
 	},
 }
@@ -3114,8 +3218,11 @@ var tName = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Name"}, View: "N
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type Name struct{ Node markup.Node }
 
-// Lang returns the lang attribute.
+// Lang returns the lang attribute, or "" and false when it is absent.
 func (v Name) Lang() (string, bool) {
+	if _, ok := v.Node.Attr("", "lang"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "lang")
 }
 
@@ -3136,7 +3243,7 @@ func (v Name) SetVal(x string) error {
 
 var tDescription = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Description"}, View: "Description",
 	Attributes: []schema.Attribute{
-		{Local: "lang", Type: "xsd:string"},
+		{Local: "lang", Type: "xsd:string", Default: "", HasDefault: true},
 		{Local: "val", Type: "xsd:string", Required: true},
 	},
 }
@@ -3145,8 +3252,11 @@ var tDescription = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Descripti
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type Description struct{ Node markup.Node }
 
-// Lang returns the lang attribute.
+// Lang returns the lang attribute, or "" and false when it is absent.
 func (v Description) Lang() (string, bool) {
+	if _, ok := v.Node.Attr("", "lang"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "lang")
 }
 
@@ -3167,9 +3277,9 @@ func (v Description) SetVal(x string) error {
 
 var tDiagramDefinition = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DiagramDefinition"}, View: "DiagramDefinition",
 	Attributes: []schema.Attribute{
-		{Local: "uniqueId", Type: "xsd:string"},
+		{Local: "uniqueId", Type: "xsd:string", Default: "", HasDefault: true},
 		{Local: "minVer", Type: "xsd:string"},
-		{Local: "defStyle", Type: "xsd:string"},
+		{Local: "defStyle", Type: "xsd:string", Default: "", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "title", TypeSpace: NS, TypeName: "CT_Name", Many: true},
@@ -3187,8 +3297,11 @@ var tDiagramDefinition = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Dia
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type DiagramDefinition struct{ Node markup.Node }
 
-// UniqueId returns the uniqueId attribute.
+// UniqueId returns the uniqueId attribute, or "" and false when it is absent.
 func (v DiagramDefinition) UniqueId() (string, bool) {
+	if _, ok := v.Node.Attr("", "uniqueId"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "uniqueId")
 }
 
@@ -3207,8 +3320,11 @@ func (v DiagramDefinition) SetMinVer(x string) error {
 	return schema.SetAttr(v.Node, "", "minVer", x)
 }
 
-// DefStyle returns the defStyle attribute.
+// DefStyle returns the defStyle attribute, or "" and false when it is absent.
 func (v DiagramDefinition) DefStyle() (string, bool) {
+	if _, ok := v.Node.Attr("", "defStyle"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "defStyle")
 }
 
@@ -3331,8 +3447,8 @@ var tDiagramDefinitionHeader = schema.Type{Name: markup.Name{Space: NS, Local: "
 	Attributes: []schema.Attribute{
 		{Local: "uniqueId", Type: "xsd:string", Required: true},
 		{Local: "minVer", Type: "xsd:string"},
-		{Local: "defStyle", Type: "xsd:string"},
-		{Local: "resId", Type: "xsd:int", Default: "0"},
+		{Local: "defStyle", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "resId", Type: "xsd:int", Default: "0", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "title", TypeSpace: NS, TypeName: "CT_Name", Many: true},
@@ -3366,8 +3482,11 @@ func (v DiagramDefinitionHeader) SetMinVer(x string) error {
 	return schema.SetAttr(v.Node, "", "minVer", x)
 }
 
-// DefStyle returns the defStyle attribute.
+// DefStyle returns the defStyle attribute, or "" and false when it is absent.
 func (v DiagramDefinitionHeader) DefStyle() (string, bool) {
+	if _, ok := v.Node.Attr("", "defStyle"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "defStyle")
 }
 
@@ -3376,17 +3495,17 @@ func (v DiagramDefinitionHeader) SetDefStyle(x string) error {
 	return schema.SetAttr(v.Node, "", "defStyle", x)
 }
 
-// ResId returns the resId attribute, or "0" and false when it is absent.
+// ResId returns the resId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v DiagramDefinitionHeader) ResId() (int64, bool) {
 	if _, ok := v.Node.Attr("", "resId"); !ok {
 		return 0, false
 	}
-	return schema.Int(v.Node, "", "resId")
+	return schema.Restrict(rXsdInt, v.Node, "", "resId", schema.Int)
 }
 
 // SetResId sets the resId attribute.
 func (v DiagramDefinitionHeader) SetResId(x int64) error {
-	return schema.SetInt(v.Node, "", "resId", x)
+	return rXsdInt.Set(v.Node, "", "resId", strconv.FormatInt(x, 10))
 }
 
 // Title returns the first dgm:title child, zero if there is none.
@@ -3489,10 +3608,10 @@ func (v DiagramDefinitionHeaderLst) EachLayoutDefHdr() iter.Seq[DiagramDefinitio
 
 var tRelIds = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RelIds"}, View: "RelIds",
 	Attributes: []schema.Attribute{
-		{Space: nsR, Local: "dm", Type: "r:ST_RelationshipId", Required: true},
-		{Space: nsR, Local: "lo", Type: "r:ST_RelationshipId", Required: true},
-		{Space: nsR, Local: "qs", Type: "r:ST_RelationshipId", Required: true},
-		{Space: nsR, Local: "cs", Type: "r:ST_RelationshipId", Required: true},
+		{Space: nsR, Local: "dm", Type: "r:ST_RelationshipId", Required: true, Default: "", HasDefault: true},
+		{Space: nsR, Local: "lo", Type: "r:ST_RelationshipId", Required: true, Default: "", HasDefault: true},
+		{Space: nsR, Local: "qs", Type: "r:ST_RelationshipId", Required: true, Default: "", HasDefault: true},
+		{Space: nsR, Local: "cs", Type: "r:ST_RelationshipId", Required: true, Default: "", HasDefault: true},
 	},
 }
 
@@ -3500,8 +3619,11 @@ var tRelIds = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RelIds"}, View
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type RelIds struct{ Node markup.Node }
 
-// RDm returns the r:dm attribute.
+// RDm returns the r:dm attribute, or "" and false when it is absent.
 func (v RelIds) RDm() (string, bool) {
+	if _, ok := v.Node.Attr(nsR, "dm"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(nsR, "dm")
 }
 
@@ -3510,8 +3632,11 @@ func (v RelIds) SetRDm(x string) error {
 	return schema.SetAttr(v.Node, nsR, "dm", x)
 }
 
-// RLo returns the r:lo attribute.
+// RLo returns the r:lo attribute, or "" and false when it is absent.
 func (v RelIds) RLo() (string, bool) {
+	if _, ok := v.Node.Attr(nsR, "lo"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(nsR, "lo")
 }
 
@@ -3520,8 +3645,11 @@ func (v RelIds) SetRLo(x string) error {
 	return schema.SetAttr(v.Node, nsR, "lo", x)
 }
 
-// RQs returns the r:qs attribute.
+// RQs returns the r:qs attribute, or "" and false when it is absent.
 func (v RelIds) RQs() (string, bool) {
+	if _, ok := v.Node.Attr(nsR, "qs"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(nsR, "qs")
 }
 
@@ -3530,8 +3658,11 @@ func (v RelIds) SetRQs(x string) error {
 	return schema.SetAttr(v.Node, nsR, "qs", x)
 }
 
-// RCs returns the r:cs attribute.
+// RCs returns the r:cs attribute, or "" and false when it is absent.
 func (v RelIds) RCs() (string, bool) {
+	if _, ok := v.Node.Attr(nsR, "cs"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(nsR, "cs")
 }
 
@@ -3611,24 +3742,24 @@ func (v ElemPropSet) SetPresStyleLbl(x string) error {
 	return schema.SetAttr(v.Node, "", "presStyleLbl", x)
 }
 
-// PresStyleIdx returns the presStyleIdx attribute.
+// PresStyleIdx returns the presStyleIdx attribute. Text outside the schema's type reads as absent.
 func (v ElemPropSet) PresStyleIdx() (int64, bool) {
-	return schema.Int(v.Node, "", "presStyleIdx")
+	return schema.Restrict(rXsdInt, v.Node, "", "presStyleIdx", schema.Int)
 }
 
 // SetPresStyleIdx sets the presStyleIdx attribute.
 func (v ElemPropSet) SetPresStyleIdx(x int64) error {
-	return schema.SetInt(v.Node, "", "presStyleIdx", x)
+	return rXsdInt.Set(v.Node, "", "presStyleIdx", strconv.FormatInt(x, 10))
 }
 
-// PresStyleCnt returns the presStyleCnt attribute.
+// PresStyleCnt returns the presStyleCnt attribute. Text outside the schema's type reads as absent.
 func (v ElemPropSet) PresStyleCnt() (int64, bool) {
-	return schema.Int(v.Node, "", "presStyleCnt")
+	return schema.Restrict(rXsdInt, v.Node, "", "presStyleCnt", schema.Int)
 }
 
 // SetPresStyleCnt sets the presStyleCnt attribute.
 func (v ElemPropSet) SetPresStyleCnt(x int64) error {
-	return schema.SetInt(v.Node, "", "presStyleCnt", x)
+	return rXsdInt.Set(v.Node, "", "presStyleCnt", strconv.FormatInt(x, 10))
 }
 
 // LoTypeId returns the loTypeId attribute.
@@ -3691,14 +3822,14 @@ func (v ElemPropSet) SetCsCatId(x string) error {
 	return schema.SetAttr(v.Node, "", "csCatId", x)
 }
 
-// Coherent3DOff returns the coherent3DOff attribute.
+// Coherent3DOff returns the coherent3DOff attribute. Text outside the schema's type reads as absent.
 func (v ElemPropSet) Coherent3DOff() (bool, bool) {
-	return schema.Bool(v.Node, "", "coherent3DOff")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "coherent3DOff", schema.Bool)
 }
 
 // SetCoherent3DOff sets the coherent3DOff attribute.
 func (v ElemPropSet) SetCoherent3DOff(x bool) error {
-	return schema.SetBool(v.Node, "", "coherent3DOff", x)
+	return rXsdBoolean.SetBool(v.Node, "", "coherent3DOff", x)
 }
 
 // PhldrT returns the phldrT attribute.
@@ -3711,154 +3842,154 @@ func (v ElemPropSet) SetPhldrT(x string) error {
 	return schema.SetAttr(v.Node, "", "phldrT", x)
 }
 
-// Phldr returns the phldr attribute.
+// Phldr returns the phldr attribute. Text outside the schema's type reads as absent.
 func (v ElemPropSet) Phldr() (bool, bool) {
-	return schema.Bool(v.Node, "", "phldr")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "phldr", schema.Bool)
 }
 
 // SetPhldr sets the phldr attribute.
 func (v ElemPropSet) SetPhldr(x bool) error {
-	return schema.SetBool(v.Node, "", "phldr", x)
+	return rXsdBoolean.SetBool(v.Node, "", "phldr", x)
 }
 
-// CustAng returns the custAng attribute.
+// CustAng returns the custAng attribute. Text outside the schema's type reads as absent.
 func (v ElemPropSet) CustAng() (int64, bool) {
-	return schema.Int(v.Node, "", "custAng")
+	return schema.Restrict(rXsdInt, v.Node, "", "custAng", schema.Int)
 }
 
 // SetCustAng sets the custAng attribute.
 func (v ElemPropSet) SetCustAng(x int64) error {
-	return schema.SetInt(v.Node, "", "custAng", x)
+	return rXsdInt.Set(v.Node, "", "custAng", strconv.FormatInt(x, 10))
 }
 
-// CustFlipVert returns the custFlipVert attribute.
+// CustFlipVert returns the custFlipVert attribute. Text outside the schema's type reads as absent.
 func (v ElemPropSet) CustFlipVert() (bool, bool) {
-	return schema.Bool(v.Node, "", "custFlipVert")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "custFlipVert", schema.Bool)
 }
 
 // SetCustFlipVert sets the custFlipVert attribute.
 func (v ElemPropSet) SetCustFlipVert(x bool) error {
-	return schema.SetBool(v.Node, "", "custFlipVert", x)
+	return rXsdBoolean.SetBool(v.Node, "", "custFlipVert", x)
 }
 
-// CustFlipHor returns the custFlipHor attribute.
+// CustFlipHor returns the custFlipHor attribute. Text outside the schema's type reads as absent.
 func (v ElemPropSet) CustFlipHor() (bool, bool) {
-	return schema.Bool(v.Node, "", "custFlipHor")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "custFlipHor", schema.Bool)
 }
 
 // SetCustFlipHor sets the custFlipHor attribute.
 func (v ElemPropSet) SetCustFlipHor(x bool) error {
-	return schema.SetBool(v.Node, "", "custFlipHor", x)
+	return rXsdBoolean.SetBool(v.Node, "", "custFlipHor", x)
 }
 
-// CustSzX returns the custSzX attribute.
+// CustSzX returns the custSzX attribute. Text outside the schema's type reads as absent.
 func (v ElemPropSet) CustSzX() (int64, bool) {
-	return schema.Int(v.Node, "", "custSzX")
+	return schema.Restrict(rXsdInt, v.Node, "", "custSzX", schema.Int)
 }
 
 // SetCustSzX sets the custSzX attribute.
 func (v ElemPropSet) SetCustSzX(x int64) error {
-	return schema.SetInt(v.Node, "", "custSzX", x)
+	return rXsdInt.Set(v.Node, "", "custSzX", strconv.FormatInt(x, 10))
 }
 
-// CustSzY returns the custSzY attribute.
+// CustSzY returns the custSzY attribute. Text outside the schema's type reads as absent.
 func (v ElemPropSet) CustSzY() (int64, bool) {
-	return schema.Int(v.Node, "", "custSzY")
+	return schema.Restrict(rXsdInt, v.Node, "", "custSzY", schema.Int)
 }
 
 // SetCustSzY sets the custSzY attribute.
 func (v ElemPropSet) SetCustSzY(x int64) error {
-	return schema.SetInt(v.Node, "", "custSzY", x)
+	return rXsdInt.Set(v.Node, "", "custSzY", strconv.FormatInt(x, 10))
 }
 
-// CustScaleX returns the custScaleX attribute.
-func (v ElemPropSet) CustScaleX() (schema.NumberOrPercent, bool) {
-	return schema.NumberOrPercentAttr(v.Node, "", "custScaleX")
+// CustScaleX returns the custScaleX attribute. Text outside the schema's type reads as absent.
+func (v ElemPropSet) CustScaleX() (schema.Percent, bool) {
+	return schema.Restrict(rDgmPrSetCustVal, v.Node, "", "custScaleX", schema.PercentAttr)
 }
 
 // SetCustScaleX sets the custScaleX attribute.
-func (v ElemPropSet) SetCustScaleX(x schema.NumberOrPercent) error {
-	return schema.SetNumberOrPercent(v.Node, "", "custScaleX", x)
+func (v ElemPropSet) SetCustScaleX(x schema.Percent) error {
+	return rDgmPrSetCustVal.SetPercent(v.Node, "", "custScaleX", x)
 }
 
-// CustScaleY returns the custScaleY attribute.
-func (v ElemPropSet) CustScaleY() (schema.NumberOrPercent, bool) {
-	return schema.NumberOrPercentAttr(v.Node, "", "custScaleY")
+// CustScaleY returns the custScaleY attribute. Text outside the schema's type reads as absent.
+func (v ElemPropSet) CustScaleY() (schema.Percent, bool) {
+	return schema.Restrict(rDgmPrSetCustVal, v.Node, "", "custScaleY", schema.PercentAttr)
 }
 
 // SetCustScaleY sets the custScaleY attribute.
-func (v ElemPropSet) SetCustScaleY(x schema.NumberOrPercent) error {
-	return schema.SetNumberOrPercent(v.Node, "", "custScaleY", x)
+func (v ElemPropSet) SetCustScaleY(x schema.Percent) error {
+	return rDgmPrSetCustVal.SetPercent(v.Node, "", "custScaleY", x)
 }
 
-// CustT returns the custT attribute.
+// CustT returns the custT attribute. Text outside the schema's type reads as absent.
 func (v ElemPropSet) CustT() (bool, bool) {
-	return schema.Bool(v.Node, "", "custT")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "custT", schema.Bool)
 }
 
 // SetCustT sets the custT attribute.
 func (v ElemPropSet) SetCustT(x bool) error {
-	return schema.SetBool(v.Node, "", "custT", x)
+	return rXsdBoolean.SetBool(v.Node, "", "custT", x)
 }
 
-// CustLinFactX returns the custLinFactX attribute.
-func (v ElemPropSet) CustLinFactX() (schema.NumberOrPercent, bool) {
-	return schema.NumberOrPercentAttr(v.Node, "", "custLinFactX")
+// CustLinFactX returns the custLinFactX attribute. Text outside the schema's type reads as absent.
+func (v ElemPropSet) CustLinFactX() (schema.Percent, bool) {
+	return schema.Restrict(rDgmPrSetCustVal, v.Node, "", "custLinFactX", schema.PercentAttr)
 }
 
 // SetCustLinFactX sets the custLinFactX attribute.
-func (v ElemPropSet) SetCustLinFactX(x schema.NumberOrPercent) error {
-	return schema.SetNumberOrPercent(v.Node, "", "custLinFactX", x)
+func (v ElemPropSet) SetCustLinFactX(x schema.Percent) error {
+	return rDgmPrSetCustVal.SetPercent(v.Node, "", "custLinFactX", x)
 }
 
-// CustLinFactY returns the custLinFactY attribute.
-func (v ElemPropSet) CustLinFactY() (schema.NumberOrPercent, bool) {
-	return schema.NumberOrPercentAttr(v.Node, "", "custLinFactY")
+// CustLinFactY returns the custLinFactY attribute. Text outside the schema's type reads as absent.
+func (v ElemPropSet) CustLinFactY() (schema.Percent, bool) {
+	return schema.Restrict(rDgmPrSetCustVal, v.Node, "", "custLinFactY", schema.PercentAttr)
 }
 
 // SetCustLinFactY sets the custLinFactY attribute.
-func (v ElemPropSet) SetCustLinFactY(x schema.NumberOrPercent) error {
-	return schema.SetNumberOrPercent(v.Node, "", "custLinFactY", x)
+func (v ElemPropSet) SetCustLinFactY(x schema.Percent) error {
+	return rDgmPrSetCustVal.SetPercent(v.Node, "", "custLinFactY", x)
 }
 
-// CustLinFactNeighborX returns the custLinFactNeighborX attribute.
-func (v ElemPropSet) CustLinFactNeighborX() (schema.NumberOrPercent, bool) {
-	return schema.NumberOrPercentAttr(v.Node, "", "custLinFactNeighborX")
+// CustLinFactNeighborX returns the custLinFactNeighborX attribute. Text outside the schema's type reads as absent.
+func (v ElemPropSet) CustLinFactNeighborX() (schema.Percent, bool) {
+	return schema.Restrict(rDgmPrSetCustVal, v.Node, "", "custLinFactNeighborX", schema.PercentAttr)
 }
 
 // SetCustLinFactNeighborX sets the custLinFactNeighborX attribute.
-func (v ElemPropSet) SetCustLinFactNeighborX(x schema.NumberOrPercent) error {
-	return schema.SetNumberOrPercent(v.Node, "", "custLinFactNeighborX", x)
+func (v ElemPropSet) SetCustLinFactNeighborX(x schema.Percent) error {
+	return rDgmPrSetCustVal.SetPercent(v.Node, "", "custLinFactNeighborX", x)
 }
 
-// CustLinFactNeighborY returns the custLinFactNeighborY attribute.
-func (v ElemPropSet) CustLinFactNeighborY() (schema.NumberOrPercent, bool) {
-	return schema.NumberOrPercentAttr(v.Node, "", "custLinFactNeighborY")
+// CustLinFactNeighborY returns the custLinFactNeighborY attribute. Text outside the schema's type reads as absent.
+func (v ElemPropSet) CustLinFactNeighborY() (schema.Percent, bool) {
+	return schema.Restrict(rDgmPrSetCustVal, v.Node, "", "custLinFactNeighborY", schema.PercentAttr)
 }
 
 // SetCustLinFactNeighborY sets the custLinFactNeighborY attribute.
-func (v ElemPropSet) SetCustLinFactNeighborY(x schema.NumberOrPercent) error {
-	return schema.SetNumberOrPercent(v.Node, "", "custLinFactNeighborY", x)
+func (v ElemPropSet) SetCustLinFactNeighborY(x schema.Percent) error {
+	return rDgmPrSetCustVal.SetPercent(v.Node, "", "custLinFactNeighborY", x)
 }
 
-// CustRadScaleRad returns the custRadScaleRad attribute.
-func (v ElemPropSet) CustRadScaleRad() (schema.NumberOrPercent, bool) {
-	return schema.NumberOrPercentAttr(v.Node, "", "custRadScaleRad")
+// CustRadScaleRad returns the custRadScaleRad attribute. Text outside the schema's type reads as absent.
+func (v ElemPropSet) CustRadScaleRad() (schema.Percent, bool) {
+	return schema.Restrict(rDgmPrSetCustVal, v.Node, "", "custRadScaleRad", schema.PercentAttr)
 }
 
 // SetCustRadScaleRad sets the custRadScaleRad attribute.
-func (v ElemPropSet) SetCustRadScaleRad(x schema.NumberOrPercent) error {
-	return schema.SetNumberOrPercent(v.Node, "", "custRadScaleRad", x)
+func (v ElemPropSet) SetCustRadScaleRad(x schema.Percent) error {
+	return rDgmPrSetCustVal.SetPercent(v.Node, "", "custRadScaleRad", x)
 }
 
-// CustRadScaleInc returns the custRadScaleInc attribute.
-func (v ElemPropSet) CustRadScaleInc() (schema.NumberOrPercent, bool) {
-	return schema.NumberOrPercentAttr(v.Node, "", "custRadScaleInc")
+// CustRadScaleInc returns the custRadScaleInc attribute. Text outside the schema's type reads as absent.
+func (v ElemPropSet) CustRadScaleInc() (schema.Percent, bool) {
+	return schema.Restrict(rDgmPrSetCustVal, v.Node, "", "custRadScaleInc", schema.PercentAttr)
 }
 
 // SetCustRadScaleInc sets the custRadScaleInc attribute.
-func (v ElemPropSet) SetCustRadScaleInc(x schema.NumberOrPercent) error {
-	return schema.SetNumberOrPercent(v.Node, "", "custRadScaleInc", x)
+func (v ElemPropSet) SetCustRadScaleInc(x schema.Percent) error {
+	return rDgmPrSetCustVal.SetPercent(v.Node, "", "custRadScaleInc", x)
 }
 
 // PresLayoutVars returns the first dgm:presLayoutVars child, zero if there is none.
@@ -3885,7 +4016,7 @@ func (v ElemPropSet) EnsureStyle() (dml.ShapeStyle, error) {
 
 var tOrgChart = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OrgChart"}, View: "OrgChart",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "xsd:boolean", Default: "false"},
+		{Local: "val", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -3893,22 +4024,22 @@ var tOrgChart = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OrgChart"}, 
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type OrgChart struct{ Node markup.Node }
 
-// Val returns the val attribute, or "false" and false when it is absent.
+// Val returns the val attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v OrgChart) Val() (bool, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v OrgChart) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }
 
 var tChildMax = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ChildMax"}, View: "ChildMax",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "dgm:ST_NodeCount", Default: "-1"},
+		{Local: "val", Type: "dgm:ST_NodeCount", Default: "-1", HasDefault: true},
 	},
 }
 
@@ -3916,22 +4047,22 @@ var tChildMax = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ChildMax"}, 
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type ChildMax struct{ Node markup.Node }
 
-// Val returns the val attribute, or "-1" and false when it is absent.
+// Val returns the val attribute, or "-1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ChildMax) Val() (int64, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return -1, false
 	}
-	return schema.Int(v.Node, "", "val")
+	return schema.Restrict(rDgmNodeCount, v.Node, "", "val", schema.Int)
 }
 
 // SetVal sets the val attribute.
 func (v ChildMax) SetVal(x int64) error {
-	return schema.SetInt(v.Node, "", "val", x)
+	return rDgmNodeCount.Set(v.Node, "", "val", strconv.FormatInt(x, 10))
 }
 
 var tChildPref = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ChildPref"}, View: "ChildPref",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "dgm:ST_NodeCount", Default: "-1"},
+		{Local: "val", Type: "dgm:ST_NodeCount", Default: "-1", HasDefault: true},
 	},
 }
 
@@ -3939,22 +4070,22 @@ var tChildPref = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ChildPref"}
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type ChildPref struct{ Node markup.Node }
 
-// Val returns the val attribute, or "-1" and false when it is absent.
+// Val returns the val attribute, or "-1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ChildPref) Val() (int64, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return -1, false
 	}
-	return schema.Int(v.Node, "", "val")
+	return schema.Restrict(rDgmNodeCount, v.Node, "", "val", schema.Int)
 }
 
 // SetVal sets the val attribute.
 func (v ChildPref) SetVal(x int64) error {
-	return schema.SetInt(v.Node, "", "val", x)
+	return rDgmNodeCount.Set(v.Node, "", "val", strconv.FormatInt(x, 10))
 }
 
 var tBulletEnabled = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BulletEnabled"}, View: "BulletEnabled",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "xsd:boolean", Default: "false"},
+		{Local: "val", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -3962,22 +4093,22 @@ var tBulletEnabled = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BulletE
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type BulletEnabled struct{ Node markup.Node }
 
-// Val returns the val attribute, or "false" and false when it is absent.
+// Val returns the val attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v BulletEnabled) Val() (bool, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v BulletEnabled) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }
 
 var tDirection = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Direction"}, View: "Direction",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "dgm:ST_Direction", Default: "norm"},
+		{Local: "val", Type: "dgm:ST_Direction", Default: "norm", HasDefault: true},
 	},
 }
 
@@ -3985,22 +4116,22 @@ var tDirection = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Direction"}
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type Direction struct{ Node markup.Node }
 
-// Val returns the val attribute, or "norm" and false when it is absent.
+// Val returns the val attribute, or "norm" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Direction) Val() (DirectionValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return DirectionValue("norm"), false
 	}
-	return schema.Enum[DirectionValue](v.Node, "", "val")
+	return schema.Restrict(rDgmDirection, v.Node, "", "val", schema.Enum[DirectionValue])
 }
 
 // SetVal sets the val attribute.
 func (v Direction) SetVal(x DirectionValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rDgmDirection.Set(v.Node, "", "val", string(x))
 }
 
 var tHierBranchStyle = schema.Type{Name: markup.Name{Space: NS, Local: "CT_HierBranchStyle"}, View: "HierBranchStyle",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "dgm:ST_HierBranchStyle", Default: "std"},
+		{Local: "val", Type: "dgm:ST_HierBranchStyle", Default: "std", HasDefault: true},
 	},
 }
 
@@ -4008,22 +4139,22 @@ var tHierBranchStyle = schema.Type{Name: markup.Name{Space: NS, Local: "CT_HierB
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type HierBranchStyle struct{ Node markup.Node }
 
-// Val returns the val attribute, or "std" and false when it is absent.
+// Val returns the val attribute, or "std" and false when it is absent. Text outside the schema's type reads as absent.
 func (v HierBranchStyle) Val() (HierBranchStyleValue, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return HierBranchStyleValue("std"), false
 	}
-	return schema.Enum[HierBranchStyleValue](v.Node, "", "val")
+	return schema.Restrict(rDgmHierBranchStyle, v.Node, "", "val", schema.Enum[HierBranchStyleValue])
 }
 
 // SetVal sets the val attribute.
 func (v HierBranchStyle) SetVal(x HierBranchStyleValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rDgmHierBranchStyle.Set(v.Node, "", "val", string(x))
 }
 
 var tAnimOne = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AnimOne"}, View: "AnimOne",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "dgm:ST_AnimOneStr", Default: "one"},
+		{Local: "val", Type: "dgm:ST_AnimOneStr", Default: "one", HasDefault: true},
 	},
 }
 
@@ -4031,22 +4162,22 @@ var tAnimOne = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AnimOne"}, Vi
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type AnimOne struct{ Node markup.Node }
 
-// Val returns the val attribute, or "one" and false when it is absent.
+// Val returns the val attribute, or "one" and false when it is absent. Text outside the schema's type reads as absent.
 func (v AnimOne) Val() (AnimOneStr, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return AnimOneStr("one"), false
 	}
-	return schema.Enum[AnimOneStr](v.Node, "", "val")
+	return schema.Restrict(rDgmAnimOneStr, v.Node, "", "val", schema.Enum[AnimOneStr])
 }
 
 // SetVal sets the val attribute.
 func (v AnimOne) SetVal(x AnimOneStr) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rDgmAnimOneStr.Set(v.Node, "", "val", string(x))
 }
 
 var tAnimLvl = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AnimLvl"}, View: "AnimLvl",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "dgm:ST_AnimLvlStr", Default: "none"},
+		{Local: "val", Type: "dgm:ST_AnimLvlStr", Default: "none", HasDefault: true},
 	},
 }
 
@@ -4054,22 +4185,22 @@ var tAnimLvl = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AnimLvl"}, Vi
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type AnimLvl struct{ Node markup.Node }
 
-// Val returns the val attribute, or "none" and false when it is absent.
+// Val returns the val attribute, or "none" and false when it is absent. Text outside the schema's type reads as absent.
 func (v AnimLvl) Val() (AnimLvlStr, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return AnimLvlStr("none"), false
 	}
-	return schema.Enum[AnimLvlStr](v.Node, "", "val")
+	return schema.Restrict(rDgmAnimLvlStr, v.Node, "", "val", schema.Enum[AnimLvlStr])
 }
 
 // SetVal sets the val attribute.
 func (v AnimLvl) SetVal(x AnimLvlStr) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rDgmAnimLvlStr.Set(v.Node, "", "val", string(x))
 }
 
 var tResizeHandles = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ResizeHandles"}, View: "ResizeHandles",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "dgm:ST_ResizeHandlesStr", Default: "rel"},
+		{Local: "val", Type: "dgm:ST_ResizeHandlesStr", Default: "rel", HasDefault: true},
 	},
 }
 
@@ -4077,17 +4208,17 @@ var tResizeHandles = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ResizeH
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type ResizeHandles struct{ Node markup.Node }
 
-// Val returns the val attribute, or "rel" and false when it is absent.
+// Val returns the val attribute, or "rel" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ResizeHandles) Val() (ResizeHandlesStr, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return ResizeHandlesStr("rel"), false
 	}
-	return schema.Enum[ResizeHandlesStr](v.Node, "", "val")
+	return schema.Restrict(rDgmResizeHandlesStr, v.Node, "", "val", schema.Enum[ResizeHandlesStr])
 }
 
 // SetVal sets the val attribute.
 func (v ResizeHandles) SetVal(x ResizeHandlesStr) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rDgmResizeHandlesStr.Set(v.Node, "", "val", string(x))
 }
 
 var tLayoutVariablePropertySet = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LayoutVariablePropertySet"}, View: "LayoutVariablePropertySet",
@@ -4209,7 +4340,7 @@ func (v LayoutVariablePropertySet) EnsureResizeHandles() (ResizeHandles, error) 
 
 var tSDName = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SDName"}, View: "SDName",
 	Attributes: []schema.Attribute{
-		{Local: "lang", Type: "xsd:string"},
+		{Local: "lang", Type: "xsd:string", Default: "", HasDefault: true},
 		{Local: "val", Type: "xsd:string", Required: true},
 	},
 }
@@ -4218,8 +4349,11 @@ var tSDName = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SDName"}, View
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type SDName struct{ Node markup.Node }
 
-// Lang returns the lang attribute.
+// Lang returns the lang attribute, or "" and false when it is absent.
 func (v SDName) Lang() (string, bool) {
+	if _, ok := v.Node.Attr("", "lang"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "lang")
 }
 
@@ -4240,7 +4374,7 @@ func (v SDName) SetVal(x string) error {
 
 var tSDDescription = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SDDescription"}, View: "SDDescription",
 	Attributes: []schema.Attribute{
-		{Local: "lang", Type: "xsd:string"},
+		{Local: "lang", Type: "xsd:string", Default: "", HasDefault: true},
 		{Local: "val", Type: "xsd:string", Required: true},
 	},
 }
@@ -4249,8 +4383,11 @@ var tSDDescription = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SDDescr
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type SDDescription struct{ Node markup.Node }
 
-// Lang returns the lang attribute.
+// Lang returns the lang attribute, or "" and false when it is absent.
 func (v SDDescription) Lang() (string, bool) {
+	if _, ok := v.Node.Attr("", "lang"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "lang")
 }
 
@@ -4290,14 +4427,14 @@ func (v SDCategory) SetType(x string) error {
 	return schema.SetAttr(v.Node, "", "type", x)
 }
 
-// Pri returns the pri attribute.
+// Pri returns the pri attribute. Text outside the schema's type reads as absent.
 func (v SDCategory) Pri() (uint64, bool) {
-	return schema.Uint(v.Node, "", "pri")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "pri", schema.Uint)
 }
 
 // SetPri sets the pri attribute.
 func (v SDCategory) SetPri(x uint64) error {
-	return schema.SetUint(v.Node, "", "pri", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "pri", strconv.FormatUint(x, 10))
 }
 
 var tSDCategories = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SDCategories"}, View: "SDCategories",
@@ -4449,7 +4586,7 @@ func (v StyleLabel) EnsureExtLst() (dml.OfficeArtExtensionList, error) {
 
 var tStyleDefinition = schema.Type{Name: markup.Name{Space: NS, Local: "CT_StyleDefinition"}, View: "StyleDefinition",
 	Attributes: []schema.Attribute{
-		{Local: "uniqueId", Type: "xsd:string"},
+		{Local: "uniqueId", Type: "xsd:string", Default: "", HasDefault: true},
 		{Local: "minVer", Type: "xsd:string"},
 	},
 	Children: []schema.Element{
@@ -4466,8 +4603,11 @@ var tStyleDefinition = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Style
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type StyleDefinition struct{ Node markup.Node }
 
-// UniqueId returns the uniqueId attribute.
+// UniqueId returns the uniqueId attribute, or "" and false when it is absent.
 func (v StyleDefinition) UniqueId() (string, bool) {
+	if _, ok := v.Node.Attr("", "uniqueId"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "uniqueId")
 }
 
@@ -4589,7 +4729,7 @@ var tStyleDefinitionHeader = schema.Type{Name: markup.Name{Space: NS, Local: "CT
 	Attributes: []schema.Attribute{
 		{Local: "uniqueId", Type: "xsd:string", Required: true},
 		{Local: "minVer", Type: "xsd:string"},
-		{Local: "resId", Type: "xsd:int", Default: "0"},
+		{Local: "resId", Type: "xsd:int", Default: "0", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "title", TypeSpace: NS, TypeName: "CT_SDName", Many: true},
@@ -4623,17 +4763,17 @@ func (v StyleDefinitionHeader) SetMinVer(x string) error {
 	return schema.SetAttr(v.Node, "", "minVer", x)
 }
 
-// ResId returns the resId attribute, or "0" and false when it is absent.
+// ResId returns the resId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v StyleDefinitionHeader) ResId() (int64, bool) {
 	if _, ok := v.Node.Attr("", "resId"); !ok {
 		return 0, false
 	}
-	return schema.Int(v.Node, "", "resId")
+	return schema.Restrict(rXsdInt, v.Node, "", "resId", schema.Int)
 }
 
 // SetResId sets the resId attribute.
 func (v StyleDefinitionHeader) SetResId(x int64) error {
-	return schema.SetInt(v.Node, "", "resId", x)
+	return rXsdInt.Set(v.Node, "", "resId", strconv.FormatInt(x, 10))
 }
 
 // Title returns the first dgm:title child, zero if there is none.

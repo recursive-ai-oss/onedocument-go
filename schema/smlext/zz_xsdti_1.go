@@ -35,7 +35,7 @@ func (v XsdtiShowDataTypeIconsExt) EnsureShowDataTypeIcons() (XsdtiShowDataTypeI
 
 var tXsdtiShowDataTypeIcons = schema.Type{Name: markup.Name{Space: NSXsdti, Local: "CT_ShowDataTypeIcons"}, View: "XsdtiShowDataTypeIcons",
 	Attributes: []schema.Attribute{
-		{Local: "visible", Type: "xsd:boolean", Default: "true"},
+		{Local: "visible", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 }
 
@@ -43,17 +43,17 @@ var tXsdtiShowDataTypeIcons = schema.Type{Name: markup.Name{Space: NSXsdti, Loca
 // (a Microsoft extension, microsoft/MS-XLSX/43-spreadsheetml-2023-showdatatypeicons.xsd).
 type XsdtiShowDataTypeIcons struct{ Node markup.Node }
 
-// Visible returns the visible attribute, or "true" and false when it is absent.
+// Visible returns the visible attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v XsdtiShowDataTypeIcons) Visible() (bool, bool) {
 	if _, ok := v.Node.Attr("", "visible"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "visible")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "visible", schema.Bool)
 }
 
 // SetVisible sets the visible attribute.
 func (v XsdtiShowDataTypeIcons) SetVisible(x bool) error {
-	return schema.SetBool(v.Node, "", "visible", x)
+	return rXsdBoolean.SetBool(v.Node, "", "visible", x)
 }
 
 var tXsdtiShowDataTypeIconsCustomSheetViewExt = schema.Type{Name: markup.Name{Space: NSXsdti, Local: "CT_ShowDataTypeIconsCustomSheetViewExt"}, View: "XsdtiShowDataTypeIconsCustomSheetViewExt",

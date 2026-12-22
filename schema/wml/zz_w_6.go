@@ -7,6 +7,1077 @@
 
 package wml
 
+import (
+	"iter"
+	"recursiveai.org/go/onedocument/markup"
+	"recursiveai.org/go/onedocument/schema"
+	"strconv"
+)
+
+var tDocPartBehaviors = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DocPartBehaviors"}, View: "DocPartBehaviors",
+	Children: []schema.Element{
+		{Space: NS, Local: "behavior", TypeSpace: NS, TypeName: "CT_DocPartBehavior", Many: true},
+	},
+}
+
+// DocPartBehaviors is a view of an element of the schema's w:CT_DocPartBehaviors, the type of w:behaviors
+// (ECMA-376 Part 1, transitional/wml.xsd).
+type DocPartBehaviors struct{ Node markup.Node }
+
+// Behavior returns the first w:behavior child, zero if there is none.
+func (v DocPartBehaviors) Behavior() DocPartBehavior {
+	return DocPartBehavior{v.Node.Child(NS, "behavior")}
+}
+
+// EnsureBehavior returns the first w:behavior child, inserting one if there is none.
+func (v DocPartBehaviors) EnsureBehavior() (DocPartBehavior, error) {
+	n, err := schema.Ensure(v.Node, &tDocPartBehaviors, 0)
+	return DocPartBehavior{n}, err
+}
+
+// AddBehavior inserts a new w:behavior child after those there are.
+func (v DocPartBehaviors) AddBehavior() (DocPartBehavior, error) {
+	n, err := schema.Insert(v.Node, &tDocPartBehaviors, 0)
+	return DocPartBehavior{n}, err
+}
+
+// EachBehavior iterates over the w:behavior children.
+func (v DocPartBehaviors) EachBehavior() iter.Seq[DocPartBehavior] {
+	return schema.Views[DocPartBehavior](v.Node, NS, "behavior")
+}
+
+var tDocPartType = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DocPartType"}, View: "DocPartType",
+	Attributes: []schema.Attribute{
+		{Space: NS, Local: "val", Type: "w:ST_DocPartType", Required: true},
+	},
+}
+
+// DocPartType is a view of an element of the schema's w:CT_DocPartType, the type of w:type
+// (ECMA-376 Part 1, transitional/wml.xsd).
+type DocPartType struct{ Node markup.Node }
+
+// Val returns the w:val attribute. Text outside the schema's type reads as absent.
+func (v DocPartType) Val() (DocPartTypeValue, bool) {
+	return schema.Restrict(rWDocPartType, v.Node, NS, "val", schema.Enum[DocPartTypeValue])
+}
+
+// SetVal sets the w:val attribute.
+func (v DocPartType) SetVal(x DocPartTypeValue) error {
+	return rWDocPartType.Set(v.Node, NS, "val", string(x))
+}
+
+var tDocPartTypes = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DocPartTypes"}, View: "DocPartTypes",
+	Attributes: []schema.Attribute{
+		{Space: NS, Local: "all", Type: "s:ST_OnOff"},
+	},
+	Children: []schema.Element{
+		{Space: NS, Local: "type", TypeSpace: NS, TypeName: "CT_DocPartType", Many: true},
+	},
+}
+
+// DocPartTypes is a view of an element of the schema's w:CT_DocPartTypes, the type of w:types
+// (ECMA-376 Part 1, transitional/wml.xsd).
+type DocPartTypes struct{ Node markup.Node }
+
+// All returns the w:all attribute. Text outside the schema's type reads as absent.
+func (v DocPartTypes) All() (bool, bool) {
+	return schema.Restrict(rSOnOff, v.Node, NS, "all", schema.Bool)
+}
+
+// SetAll sets the w:all attribute.
+func (v DocPartTypes) SetAll(x bool) error {
+	return rSOnOff.SetBool(v.Node, NS, "all", x)
+}
+
+// Type returns the first w:type child, zero if there is none.
+func (v DocPartTypes) Type() DocPartType {
+	return DocPartType{v.Node.Child(NS, "type")}
+}
+
+// EnsureType returns the first w:type child, inserting one if there is none.
+func (v DocPartTypes) EnsureType() (DocPartType, error) {
+	n, err := schema.Ensure(v.Node, &tDocPartTypes, 0)
+	return DocPartType{n}, err
+}
+
+// AddType inserts a new w:type child after those there are.
+func (v DocPartTypes) AddType() (DocPartType, error) {
+	n, err := schema.Insert(v.Node, &tDocPartTypes, 0)
+	return DocPartType{n}, err
+}
+
+// EachType iterates over the w:type children.
+func (v DocPartTypes) EachType() iter.Seq[DocPartType] {
+	return schema.Views[DocPartType](v.Node, NS, "type")
+}
+
+var tDocPartGallery = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DocPartGallery"}, View: "DocPartGallery",
+	Attributes: []schema.Attribute{
+		{Space: NS, Local: "val", Type: "w:ST_DocPartGallery", Required: true},
+	},
+}
+
+// DocPartGallery is a view of an element of the schema's w:CT_DocPartGallery, the type of w:gallery
+// (ECMA-376 Part 1, transitional/wml.xsd).
+type DocPartGallery struct{ Node markup.Node }
+
+// Val returns the w:val attribute. Text outside the schema's type reads as absent.
+func (v DocPartGallery) Val() (DocPartGalleryValue, bool) {
+	return schema.Restrict(rWDocPartGallery, v.Node, NS, "val", schema.Enum[DocPartGalleryValue])
+}
+
+// SetVal sets the w:val attribute.
+func (v DocPartGallery) SetVal(x DocPartGalleryValue) error {
+	return rWDocPartGallery.Set(v.Node, NS, "val", string(x))
+}
+
+var tDocPartCategory = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DocPartCategory"}, View: "DocPartCategory",
+	Children: []schema.Element{
+		{Space: NS, Local: "name", TypeSpace: NS, TypeName: "CT_String"},
+		{Space: NS, Local: "gallery", TypeSpace: NS, TypeName: "CT_DocPartGallery", Rank: 1},
+	},
+}
+
+// DocPartCategory is a view of an element of the schema's w:CT_DocPartCategory, the type of w:category
+// (ECMA-376 Part 1, transitional/wml.xsd).
+type DocPartCategory struct{ Node markup.Node }
+
+// Name returns the first w:name child, zero if there is none.
+func (v DocPartCategory) Name() String {
+	return String{v.Node.Child(NS, "name")}
+}
+
+// EnsureName returns the first w:name child, inserting one if there is none.
+func (v DocPartCategory) EnsureName() (String, error) {
+	n, err := schema.Ensure(v.Node, &tDocPartCategory, 0)
+	return String{n}, err
+}
+
+// Gallery returns the first w:gallery child, zero if there is none.
+func (v DocPartCategory) Gallery() DocPartGallery {
+	return DocPartGallery{v.Node.Child(NS, "gallery")}
+}
+
+// EnsureGallery returns the first w:gallery child, inserting one if there is none.
+func (v DocPartCategory) EnsureGallery() (DocPartGallery, error) {
+	n, err := schema.Ensure(v.Node, &tDocPartCategory, 1)
+	return DocPartGallery{n}, err
+}
+
+var tDocPartName = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DocPartName"}, View: "DocPartName",
+	Attributes: []schema.Attribute{
+		{Space: NS, Local: "val", Type: "s:ST_String", Required: true},
+		{Space: NS, Local: "decorated", Type: "s:ST_OnOff"},
+	},
+}
+
+// DocPartName is a view of an element of the schema's w:CT_DocPartName, the type of w:name
+// (ECMA-376 Part 1, transitional/wml.xsd).
+type DocPartName struct{ Node markup.Node }
+
+// Val returns the w:val attribute.
+func (v DocPartName) Val() (string, bool) {
+	return v.Node.Attr(NS, "val")
+}
+
+// SetVal sets the w:val attribute.
+func (v DocPartName) SetVal(x string) error {
+	return schema.SetAttr(v.Node, NS, "val", x)
+}
+
+// Decorated returns the w:decorated attribute. Text outside the schema's type reads as absent.
+func (v DocPartName) Decorated() (bool, bool) {
+	return schema.Restrict(rSOnOff, v.Node, NS, "decorated", schema.Bool)
+}
+
+// SetDecorated sets the w:decorated attribute.
+func (v DocPartName) SetDecorated(x bool) error {
+	return rSOnOff.SetBool(v.Node, NS, "decorated", x)
+}
+
+var tDocPartPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DocPartPr"}, View: "DocPartPr",
+	Children: []schema.Element{
+		{Space: NS, Local: "name", TypeSpace: NS, TypeName: "CT_DocPartName"},
+		{Space: NS, Local: "style", TypeSpace: NS, TypeName: "CT_String"},
+		{Space: NS, Local: "category", TypeSpace: NS, TypeName: "CT_DocPartCategory"},
+		{Space: NS, Local: "types", TypeSpace: NS, TypeName: "CT_DocPartTypes"},
+		{Space: NS, Local: "behaviors", TypeSpace: NS, TypeName: "CT_DocPartBehaviors"},
+		{Space: NS, Local: "description", TypeSpace: NS, TypeName: "CT_String"},
+		{Space: NS, Local: "guid", TypeSpace: NS, TypeName: "CT_Guid"},
+	},
+}
+
+// DocPartPr is a view of an element of the schema's w:CT_DocPartPr, the type of w:docPartPr
+// (ECMA-376 Part 1, transitional/wml.xsd).
+type DocPartPr struct{ Node markup.Node }
+
+// Name returns the first w:name child, zero if there is none.
+func (v DocPartPr) Name() DocPartName {
+	return DocPartName{v.Node.Child(NS, "name")}
+}
+
+// EnsureName returns the first w:name child, inserting one if there is none.
+func (v DocPartPr) EnsureName() (DocPartName, error) {
+	n, err := schema.Ensure(v.Node, &tDocPartPr, 0)
+	return DocPartName{n}, err
+}
+
+// Style returns the first w:style child, zero if there is none.
+func (v DocPartPr) Style() String {
+	return String{v.Node.Child(NS, "style")}
+}
+
+// EnsureStyle returns the first w:style child, inserting one if there is none.
+func (v DocPartPr) EnsureStyle() (String, error) {
+	n, err := schema.Ensure(v.Node, &tDocPartPr, 1)
+	return String{n}, err
+}
+
+// Category returns the first w:category child, zero if there is none.
+func (v DocPartPr) Category() DocPartCategory {
+	return DocPartCategory{v.Node.Child(NS, "category")}
+}
+
+// EnsureCategory returns the first w:category child, inserting one if there is none.
+func (v DocPartPr) EnsureCategory() (DocPartCategory, error) {
+	n, err := schema.Ensure(v.Node, &tDocPartPr, 2)
+	return DocPartCategory{n}, err
+}
+
+// Types returns the first w:types child, zero if there is none.
+func (v DocPartPr) Types() DocPartTypes {
+	return DocPartTypes{v.Node.Child(NS, "types")}
+}
+
+// EnsureTypes returns the first w:types child, inserting one if there is none.
+func (v DocPartPr) EnsureTypes() (DocPartTypes, error) {
+	n, err := schema.Ensure(v.Node, &tDocPartPr, 3)
+	return DocPartTypes{n}, err
+}
+
+// Behaviors returns the first w:behaviors child, zero if there is none.
+func (v DocPartPr) Behaviors() DocPartBehaviors {
+	return DocPartBehaviors{v.Node.Child(NS, "behaviors")}
+}
+
+// EnsureBehaviors returns the first w:behaviors child, inserting one if there is none.
+func (v DocPartPr) EnsureBehaviors() (DocPartBehaviors, error) {
+	n, err := schema.Ensure(v.Node, &tDocPartPr, 4)
+	return DocPartBehaviors{n}, err
+}
+
+// Description returns the first w:description child, zero if there is none.
+func (v DocPartPr) Description() String {
+	return String{v.Node.Child(NS, "description")}
+}
+
+// EnsureDescription returns the first w:description child, inserting one if there is none.
+func (v DocPartPr) EnsureDescription() (String, error) {
+	n, err := schema.Ensure(v.Node, &tDocPartPr, 5)
+	return String{n}, err
+}
+
+// Guid returns the first w:guid child, zero if there is none.
+func (v DocPartPr) Guid() Guid {
+	return Guid{v.Node.Child(NS, "guid")}
+}
+
+// EnsureGuid returns the first w:guid child, inserting one if there is none.
+func (v DocPartPr) EnsureGuid() (Guid, error) {
+	n, err := schema.Ensure(v.Node, &tDocPartPr, 6)
+	return Guid{n}, err
+}
+
+var tDocPart = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DocPart"}, View: "DocPart",
+	Children: []schema.Element{
+		{Space: NS, Local: "docPartPr", TypeSpace: NS, TypeName: "CT_DocPartPr"},
+		{Space: NS, Local: "docPartBody", TypeSpace: NS, TypeName: "CT_Body", Rank: 1},
+	},
+}
+
+// DocPart is a view of an element of the schema's w:CT_DocPart, the type of w:docPart
+// (ECMA-376 Part 1, transitional/wml.xsd).
+type DocPart struct{ Node markup.Node }
+
+// DocPartPr returns the first w:docPartPr child, zero if there is none.
+func (v DocPart) DocPartPr() DocPartPr {
+	return DocPartPr{v.Node.Child(NS, "docPartPr")}
+}
+
+// EnsureDocPartPr returns the first w:docPartPr child, inserting one if there is none.
+func (v DocPart) EnsureDocPartPr() (DocPartPr, error) {
+	n, err := schema.Ensure(v.Node, &tDocPart, 0)
+	return DocPartPr{n}, err
+}
+
+// DocPartBody returns the first w:docPartBody child, zero if there is none.
+func (v DocPart) DocPartBody() Body {
+	return Body{v.Node.Child(NS, "docPartBody")}
+}
+
+// EnsureDocPartBody returns the first w:docPartBody child, inserting one if there is none.
+func (v DocPart) EnsureDocPartBody() (Body, error) {
+	n, err := schema.Ensure(v.Node, &tDocPart, 1)
+	return Body{n}, err
+}
+
+var tDocParts = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DocParts"}, View: "DocParts",
+	Children: []schema.Element{
+		{Space: NS, Local: "docPart", TypeSpace: NS, TypeName: "CT_DocPart", Many: true},
+	},
+}
+
+// DocParts is a view of an element of the schema's w:CT_DocParts, the type of w:docParts
+// (ECMA-376 Part 1, transitional/wml.xsd).
+type DocParts struct{ Node markup.Node }
+
+// DocPart returns the first w:docPart child, zero if there is none.
+func (v DocParts) DocPart() DocPart {
+	return DocPart{v.Node.Child(NS, "docPart")}
+}
+
+// EnsureDocPart returns the first w:docPart child, inserting one if there is none.
+func (v DocParts) EnsureDocPart() (DocPart, error) {
+	n, err := schema.Ensure(v.Node, &tDocParts, 0)
+	return DocPart{n}, err
+}
+
+// AddDocPart inserts a new w:docPart child after those there are.
+func (v DocParts) AddDocPart() (DocPart, error) {
+	n, err := schema.Insert(v.Node, &tDocParts, 0)
+	return DocPart{n}, err
+}
+
+// EachDocPart iterates over the w:docPart children.
+func (v DocParts) EachDocPart() iter.Seq[DocPart] {
+	return schema.Views[DocPart](v.Node, NS, "docPart")
+}
+
+var tCaption = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Caption"}, View: "Caption",
+	Attributes: []schema.Attribute{
+		{Space: NS, Local: "name", Type: "s:ST_String", Required: true},
+		{Space: NS, Local: "pos", Type: "w:ST_CaptionPos"},
+		{Space: NS, Local: "chapNum", Type: "s:ST_OnOff"},
+		{Space: NS, Local: "heading", Type: "w:ST_DecimalNumber"},
+		{Space: NS, Local: "noLabel", Type: "s:ST_OnOff"},
+		{Space: NS, Local: "numFmt", Type: "w:ST_NumberFormat"},
+		{Space: NS, Local: "sep", Type: "w:ST_ChapterSep"},
+	},
+}
+
+// Caption is a view of an element of the schema's w:CT_Caption, the type of w:caption
+// (ECMA-376 Part 1, transitional/wml.xsd).
+type Caption struct{ Node markup.Node }
+
+// Name returns the w:name attribute.
+func (v Caption) Name() (string, bool) {
+	return v.Node.Attr(NS, "name")
+}
+
+// SetName sets the w:name attribute.
+func (v Caption) SetName(x string) error {
+	return schema.SetAttr(v.Node, NS, "name", x)
+}
+
+// Pos returns the w:pos attribute. Text outside the schema's type reads as absent.
+func (v Caption) Pos() (CaptionPos, bool) {
+	return schema.Restrict(rWCaptionPos, v.Node, NS, "pos", schema.Enum[CaptionPos])
+}
+
+// SetPos sets the w:pos attribute.
+func (v Caption) SetPos(x CaptionPos) error {
+	return rWCaptionPos.Set(v.Node, NS, "pos", string(x))
+}
+
+// ChapNum returns the w:chapNum attribute. Text outside the schema's type reads as absent.
+func (v Caption) ChapNum() (bool, bool) {
+	return schema.Restrict(rSOnOff, v.Node, NS, "chapNum", schema.Bool)
+}
+
+// SetChapNum sets the w:chapNum attribute.
+func (v Caption) SetChapNum(x bool) error {
+	return rSOnOff.SetBool(v.Node, NS, "chapNum", x)
+}
+
+// Heading returns the w:heading attribute. Text outside the schema's type reads as absent.
+func (v Caption) Heading() (int64, bool) {
+	return schema.Restrict(rWDecimalNumber, v.Node, NS, "heading", schema.Int)
+}
+
+// SetHeading sets the w:heading attribute.
+func (v Caption) SetHeading(x int64) error {
+	return rWDecimalNumber.Set(v.Node, NS, "heading", strconv.FormatInt(x, 10))
+}
+
+// NoLabel returns the w:noLabel attribute. Text outside the schema's type reads as absent.
+func (v Caption) NoLabel() (bool, bool) {
+	return schema.Restrict(rSOnOff, v.Node, NS, "noLabel", schema.Bool)
+}
+
+// SetNoLabel sets the w:noLabel attribute.
+func (v Caption) SetNoLabel(x bool) error {
+	return rSOnOff.SetBool(v.Node, NS, "noLabel", x)
+}
+
+// NumFmt returns the w:numFmt attribute. Text outside the schema's type reads as absent.
+func (v Caption) NumFmt() (NumberFormat, bool) {
+	return schema.Restrict(rWNumberFormat, v.Node, NS, "numFmt", schema.Enum[NumberFormat])
+}
+
+// SetNumFmt sets the w:numFmt attribute.
+func (v Caption) SetNumFmt(x NumberFormat) error {
+	return rWNumberFormat.Set(v.Node, NS, "numFmt", string(x))
+}
+
+// Sep returns the w:sep attribute. Text outside the schema's type reads as absent.
+func (v Caption) Sep() (ChapterSep, bool) {
+	return schema.Restrict(rWChapterSep, v.Node, NS, "sep", schema.Enum[ChapterSep])
+}
+
+// SetSep sets the w:sep attribute.
+func (v Caption) SetSep(x ChapterSep) error {
+	return rWChapterSep.Set(v.Node, NS, "sep", string(x))
+}
+
+var tAutoCaption = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AutoCaption"}, View: "AutoCaption",
+	Attributes: []schema.Attribute{
+		{Space: NS, Local: "name", Type: "s:ST_String", Required: true},
+		{Space: NS, Local: "caption", Type: "s:ST_String", Required: true},
+	},
+}
+
+// AutoCaption is a view of an element of the schema's w:CT_AutoCaption, the type of w:autoCaption
+// (ECMA-376 Part 1, transitional/wml.xsd).
+type AutoCaption struct{ Node markup.Node }
+
+// Name returns the w:name attribute.
+func (v AutoCaption) Name() (string, bool) {
+	return v.Node.Attr(NS, "name")
+}
+
+// SetName sets the w:name attribute.
+func (v AutoCaption) SetName(x string) error {
+	return schema.SetAttr(v.Node, NS, "name", x)
+}
+
+// Caption returns the w:caption attribute.
+func (v AutoCaption) Caption() (string, bool) {
+	return v.Node.Attr(NS, "caption")
+}
+
+// SetCaption sets the w:caption attribute.
+func (v AutoCaption) SetCaption(x string) error {
+	return schema.SetAttr(v.Node, NS, "caption", x)
+}
+
+var tAutoCaptions = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AutoCaptions"}, View: "AutoCaptions",
+	Children: []schema.Element{
+		{Space: NS, Local: "autoCaption", TypeSpace: NS, TypeName: "CT_AutoCaption", Many: true},
+	},
+}
+
+// AutoCaptions is a view of an element of the schema's w:CT_AutoCaptions, the type of w:autoCaptions
+// (ECMA-376 Part 1, transitional/wml.xsd).
+type AutoCaptions struct{ Node markup.Node }
+
+// AutoCaption returns the first w:autoCaption child, zero if there is none.
+func (v AutoCaptions) AutoCaption() AutoCaption {
+	return AutoCaption{v.Node.Child(NS, "autoCaption")}
+}
+
+// EnsureAutoCaption returns the first w:autoCaption child, inserting one if there is none.
+func (v AutoCaptions) EnsureAutoCaption() (AutoCaption, error) {
+	n, err := schema.Ensure(v.Node, &tAutoCaptions, 0)
+	return AutoCaption{n}, err
+}
+
+// AddAutoCaption inserts a new w:autoCaption child after those there are.
+func (v AutoCaptions) AddAutoCaption() (AutoCaption, error) {
+	n, err := schema.Insert(v.Node, &tAutoCaptions, 0)
+	return AutoCaption{n}, err
+}
+
+// EachAutoCaption iterates over the w:autoCaption children.
+func (v AutoCaptions) EachAutoCaption() iter.Seq[AutoCaption] {
+	return schema.Views[AutoCaption](v.Node, NS, "autoCaption")
+}
+
+var tCaptions = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Captions"}, View: "Captions",
+	Children: []schema.Element{
+		{Space: NS, Local: "caption", TypeSpace: NS, TypeName: "CT_Caption", Many: true},
+		{Space: NS, Local: "autoCaptions", TypeSpace: NS, TypeName: "CT_AutoCaptions", Rank: 1},
+	},
+}
+
+// Captions is a view of an element of the schema's w:CT_Captions, the type of w:captions
+// (ECMA-376 Part 1, transitional/wml.xsd).
+type Captions struct{ Node markup.Node }
+
+// Caption returns the first w:caption child, zero if there is none.
+func (v Captions) Caption() Caption {
+	return Caption{v.Node.Child(NS, "caption")}
+}
+
+// EnsureCaption returns the first w:caption child, inserting one if there is none.
+func (v Captions) EnsureCaption() (Caption, error) {
+	n, err := schema.Ensure(v.Node, &tCaptions, 0)
+	return Caption{n}, err
+}
+
+// AddCaption inserts a new w:caption child after those there are.
+func (v Captions) AddCaption() (Caption, error) {
+	n, err := schema.Insert(v.Node, &tCaptions, 0)
+	return Caption{n}, err
+}
+
+// EachCaption iterates over the w:caption children.
+func (v Captions) EachCaption() iter.Seq[Caption] {
+	return schema.Views[Caption](v.Node, NS, "caption")
+}
+
+// AutoCaptions returns the first w:autoCaptions child, zero if there is none.
+func (v Captions) AutoCaptions() AutoCaptions {
+	return AutoCaptions{v.Node.Child(NS, "autoCaptions")}
+}
+
+// EnsureAutoCaptions returns the first w:autoCaptions child, inserting one if there is none.
+func (v Captions) EnsureAutoCaptions() (AutoCaptions, error) {
+	n, err := schema.Ensure(v.Node, &tCaptions, 1)
+	return AutoCaptions{n}, err
+}
+
+var tDocumentBase = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DocumentBase"}, View: "DocumentBase",
+	Children: []schema.Element{
+		{Space: NS, Local: "background", TypeSpace: NS, TypeName: "CT_Background"},
+	},
+}
+
+// DocumentBase is a view of an element of the schema's w:CT_DocumentBase
+// (ECMA-376 Part 1, transitional/wml.xsd).
+type DocumentBase struct{ Node markup.Node }
+
+// Background returns the first w:background child, zero if there is none.
+func (v DocumentBase) Background() Background {
+	return Background{v.Node.Child(NS, "background")}
+}
+
+// EnsureBackground returns the first w:background child, inserting one if there is none.
+func (v DocumentBase) EnsureBackground() (Background, error) {
+	n, err := schema.Ensure(v.Node, &tDocumentBase, 0)
+	return Background{n}, err
+}
+
+var tDocument = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Document"}, View: "Document",
+	Attributes: []schema.Attribute{
+		{Space: NS, Local: "conformance", Type: "s:ST_ConformanceClass"},
+	},
+	Children: []schema.Element{
+		{Space: NS, Local: "background", TypeSpace: NS, TypeName: "CT_Background"},
+		{Space: NS, Local: "body", TypeSpace: NS, TypeName: "CT_Body", Rank: 1},
+	},
+}
+
+// Document is a view of an element of the schema's w:CT_Document, the type of w:document
+// (ECMA-376 Part 1, transitional/wml.xsd).
+type Document struct{ Node markup.Node }
+
+// Conformance returns the w:conformance attribute. Text outside the schema's type reads as absent.
+func (v Document) Conformance() (schema.ConformanceClass, bool) {
+	return schema.Restrict(rSConformanceClass, v.Node, NS, "conformance", schema.Enum[schema.ConformanceClass])
+}
+
+// SetConformance sets the w:conformance attribute.
+func (v Document) SetConformance(x schema.ConformanceClass) error {
+	return rSConformanceClass.Set(v.Node, NS, "conformance", string(x))
+}
+
+// Background returns the first w:background child, zero if there is none.
+func (v Document) Background() Background {
+	return Background{v.Node.Child(NS, "background")}
+}
+
+// EnsureBackground returns the first w:background child, inserting one if there is none.
+func (v Document) EnsureBackground() (Background, error) {
+	n, err := schema.Ensure(v.Node, &tDocument, 0)
+	return Background{n}, err
+}
+
+// Body returns the first w:body child, zero if there is none.
+func (v Document) Body() Body {
+	return Body{v.Node.Child(NS, "body")}
+}
+
+// EnsureBody returns the first w:body child, inserting one if there is none.
+func (v Document) EnsureBody() (Body, error) {
+	n, err := schema.Ensure(v.Node, &tDocument, 1)
+	return Body{n}, err
+}
+
+var tGlossaryDocument = schema.Type{Name: markup.Name{Space: NS, Local: "CT_GlossaryDocument"}, View: "GlossaryDocument",
+	Children: []schema.Element{
+		{Space: NS, Local: "background", TypeSpace: NS, TypeName: "CT_Background"},
+		{Space: NS, Local: "docParts", TypeSpace: NS, TypeName: "CT_DocParts", Rank: 1},
+	},
+}
+
+// GlossaryDocument is a view of an element of the schema's w:CT_GlossaryDocument, the type of w:glossaryDocument
+// (ECMA-376 Part 1, transitional/wml.xsd).
+type GlossaryDocument struct{ Node markup.Node }
+
+// Background returns the first w:background child, zero if there is none.
+func (v GlossaryDocument) Background() Background {
+	return Background{v.Node.Child(NS, "background")}
+}
+
+// EnsureBackground returns the first w:background child, inserting one if there is none.
+func (v GlossaryDocument) EnsureBackground() (Background, error) {
+	n, err := schema.Ensure(v.Node, &tGlossaryDocument, 0)
+	return Background{n}, err
+}
+
+// DocParts returns the first w:docParts child, zero if there is none.
+func (v GlossaryDocument) DocParts() DocParts {
+	return DocParts{v.Node.Child(NS, "docParts")}
+}
+
+// EnsureDocParts returns the first w:docParts child, inserting one if there is none.
+func (v GlossaryDocument) EnsureDocParts() (DocParts, error) {
+	n, err := schema.Ensure(v.Node, &tGlossaryDocument, 1)
+	return DocParts{n}, err
+}
+
+// HighlightColor is the enumeration w:ST_HighlightColor.
+type HighlightColor string
+
+// The values of [HighlightColor].
+const (
+	HighlightColorBlack       HighlightColor = "black"
+	HighlightColorBlue        HighlightColor = "blue"
+	HighlightColorCyan        HighlightColor = "cyan"
+	HighlightColorGreen       HighlightColor = "green"
+	HighlightColorMagenta     HighlightColor = "magenta"
+	HighlightColorRed         HighlightColor = "red"
+	HighlightColorYellow      HighlightColor = "yellow"
+	HighlightColorWhite       HighlightColor = "white"
+	HighlightColorDarkBlue    HighlightColor = "darkBlue"
+	HighlightColorDarkCyan    HighlightColor = "darkCyan"
+	HighlightColorDarkGreen   HighlightColor = "darkGreen"
+	HighlightColorDarkMagenta HighlightColor = "darkMagenta"
+	HighlightColorDarkRed     HighlightColor = "darkRed"
+	HighlightColorDarkYellow  HighlightColor = "darkYellow"
+	HighlightColorDarkGray    HighlightColor = "darkGray"
+	HighlightColorLightGray   HighlightColor = "lightGray"
+	HighlightColorNone        HighlightColor = "none"
+)
+
+// HexColorAuto is the enumeration w:ST_HexColorAuto.
+type HexColorAuto string
+
+// The values of [HexColorAuto].
+const (
+	HexColorAutoAuto HexColorAuto = "auto"
+)
+
+// UnderlineValue is the enumeration w:ST_Underline.
+type UnderlineValue string
+
+// The values of [UnderlineValue].
+const (
+	UnderlineValueSingle          UnderlineValue = "single"
+	UnderlineValueWords           UnderlineValue = "words"
+	UnderlineValueDouble          UnderlineValue = "double"
+	UnderlineValueThick           UnderlineValue = "thick"
+	UnderlineValueDotted          UnderlineValue = "dotted"
+	UnderlineValueDottedHeavy     UnderlineValue = "dottedHeavy"
+	UnderlineValueDash            UnderlineValue = "dash"
+	UnderlineValueDashedHeavy     UnderlineValue = "dashedHeavy"
+	UnderlineValueDashLong        UnderlineValue = "dashLong"
+	UnderlineValueDashLongHeavy   UnderlineValue = "dashLongHeavy"
+	UnderlineValueDotDash         UnderlineValue = "dotDash"
+	UnderlineValueDashDotHeavy    UnderlineValue = "dashDotHeavy"
+	UnderlineValueDotDotDash      UnderlineValue = "dotDotDash"
+	UnderlineValueDashDotDotHeavy UnderlineValue = "dashDotDotHeavy"
+	UnderlineValueWave            UnderlineValue = "wave"
+	UnderlineValueWavyHeavy       UnderlineValue = "wavyHeavy"
+	UnderlineValueWavyDouble      UnderlineValue = "wavyDouble"
+	UnderlineValueNone            UnderlineValue = "none"
+)
+
+// TextEffectValue is the enumeration w:ST_TextEffect.
+type TextEffectValue string
+
+// The values of [TextEffectValue].
+const (
+	TextEffectValueBlinkBackground TextEffectValue = "blinkBackground"
+	TextEffectValueLights          TextEffectValue = "lights"
+	TextEffectValueAntsBlack       TextEffectValue = "antsBlack"
+	TextEffectValueAntsRed         TextEffectValue = "antsRed"
+	TextEffectValueShimmer         TextEffectValue = "shimmer"
+	TextEffectValueSparkle         TextEffectValue = "sparkle"
+	TextEffectValueNone            TextEffectValue = "none"
+)
+
+// BorderValue is the enumeration w:ST_Border.
+type BorderValue string
+
+// The values of [BorderValue].
+const (
+	BorderValueNil                    BorderValue = "nil"
+	BorderValueNone                   BorderValue = "none"
+	BorderValueSingle                 BorderValue = "single"
+	BorderValueThick                  BorderValue = "thick"
+	BorderValueDouble                 BorderValue = "double"
+	BorderValueDotted                 BorderValue = "dotted"
+	BorderValueDashed                 BorderValue = "dashed"
+	BorderValueDotDash                BorderValue = "dotDash"
+	BorderValueDotDotDash             BorderValue = "dotDotDash"
+	BorderValueTriple                 BorderValue = "triple"
+	BorderValueThinThickSmallGap      BorderValue = "thinThickSmallGap"
+	BorderValueThickThinSmallGap      BorderValue = "thickThinSmallGap"
+	BorderValueThinThickThinSmallGap  BorderValue = "thinThickThinSmallGap"
+	BorderValueThinThickMediumGap     BorderValue = "thinThickMediumGap"
+	BorderValueThickThinMediumGap     BorderValue = "thickThinMediumGap"
+	BorderValueThinThickThinMediumGap BorderValue = "thinThickThinMediumGap"
+	BorderValueThinThickLargeGap      BorderValue = "thinThickLargeGap"
+	BorderValueThickThinLargeGap      BorderValue = "thickThinLargeGap"
+	BorderValueThinThickThinLargeGap  BorderValue = "thinThickThinLargeGap"
+	BorderValueWave                   BorderValue = "wave"
+	BorderValueDoubleWave             BorderValue = "doubleWave"
+	BorderValueDashSmallGap           BorderValue = "dashSmallGap"
+	BorderValueDashDotStroked         BorderValue = "dashDotStroked"
+	BorderValueThreeDEmboss           BorderValue = "threeDEmboss"
+	BorderValueThreeDEngrave          BorderValue = "threeDEngrave"
+	BorderValueOutset                 BorderValue = "outset"
+	BorderValueInset                  BorderValue = "inset"
+	BorderValueApples                 BorderValue = "apples"
+	BorderValueArchedScallops         BorderValue = "archedScallops"
+	BorderValueBabyPacifier           BorderValue = "babyPacifier"
+	BorderValueBabyRattle             BorderValue = "babyRattle"
+	BorderValueBalloons3Colors        BorderValue = "balloons3Colors"
+	BorderValueBalloonsHotAir         BorderValue = "balloonsHotAir"
+	BorderValueBasicBlackDashes       BorderValue = "basicBlackDashes"
+	BorderValueBasicBlackDots         BorderValue = "basicBlackDots"
+	BorderValueBasicBlackSquares      BorderValue = "basicBlackSquares"
+	BorderValueBasicThinLines         BorderValue = "basicThinLines"
+	BorderValueBasicWhiteDashes       BorderValue = "basicWhiteDashes"
+	BorderValueBasicWhiteDots         BorderValue = "basicWhiteDots"
+	BorderValueBasicWhiteSquares      BorderValue = "basicWhiteSquares"
+	BorderValueBasicWideInline        BorderValue = "basicWideInline"
+	BorderValueBasicWideMidline       BorderValue = "basicWideMidline"
+	BorderValueBasicWideOutline       BorderValue = "basicWideOutline"
+	BorderValueBats                   BorderValue = "bats"
+	BorderValueBirds                  BorderValue = "birds"
+	BorderValueBirdsFlight            BorderValue = "birdsFlight"
+	BorderValueCabins                 BorderValue = "cabins"
+	BorderValueCakeSlice              BorderValue = "cakeSlice"
+	BorderValueCandyCorn              BorderValue = "candyCorn"
+	BorderValueCelticKnotwork         BorderValue = "celticKnotwork"
+	BorderValueCertificateBanner      BorderValue = "certificateBanner"
+	BorderValueChainLink              BorderValue = "chainLink"
+	BorderValueChampagneBottle        BorderValue = "champagneBottle"
+	BorderValueCheckedBarBlack        BorderValue = "checkedBarBlack"
+	BorderValueCheckedBarColor        BorderValue = "checkedBarColor"
+	BorderValueCheckered              BorderValue = "checkered"
+	BorderValueChristmasTree          BorderValue = "christmasTree"
+	BorderValueCirclesLines           BorderValue = "circlesLines"
+	BorderValueCirclesRectangles      BorderValue = "circlesRectangles"
+	BorderValueClassicalWave          BorderValue = "classicalWave"
+	BorderValueClocks                 BorderValue = "clocks"
+	BorderValueCompass                BorderValue = "compass"
+	BorderValueConfetti               BorderValue = "confetti"
+	BorderValueConfettiGrays          BorderValue = "confettiGrays"
+	BorderValueConfettiOutline        BorderValue = "confettiOutline"
+	BorderValueConfettiStreamers      BorderValue = "confettiStreamers"
+	BorderValueConfettiWhite          BorderValue = "confettiWhite"
+	BorderValueCornerTriangles        BorderValue = "cornerTriangles"
+	BorderValueCouponCutoutDashes     BorderValue = "couponCutoutDashes"
+	BorderValueCouponCutoutDots       BorderValue = "couponCutoutDots"
+	BorderValueCrazyMaze              BorderValue = "crazyMaze"
+	BorderValueCreaturesButterfly     BorderValue = "creaturesButterfly"
+	BorderValueCreaturesFish          BorderValue = "creaturesFish"
+	BorderValueCreaturesInsects       BorderValue = "creaturesInsects"
+	BorderValueCreaturesLadyBug       BorderValue = "creaturesLadyBug"
+	BorderValueCrossStitch            BorderValue = "crossStitch"
+	BorderValueCup                    BorderValue = "cup"
+	BorderValueDecoArch               BorderValue = "decoArch"
+	BorderValueDecoArchColor          BorderValue = "decoArchColor"
+	BorderValueDecoBlocks             BorderValue = "decoBlocks"
+	BorderValueDiamondsGray           BorderValue = "diamondsGray"
+	BorderValueDoubleD                BorderValue = "doubleD"
+	BorderValueDoubleDiamonds         BorderValue = "doubleDiamonds"
+	BorderValueEarth1                 BorderValue = "earth1"
+	BorderValueEarth2                 BorderValue = "earth2"
+	BorderValueEarth3                 BorderValue = "earth3"
+	BorderValueEclipsingSquares1      BorderValue = "eclipsingSquares1"
+	BorderValueEclipsingSquares2      BorderValue = "eclipsingSquares2"
+	BorderValueEggsBlack              BorderValue = "eggsBlack"
+	BorderValueFans                   BorderValue = "fans"
+	BorderValueFilm                   BorderValue = "film"
+	BorderValueFirecrackers           BorderValue = "firecrackers"
+	BorderValueFlowersBlockPrint      BorderValue = "flowersBlockPrint"
+	BorderValueFlowersDaisies         BorderValue = "flowersDaisies"
+	BorderValueFlowersModern1         BorderValue = "flowersModern1"
+	BorderValueFlowersModern2         BorderValue = "flowersModern2"
+	BorderValueFlowersPansy           BorderValue = "flowersPansy"
+	BorderValueFlowersRedRose         BorderValue = "flowersRedRose"
+	BorderValueFlowersRoses           BorderValue = "flowersRoses"
+	BorderValueFlowersTeacup          BorderValue = "flowersTeacup"
+	BorderValueFlowersTiny            BorderValue = "flowersTiny"
+	BorderValueGems                   BorderValue = "gems"
+	BorderValueGingerbreadMan         BorderValue = "gingerbreadMan"
+	BorderValueGradient               BorderValue = "gradient"
+	BorderValueHandmade1              BorderValue = "handmade1"
+	BorderValueHandmade2              BorderValue = "handmade2"
+	BorderValueHeartBalloon           BorderValue = "heartBalloon"
+	BorderValueHeartGray              BorderValue = "heartGray"
+	BorderValueHearts                 BorderValue = "hearts"
+	BorderValueHeebieJeebies          BorderValue = "heebieJeebies"
+	BorderValueHolly                  BorderValue = "holly"
+	BorderValueHouseFunky             BorderValue = "houseFunky"
+	BorderValueHypnotic               BorderValue = "hypnotic"
+	BorderValueIceCreamCones          BorderValue = "iceCreamCones"
+	BorderValueLightBulb              BorderValue = "lightBulb"
+	BorderValueLightning1             BorderValue = "lightning1"
+	BorderValueLightning2             BorderValue = "lightning2"
+	BorderValueMapPins                BorderValue = "mapPins"
+	BorderValueMapleLeaf              BorderValue = "mapleLeaf"
+	BorderValueMapleMuffins           BorderValue = "mapleMuffins"
+	BorderValueMarquee                BorderValue = "marquee"
+	BorderValueMarqueeToothed         BorderValue = "marqueeToothed"
+	BorderValueMoons                  BorderValue = "moons"
+	BorderValueMosaic                 BorderValue = "mosaic"
+	BorderValueMusicNotes             BorderValue = "musicNotes"
+	BorderValueNorthwest              BorderValue = "northwest"
+	BorderValueOvals                  BorderValue = "ovals"
+	BorderValuePackages               BorderValue = "packages"
+	BorderValuePalmsBlack             BorderValue = "palmsBlack"
+	BorderValuePalmsColor             BorderValue = "palmsColor"
+	BorderValuePaperClips             BorderValue = "paperClips"
+	BorderValuePapyrus                BorderValue = "papyrus"
+	BorderValuePartyFavor             BorderValue = "partyFavor"
+	BorderValuePartyGlass             BorderValue = "partyGlass"
+	BorderValuePencils                BorderValue = "pencils"
+	BorderValuePeople                 BorderValue = "people"
+	BorderValuePeopleWaving           BorderValue = "peopleWaving"
+	BorderValuePeopleHats             BorderValue = "peopleHats"
+	BorderValuePoinsettias            BorderValue = "poinsettias"
+	BorderValuePostageStamp           BorderValue = "postageStamp"
+	BorderValuePumpkin1               BorderValue = "pumpkin1"
+	BorderValuePushPinNote2           BorderValue = "pushPinNote2"
+	BorderValuePushPinNote1           BorderValue = "pushPinNote1"
+	BorderValuePyramids               BorderValue = "pyramids"
+	BorderValuePyramidsAbove          BorderValue = "pyramidsAbove"
+	BorderValueQuadrants              BorderValue = "quadrants"
+	BorderValueRings                  BorderValue = "rings"
+	BorderValueSafari                 BorderValue = "safari"
+	BorderValueSawtooth               BorderValue = "sawtooth"
+	BorderValueSawtoothGray           BorderValue = "sawtoothGray"
+	BorderValueScaredCat              BorderValue = "scaredCat"
+	BorderValueSeattle                BorderValue = "seattle"
+	BorderValueShadowedSquares        BorderValue = "shadowedSquares"
+	BorderValueSharksTeeth            BorderValue = "sharksTeeth"
+	BorderValueShorebirdTracks        BorderValue = "shorebirdTracks"
+	BorderValueSkyrocket              BorderValue = "skyrocket"
+	BorderValueSnowflakeFancy         BorderValue = "snowflakeFancy"
+	BorderValueSnowflakes             BorderValue = "snowflakes"
+	BorderValueSombrero               BorderValue = "sombrero"
+	BorderValueSouthwest              BorderValue = "southwest"
+	BorderValueStars                  BorderValue = "stars"
+	BorderValueStarsTop               BorderValue = "starsTop"
+	BorderValueStars3d                BorderValue = "stars3d"
+	BorderValueStarsBlack             BorderValue = "starsBlack"
+	BorderValueStarsShadowed          BorderValue = "starsShadowed"
+	BorderValueSun                    BorderValue = "sun"
+	BorderValueSwirligig              BorderValue = "swirligig"
+	BorderValueTornPaper              BorderValue = "tornPaper"
+	BorderValueTornPaperBlack         BorderValue = "tornPaperBlack"
+	BorderValueTrees                  BorderValue = "trees"
+	BorderValueTriangleParty          BorderValue = "triangleParty"
+	BorderValueTriangles              BorderValue = "triangles"
+	BorderValueTriangle1              BorderValue = "triangle1"
+	BorderValueTriangle2              BorderValue = "triangle2"
+	BorderValueTriangleCircle1        BorderValue = "triangleCircle1"
+	BorderValueTriangleCircle2        BorderValue = "triangleCircle2"
+	BorderValueShapes1                BorderValue = "shapes1"
+	BorderValueShapes2                BorderValue = "shapes2"
+	BorderValueTwistedLines1          BorderValue = "twistedLines1"
+	BorderValueTwistedLines2          BorderValue = "twistedLines2"
+	BorderValueVine                   BorderValue = "vine"
+	BorderValueWaveline               BorderValue = "waveline"
+	BorderValueWeavingAngles          BorderValue = "weavingAngles"
+	BorderValueWeavingBraid           BorderValue = "weavingBraid"
+	BorderValueWeavingRibbon          BorderValue = "weavingRibbon"
+	BorderValueWeavingStrips          BorderValue = "weavingStrips"
+	BorderValueWhiteFlowers           BorderValue = "whiteFlowers"
+	BorderValueWoodwork               BorderValue = "woodwork"
+	BorderValueXIllusions             BorderValue = "xIllusions"
+	BorderValueZanyTriangles          BorderValue = "zanyTriangles"
+	BorderValueZigZag                 BorderValue = "zigZag"
+	BorderValueZigZagStitch           BorderValue = "zigZagStitch"
+	BorderValueCustom                 BorderValue = "custom"
+)
+
+// ShdValue is the enumeration w:ST_Shd.
+type ShdValue string
+
+// The values of [ShdValue].
+const (
+	ShdValueNil                   ShdValue = "nil"
+	ShdValueClear                 ShdValue = "clear"
+	ShdValueSolid                 ShdValue = "solid"
+	ShdValueHorzStripe            ShdValue = "horzStripe"
+	ShdValueVertStripe            ShdValue = "vertStripe"
+	ShdValueReverseDiagStripe     ShdValue = "reverseDiagStripe"
+	ShdValueDiagStripe            ShdValue = "diagStripe"
+	ShdValueHorzCross             ShdValue = "horzCross"
+	ShdValueDiagCross             ShdValue = "diagCross"
+	ShdValueThinHorzStripe        ShdValue = "thinHorzStripe"
+	ShdValueThinVertStripe        ShdValue = "thinVertStripe"
+	ShdValueThinReverseDiagStripe ShdValue = "thinReverseDiagStripe"
+	ShdValueThinDiagStripe        ShdValue = "thinDiagStripe"
+	ShdValueThinHorzCross         ShdValue = "thinHorzCross"
+	ShdValueThinDiagCross         ShdValue = "thinDiagCross"
+	ShdValuePct5                  ShdValue = "pct5"
+	ShdValuePct10                 ShdValue = "pct10"
+	ShdValuePct12                 ShdValue = "pct12"
+	ShdValuePct15                 ShdValue = "pct15"
+	ShdValuePct20                 ShdValue = "pct20"
+	ShdValuePct25                 ShdValue = "pct25"
+	ShdValuePct30                 ShdValue = "pct30"
+	ShdValuePct35                 ShdValue = "pct35"
+	ShdValuePct37                 ShdValue = "pct37"
+	ShdValuePct40                 ShdValue = "pct40"
+	ShdValuePct45                 ShdValue = "pct45"
+	ShdValuePct50                 ShdValue = "pct50"
+	ShdValuePct55                 ShdValue = "pct55"
+	ShdValuePct60                 ShdValue = "pct60"
+	ShdValuePct62                 ShdValue = "pct62"
+	ShdValuePct65                 ShdValue = "pct65"
+	ShdValuePct70                 ShdValue = "pct70"
+	ShdValuePct75                 ShdValue = "pct75"
+	ShdValuePct80                 ShdValue = "pct80"
+	ShdValuePct85                 ShdValue = "pct85"
+	ShdValuePct87                 ShdValue = "pct87"
+	ShdValuePct90                 ShdValue = "pct90"
+	ShdValuePct95                 ShdValue = "pct95"
+)
+
+// EmValue is the enumeration w:ST_Em.
+type EmValue string
+
+// The values of [EmValue].
+const (
+	EmValueNone     EmValue = "none"
+	EmValueDot      EmValue = "dot"
+	EmValueComma    EmValue = "comma"
+	EmValueCircle   EmValue = "circle"
+	EmValueUnderDot EmValue = "underDot"
+)
+
+// CombineBrackets is the enumeration w:ST_CombineBrackets.
+type CombineBrackets string
+
+// The values of [CombineBrackets].
+const (
+	CombineBracketsNone   CombineBrackets = "none"
+	CombineBracketsRound  CombineBrackets = "round"
+	CombineBracketsSquare CombineBrackets = "square"
+	CombineBracketsAngle  CombineBrackets = "angle"
+	CombineBracketsCurly  CombineBrackets = "curly"
+)
+
+// HeightRule is the enumeration w:ST_HeightRule.
+type HeightRule string
+
+// The values of [HeightRule].
+const (
+	HeightRuleAuto    HeightRule = "auto"
+	HeightRuleExact   HeightRule = "exact"
+	HeightRuleAtLeast HeightRule = "atLeast"
+)
+
+// Wrap is the enumeration w:ST_Wrap.
+type Wrap string
+
+// The values of [Wrap].
+const (
+	WrapAuto      Wrap = "auto"
+	WrapNotBeside Wrap = "notBeside"
+	WrapAround    Wrap = "around"
+	WrapTight     Wrap = "tight"
+	WrapThrough   Wrap = "through"
+	WrapNone      Wrap = "none"
+)
+
+// VAnchor is the enumeration w:ST_VAnchor.
+type VAnchor string
+
+// The values of [VAnchor].
+const (
+	VAnchorText   VAnchor = "text"
+	VAnchorMargin VAnchor = "margin"
+	VAnchorPage   VAnchor = "page"
+)
+
+// HAnchor is the enumeration w:ST_HAnchor.
+type HAnchor string
+
+// The values of [HAnchor].
+const (
+	HAnchorText   HAnchor = "text"
+	HAnchorMargin HAnchor = "margin"
+	HAnchorPage   HAnchor = "page"
+)
+
+// DropCap is the enumeration w:ST_DropCap.
+type DropCap string
+
+// The values of [DropCap].
+const (
+	DropCapNone   DropCap = "none"
+	DropCapDrop   DropCap = "drop"
+	DropCapMargin DropCap = "margin"
+)
+
+// TabJc is the enumeration w:ST_TabJc.
+type TabJc string
+
+// The values of [TabJc].
+const (
+	TabJcClear   TabJc = "clear"
+	TabJcStart   TabJc = "start"
+	TabJcCenter  TabJc = "center"
+	TabJcEnd     TabJc = "end"
+	TabJcDecimal TabJc = "decimal"
+	TabJcBar     TabJc = "bar"
+	TabJcNum     TabJc = "num"
+	TabJcLeft    TabJc = "left"
+	TabJcRight   TabJc = "right"
+)
+
+// TabTlc is the enumeration w:ST_TabTlc.
+type TabTlc string
+
+// The values of [TabTlc].
+const (
+	TabTlcNone       TabTlc = "none"
+	TabTlcDot        TabTlc = "dot"
+	TabTlcHyphen     TabTlc = "hyphen"
+	TabTlcUnderscore TabTlc = "underscore"
+	TabTlcHeavy      TabTlc = "heavy"
+	TabTlcMiddleDot  TabTlc = "middleDot"
+)
+
+// LineSpacingRule is the enumeration w:ST_LineSpacingRule.
+type LineSpacingRule string
+
+// The values of [LineSpacingRule].
+const (
+	LineSpacingRuleAuto    LineSpacingRule = "auto"
+	LineSpacingRuleExact   LineSpacingRule = "exact"
+	LineSpacingRuleAtLeast LineSpacingRule = "atLeast"
+)
+
 // JcValue is the enumeration w:ST_Jc.
 type JcValue string
 

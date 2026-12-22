@@ -12,6 +12,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/sml"
+	"strconv"
 )
 
 var tXmsfMsFormsExt = schema.Type{Name: markup.Name{Space: NSXmsf, Local: "CT_MsFormsExt"}, View: "XmsfMsFormsExt",
@@ -59,7 +60,7 @@ func (v XmsfQuestionExt) EnsureQuestion() (XmsfQuestion, error) {
 var tXmsfMsForm = schema.Type{Name: markup.Name{Space: NSXmsf, Local: "CT_MsForm"}, View: "XmsfMsForm",
 	Attributes: []schema.Attribute{
 		{Local: "id", Type: "x:ST_Xstring", Required: true},
-		{Local: "isFormConnected", Type: "xsd:boolean", Default: "false"},
+		{Local: "isFormConnected", Type: "xsd:boolean", Default: "false", HasDefault: true},
 		{Local: "maxResponseId", Type: "xsd:int"},
 		{Local: "latestEventMarker", Type: "x:ST_Xstring"},
 	},
@@ -83,27 +84,27 @@ func (v XmsfMsForm) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 
-// IsFormConnected returns the isFormConnected attribute, or "false" and false when it is absent.
+// IsFormConnected returns the isFormConnected attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v XmsfMsForm) IsFormConnected() (bool, bool) {
 	if _, ok := v.Node.Attr("", "isFormConnected"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "isFormConnected")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "isFormConnected", schema.Bool)
 }
 
 // SetIsFormConnected sets the isFormConnected attribute.
 func (v XmsfMsForm) SetIsFormConnected(x bool) error {
-	return schema.SetBool(v.Node, "", "isFormConnected", x)
+	return rXsdBoolean.SetBool(v.Node, "", "isFormConnected", x)
 }
 
-// MaxResponseId returns the maxResponseId attribute.
+// MaxResponseId returns the maxResponseId attribute. Text outside the schema's type reads as absent.
 func (v XmsfMsForm) MaxResponseId() (int64, bool) {
-	return schema.Int(v.Node, "", "maxResponseId")
+	return schema.Restrict(rXsdInt, v.Node, "", "maxResponseId", schema.Int)
 }
 
 // SetMaxResponseId sets the maxResponseId attribute.
 func (v XmsfMsForm) SetMaxResponseId(x int64) error {
-	return schema.SetInt(v.Node, "", "maxResponseId", x)
+	return rXsdInt.Set(v.Node, "", "maxResponseId", strconv.FormatInt(x, 10))
 }
 
 // LatestEventMarker returns the latestEventMarker attribute.

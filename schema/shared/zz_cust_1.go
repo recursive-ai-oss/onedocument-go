@@ -11,6 +11,7 @@ import (
 	"iter"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tProperties = schema.Type{Name: markup.Name{Space: NSCust, Local: "CT_Properties"}, View: "Properties",
@@ -103,14 +104,14 @@ func (v Property) SetFmtid(x string) error {
 	return schema.SetAttr(v.Node, "", "fmtid", x)
 }
 
-// Pid returns the pid attribute.
+// Pid returns the pid attribute. Text outside the schema's type reads as absent.
 func (v Property) Pid() (int64, bool) {
-	return schema.Int(v.Node, "", "pid")
+	return schema.Restrict(rXsdInt, v.Node, "", "pid", schema.Int)
 }
 
 // SetPid sets the pid attribute.
 func (v Property) SetPid(x int64) error {
-	return schema.SetInt(v.Node, "", "pid", x)
+	return rXsdInt.Set(v.Node, "", "pid", strconv.FormatInt(x, 10))
 }
 
 // Name returns the name attribute.
@@ -255,58 +256,58 @@ func (v Property) EnsureInt() (schema.IntElement, error) {
 }
 
 // Ui1 returns the first vt:ui1 child, zero if there is none.
-func (v Property) Ui1() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NSVt, "ui1")}
+func (v Property) Ui1() schema.UintElement {
+	return schema.UintElement{Node: v.Node.Child(NSVt, "ui1")}
 }
 
 // EnsureUi1 returns the first vt:ui1 child, inserting one if there is none.
-func (v Property) EnsureUi1() (schema.StringElement, error) {
+func (v Property) EnsureUi1() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tProperty, 11)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 // Ui2 returns the first vt:ui2 child, zero if there is none.
-func (v Property) Ui2() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NSVt, "ui2")}
+func (v Property) Ui2() schema.UintElement {
+	return schema.UintElement{Node: v.Node.Child(NSVt, "ui2")}
 }
 
 // EnsureUi2 returns the first vt:ui2 child, inserting one if there is none.
-func (v Property) EnsureUi2() (schema.StringElement, error) {
+func (v Property) EnsureUi2() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tProperty, 12)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 // Ui4 returns the first vt:ui4 child, zero if there is none.
-func (v Property) Ui4() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NSVt, "ui4")}
+func (v Property) Ui4() schema.UintElement {
+	return schema.UintElement{Node: v.Node.Child(NSVt, "ui4")}
 }
 
 // EnsureUi4 returns the first vt:ui4 child, inserting one if there is none.
-func (v Property) EnsureUi4() (schema.StringElement, error) {
+func (v Property) EnsureUi4() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tProperty, 13)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 // Ui8 returns the first vt:ui8 child, zero if there is none.
-func (v Property) Ui8() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NSVt, "ui8")}
+func (v Property) Ui8() schema.UintElement {
+	return schema.UintElement{Node: v.Node.Child(NSVt, "ui8")}
 }
 
 // EnsureUi8 returns the first vt:ui8 child, inserting one if there is none.
-func (v Property) EnsureUi8() (schema.StringElement, error) {
+func (v Property) EnsureUi8() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tProperty, 14)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 // Uint returns the first vt:uint child, zero if there is none.
-func (v Property) Uint() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NSVt, "uint")}
+func (v Property) Uint() schema.UintElement {
+	return schema.UintElement{Node: v.Node.Child(NSVt, "uint")}
 }
 
 // EnsureUint returns the first vt:uint child, inserting one if there is none.
-func (v Property) EnsureUint() (schema.StringElement, error) {
+func (v Property) EnsureUint() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tProperty, 15)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 // R4 returns the first vt:r4 child, zero if there is none.

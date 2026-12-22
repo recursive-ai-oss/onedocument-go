@@ -14,7 +14,7 @@ import (
 
 var tC173BooleanFalse = schema.Type{Name: markup.Name{Space: NSC173, Local: "CT_BooleanFalse"}, View: "C173BooleanFalse",
 	Attributes: []schema.Attribute{
-		{Space: NSC173, Local: "val", Type: "xsd:boolean", Default: "false"},
+		{Space: NSC173, Local: "val", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -22,17 +22,17 @@ var tC173BooleanFalse = schema.Type{Name: markup.Name{Space: NSC173, Local: "CT_
 // (a Microsoft extension, microsoft/MS-ODRAWXML/31-drawing-2017-03-chart.xsd).
 type C173BooleanFalse struct{ Node markup.Node }
 
-// Val returns the c173:val attribute, or "false" and false when it is absent.
+// Val returns the c173:val attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v C173BooleanFalse) Val() (bool, bool) {
 	if _, ok := v.Node.Attr(NSC173, "val"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, NSC173, "val")
+	return schema.Restrict(rXsdBoolean, v.Node, NSC173, "val", schema.Bool)
 }
 
 // SetVal sets the c173:val attribute.
 func (v C173BooleanFalse) SetVal(x bool) error {
-	return schema.SetBool(v.Node, NSC173, "val", x)
+	return rXsdBoolean.SetBool(v.Node, NSC173, "val", x)
 }
 
 var tC173DataDisplayOptions16 = schema.Type{Name: markup.Name{Space: NSC173, Local: "CT_DataDisplayOptions16"}, View: "C173DataDisplayOptions16",

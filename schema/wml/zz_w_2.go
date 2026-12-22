@@ -12,6 +12,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/omath"
+	"strconv"
 )
 
 var tFFData = schema.Type{Name: markup.Name{Space: NS, Local: "CT_FFData"}, View: "FFData",
@@ -310,24 +311,24 @@ var tFFHelpText = schema.Type{Name: markup.Name{Space: NS, Local: "CT_FFHelpText
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type FFHelpText struct{ Node markup.Node }
 
-// Type returns the w:type attribute.
+// Type returns the w:type attribute. Text outside the schema's type reads as absent.
 func (v FFHelpText) Type() (InfoTextType, bool) {
-	return schema.Enum[InfoTextType](v.Node, NS, "type")
+	return schema.Restrict(rWInfoTextType, v.Node, NS, "type", schema.Enum[InfoTextType])
 }
 
 // SetType sets the w:type attribute.
 func (v FFHelpText) SetType(x InfoTextType) error {
-	return schema.SetAttr(v.Node, NS, "type", string(x))
+	return rWInfoTextType.Set(v.Node, NS, "type", string(x))
 }
 
-// Val returns the w:val attribute.
+// Val returns the w:val attribute. Text outside the schema's type reads as absent.
 func (v FFHelpText) Val() (string, bool) {
-	return v.Node.Attr(NS, "val")
+	return schema.Restrict(rWFFHelpTextVal, v.Node, NS, "val", markup.Node.Attr)
 }
 
 // SetVal sets the w:val attribute.
 func (v FFHelpText) SetVal(x string) error {
-	return schema.SetAttr(v.Node, NS, "val", x)
+	return rWFFHelpTextVal.Set(v.Node, NS, "val", x)
 }
 
 var tFFStatusText = schema.Type{Name: markup.Name{Space: NS, Local: "CT_FFStatusText"}, View: "FFStatusText",
@@ -341,24 +342,24 @@ var tFFStatusText = schema.Type{Name: markup.Name{Space: NS, Local: "CT_FFStatus
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type FFStatusText struct{ Node markup.Node }
 
-// Type returns the w:type attribute.
+// Type returns the w:type attribute. Text outside the schema's type reads as absent.
 func (v FFStatusText) Type() (InfoTextType, bool) {
-	return schema.Enum[InfoTextType](v.Node, NS, "type")
+	return schema.Restrict(rWInfoTextType, v.Node, NS, "type", schema.Enum[InfoTextType])
 }
 
 // SetType sets the w:type attribute.
 func (v FFStatusText) SetType(x InfoTextType) error {
-	return schema.SetAttr(v.Node, NS, "type", string(x))
+	return rWInfoTextType.Set(v.Node, NS, "type", string(x))
 }
 
-// Val returns the w:val attribute.
+// Val returns the w:val attribute. Text outside the schema's type reads as absent.
 func (v FFStatusText) Val() (string, bool) {
-	return v.Node.Attr(NS, "val")
+	return schema.Restrict(rWFFStatusTextVal, v.Node, NS, "val", markup.Node.Attr)
 }
 
 // SetVal sets the w:val attribute.
 func (v FFStatusText) SetVal(x string) error {
-	return schema.SetAttr(v.Node, NS, "val", x)
+	return rWFFStatusTextVal.Set(v.Node, NS, "val", x)
 }
 
 var tFFCheckBox = schema.Type{Name: markup.Name{Space: NS, Local: "CT_FFCheckBox"}, View: "FFCheckBox",
@@ -541,14 +542,14 @@ var tSectType = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SectType"}, 
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type SectType struct{ Node markup.Node }
 
-// Val returns the w:val attribute.
+// Val returns the w:val attribute. Text outside the schema's type reads as absent.
 func (v SectType) Val() (SectionMark, bool) {
-	return schema.Enum[SectionMark](v.Node, NS, "val")
+	return schema.Restrict(rWSectionMark, v.Node, NS, "val", schema.Enum[SectionMark])
 }
 
 // SetVal sets the w:val attribute.
 func (v SectType) SetVal(x SectionMark) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rWSectionMark.Set(v.Node, NS, "val", string(x))
 }
 
 var tPaperSource = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PaperSource"}, View: "PaperSource",
@@ -562,24 +563,24 @@ var tPaperSource = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PaperSour
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type PaperSource struct{ Node markup.Node }
 
-// First returns the w:first attribute.
+// First returns the w:first attribute. Text outside the schema's type reads as absent.
 func (v PaperSource) First() (int64, bool) {
-	return schema.Int(v.Node, NS, "first")
+	return schema.Restrict(rWDecimalNumber, v.Node, NS, "first", schema.Int)
 }
 
 // SetFirst sets the w:first attribute.
 func (v PaperSource) SetFirst(x int64) error {
-	return schema.SetInt(v.Node, NS, "first", x)
+	return rWDecimalNumber.Set(v.Node, NS, "first", strconv.FormatInt(x, 10))
 }
 
-// Other returns the w:other attribute.
+// Other returns the w:other attribute. Text outside the schema's type reads as absent.
 func (v PaperSource) Other() (int64, bool) {
-	return schema.Int(v.Node, NS, "other")
+	return schema.Restrict(rWDecimalNumber, v.Node, NS, "other", schema.Int)
 }
 
 // SetOther sets the w:other attribute.
 func (v PaperSource) SetOther(x int64) error {
-	return schema.SetInt(v.Node, NS, "other", x)
+	return rWDecimalNumber.Set(v.Node, NS, "other", strconv.FormatInt(x, 10))
 }
 
 var tPageSz = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PageSz"}, View: "PageSz",
@@ -595,44 +596,44 @@ var tPageSz = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PageSz"}, View
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type PageSz struct{ Node markup.Node }
 
-// W returns the w:w attribute.
+// W returns the w:w attribute. Text outside the schema's type reads as absent.
 func (v PageSz) W() (schema.Twips, bool) {
-	return schema.Measure[schema.Twips](v.Node, NS, "w")
+	return schema.Restrict(rSTwipsMeasure, v.Node, NS, "w", schema.Measure[schema.Twips])
 }
 
 // SetW sets the w:w attribute.
 func (v PageSz) SetW(x schema.Twips) error {
-	return schema.SetMeasure(v.Node, NS, "w", x)
+	return rSTwipsMeasure.Set(v.Node, NS, "w", strconv.FormatInt(int64(x), 10))
 }
 
-// H returns the w:h attribute.
+// H returns the w:h attribute. Text outside the schema's type reads as absent.
 func (v PageSz) H() (schema.Twips, bool) {
-	return schema.Measure[schema.Twips](v.Node, NS, "h")
+	return schema.Restrict(rSTwipsMeasure, v.Node, NS, "h", schema.Measure[schema.Twips])
 }
 
 // SetH sets the w:h attribute.
 func (v PageSz) SetH(x schema.Twips) error {
-	return schema.SetMeasure(v.Node, NS, "h", x)
+	return rSTwipsMeasure.Set(v.Node, NS, "h", strconv.FormatInt(int64(x), 10))
 }
 
-// Orient returns the w:orient attribute.
+// Orient returns the w:orient attribute. Text outside the schema's type reads as absent.
 func (v PageSz) Orient() (PageOrientation, bool) {
-	return schema.Enum[PageOrientation](v.Node, NS, "orient")
+	return schema.Restrict(rWPageOrientation, v.Node, NS, "orient", schema.Enum[PageOrientation])
 }
 
 // SetOrient sets the w:orient attribute.
 func (v PageSz) SetOrient(x PageOrientation) error {
-	return schema.SetAttr(v.Node, NS, "orient", string(x))
+	return rWPageOrientation.Set(v.Node, NS, "orient", string(x))
 }
 
-// Code returns the w:code attribute.
+// Code returns the w:code attribute. Text outside the schema's type reads as absent.
 func (v PageSz) Code() (int64, bool) {
-	return schema.Int(v.Node, NS, "code")
+	return schema.Restrict(rWDecimalNumber, v.Node, NS, "code", schema.Int)
 }
 
 // SetCode sets the w:code attribute.
 func (v PageSz) SetCode(x int64) error {
-	return schema.SetInt(v.Node, NS, "code", x)
+	return rWDecimalNumber.Set(v.Node, NS, "code", strconv.FormatInt(x, 10))
 }
 
 var tPageMar = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PageMar"}, View: "PageMar",
@@ -651,81 +652,81 @@ var tPageMar = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PageMar"}, Vi
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type PageMar struct{ Node markup.Node }
 
-// Top returns the w:top attribute.
+// Top returns the w:top attribute. Text outside the schema's type reads as absent.
 func (v PageMar) Top() (schema.Twips, bool) {
-	return schema.Measure[schema.Twips](v.Node, NS, "top")
+	return schema.Restrict(rWSignedTwipsMeasure, v.Node, NS, "top", schema.Measure[schema.Twips])
 }
 
 // SetTop sets the w:top attribute.
 func (v PageMar) SetTop(x schema.Twips) error {
-	return schema.SetMeasure(v.Node, NS, "top", x)
+	return rWSignedTwipsMeasure.Set(v.Node, NS, "top", strconv.FormatInt(int64(x), 10))
 }
 
-// Right returns the w:right attribute.
+// Right returns the w:right attribute. Text outside the schema's type reads as absent.
 func (v PageMar) Right() (schema.Twips, bool) {
-	return schema.Measure[schema.Twips](v.Node, NS, "right")
+	return schema.Restrict(rSTwipsMeasure, v.Node, NS, "right", schema.Measure[schema.Twips])
 }
 
 // SetRight sets the w:right attribute.
 func (v PageMar) SetRight(x schema.Twips) error {
-	return schema.SetMeasure(v.Node, NS, "right", x)
+	return rSTwipsMeasure.Set(v.Node, NS, "right", strconv.FormatInt(int64(x), 10))
 }
 
-// Bottom returns the w:bottom attribute.
+// Bottom returns the w:bottom attribute. Text outside the schema's type reads as absent.
 func (v PageMar) Bottom() (schema.Twips, bool) {
-	return schema.Measure[schema.Twips](v.Node, NS, "bottom")
+	return schema.Restrict(rWSignedTwipsMeasure, v.Node, NS, "bottom", schema.Measure[schema.Twips])
 }
 
 // SetBottom sets the w:bottom attribute.
 func (v PageMar) SetBottom(x schema.Twips) error {
-	return schema.SetMeasure(v.Node, NS, "bottom", x)
+	return rWSignedTwipsMeasure.Set(v.Node, NS, "bottom", strconv.FormatInt(int64(x), 10))
 }
 
-// Left returns the w:left attribute.
+// Left returns the w:left attribute. Text outside the schema's type reads as absent.
 func (v PageMar) Left() (schema.Twips, bool) {
-	return schema.Measure[schema.Twips](v.Node, NS, "left")
+	return schema.Restrict(rSTwipsMeasure, v.Node, NS, "left", schema.Measure[schema.Twips])
 }
 
 // SetLeft sets the w:left attribute.
 func (v PageMar) SetLeft(x schema.Twips) error {
-	return schema.SetMeasure(v.Node, NS, "left", x)
+	return rSTwipsMeasure.Set(v.Node, NS, "left", strconv.FormatInt(int64(x), 10))
 }
 
-// Header returns the w:header attribute.
+// Header returns the w:header attribute. Text outside the schema's type reads as absent.
 func (v PageMar) Header() (schema.Twips, bool) {
-	return schema.Measure[schema.Twips](v.Node, NS, "header")
+	return schema.Restrict(rSTwipsMeasure, v.Node, NS, "header", schema.Measure[schema.Twips])
 }
 
 // SetHeader sets the w:header attribute.
 func (v PageMar) SetHeader(x schema.Twips) error {
-	return schema.SetMeasure(v.Node, NS, "header", x)
+	return rSTwipsMeasure.Set(v.Node, NS, "header", strconv.FormatInt(int64(x), 10))
 }
 
-// Footer returns the w:footer attribute.
+// Footer returns the w:footer attribute. Text outside the schema's type reads as absent.
 func (v PageMar) Footer() (schema.Twips, bool) {
-	return schema.Measure[schema.Twips](v.Node, NS, "footer")
+	return schema.Restrict(rSTwipsMeasure, v.Node, NS, "footer", schema.Measure[schema.Twips])
 }
 
 // SetFooter sets the w:footer attribute.
 func (v PageMar) SetFooter(x schema.Twips) error {
-	return schema.SetMeasure(v.Node, NS, "footer", x)
+	return rSTwipsMeasure.Set(v.Node, NS, "footer", strconv.FormatInt(int64(x), 10))
 }
 
-// Gutter returns the w:gutter attribute.
+// Gutter returns the w:gutter attribute. Text outside the schema's type reads as absent.
 func (v PageMar) Gutter() (schema.Twips, bool) {
-	return schema.Measure[schema.Twips](v.Node, NS, "gutter")
+	return schema.Restrict(rSTwipsMeasure, v.Node, NS, "gutter", schema.Measure[schema.Twips])
 }
 
 // SetGutter sets the w:gutter attribute.
 func (v PageMar) SetGutter(x schema.Twips) error {
-	return schema.SetMeasure(v.Node, NS, "gutter", x)
+	return rSTwipsMeasure.Set(v.Node, NS, "gutter", strconv.FormatInt(int64(x), 10))
 }
 
 var tPageBorders = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PageBorders"}, View: "PageBorders",
 	Attributes: []schema.Attribute{
-		{Space: NS, Local: "zOrder", Type: "w:ST_PageBorderZOrder", Default: "front"},
+		{Space: NS, Local: "zOrder", Type: "w:ST_PageBorderZOrder", Default: "front", HasDefault: true},
 		{Space: NS, Local: "display", Type: "w:ST_PageBorderDisplay"},
-		{Space: NS, Local: "offsetFrom", Type: "w:ST_PageBorderOffset", Default: "text"},
+		{Space: NS, Local: "offsetFrom", Type: "w:ST_PageBorderOffset", Default: "text", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "top", TypeSpace: NS, TypeName: "CT_TopPageBorder"},
@@ -739,40 +740,40 @@ var tPageBorders = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PageBorde
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type PageBorders struct{ Node markup.Node }
 
-// ZOrder returns the w:zOrder attribute, or "front" and false when it is absent.
+// ZOrder returns the w:zOrder attribute, or "front" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PageBorders) ZOrder() (PageBorderZOrder, bool) {
 	if _, ok := v.Node.Attr(NS, "zOrder"); !ok {
 		return PageBorderZOrder("front"), false
 	}
-	return schema.Enum[PageBorderZOrder](v.Node, NS, "zOrder")
+	return schema.Restrict(rWPageBorderZOrder, v.Node, NS, "zOrder", schema.Enum[PageBorderZOrder])
 }
 
 // SetZOrder sets the w:zOrder attribute.
 func (v PageBorders) SetZOrder(x PageBorderZOrder) error {
-	return schema.SetAttr(v.Node, NS, "zOrder", string(x))
+	return rWPageBorderZOrder.Set(v.Node, NS, "zOrder", string(x))
 }
 
-// Display returns the w:display attribute.
+// Display returns the w:display attribute. Text outside the schema's type reads as absent.
 func (v PageBorders) Display() (PageBorderDisplay, bool) {
-	return schema.Enum[PageBorderDisplay](v.Node, NS, "display")
+	return schema.Restrict(rWPageBorderDisplay, v.Node, NS, "display", schema.Enum[PageBorderDisplay])
 }
 
 // SetDisplay sets the w:display attribute.
 func (v PageBorders) SetDisplay(x PageBorderDisplay) error {
-	return schema.SetAttr(v.Node, NS, "display", string(x))
+	return rWPageBorderDisplay.Set(v.Node, NS, "display", string(x))
 }
 
-// OffsetFrom returns the w:offsetFrom attribute, or "text" and false when it is absent.
+// OffsetFrom returns the w:offsetFrom attribute, or "text" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PageBorders) OffsetFrom() (PageBorderOffset, bool) {
 	if _, ok := v.Node.Attr(NS, "offsetFrom"); !ok {
 		return PageBorderOffset("text"), false
 	}
-	return schema.Enum[PageBorderOffset](v.Node, NS, "offsetFrom")
+	return schema.Restrict(rWPageBorderOffset, v.Node, NS, "offsetFrom", schema.Enum[PageBorderOffset])
 }
 
 // SetOffsetFrom sets the w:offsetFrom attribute.
 func (v PageBorders) SetOffsetFrom(x PageBorderOffset) error {
-	return schema.SetAttr(v.Node, NS, "offsetFrom", string(x))
+	return rWPageBorderOffset.Set(v.Node, NS, "offsetFrom", string(x))
 }
 
 // Top returns the first w:top child, zero if there is none.
@@ -822,12 +823,12 @@ func (v PageBorders) EnsureRight() (PageBorder, error) {
 var tPageBorder = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PageBorder"}, View: "PageBorder",
 	Attributes: []schema.Attribute{
 		{Space: NS, Local: "val", Type: "w:ST_Border", Required: true},
-		{Space: NS, Local: "color", Type: "w:ST_HexColor", Default: "auto"},
+		{Space: NS, Local: "color", Type: "w:ST_HexColor", Default: "auto", HasDefault: true},
 		{Space: NS, Local: "themeColor", Type: "w:ST_ThemeColor"},
 		{Space: NS, Local: "themeTint", Type: "w:ST_UcharHexNumber"},
 		{Space: NS, Local: "themeShade", Type: "w:ST_UcharHexNumber"},
 		{Space: NS, Local: "sz", Type: "w:ST_EighthPointMeasure"},
-		{Space: NS, Local: "space", Type: "w:ST_PointMeasure", Default: "0"},
+		{Space: NS, Local: "space", Type: "w:ST_PointMeasure", Default: "0", HasDefault: true},
 		{Space: NS, Local: "shadow", Type: "s:ST_OnOff"},
 		{Space: NS, Local: "frame", Type: "s:ST_OnOff"},
 		{Space: nsR, Local: "id", Type: "r:ST_RelationshipId"},
@@ -838,100 +839,100 @@ var tPageBorder = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PageBorder
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type PageBorder struct{ Node markup.Node }
 
-// Val returns the w:val attribute.
+// Val returns the w:val attribute. Text outside the schema's type reads as absent.
 func (v PageBorder) Val() (BorderValue, bool) {
-	return schema.Enum[BorderValue](v.Node, NS, "val")
+	return schema.Restrict(rWBorder, v.Node, NS, "val", schema.Enum[BorderValue])
 }
 
 // SetVal sets the w:val attribute.
 func (v PageBorder) SetVal(x BorderValue) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rWBorder.Set(v.Node, NS, "val", string(x))
 }
 
-// Color returns the w:color attribute, or "auto" and false when it is absent.
+// Color returns the w:color attribute, or "auto" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PageBorder) Color() (string, bool) {
 	if _, ok := v.Node.Attr(NS, "color"); !ok {
 		return "auto", false
 	}
-	return v.Node.Attr(NS, "color")
+	return schema.Restrict(rWHexColor, v.Node, NS, "color", markup.Node.Attr)
 }
 
 // SetColor sets the w:color attribute.
 func (v PageBorder) SetColor(x string) error {
-	return schema.SetAttr(v.Node, NS, "color", x)
+	return rWHexColor.Set(v.Node, NS, "color", x)
 }
 
-// ThemeColor returns the w:themeColor attribute.
+// ThemeColor returns the w:themeColor attribute. Text outside the schema's type reads as absent.
 func (v PageBorder) ThemeColor() (ThemeColor, bool) {
-	return schema.Enum[ThemeColor](v.Node, NS, "themeColor")
+	return schema.Restrict(rWThemeColor, v.Node, NS, "themeColor", schema.Enum[ThemeColor])
 }
 
 // SetThemeColor sets the w:themeColor attribute.
 func (v PageBorder) SetThemeColor(x ThemeColor) error {
-	return schema.SetAttr(v.Node, NS, "themeColor", string(x))
+	return rWThemeColor.Set(v.Node, NS, "themeColor", string(x))
 }
 
-// ThemeTint returns the w:themeTint attribute.
+// ThemeTint returns the w:themeTint attribute. Text outside the schema's type reads as absent.
 func (v PageBorder) ThemeTint() (string, bool) {
-	return v.Node.Attr(NS, "themeTint")
+	return schema.Restrict(rWUcharHexNumber, v.Node, NS, "themeTint", markup.Node.Attr)
 }
 
 // SetThemeTint sets the w:themeTint attribute.
 func (v PageBorder) SetThemeTint(x string) error {
-	return schema.SetAttr(v.Node, NS, "themeTint", x)
+	return rWUcharHexNumber.Set(v.Node, NS, "themeTint", x)
 }
 
-// ThemeShade returns the w:themeShade attribute.
+// ThemeShade returns the w:themeShade attribute. Text outside the schema's type reads as absent.
 func (v PageBorder) ThemeShade() (string, bool) {
-	return v.Node.Attr(NS, "themeShade")
+	return schema.Restrict(rWUcharHexNumber, v.Node, NS, "themeShade", markup.Node.Attr)
 }
 
 // SetThemeShade sets the w:themeShade attribute.
 func (v PageBorder) SetThemeShade(x string) error {
-	return schema.SetAttr(v.Node, NS, "themeShade", x)
+	return rWUcharHexNumber.Set(v.Node, NS, "themeShade", x)
 }
 
-// Sz returns the w:sz attribute.
+// Sz returns the w:sz attribute. Text outside the schema's type reads as absent.
 func (v PageBorder) Sz() (uint64, bool) {
-	return schema.Uint(v.Node, NS, "sz")
+	return schema.Restrict(rWEighthPointMeasure, v.Node, NS, "sz", schema.Uint)
 }
 
 // SetSz sets the w:sz attribute.
 func (v PageBorder) SetSz(x uint64) error {
-	return schema.SetUint(v.Node, NS, "sz", x)
+	return rWEighthPointMeasure.Set(v.Node, NS, "sz", strconv.FormatUint(x, 10))
 }
 
-// Space returns the w:space attribute, or "0" and false when it is absent.
+// Space returns the w:space attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PageBorder) Space() (uint64, bool) {
 	if _, ok := v.Node.Attr(NS, "space"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, NS, "space")
+	return schema.Restrict(rWPointMeasure, v.Node, NS, "space", schema.Uint)
 }
 
 // SetSpace sets the w:space attribute.
 func (v PageBorder) SetSpace(x uint64) error {
-	return schema.SetUint(v.Node, NS, "space", x)
+	return rWPointMeasure.Set(v.Node, NS, "space", strconv.FormatUint(x, 10))
 }
 
-// Shadow returns the w:shadow attribute.
+// Shadow returns the w:shadow attribute. Text outside the schema's type reads as absent.
 func (v PageBorder) Shadow() (bool, bool) {
-	return schema.Bool(v.Node, NS, "shadow")
+	return schema.Restrict(rSOnOff, v.Node, NS, "shadow", schema.Bool)
 }
 
 // SetShadow sets the w:shadow attribute.
 func (v PageBorder) SetShadow(x bool) error {
-	return schema.SetBool(v.Node, NS, "shadow", x)
+	return rSOnOff.SetBool(v.Node, NS, "shadow", x)
 }
 
-// Frame returns the w:frame attribute.
+// Frame returns the w:frame attribute. Text outside the schema's type reads as absent.
 func (v PageBorder) Frame() (bool, bool) {
-	return schema.Bool(v.Node, NS, "frame")
+	return schema.Restrict(rSOnOff, v.Node, NS, "frame", schema.Bool)
 }
 
 // SetFrame sets the w:frame attribute.
 func (v PageBorder) SetFrame(x bool) error {
-	return schema.SetBool(v.Node, NS, "frame", x)
+	return rSOnOff.SetBool(v.Node, NS, "frame", x)
 }
 
 // RID returns the r:id attribute.
@@ -947,12 +948,12 @@ func (v PageBorder) SetRID(x string) error {
 var tBottomPageBorder = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BottomPageBorder"}, View: "BottomPageBorder",
 	Attributes: []schema.Attribute{
 		{Space: NS, Local: "val", Type: "w:ST_Border", Required: true},
-		{Space: NS, Local: "color", Type: "w:ST_HexColor", Default: "auto"},
+		{Space: NS, Local: "color", Type: "w:ST_HexColor", Default: "auto", HasDefault: true},
 		{Space: NS, Local: "themeColor", Type: "w:ST_ThemeColor"},
 		{Space: NS, Local: "themeTint", Type: "w:ST_UcharHexNumber"},
 		{Space: NS, Local: "themeShade", Type: "w:ST_UcharHexNumber"},
 		{Space: NS, Local: "sz", Type: "w:ST_EighthPointMeasure"},
-		{Space: NS, Local: "space", Type: "w:ST_PointMeasure", Default: "0"},
+		{Space: NS, Local: "space", Type: "w:ST_PointMeasure", Default: "0", HasDefault: true},
 		{Space: NS, Local: "shadow", Type: "s:ST_OnOff"},
 		{Space: NS, Local: "frame", Type: "s:ST_OnOff"},
 		{Space: nsR, Local: "id", Type: "r:ST_RelationshipId"},
@@ -965,100 +966,100 @@ var tBottomPageBorder = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Bott
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type BottomPageBorder struct{ Node markup.Node }
 
-// Val returns the w:val attribute.
+// Val returns the w:val attribute. Text outside the schema's type reads as absent.
 func (v BottomPageBorder) Val() (BorderValue, bool) {
-	return schema.Enum[BorderValue](v.Node, NS, "val")
+	return schema.Restrict(rWBorder, v.Node, NS, "val", schema.Enum[BorderValue])
 }
 
 // SetVal sets the w:val attribute.
 func (v BottomPageBorder) SetVal(x BorderValue) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rWBorder.Set(v.Node, NS, "val", string(x))
 }
 
-// Color returns the w:color attribute, or "auto" and false when it is absent.
+// Color returns the w:color attribute, or "auto" and false when it is absent. Text outside the schema's type reads as absent.
 func (v BottomPageBorder) Color() (string, bool) {
 	if _, ok := v.Node.Attr(NS, "color"); !ok {
 		return "auto", false
 	}
-	return v.Node.Attr(NS, "color")
+	return schema.Restrict(rWHexColor, v.Node, NS, "color", markup.Node.Attr)
 }
 
 // SetColor sets the w:color attribute.
 func (v BottomPageBorder) SetColor(x string) error {
-	return schema.SetAttr(v.Node, NS, "color", x)
+	return rWHexColor.Set(v.Node, NS, "color", x)
 }
 
-// ThemeColor returns the w:themeColor attribute.
+// ThemeColor returns the w:themeColor attribute. Text outside the schema's type reads as absent.
 func (v BottomPageBorder) ThemeColor() (ThemeColor, bool) {
-	return schema.Enum[ThemeColor](v.Node, NS, "themeColor")
+	return schema.Restrict(rWThemeColor, v.Node, NS, "themeColor", schema.Enum[ThemeColor])
 }
 
 // SetThemeColor sets the w:themeColor attribute.
 func (v BottomPageBorder) SetThemeColor(x ThemeColor) error {
-	return schema.SetAttr(v.Node, NS, "themeColor", string(x))
+	return rWThemeColor.Set(v.Node, NS, "themeColor", string(x))
 }
 
-// ThemeTint returns the w:themeTint attribute.
+// ThemeTint returns the w:themeTint attribute. Text outside the schema's type reads as absent.
 func (v BottomPageBorder) ThemeTint() (string, bool) {
-	return v.Node.Attr(NS, "themeTint")
+	return schema.Restrict(rWUcharHexNumber, v.Node, NS, "themeTint", markup.Node.Attr)
 }
 
 // SetThemeTint sets the w:themeTint attribute.
 func (v BottomPageBorder) SetThemeTint(x string) error {
-	return schema.SetAttr(v.Node, NS, "themeTint", x)
+	return rWUcharHexNumber.Set(v.Node, NS, "themeTint", x)
 }
 
-// ThemeShade returns the w:themeShade attribute.
+// ThemeShade returns the w:themeShade attribute. Text outside the schema's type reads as absent.
 func (v BottomPageBorder) ThemeShade() (string, bool) {
-	return v.Node.Attr(NS, "themeShade")
+	return schema.Restrict(rWUcharHexNumber, v.Node, NS, "themeShade", markup.Node.Attr)
 }
 
 // SetThemeShade sets the w:themeShade attribute.
 func (v BottomPageBorder) SetThemeShade(x string) error {
-	return schema.SetAttr(v.Node, NS, "themeShade", x)
+	return rWUcharHexNumber.Set(v.Node, NS, "themeShade", x)
 }
 
-// Sz returns the w:sz attribute.
+// Sz returns the w:sz attribute. Text outside the schema's type reads as absent.
 func (v BottomPageBorder) Sz() (uint64, bool) {
-	return schema.Uint(v.Node, NS, "sz")
+	return schema.Restrict(rWEighthPointMeasure, v.Node, NS, "sz", schema.Uint)
 }
 
 // SetSz sets the w:sz attribute.
 func (v BottomPageBorder) SetSz(x uint64) error {
-	return schema.SetUint(v.Node, NS, "sz", x)
+	return rWEighthPointMeasure.Set(v.Node, NS, "sz", strconv.FormatUint(x, 10))
 }
 
-// Space returns the w:space attribute, or "0" and false when it is absent.
+// Space returns the w:space attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v BottomPageBorder) Space() (uint64, bool) {
 	if _, ok := v.Node.Attr(NS, "space"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, NS, "space")
+	return schema.Restrict(rWPointMeasure, v.Node, NS, "space", schema.Uint)
 }
 
 // SetSpace sets the w:space attribute.
 func (v BottomPageBorder) SetSpace(x uint64) error {
-	return schema.SetUint(v.Node, NS, "space", x)
+	return rWPointMeasure.Set(v.Node, NS, "space", strconv.FormatUint(x, 10))
 }
 
-// Shadow returns the w:shadow attribute.
+// Shadow returns the w:shadow attribute. Text outside the schema's type reads as absent.
 func (v BottomPageBorder) Shadow() (bool, bool) {
-	return schema.Bool(v.Node, NS, "shadow")
+	return schema.Restrict(rSOnOff, v.Node, NS, "shadow", schema.Bool)
 }
 
 // SetShadow sets the w:shadow attribute.
 func (v BottomPageBorder) SetShadow(x bool) error {
-	return schema.SetBool(v.Node, NS, "shadow", x)
+	return rSOnOff.SetBool(v.Node, NS, "shadow", x)
 }
 
-// Frame returns the w:frame attribute.
+// Frame returns the w:frame attribute. Text outside the schema's type reads as absent.
 func (v BottomPageBorder) Frame() (bool, bool) {
-	return schema.Bool(v.Node, NS, "frame")
+	return schema.Restrict(rSOnOff, v.Node, NS, "frame", schema.Bool)
 }
 
 // SetFrame sets the w:frame attribute.
 func (v BottomPageBorder) SetFrame(x bool) error {
-	return schema.SetBool(v.Node, NS, "frame", x)
+	return rSOnOff.SetBool(v.Node, NS, "frame", x)
 }
 
 // RID returns the r:id attribute.
@@ -1094,12 +1095,12 @@ func (v BottomPageBorder) SetRBottomRight(x string) error {
 var tTopPageBorder = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TopPageBorder"}, View: "TopPageBorder",
 	Attributes: []schema.Attribute{
 		{Space: NS, Local: "val", Type: "w:ST_Border", Required: true},
-		{Space: NS, Local: "color", Type: "w:ST_HexColor", Default: "auto"},
+		{Space: NS, Local: "color", Type: "w:ST_HexColor", Default: "auto", HasDefault: true},
 		{Space: NS, Local: "themeColor", Type: "w:ST_ThemeColor"},
 		{Space: NS, Local: "themeTint", Type: "w:ST_UcharHexNumber"},
 		{Space: NS, Local: "themeShade", Type: "w:ST_UcharHexNumber"},
 		{Space: NS, Local: "sz", Type: "w:ST_EighthPointMeasure"},
-		{Space: NS, Local: "space", Type: "w:ST_PointMeasure", Default: "0"},
+		{Space: NS, Local: "space", Type: "w:ST_PointMeasure", Default: "0", HasDefault: true},
 		{Space: NS, Local: "shadow", Type: "s:ST_OnOff"},
 		{Space: NS, Local: "frame", Type: "s:ST_OnOff"},
 		{Space: nsR, Local: "id", Type: "r:ST_RelationshipId"},
@@ -1112,100 +1113,100 @@ var tTopPageBorder = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TopPage
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type TopPageBorder struct{ Node markup.Node }
 
-// Val returns the w:val attribute.
+// Val returns the w:val attribute. Text outside the schema's type reads as absent.
 func (v TopPageBorder) Val() (BorderValue, bool) {
-	return schema.Enum[BorderValue](v.Node, NS, "val")
+	return schema.Restrict(rWBorder, v.Node, NS, "val", schema.Enum[BorderValue])
 }
 
 // SetVal sets the w:val attribute.
 func (v TopPageBorder) SetVal(x BorderValue) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rWBorder.Set(v.Node, NS, "val", string(x))
 }
 
-// Color returns the w:color attribute, or "auto" and false when it is absent.
+// Color returns the w:color attribute, or "auto" and false when it is absent. Text outside the schema's type reads as absent.
 func (v TopPageBorder) Color() (string, bool) {
 	if _, ok := v.Node.Attr(NS, "color"); !ok {
 		return "auto", false
 	}
-	return v.Node.Attr(NS, "color")
+	return schema.Restrict(rWHexColor, v.Node, NS, "color", markup.Node.Attr)
 }
 
 // SetColor sets the w:color attribute.
 func (v TopPageBorder) SetColor(x string) error {
-	return schema.SetAttr(v.Node, NS, "color", x)
+	return rWHexColor.Set(v.Node, NS, "color", x)
 }
 
-// ThemeColor returns the w:themeColor attribute.
+// ThemeColor returns the w:themeColor attribute. Text outside the schema's type reads as absent.
 func (v TopPageBorder) ThemeColor() (ThemeColor, bool) {
-	return schema.Enum[ThemeColor](v.Node, NS, "themeColor")
+	return schema.Restrict(rWThemeColor, v.Node, NS, "themeColor", schema.Enum[ThemeColor])
 }
 
 // SetThemeColor sets the w:themeColor attribute.
 func (v TopPageBorder) SetThemeColor(x ThemeColor) error {
-	return schema.SetAttr(v.Node, NS, "themeColor", string(x))
+	return rWThemeColor.Set(v.Node, NS, "themeColor", string(x))
 }
 
-// ThemeTint returns the w:themeTint attribute.
+// ThemeTint returns the w:themeTint attribute. Text outside the schema's type reads as absent.
 func (v TopPageBorder) ThemeTint() (string, bool) {
-	return v.Node.Attr(NS, "themeTint")
+	return schema.Restrict(rWUcharHexNumber, v.Node, NS, "themeTint", markup.Node.Attr)
 }
 
 // SetThemeTint sets the w:themeTint attribute.
 func (v TopPageBorder) SetThemeTint(x string) error {
-	return schema.SetAttr(v.Node, NS, "themeTint", x)
+	return rWUcharHexNumber.Set(v.Node, NS, "themeTint", x)
 }
 
-// ThemeShade returns the w:themeShade attribute.
+// ThemeShade returns the w:themeShade attribute. Text outside the schema's type reads as absent.
 func (v TopPageBorder) ThemeShade() (string, bool) {
-	return v.Node.Attr(NS, "themeShade")
+	return schema.Restrict(rWUcharHexNumber, v.Node, NS, "themeShade", markup.Node.Attr)
 }
 
 // SetThemeShade sets the w:themeShade attribute.
 func (v TopPageBorder) SetThemeShade(x string) error {
-	return schema.SetAttr(v.Node, NS, "themeShade", x)
+	return rWUcharHexNumber.Set(v.Node, NS, "themeShade", x)
 }
 
-// Sz returns the w:sz attribute.
+// Sz returns the w:sz attribute. Text outside the schema's type reads as absent.
 func (v TopPageBorder) Sz() (uint64, bool) {
-	return schema.Uint(v.Node, NS, "sz")
+	return schema.Restrict(rWEighthPointMeasure, v.Node, NS, "sz", schema.Uint)
 }
 
 // SetSz sets the w:sz attribute.
 func (v TopPageBorder) SetSz(x uint64) error {
-	return schema.SetUint(v.Node, NS, "sz", x)
+	return rWEighthPointMeasure.Set(v.Node, NS, "sz", strconv.FormatUint(x, 10))
 }
 
-// Space returns the w:space attribute, or "0" and false when it is absent.
+// Space returns the w:space attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v TopPageBorder) Space() (uint64, bool) {
 	if _, ok := v.Node.Attr(NS, "space"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, NS, "space")
+	return schema.Restrict(rWPointMeasure, v.Node, NS, "space", schema.Uint)
 }
 
 // SetSpace sets the w:space attribute.
 func (v TopPageBorder) SetSpace(x uint64) error {
-	return schema.SetUint(v.Node, NS, "space", x)
+	return rWPointMeasure.Set(v.Node, NS, "space", strconv.FormatUint(x, 10))
 }
 
-// Shadow returns the w:shadow attribute.
+// Shadow returns the w:shadow attribute. Text outside the schema's type reads as absent.
 func (v TopPageBorder) Shadow() (bool, bool) {
-	return schema.Bool(v.Node, NS, "shadow")
+	return schema.Restrict(rSOnOff, v.Node, NS, "shadow", schema.Bool)
 }
 
 // SetShadow sets the w:shadow attribute.
 func (v TopPageBorder) SetShadow(x bool) error {
-	return schema.SetBool(v.Node, NS, "shadow", x)
+	return rSOnOff.SetBool(v.Node, NS, "shadow", x)
 }
 
-// Frame returns the w:frame attribute.
+// Frame returns the w:frame attribute. Text outside the schema's type reads as absent.
 func (v TopPageBorder) Frame() (bool, bool) {
-	return schema.Bool(v.Node, NS, "frame")
+	return schema.Restrict(rSOnOff, v.Node, NS, "frame", schema.Bool)
 }
 
 // SetFrame sets the w:frame attribute.
 func (v TopPageBorder) SetFrame(x bool) error {
-	return schema.SetBool(v.Node, NS, "frame", x)
+	return rSOnOff.SetBool(v.Node, NS, "frame", x)
 }
 
 // RID returns the r:id attribute.
@@ -1241,9 +1242,9 @@ func (v TopPageBorder) SetRTopRight(x string) error {
 var tLineNumber = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LineNumber"}, View: "LineNumber",
 	Attributes: []schema.Attribute{
 		{Space: NS, Local: "countBy", Type: "w:ST_DecimalNumber"},
-		{Space: NS, Local: "start", Type: "w:ST_DecimalNumber", Default: "1"},
+		{Space: NS, Local: "start", Type: "w:ST_DecimalNumber", Default: "1", HasDefault: true},
 		{Space: NS, Local: "distance", Type: "s:ST_TwipsMeasure"},
-		{Space: NS, Local: "restart", Type: "w:ST_LineNumberRestart", Default: "newPage"},
+		{Space: NS, Local: "restart", Type: "w:ST_LineNumberRestart", Default: "newPage", HasDefault: true},
 	},
 }
 
@@ -1251,58 +1252,58 @@ var tLineNumber = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LineNumber
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type LineNumber struct{ Node markup.Node }
 
-// CountBy returns the w:countBy attribute.
+// CountBy returns the w:countBy attribute. Text outside the schema's type reads as absent.
 func (v LineNumber) CountBy() (int64, bool) {
-	return schema.Int(v.Node, NS, "countBy")
+	return schema.Restrict(rWDecimalNumber, v.Node, NS, "countBy", schema.Int)
 }
 
 // SetCountBy sets the w:countBy attribute.
 func (v LineNumber) SetCountBy(x int64) error {
-	return schema.SetInt(v.Node, NS, "countBy", x)
+	return rWDecimalNumber.Set(v.Node, NS, "countBy", strconv.FormatInt(x, 10))
 }
 
-// Start returns the w:start attribute, or "1" and false when it is absent.
+// Start returns the w:start attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v LineNumber) Start() (int64, bool) {
 	if _, ok := v.Node.Attr(NS, "start"); !ok {
 		return 1, false
 	}
-	return schema.Int(v.Node, NS, "start")
+	return schema.Restrict(rWDecimalNumber, v.Node, NS, "start", schema.Int)
 }
 
 // SetStart sets the w:start attribute.
 func (v LineNumber) SetStart(x int64) error {
-	return schema.SetInt(v.Node, NS, "start", x)
+	return rWDecimalNumber.Set(v.Node, NS, "start", strconv.FormatInt(x, 10))
 }
 
-// Distance returns the w:distance attribute.
+// Distance returns the w:distance attribute. Text outside the schema's type reads as absent.
 func (v LineNumber) Distance() (schema.Twips, bool) {
-	return schema.Measure[schema.Twips](v.Node, NS, "distance")
+	return schema.Restrict(rSTwipsMeasure, v.Node, NS, "distance", schema.Measure[schema.Twips])
 }
 
 // SetDistance sets the w:distance attribute.
 func (v LineNumber) SetDistance(x schema.Twips) error {
-	return schema.SetMeasure(v.Node, NS, "distance", x)
+	return rSTwipsMeasure.Set(v.Node, NS, "distance", strconv.FormatInt(int64(x), 10))
 }
 
-// Restart returns the w:restart attribute, or "newPage" and false when it is absent.
+// Restart returns the w:restart attribute, or "newPage" and false when it is absent. Text outside the schema's type reads as absent.
 func (v LineNumber) Restart() (LineNumberRestart, bool) {
 	if _, ok := v.Node.Attr(NS, "restart"); !ok {
 		return LineNumberRestart("newPage"), false
 	}
-	return schema.Enum[LineNumberRestart](v.Node, NS, "restart")
+	return schema.Restrict(rWLineNumberRestart, v.Node, NS, "restart", schema.Enum[LineNumberRestart])
 }
 
 // SetRestart sets the w:restart attribute.
 func (v LineNumber) SetRestart(x LineNumberRestart) error {
-	return schema.SetAttr(v.Node, NS, "restart", string(x))
+	return rWLineNumberRestart.Set(v.Node, NS, "restart", string(x))
 }
 
 var tPageNumber = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PageNumber"}, View: "PageNumber",
 	Attributes: []schema.Attribute{
-		{Space: NS, Local: "fmt", Type: "w:ST_NumberFormat", Default: "decimal"},
+		{Space: NS, Local: "fmt", Type: "w:ST_NumberFormat", Default: "decimal", HasDefault: true},
 		{Space: NS, Local: "start", Type: "w:ST_DecimalNumber"},
 		{Space: NS, Local: "chapStyle", Type: "w:ST_DecimalNumber"},
-		{Space: NS, Local: "chapSep", Type: "w:ST_ChapterSep", Default: "hyphen"},
+		{Space: NS, Local: "chapSep", Type: "w:ST_ChapterSep", Default: "hyphen", HasDefault: true},
 	},
 }
 
@@ -1310,56 +1311,56 @@ var tPageNumber = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PageNumber
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type PageNumber struct{ Node markup.Node }
 
-// Fmt returns the w:fmt attribute, or "decimal" and false when it is absent.
+// Fmt returns the w:fmt attribute, or "decimal" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PageNumber) Fmt() (NumberFormat, bool) {
 	if _, ok := v.Node.Attr(NS, "fmt"); !ok {
 		return NumberFormat("decimal"), false
 	}
-	return schema.Enum[NumberFormat](v.Node, NS, "fmt")
+	return schema.Restrict(rWNumberFormat, v.Node, NS, "fmt", schema.Enum[NumberFormat])
 }
 
 // SetFmt sets the w:fmt attribute.
 func (v PageNumber) SetFmt(x NumberFormat) error {
-	return schema.SetAttr(v.Node, NS, "fmt", string(x))
+	return rWNumberFormat.Set(v.Node, NS, "fmt", string(x))
 }
 
-// Start returns the w:start attribute.
+// Start returns the w:start attribute. Text outside the schema's type reads as absent.
 func (v PageNumber) Start() (int64, bool) {
-	return schema.Int(v.Node, NS, "start")
+	return schema.Restrict(rWDecimalNumber, v.Node, NS, "start", schema.Int)
 }
 
 // SetStart sets the w:start attribute.
 func (v PageNumber) SetStart(x int64) error {
-	return schema.SetInt(v.Node, NS, "start", x)
+	return rWDecimalNumber.Set(v.Node, NS, "start", strconv.FormatInt(x, 10))
 }
 
-// ChapStyle returns the w:chapStyle attribute.
+// ChapStyle returns the w:chapStyle attribute. Text outside the schema's type reads as absent.
 func (v PageNumber) ChapStyle() (int64, bool) {
-	return schema.Int(v.Node, NS, "chapStyle")
+	return schema.Restrict(rWDecimalNumber, v.Node, NS, "chapStyle", schema.Int)
 }
 
 // SetChapStyle sets the w:chapStyle attribute.
 func (v PageNumber) SetChapStyle(x int64) error {
-	return schema.SetInt(v.Node, NS, "chapStyle", x)
+	return rWDecimalNumber.Set(v.Node, NS, "chapStyle", strconv.FormatInt(x, 10))
 }
 
-// ChapSep returns the w:chapSep attribute, or "hyphen" and false when it is absent.
+// ChapSep returns the w:chapSep attribute, or "hyphen" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PageNumber) ChapSep() (ChapterSep, bool) {
 	if _, ok := v.Node.Attr(NS, "chapSep"); !ok {
 		return ChapterSep("hyphen"), false
 	}
-	return schema.Enum[ChapterSep](v.Node, NS, "chapSep")
+	return schema.Restrict(rWChapterSep, v.Node, NS, "chapSep", schema.Enum[ChapterSep])
 }
 
 // SetChapSep sets the w:chapSep attribute.
 func (v PageNumber) SetChapSep(x ChapterSep) error {
-	return schema.SetAttr(v.Node, NS, "chapSep", string(x))
+	return rWChapterSep.Set(v.Node, NS, "chapSep", string(x))
 }
 
 var tColumn = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Column"}, View: "Column",
 	Attributes: []schema.Attribute{
 		{Space: NS, Local: "w", Type: "s:ST_TwipsMeasure"},
-		{Space: NS, Local: "space", Type: "s:ST_TwipsMeasure", Default: "0"},
+		{Space: NS, Local: "space", Type: "s:ST_TwipsMeasure", Default: "0", HasDefault: true},
 	},
 }
 
@@ -1367,34 +1368,34 @@ var tColumn = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Column"}, View
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type Column struct{ Node markup.Node }
 
-// W returns the w:w attribute.
+// W returns the w:w attribute. Text outside the schema's type reads as absent.
 func (v Column) W() (schema.Twips, bool) {
-	return schema.Measure[schema.Twips](v.Node, NS, "w")
+	return schema.Restrict(rSTwipsMeasure, v.Node, NS, "w", schema.Measure[schema.Twips])
 }
 
 // SetW sets the w:w attribute.
 func (v Column) SetW(x schema.Twips) error {
-	return schema.SetMeasure(v.Node, NS, "w", x)
+	return rSTwipsMeasure.Set(v.Node, NS, "w", strconv.FormatInt(int64(x), 10))
 }
 
-// Space returns the w:space attribute, or "0" and false when it is absent.
+// Space returns the w:space attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Column) Space() (schema.Twips, bool) {
 	if _, ok := v.Node.Attr(NS, "space"); !ok {
 		return schema.Twips(0), false
 	}
-	return schema.Measure[schema.Twips](v.Node, NS, "space")
+	return schema.Restrict(rSTwipsMeasure, v.Node, NS, "space", schema.Measure[schema.Twips])
 }
 
 // SetSpace sets the w:space attribute.
 func (v Column) SetSpace(x schema.Twips) error {
-	return schema.SetMeasure(v.Node, NS, "space", x)
+	return rSTwipsMeasure.Set(v.Node, NS, "space", strconv.FormatInt(int64(x), 10))
 }
 
 var tColumns = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Columns"}, View: "Columns",
 	Attributes: []schema.Attribute{
 		{Space: NS, Local: "equalWidth", Type: "s:ST_OnOff"},
-		{Space: NS, Local: "space", Type: "s:ST_TwipsMeasure", Default: "720"},
-		{Space: NS, Local: "num", Type: "w:ST_DecimalNumber", Default: "1"},
+		{Space: NS, Local: "space", Type: "s:ST_TwipsMeasure", Default: "720", HasDefault: true},
+		{Space: NS, Local: "num", Type: "w:ST_DecimalNumber", Default: "1", HasDefault: true},
 		{Space: NS, Local: "sep", Type: "s:ST_OnOff"},
 	},
 	Children: []schema.Element{
@@ -1406,50 +1407,50 @@ var tColumns = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Columns"}, Vi
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type Columns struct{ Node markup.Node }
 
-// EqualWidth returns the w:equalWidth attribute.
+// EqualWidth returns the w:equalWidth attribute. Text outside the schema's type reads as absent.
 func (v Columns) EqualWidth() (bool, bool) {
-	return schema.Bool(v.Node, NS, "equalWidth")
+	return schema.Restrict(rSOnOff, v.Node, NS, "equalWidth", schema.Bool)
 }
 
 // SetEqualWidth sets the w:equalWidth attribute.
 func (v Columns) SetEqualWidth(x bool) error {
-	return schema.SetBool(v.Node, NS, "equalWidth", x)
+	return rSOnOff.SetBool(v.Node, NS, "equalWidth", x)
 }
 
-// Space returns the w:space attribute, or "720" and false when it is absent.
+// Space returns the w:space attribute, or "720" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Columns) Space() (schema.Twips, bool) {
 	if _, ok := v.Node.Attr(NS, "space"); !ok {
 		return schema.Twips(720), false
 	}
-	return schema.Measure[schema.Twips](v.Node, NS, "space")
+	return schema.Restrict(rSTwipsMeasure, v.Node, NS, "space", schema.Measure[schema.Twips])
 }
 
 // SetSpace sets the w:space attribute.
 func (v Columns) SetSpace(x schema.Twips) error {
-	return schema.SetMeasure(v.Node, NS, "space", x)
+	return rSTwipsMeasure.Set(v.Node, NS, "space", strconv.FormatInt(int64(x), 10))
 }
 
-// Num returns the w:num attribute, or "1" and false when it is absent.
+// Num returns the w:num attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Columns) Num() (int64, bool) {
 	if _, ok := v.Node.Attr(NS, "num"); !ok {
 		return 1, false
 	}
-	return schema.Int(v.Node, NS, "num")
+	return schema.Restrict(rWDecimalNumber, v.Node, NS, "num", schema.Int)
 }
 
 // SetNum sets the w:num attribute.
 func (v Columns) SetNum(x int64) error {
-	return schema.SetInt(v.Node, NS, "num", x)
+	return rWDecimalNumber.Set(v.Node, NS, "num", strconv.FormatInt(x, 10))
 }
 
-// Sep returns the w:sep attribute.
+// Sep returns the w:sep attribute. Text outside the schema's type reads as absent.
 func (v Columns) Sep() (bool, bool) {
-	return schema.Bool(v.Node, NS, "sep")
+	return schema.Restrict(rSOnOff, v.Node, NS, "sep", schema.Bool)
 }
 
 // SetSep sets the w:sep attribute.
 func (v Columns) SetSep(x bool) error {
-	return schema.SetBool(v.Node, NS, "sep", x)
+	return rSOnOff.SetBool(v.Node, NS, "sep", x)
 }
 
 // Col returns the first w:col child, zero if there is none.
@@ -1484,14 +1485,14 @@ var tVerticalJc = schema.Type{Name: markup.Name{Space: NS, Local: "CT_VerticalJc
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type VerticalJc struct{ Node markup.Node }
 
-// Val returns the w:val attribute.
+// Val returns the w:val attribute. Text outside the schema's type reads as absent.
 func (v VerticalJc) Val() (VerticalJcValue, bool) {
-	return schema.Enum[VerticalJcValue](v.Node, NS, "val")
+	return schema.Restrict(rWVerticalJc, v.Node, NS, "val", schema.Enum[VerticalJcValue])
 }
 
 // SetVal sets the w:val attribute.
 func (v VerticalJc) SetVal(x VerticalJcValue) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rWVerticalJc.Set(v.Node, NS, "val", string(x))
 }
 
 var tDocGrid = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DocGrid"}, View: "DocGrid",
@@ -1506,34 +1507,34 @@ var tDocGrid = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DocGrid"}, Vi
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type DocGrid struct{ Node markup.Node }
 
-// Type returns the w:type attribute.
+// Type returns the w:type attribute. Text outside the schema's type reads as absent.
 func (v DocGrid) Type() (DocGridValue, bool) {
-	return schema.Enum[DocGridValue](v.Node, NS, "type")
+	return schema.Restrict(rWDocGrid, v.Node, NS, "type", schema.Enum[DocGridValue])
 }
 
 // SetType sets the w:type attribute.
 func (v DocGrid) SetType(x DocGridValue) error {
-	return schema.SetAttr(v.Node, NS, "type", string(x))
+	return rWDocGrid.Set(v.Node, NS, "type", string(x))
 }
 
-// LinePitch returns the w:linePitch attribute.
+// LinePitch returns the w:linePitch attribute. Text outside the schema's type reads as absent.
 func (v DocGrid) LinePitch() (int64, bool) {
-	return schema.Int(v.Node, NS, "linePitch")
+	return schema.Restrict(rWDecimalNumber, v.Node, NS, "linePitch", schema.Int)
 }
 
 // SetLinePitch sets the w:linePitch attribute.
 func (v DocGrid) SetLinePitch(x int64) error {
-	return schema.SetInt(v.Node, NS, "linePitch", x)
+	return rWDecimalNumber.Set(v.Node, NS, "linePitch", strconv.FormatInt(x, 10))
 }
 
-// CharSpace returns the w:charSpace attribute.
+// CharSpace returns the w:charSpace attribute. Text outside the schema's type reads as absent.
 func (v DocGrid) CharSpace() (int64, bool) {
-	return schema.Int(v.Node, NS, "charSpace")
+	return schema.Restrict(rWDecimalNumber, v.Node, NS, "charSpace", schema.Int)
 }
 
 // SetCharSpace sets the w:charSpace attribute.
 func (v DocGrid) SetCharSpace(x int64) error {
-	return schema.SetInt(v.Node, NS, "charSpace", x)
+	return rWDecimalNumber.Set(v.Node, NS, "charSpace", strconv.FormatInt(x, 10))
 }
 
 var tHdrFtrRef = schema.Type{Name: markup.Name{Space: NS, Local: "CT_HdrFtrRef"}, View: "HdrFtrRef",
@@ -1557,14 +1558,14 @@ func (v HdrFtrRef) SetRID(x string) error {
 	return schema.SetAttr(v.Node, nsR, "id", x)
 }
 
-// Type returns the w:type attribute.
+// Type returns the w:type attribute. Text outside the schema's type reads as absent.
 func (v HdrFtrRef) Type() (HdrFtrValue, bool) {
-	return schema.Enum[HdrFtrValue](v.Node, NS, "type")
+	return schema.Restrict(rWHdrFtr, v.Node, NS, "type", schema.Enum[HdrFtrValue])
 }
 
 // SetType sets the w:type attribute.
 func (v HdrFtrRef) SetType(x HdrFtrValue) error {
-	return schema.SetAttr(v.Node, NS, "type", string(x))
+	return rWHdrFtr.Set(v.Node, NS, "type", string(x))
 }
 
 var tHdrFtr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_HdrFtr"}, View: "HdrFtr",
@@ -2300,44 +2301,44 @@ var tSectPrBase = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SectPrBase
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type SectPrBase struct{ Node markup.Node }
 
-// RsidRPr returns the w:rsidRPr attribute.
+// RsidRPr returns the w:rsidRPr attribute. Text outside the schema's type reads as absent.
 func (v SectPrBase) RsidRPr() (string, bool) {
-	return v.Node.Attr(NS, "rsidRPr")
+	return schema.Restrict(rWLongHexNumber, v.Node, NS, "rsidRPr", markup.Node.Attr)
 }
 
 // SetRsidRPr sets the w:rsidRPr attribute.
 func (v SectPrBase) SetRsidRPr(x string) error {
-	return schema.SetAttr(v.Node, NS, "rsidRPr", x)
+	return rWLongHexNumber.Set(v.Node, NS, "rsidRPr", x)
 }
 
-// RsidDel returns the w:rsidDel attribute.
+// RsidDel returns the w:rsidDel attribute. Text outside the schema's type reads as absent.
 func (v SectPrBase) RsidDel() (string, bool) {
-	return v.Node.Attr(NS, "rsidDel")
+	return schema.Restrict(rWLongHexNumber, v.Node, NS, "rsidDel", markup.Node.Attr)
 }
 
 // SetRsidDel sets the w:rsidDel attribute.
 func (v SectPrBase) SetRsidDel(x string) error {
-	return schema.SetAttr(v.Node, NS, "rsidDel", x)
+	return rWLongHexNumber.Set(v.Node, NS, "rsidDel", x)
 }
 
-// RsidR returns the w:rsidR attribute.
+// RsidR returns the w:rsidR attribute. Text outside the schema's type reads as absent.
 func (v SectPrBase) RsidR() (string, bool) {
-	return v.Node.Attr(NS, "rsidR")
+	return schema.Restrict(rWLongHexNumber, v.Node, NS, "rsidR", markup.Node.Attr)
 }
 
 // SetRsidR sets the w:rsidR attribute.
 func (v SectPrBase) SetRsidR(x string) error {
-	return schema.SetAttr(v.Node, NS, "rsidR", x)
+	return rWLongHexNumber.Set(v.Node, NS, "rsidR", x)
 }
 
-// RsidSect returns the w:rsidSect attribute.
+// RsidSect returns the w:rsidSect attribute. Text outside the schema's type reads as absent.
 func (v SectPrBase) RsidSect() (string, bool) {
-	return v.Node.Attr(NS, "rsidSect")
+	return schema.Restrict(rWLongHexNumber, v.Node, NS, "rsidSect", markup.Node.Attr)
 }
 
 // SetRsidSect sets the w:rsidSect attribute.
 func (v SectPrBase) SetRsidSect(x string) error {
-	return schema.SetAttr(v.Node, NS, "rsidSect", x)
+	return rWLongHexNumber.Set(v.Node, NS, "rsidSect", x)
 }
 
 // FootnotePr returns the first w:footnotePr child, zero if there is none.
@@ -2586,44 +2587,44 @@ var tSectPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SectPr"}, View
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type SectPr struct{ Node markup.Node }
 
-// RsidRPr returns the w:rsidRPr attribute.
+// RsidRPr returns the w:rsidRPr attribute. Text outside the schema's type reads as absent.
 func (v SectPr) RsidRPr() (string, bool) {
-	return v.Node.Attr(NS, "rsidRPr")
+	return schema.Restrict(rWLongHexNumber, v.Node, NS, "rsidRPr", markup.Node.Attr)
 }
 
 // SetRsidRPr sets the w:rsidRPr attribute.
 func (v SectPr) SetRsidRPr(x string) error {
-	return schema.SetAttr(v.Node, NS, "rsidRPr", x)
+	return rWLongHexNumber.Set(v.Node, NS, "rsidRPr", x)
 }
 
-// RsidDel returns the w:rsidDel attribute.
+// RsidDel returns the w:rsidDel attribute. Text outside the schema's type reads as absent.
 func (v SectPr) RsidDel() (string, bool) {
-	return v.Node.Attr(NS, "rsidDel")
+	return schema.Restrict(rWLongHexNumber, v.Node, NS, "rsidDel", markup.Node.Attr)
 }
 
 // SetRsidDel sets the w:rsidDel attribute.
 func (v SectPr) SetRsidDel(x string) error {
-	return schema.SetAttr(v.Node, NS, "rsidDel", x)
+	return rWLongHexNumber.Set(v.Node, NS, "rsidDel", x)
 }
 
-// RsidR returns the w:rsidR attribute.
+// RsidR returns the w:rsidR attribute. Text outside the schema's type reads as absent.
 func (v SectPr) RsidR() (string, bool) {
-	return v.Node.Attr(NS, "rsidR")
+	return schema.Restrict(rWLongHexNumber, v.Node, NS, "rsidR", markup.Node.Attr)
 }
 
 // SetRsidR sets the w:rsidR attribute.
 func (v SectPr) SetRsidR(x string) error {
-	return schema.SetAttr(v.Node, NS, "rsidR", x)
+	return rWLongHexNumber.Set(v.Node, NS, "rsidR", x)
 }
 
-// RsidSect returns the w:rsidSect attribute.
+// RsidSect returns the w:rsidSect attribute. Text outside the schema's type reads as absent.
 func (v SectPr) RsidSect() (string, bool) {
-	return v.Node.Attr(NS, "rsidSect")
+	return schema.Restrict(rWLongHexNumber, v.Node, NS, "rsidSect", markup.Node.Attr)
 }
 
 // SetRsidSect sets the w:rsidSect attribute.
 func (v SectPr) SetRsidSect(x string) error {
-	return schema.SetAttr(v.Node, NS, "rsidSect", x)
+	return rWLongHexNumber.Set(v.Node, NS, "rsidSect", x)
 }
 
 // HeaderReference returns the first w:headerReference child, zero if there is none.
@@ -2901,24 +2902,24 @@ var tBr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Br"}, View: "Br",
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type Br struct{ Node markup.Node }
 
-// Type returns the w:type attribute.
+// Type returns the w:type attribute. Text outside the schema's type reads as absent.
 func (v Br) Type() (BrType, bool) {
-	return schema.Enum[BrType](v.Node, NS, "type")
+	return schema.Restrict(rWBrType, v.Node, NS, "type", schema.Enum[BrType])
 }
 
 // SetType sets the w:type attribute.
 func (v Br) SetType(x BrType) error {
-	return schema.SetAttr(v.Node, NS, "type", string(x))
+	return rWBrType.Set(v.Node, NS, "type", string(x))
 }
 
-// Clear returns the w:clear attribute.
+// Clear returns the w:clear attribute. Text outside the schema's type reads as absent.
 func (v Br) Clear() (BrClear, bool) {
-	return schema.Enum[BrClear](v.Node, NS, "clear")
+	return schema.Restrict(rWBrClear, v.Node, NS, "clear", schema.Enum[BrClear])
 }
 
 // SetClear sets the w:clear attribute.
 func (v Br) SetClear(x BrClear) error {
-	return schema.SetAttr(v.Node, NS, "clear", string(x))
+	return rWBrClear.Set(v.Node, NS, "clear", string(x))
 }
 
 var tPTab = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PTab"}, View: "PTab",
@@ -2933,34 +2934,34 @@ var tPTab = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PTab"}, View: "P
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type PTab struct{ Node markup.Node }
 
-// Alignment returns the w:alignment attribute.
+// Alignment returns the w:alignment attribute. Text outside the schema's type reads as absent.
 func (v PTab) Alignment() (PTabAlignment, bool) {
-	return schema.Enum[PTabAlignment](v.Node, NS, "alignment")
+	return schema.Restrict(rWPTabAlignment, v.Node, NS, "alignment", schema.Enum[PTabAlignment])
 }
 
 // SetAlignment sets the w:alignment attribute.
 func (v PTab) SetAlignment(x PTabAlignment) error {
-	return schema.SetAttr(v.Node, NS, "alignment", string(x))
+	return rWPTabAlignment.Set(v.Node, NS, "alignment", string(x))
 }
 
-// RelativeTo returns the w:relativeTo attribute.
+// RelativeTo returns the w:relativeTo attribute. Text outside the schema's type reads as absent.
 func (v PTab) RelativeTo() (PTabRelativeTo, bool) {
-	return schema.Enum[PTabRelativeTo](v.Node, NS, "relativeTo")
+	return schema.Restrict(rWPTabRelativeTo, v.Node, NS, "relativeTo", schema.Enum[PTabRelativeTo])
 }
 
 // SetRelativeTo sets the w:relativeTo attribute.
 func (v PTab) SetRelativeTo(x PTabRelativeTo) error {
-	return schema.SetAttr(v.Node, NS, "relativeTo", string(x))
+	return rWPTabRelativeTo.Set(v.Node, NS, "relativeTo", string(x))
 }
 
-// Leader returns the w:leader attribute.
+// Leader returns the w:leader attribute. Text outside the schema's type reads as absent.
 func (v PTab) Leader() (PTabLeader, bool) {
-	return schema.Enum[PTabLeader](v.Node, NS, "leader")
+	return schema.Restrict(rWPTabLeader, v.Node, NS, "leader", schema.Enum[PTabLeader])
 }
 
 // SetLeader sets the w:leader attribute.
 func (v PTab) SetLeader(x PTabLeader) error {
-	return schema.SetAttr(v.Node, NS, "leader", string(x))
+	return rWPTabLeader.Set(v.Node, NS, "leader", string(x))
 }
 
 var tSym = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Sym"}, View: "Sym",
@@ -2984,14 +2985,14 @@ func (v Sym) SetFont(x string) error {
 	return schema.SetAttr(v.Node, NS, "font", x)
 }
 
-// Char returns the w:char attribute.
+// Char returns the w:char attribute. Text outside the schema's type reads as absent.
 func (v Sym) Char() (string, bool) {
-	return v.Node.Attr(NS, "char")
+	return schema.Restrict(rWShortHexNumber, v.Node, NS, "char", markup.Node.Attr)
 }
 
 // SetChar sets the w:char attribute.
 func (v Sym) SetChar(x string) error {
-	return schema.SetAttr(v.Node, NS, "char", x)
+	return rWShortHexNumber.Set(v.Node, NS, "char", x)
 }
 
 var tProofErr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ProofErr"}, View: "ProofErr",
@@ -3004,14 +3005,14 @@ var tProofErr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ProofErr"}, 
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type ProofErr struct{ Node markup.Node }
 
-// Type returns the w:type attribute.
+// Type returns the w:type attribute. Text outside the schema's type reads as absent.
 func (v ProofErr) Type() (ProofErrValue, bool) {
-	return schema.Enum[ProofErrValue](v.Node, NS, "type")
+	return schema.Restrict(rWProofErr, v.Node, NS, "type", schema.Enum[ProofErrValue])
 }
 
 // SetType sets the w:type attribute.
 func (v ProofErr) SetType(x ProofErrValue) error {
-	return schema.SetAttr(v.Node, NS, "type", string(x))
+	return rWProofErr.Set(v.Node, NS, "type", string(x))
 }
 
 var tPerm = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Perm"}, View: "Perm",
@@ -3035,14 +3036,14 @@ func (v Perm) SetID(x string) error {
 	return schema.SetAttr(v.Node, NS, "id", x)
 }
 
-// DisplacedByCustomXml returns the w:displacedByCustomXml attribute.
+// DisplacedByCustomXml returns the w:displacedByCustomXml attribute. Text outside the schema's type reads as absent.
 func (v Perm) DisplacedByCustomXml() (DisplacedByCustomXml, bool) {
-	return schema.Enum[DisplacedByCustomXml](v.Node, NS, "displacedByCustomXml")
+	return schema.Restrict(rWDisplacedByCustomXml, v.Node, NS, "displacedByCustomXml", schema.Enum[DisplacedByCustomXml])
 }
 
 // SetDisplacedByCustomXml sets the w:displacedByCustomXml attribute.
 func (v Perm) SetDisplacedByCustomXml(x DisplacedByCustomXml) error {
-	return schema.SetAttr(v.Node, NS, "displacedByCustomXml", string(x))
+	return rWDisplacedByCustomXml.Set(v.Node, NS, "displacedByCustomXml", string(x))
 }
 
 var tPermStart = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PermStart"}, View: "PermStart",
@@ -3070,24 +3071,24 @@ func (v PermStart) SetID(x string) error {
 	return schema.SetAttr(v.Node, NS, "id", x)
 }
 
-// DisplacedByCustomXml returns the w:displacedByCustomXml attribute.
+// DisplacedByCustomXml returns the w:displacedByCustomXml attribute. Text outside the schema's type reads as absent.
 func (v PermStart) DisplacedByCustomXml() (DisplacedByCustomXml, bool) {
-	return schema.Enum[DisplacedByCustomXml](v.Node, NS, "displacedByCustomXml")
+	return schema.Restrict(rWDisplacedByCustomXml, v.Node, NS, "displacedByCustomXml", schema.Enum[DisplacedByCustomXml])
 }
 
 // SetDisplacedByCustomXml sets the w:displacedByCustomXml attribute.
 func (v PermStart) SetDisplacedByCustomXml(x DisplacedByCustomXml) error {
-	return schema.SetAttr(v.Node, NS, "displacedByCustomXml", string(x))
+	return rWDisplacedByCustomXml.Set(v.Node, NS, "displacedByCustomXml", string(x))
 }
 
-// EdGrp returns the w:edGrp attribute.
+// EdGrp returns the w:edGrp attribute. Text outside the schema's type reads as absent.
 func (v PermStart) EdGrp() (EdGrp, bool) {
-	return schema.Enum[EdGrp](v.Node, NS, "edGrp")
+	return schema.Restrict(rWEdGrp, v.Node, NS, "edGrp", schema.Enum[EdGrp])
 }
 
 // SetEdGrp sets the w:edGrp attribute.
 func (v PermStart) SetEdGrp(x EdGrp) error {
-	return schema.SetAttr(v.Node, NS, "edGrp", string(x))
+	return rWEdGrp.Set(v.Node, NS, "edGrp", string(x))
 }
 
 // Ed returns the w:ed attribute.
@@ -3100,24 +3101,24 @@ func (v PermStart) SetEd(x string) error {
 	return schema.SetAttr(v.Node, NS, "ed", x)
 }
 
-// ColFirst returns the w:colFirst attribute.
+// ColFirst returns the w:colFirst attribute. Text outside the schema's type reads as absent.
 func (v PermStart) ColFirst() (int64, bool) {
-	return schema.Int(v.Node, NS, "colFirst")
+	return schema.Restrict(rWDecimalNumber, v.Node, NS, "colFirst", schema.Int)
 }
 
 // SetColFirst sets the w:colFirst attribute.
 func (v PermStart) SetColFirst(x int64) error {
-	return schema.SetInt(v.Node, NS, "colFirst", x)
+	return rWDecimalNumber.Set(v.Node, NS, "colFirst", strconv.FormatInt(x, 10))
 }
 
-// ColLast returns the w:colLast attribute.
+// ColLast returns the w:colLast attribute. Text outside the schema's type reads as absent.
 func (v PermStart) ColLast() (int64, bool) {
-	return schema.Int(v.Node, NS, "colLast")
+	return schema.Restrict(rWDecimalNumber, v.Node, NS, "colLast", schema.Int)
 }
 
 // SetColLast sets the w:colLast attribute.
 func (v PermStart) SetColLast(x int64) error {
-	return schema.SetInt(v.Node, NS, "colLast", x)
+	return rWDecimalNumber.Set(v.Node, NS, "colLast", strconv.FormatInt(x, 10))
 }
 
 var tText = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Text"}, View: "Text",
@@ -3199,34 +3200,34 @@ var tR = schema.Type{Name: markup.Name{Space: NS, Local: "CT_R"}, View: "R",
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type R struct{ Node markup.Node }
 
-// RsidRPr returns the w:rsidRPr attribute.
+// RsidRPr returns the w:rsidRPr attribute. Text outside the schema's type reads as absent.
 func (v R) RsidRPr() (string, bool) {
-	return v.Node.Attr(NS, "rsidRPr")
+	return schema.Restrict(rWLongHexNumber, v.Node, NS, "rsidRPr", markup.Node.Attr)
 }
 
 // SetRsidRPr sets the w:rsidRPr attribute.
 func (v R) SetRsidRPr(x string) error {
-	return schema.SetAttr(v.Node, NS, "rsidRPr", x)
+	return rWLongHexNumber.Set(v.Node, NS, "rsidRPr", x)
 }
 
-// RsidDel returns the w:rsidDel attribute.
+// RsidDel returns the w:rsidDel attribute. Text outside the schema's type reads as absent.
 func (v R) RsidDel() (string, bool) {
-	return v.Node.Attr(NS, "rsidDel")
+	return schema.Restrict(rWLongHexNumber, v.Node, NS, "rsidDel", markup.Node.Attr)
 }
 
 // SetRsidDel sets the w:rsidDel attribute.
 func (v R) SetRsidDel(x string) error {
-	return schema.SetAttr(v.Node, NS, "rsidDel", x)
+	return rWLongHexNumber.Set(v.Node, NS, "rsidDel", x)
 }
 
-// RsidR returns the w:rsidR attribute.
+// RsidR returns the w:rsidR attribute. Text outside the schema's type reads as absent.
 func (v R) RsidR() (string, bool) {
-	return v.Node.Attr(NS, "rsidR")
+	return schema.Restrict(rWLongHexNumber, v.Node, NS, "rsidR", markup.Node.Attr)
 }
 
 // SetRsidR sets the w:rsidR attribute.
 func (v R) SetRsidR(x string) error {
-	return schema.SetAttr(v.Node, NS, "rsidR", x)
+	return rWLongHexNumber.Set(v.Node, NS, "rsidR", x)
 }
 
 // RPr returns the first w:rPr child, zero if there is none.
@@ -3984,14 +3985,14 @@ var tFonts = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Fonts"}, View: 
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type Fonts struct{ Node markup.Node }
 
-// Hint returns the w:hint attribute.
+// Hint returns the w:hint attribute. Text outside the schema's type reads as absent.
 func (v Fonts) Hint() (Hint, bool) {
-	return schema.Enum[Hint](v.Node, NS, "hint")
+	return schema.Restrict(rWHint, v.Node, NS, "hint", schema.Enum[Hint])
 }
 
 // SetHint sets the w:hint attribute.
 func (v Fonts) SetHint(x Hint) error {
-	return schema.SetAttr(v.Node, NS, "hint", string(x))
+	return rWHint.Set(v.Node, NS, "hint", string(x))
 }
 
 // Ascii returns the w:ascii attribute.
@@ -4034,88 +4035,88 @@ func (v Fonts) SetCs(x string) error {
 	return schema.SetAttr(v.Node, NS, "cs", x)
 }
 
-// AsciiTheme returns the w:asciiTheme attribute.
+// AsciiTheme returns the w:asciiTheme attribute. Text outside the schema's type reads as absent.
 func (v Fonts) AsciiTheme() (Theme, bool) {
-	return schema.Enum[Theme](v.Node, NS, "asciiTheme")
+	return schema.Restrict(rWTheme, v.Node, NS, "asciiTheme", schema.Enum[Theme])
 }
 
 // SetAsciiTheme sets the w:asciiTheme attribute.
 func (v Fonts) SetAsciiTheme(x Theme) error {
-	return schema.SetAttr(v.Node, NS, "asciiTheme", string(x))
+	return rWTheme.Set(v.Node, NS, "asciiTheme", string(x))
 }
 
-// HAnsiTheme returns the w:hAnsiTheme attribute.
+// HAnsiTheme returns the w:hAnsiTheme attribute. Text outside the schema's type reads as absent.
 func (v Fonts) HAnsiTheme() (Theme, bool) {
-	return schema.Enum[Theme](v.Node, NS, "hAnsiTheme")
+	return schema.Restrict(rWTheme, v.Node, NS, "hAnsiTheme", schema.Enum[Theme])
 }
 
 // SetHAnsiTheme sets the w:hAnsiTheme attribute.
 func (v Fonts) SetHAnsiTheme(x Theme) error {
-	return schema.SetAttr(v.Node, NS, "hAnsiTheme", string(x))
+	return rWTheme.Set(v.Node, NS, "hAnsiTheme", string(x))
 }
 
-// EastAsiaTheme returns the w:eastAsiaTheme attribute.
+// EastAsiaTheme returns the w:eastAsiaTheme attribute. Text outside the schema's type reads as absent.
 func (v Fonts) EastAsiaTheme() (Theme, bool) {
-	return schema.Enum[Theme](v.Node, NS, "eastAsiaTheme")
+	return schema.Restrict(rWTheme, v.Node, NS, "eastAsiaTheme", schema.Enum[Theme])
 }
 
 // SetEastAsiaTheme sets the w:eastAsiaTheme attribute.
 func (v Fonts) SetEastAsiaTheme(x Theme) error {
-	return schema.SetAttr(v.Node, NS, "eastAsiaTheme", string(x))
+	return rWTheme.Set(v.Node, NS, "eastAsiaTheme", string(x))
 }
 
-// Cstheme returns the w:cstheme attribute.
+// Cstheme returns the w:cstheme attribute. Text outside the schema's type reads as absent.
 func (v Fonts) Cstheme() (Theme, bool) {
-	return schema.Enum[Theme](v.Node, NS, "cstheme")
+	return schema.Restrict(rWTheme, v.Node, NS, "cstheme", schema.Enum[Theme])
 }
 
 // SetCstheme sets the w:cstheme attribute.
 func (v Fonts) SetCstheme(x Theme) error {
-	return schema.SetAttr(v.Node, NS, "cstheme", string(x))
+	return rWTheme.Set(v.Node, NS, "cstheme", string(x))
 }
 
 var tRPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RPr"}, View: "RPr",
 	Children: []schema.Element{
 		{Space: NS, Local: "rStyle", TypeSpace: NS, TypeName: "CT_String", Many: true},
-		{Space: NS, Local: "rFonts", TypeSpace: NS, TypeName: "CT_Fonts", Many: true},
-		{Space: NS, Local: "b", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "bCs", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "i", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "iCs", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "caps", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "smallCaps", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "strike", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "dstrike", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "outline", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "shadow", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "emboss", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "imprint", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "noProof", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "snapToGrid", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "vanish", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "webHidden", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "color", TypeSpace: NS, TypeName: "CT_Color", Many: true},
-		{Space: NS, Local: "spacing", TypeSpace: NS, TypeName: "CT_SignedTwipsMeasure", Many: true},
-		{Space: NS, Local: "w", TypeSpace: NS, TypeName: "CT_TextScale", Many: true},
-		{Space: NS, Local: "kern", TypeSpace: NS, TypeName: "CT_HpsMeasure", Many: true},
-		{Space: NS, Local: "position", TypeSpace: NS, TypeName: "CT_SignedHpsMeasure", Many: true},
-		{Space: NS, Local: "sz", TypeSpace: NS, TypeName: "CT_HpsMeasure", Many: true},
-		{Space: NS, Local: "szCs", TypeSpace: NS, TypeName: "CT_HpsMeasure", Many: true},
-		{Space: NS, Local: "highlight", TypeSpace: NS, TypeName: "CT_Highlight", Many: true},
-		{Space: NS, Local: "u", TypeSpace: NS, TypeName: "CT_Underline", Many: true},
-		{Space: NS, Local: "effect", TypeSpace: NS, TypeName: "CT_TextEffect", Many: true},
-		{Space: NS, Local: "bdr", TypeSpace: NS, TypeName: "CT_Border", Many: true},
-		{Space: NS, Local: "shd", TypeSpace: NS, TypeName: "CT_Shd", Many: true},
-		{Space: NS, Local: "fitText", TypeSpace: NS, TypeName: "CT_FitText", Many: true},
-		{Space: NS, Local: "vertAlign", TypeSpace: NS, TypeName: "CT_VerticalAlignRun", Many: true},
-		{Space: NS, Local: "rtl", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "cs", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "em", TypeSpace: NS, TypeName: "CT_Em", Many: true},
-		{Space: NS, Local: "lang", TypeSpace: NS, TypeName: "CT_Language", Many: true},
-		{Space: NS, Local: "eastAsianLayout", TypeSpace: NS, TypeName: "CT_EastAsianLayout", Many: true},
-		{Space: NS, Local: "specVanish", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "oMath", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "rPrChange", TypeSpace: NS, TypeName: "CT_RPrChange", Rank: 1},
+		{Space: NS, Local: "rFonts", TypeSpace: NS, TypeName: "CT_Fonts", Rank: 1, Many: true},
+		{Space: NS, Local: "b", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 2, Many: true},
+		{Space: NS, Local: "bCs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 3, Many: true},
+		{Space: NS, Local: "i", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
+		{Space: NS, Local: "iCs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 5, Many: true},
+		{Space: NS, Local: "caps", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 6, Many: true},
+		{Space: NS, Local: "smallCaps", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 7, Many: true},
+		{Space: NS, Local: "strike", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 8, Many: true},
+		{Space: NS, Local: "dstrike", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 9, Many: true},
+		{Space: NS, Local: "outline", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 10, Many: true},
+		{Space: NS, Local: "shadow", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 11, Many: true},
+		{Space: NS, Local: "emboss", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 12, Many: true},
+		{Space: NS, Local: "imprint", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 13, Many: true},
+		{Space: NS, Local: "noProof", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 14, Many: true},
+		{Space: NS, Local: "snapToGrid", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 15, Many: true},
+		{Space: NS, Local: "vanish", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 16, Many: true},
+		{Space: NS, Local: "webHidden", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 17, Many: true},
+		{Space: NS, Local: "color", TypeSpace: NS, TypeName: "CT_Color", Rank: 18, Many: true},
+		{Space: NS, Local: "spacing", TypeSpace: NS, TypeName: "CT_SignedTwipsMeasure", Rank: 19, Many: true},
+		{Space: NS, Local: "w", TypeSpace: NS, TypeName: "CT_TextScale", Rank: 20, Many: true},
+		{Space: NS, Local: "kern", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 21, Many: true},
+		{Space: NS, Local: "position", TypeSpace: NS, TypeName: "CT_SignedHpsMeasure", Rank: 22, Many: true},
+		{Space: NS, Local: "sz", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 23, Many: true},
+		{Space: NS, Local: "szCs", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 24, Many: true},
+		{Space: NS, Local: "highlight", TypeSpace: NS, TypeName: "CT_Highlight", Rank: 25, Many: true},
+		{Space: NS, Local: "u", TypeSpace: NS, TypeName: "CT_Underline", Rank: 26, Many: true},
+		{Space: NS, Local: "effect", TypeSpace: NS, TypeName: "CT_TextEffect", Rank: 27, Many: true},
+		{Space: NS, Local: "bdr", TypeSpace: NS, TypeName: "CT_Border", Rank: 28, Many: true},
+		{Space: NS, Local: "shd", TypeSpace: NS, TypeName: "CT_Shd", Rank: 29, Many: true},
+		{Space: NS, Local: "fitText", TypeSpace: NS, TypeName: "CT_FitText", Rank: 30, Many: true},
+		{Space: NS, Local: "vertAlign", TypeSpace: NS, TypeName: "CT_VerticalAlignRun", Rank: 31, Many: true},
+		{Space: NS, Local: "rtl", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 32, Many: true},
+		{Space: NS, Local: "cs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 33, Many: true},
+		{Space: NS, Local: "em", TypeSpace: NS, TypeName: "CT_Em", Rank: 34, Many: true},
+		{Space: NS, Local: "lang", TypeSpace: NS, TypeName: "CT_Language", Rank: 35, Many: true},
+		{Space: NS, Local: "eastAsianLayout", TypeSpace: NS, TypeName: "CT_EastAsianLayout", Rank: 36, Many: true},
+		{Space: NS, Local: "specVanish", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 37, Many: true},
+		{Space: NS, Local: "oMath", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 38, Many: true},
+		{Space: NS, Local: "rPrChange", TypeSpace: NS, TypeName: "CT_RPrChange", Rank: 39},
 	},
 }
 
@@ -5008,14 +5009,14 @@ var tMathCtrlIns = schema.Type{Name: markup.Name{Space: NS, Local: "CT_MathCtrlI
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type MathCtrlIns struct{ Node markup.Node }
 
-// ID returns the w:id attribute.
+// ID returns the w:id attribute. Text outside the schema's type reads as absent.
 func (v MathCtrlIns) ID() (int64, bool) {
-	return schema.Int(v.Node, NS, "id")
+	return schema.Restrict(rWDecimalNumber, v.Node, NS, "id", schema.Int)
 }
 
 // SetID sets the w:id attribute.
 func (v MathCtrlIns) SetID(x int64) error {
-	return schema.SetInt(v.Node, NS, "id", x)
+	return rWDecimalNumber.Set(v.Node, NS, "id", strconv.FormatInt(x, 10))
 }
 
 // Author returns the w:author attribute.
@@ -5075,14 +5076,14 @@ var tMathCtrlDel = schema.Type{Name: markup.Name{Space: NS, Local: "CT_MathCtrlD
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type MathCtrlDel struct{ Node markup.Node }
 
-// ID returns the w:id attribute.
+// ID returns the w:id attribute. Text outside the schema's type reads as absent.
 func (v MathCtrlDel) ID() (int64, bool) {
-	return schema.Int(v.Node, NS, "id")
+	return schema.Restrict(rWDecimalNumber, v.Node, NS, "id", schema.Int)
 }
 
 // SetID sets the w:id attribute.
 func (v MathCtrlDel) SetID(x int64) error {
-	return schema.SetInt(v.Node, NS, "id", x)
+	return rWDecimalNumber.Set(v.Node, NS, "id", strconv.FormatInt(x, 10))
 }
 
 // Author returns the w:author attribute.
@@ -5119,44 +5120,44 @@ func (v MathCtrlDel) EnsureRPr() (RPr, error) {
 var tRPrOriginal = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RPrOriginal"}, View: "RPrOriginal",
 	Children: []schema.Element{
 		{Space: NS, Local: "rStyle", TypeSpace: NS, TypeName: "CT_String", Many: true},
-		{Space: NS, Local: "rFonts", TypeSpace: NS, TypeName: "CT_Fonts", Many: true},
-		{Space: NS, Local: "b", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "bCs", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "i", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "iCs", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "caps", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "smallCaps", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "strike", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "dstrike", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "outline", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "shadow", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "emboss", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "imprint", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "noProof", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "snapToGrid", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "vanish", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "webHidden", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "color", TypeSpace: NS, TypeName: "CT_Color", Many: true},
-		{Space: NS, Local: "spacing", TypeSpace: NS, TypeName: "CT_SignedTwipsMeasure", Many: true},
-		{Space: NS, Local: "w", TypeSpace: NS, TypeName: "CT_TextScale", Many: true},
-		{Space: NS, Local: "kern", TypeSpace: NS, TypeName: "CT_HpsMeasure", Many: true},
-		{Space: NS, Local: "position", TypeSpace: NS, TypeName: "CT_SignedHpsMeasure", Many: true},
-		{Space: NS, Local: "sz", TypeSpace: NS, TypeName: "CT_HpsMeasure", Many: true},
-		{Space: NS, Local: "szCs", TypeSpace: NS, TypeName: "CT_HpsMeasure", Many: true},
-		{Space: NS, Local: "highlight", TypeSpace: NS, TypeName: "CT_Highlight", Many: true},
-		{Space: NS, Local: "u", TypeSpace: NS, TypeName: "CT_Underline", Many: true},
-		{Space: NS, Local: "effect", TypeSpace: NS, TypeName: "CT_TextEffect", Many: true},
-		{Space: NS, Local: "bdr", TypeSpace: NS, TypeName: "CT_Border", Many: true},
-		{Space: NS, Local: "shd", TypeSpace: NS, TypeName: "CT_Shd", Many: true},
-		{Space: NS, Local: "fitText", TypeSpace: NS, TypeName: "CT_FitText", Many: true},
-		{Space: NS, Local: "vertAlign", TypeSpace: NS, TypeName: "CT_VerticalAlignRun", Many: true},
-		{Space: NS, Local: "rtl", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "cs", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "em", TypeSpace: NS, TypeName: "CT_Em", Many: true},
-		{Space: NS, Local: "lang", TypeSpace: NS, TypeName: "CT_Language", Many: true},
-		{Space: NS, Local: "eastAsianLayout", TypeSpace: NS, TypeName: "CT_EastAsianLayout", Many: true},
-		{Space: NS, Local: "specVanish", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
-		{Space: NS, Local: "oMath", TypeSpace: NS, TypeName: "CT_OnOff", Many: true},
+		{Space: NS, Local: "rFonts", TypeSpace: NS, TypeName: "CT_Fonts", Rank: 1, Many: true},
+		{Space: NS, Local: "b", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 2, Many: true},
+		{Space: NS, Local: "bCs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 3, Many: true},
+		{Space: NS, Local: "i", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
+		{Space: NS, Local: "iCs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 5, Many: true},
+		{Space: NS, Local: "caps", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 6, Many: true},
+		{Space: NS, Local: "smallCaps", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 7, Many: true},
+		{Space: NS, Local: "strike", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 8, Many: true},
+		{Space: NS, Local: "dstrike", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 9, Many: true},
+		{Space: NS, Local: "outline", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 10, Many: true},
+		{Space: NS, Local: "shadow", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 11, Many: true},
+		{Space: NS, Local: "emboss", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 12, Many: true},
+		{Space: NS, Local: "imprint", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 13, Many: true},
+		{Space: NS, Local: "noProof", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 14, Many: true},
+		{Space: NS, Local: "snapToGrid", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 15, Many: true},
+		{Space: NS, Local: "vanish", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 16, Many: true},
+		{Space: NS, Local: "webHidden", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 17, Many: true},
+		{Space: NS, Local: "color", TypeSpace: NS, TypeName: "CT_Color", Rank: 18, Many: true},
+		{Space: NS, Local: "spacing", TypeSpace: NS, TypeName: "CT_SignedTwipsMeasure", Rank: 19, Many: true},
+		{Space: NS, Local: "w", TypeSpace: NS, TypeName: "CT_TextScale", Rank: 20, Many: true},
+		{Space: NS, Local: "kern", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 21, Many: true},
+		{Space: NS, Local: "position", TypeSpace: NS, TypeName: "CT_SignedHpsMeasure", Rank: 22, Many: true},
+		{Space: NS, Local: "sz", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 23, Many: true},
+		{Space: NS, Local: "szCs", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 24, Many: true},
+		{Space: NS, Local: "highlight", TypeSpace: NS, TypeName: "CT_Highlight", Rank: 25, Many: true},
+		{Space: NS, Local: "u", TypeSpace: NS, TypeName: "CT_Underline", Rank: 26, Many: true},
+		{Space: NS, Local: "effect", TypeSpace: NS, TypeName: "CT_TextEffect", Rank: 27, Many: true},
+		{Space: NS, Local: "bdr", TypeSpace: NS, TypeName: "CT_Border", Rank: 28, Many: true},
+		{Space: NS, Local: "shd", TypeSpace: NS, TypeName: "CT_Shd", Rank: 29, Many: true},
+		{Space: NS, Local: "fitText", TypeSpace: NS, TypeName: "CT_FitText", Rank: 30, Many: true},
+		{Space: NS, Local: "vertAlign", TypeSpace: NS, TypeName: "CT_VerticalAlignRun", Rank: 31, Many: true},
+		{Space: NS, Local: "rtl", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 32, Many: true},
+		{Space: NS, Local: "cs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 33, Many: true},
+		{Space: NS, Local: "em", TypeSpace: NS, TypeName: "CT_Em", Rank: 34, Many: true},
+		{Space: NS, Local: "lang", TypeSpace: NS, TypeName: "CT_Language", Rank: 35, Many: true},
+		{Space: NS, Local: "eastAsianLayout", TypeSpace: NS, TypeName: "CT_EastAsianLayout", Rank: 36, Many: true},
+		{Space: NS, Local: "specVanish", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 37, Many: true},
+		{Space: NS, Local: "oMath", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 38, Many: true},
 	},
 }
 
@@ -6029,44 +6030,44 @@ var tParaRPrOriginal = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ParaR
 		{Space: NS, Local: "moveFrom", TypeSpace: NS, TypeName: "CT_TrackChange", Rank: 2},
 		{Space: NS, Local: "moveTo", TypeSpace: NS, TypeName: "CT_TrackChange", Rank: 3},
 		{Space: NS, Local: "rStyle", TypeSpace: NS, TypeName: "CT_String", Rank: 4, Many: true},
-		{Space: NS, Local: "rFonts", TypeSpace: NS, TypeName: "CT_Fonts", Rank: 4, Many: true},
-		{Space: NS, Local: "b", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "bCs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "i", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "iCs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "caps", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "smallCaps", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "strike", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "dstrike", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "outline", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "shadow", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "emboss", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "imprint", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "noProof", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "snapToGrid", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "vanish", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "webHidden", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "color", TypeSpace: NS, TypeName: "CT_Color", Rank: 4, Many: true},
-		{Space: NS, Local: "spacing", TypeSpace: NS, TypeName: "CT_SignedTwipsMeasure", Rank: 4, Many: true},
-		{Space: NS, Local: "w", TypeSpace: NS, TypeName: "CT_TextScale", Rank: 4, Many: true},
-		{Space: NS, Local: "kern", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 4, Many: true},
-		{Space: NS, Local: "position", TypeSpace: NS, TypeName: "CT_SignedHpsMeasure", Rank: 4, Many: true},
-		{Space: NS, Local: "sz", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 4, Many: true},
-		{Space: NS, Local: "szCs", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 4, Many: true},
-		{Space: NS, Local: "highlight", TypeSpace: NS, TypeName: "CT_Highlight", Rank: 4, Many: true},
-		{Space: NS, Local: "u", TypeSpace: NS, TypeName: "CT_Underline", Rank: 4, Many: true},
-		{Space: NS, Local: "effect", TypeSpace: NS, TypeName: "CT_TextEffect", Rank: 4, Many: true},
-		{Space: NS, Local: "bdr", TypeSpace: NS, TypeName: "CT_Border", Rank: 4, Many: true},
-		{Space: NS, Local: "shd", TypeSpace: NS, TypeName: "CT_Shd", Rank: 4, Many: true},
-		{Space: NS, Local: "fitText", TypeSpace: NS, TypeName: "CT_FitText", Rank: 4, Many: true},
-		{Space: NS, Local: "vertAlign", TypeSpace: NS, TypeName: "CT_VerticalAlignRun", Rank: 4, Many: true},
-		{Space: NS, Local: "rtl", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "cs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "em", TypeSpace: NS, TypeName: "CT_Em", Rank: 4, Many: true},
-		{Space: NS, Local: "lang", TypeSpace: NS, TypeName: "CT_Language", Rank: 4, Many: true},
-		{Space: NS, Local: "eastAsianLayout", TypeSpace: NS, TypeName: "CT_EastAsianLayout", Rank: 4, Many: true},
-		{Space: NS, Local: "specVanish", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "oMath", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
+		{Space: NS, Local: "rFonts", TypeSpace: NS, TypeName: "CT_Fonts", Rank: 5, Many: true},
+		{Space: NS, Local: "b", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 6, Many: true},
+		{Space: NS, Local: "bCs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 7, Many: true},
+		{Space: NS, Local: "i", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 8, Many: true},
+		{Space: NS, Local: "iCs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 9, Many: true},
+		{Space: NS, Local: "caps", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 10, Many: true},
+		{Space: NS, Local: "smallCaps", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 11, Many: true},
+		{Space: NS, Local: "strike", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 12, Many: true},
+		{Space: NS, Local: "dstrike", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 13, Many: true},
+		{Space: NS, Local: "outline", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 14, Many: true},
+		{Space: NS, Local: "shadow", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 15, Many: true},
+		{Space: NS, Local: "emboss", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 16, Many: true},
+		{Space: NS, Local: "imprint", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 17, Many: true},
+		{Space: NS, Local: "noProof", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 18, Many: true},
+		{Space: NS, Local: "snapToGrid", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 19, Many: true},
+		{Space: NS, Local: "vanish", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 20, Many: true},
+		{Space: NS, Local: "webHidden", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 21, Many: true},
+		{Space: NS, Local: "color", TypeSpace: NS, TypeName: "CT_Color", Rank: 22, Many: true},
+		{Space: NS, Local: "spacing", TypeSpace: NS, TypeName: "CT_SignedTwipsMeasure", Rank: 23, Many: true},
+		{Space: NS, Local: "w", TypeSpace: NS, TypeName: "CT_TextScale", Rank: 24, Many: true},
+		{Space: NS, Local: "kern", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 25, Many: true},
+		{Space: NS, Local: "position", TypeSpace: NS, TypeName: "CT_SignedHpsMeasure", Rank: 26, Many: true},
+		{Space: NS, Local: "sz", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 27, Many: true},
+		{Space: NS, Local: "szCs", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 28, Many: true},
+		{Space: NS, Local: "highlight", TypeSpace: NS, TypeName: "CT_Highlight", Rank: 29, Many: true},
+		{Space: NS, Local: "u", TypeSpace: NS, TypeName: "CT_Underline", Rank: 30, Many: true},
+		{Space: NS, Local: "effect", TypeSpace: NS, TypeName: "CT_TextEffect", Rank: 31, Many: true},
+		{Space: NS, Local: "bdr", TypeSpace: NS, TypeName: "CT_Border", Rank: 32, Many: true},
+		{Space: NS, Local: "shd", TypeSpace: NS, TypeName: "CT_Shd", Rank: 33, Many: true},
+		{Space: NS, Local: "fitText", TypeSpace: NS, TypeName: "CT_FitText", Rank: 34, Many: true},
+		{Space: NS, Local: "vertAlign", TypeSpace: NS, TypeName: "CT_VerticalAlignRun", Rank: 35, Many: true},
+		{Space: NS, Local: "rtl", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 36, Many: true},
+		{Space: NS, Local: "cs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 37, Many: true},
+		{Space: NS, Local: "em", TypeSpace: NS, TypeName: "CT_Em", Rank: 38, Many: true},
+		{Space: NS, Local: "lang", TypeSpace: NS, TypeName: "CT_Language", Rank: 39, Many: true},
+		{Space: NS, Local: "eastAsianLayout", TypeSpace: NS, TypeName: "CT_EastAsianLayout", Rank: 40, Many: true},
+		{Space: NS, Local: "specVanish", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 41, Many: true},
+		{Space: NS, Local: "oMath", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 42, Many: true},
 	},
 }
 
@@ -6983,45 +6984,45 @@ var tParaRPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ParaRPr"}, Vi
 		{Space: NS, Local: "moveFrom", TypeSpace: NS, TypeName: "CT_TrackChange", Rank: 2},
 		{Space: NS, Local: "moveTo", TypeSpace: NS, TypeName: "CT_TrackChange", Rank: 3},
 		{Space: NS, Local: "rStyle", TypeSpace: NS, TypeName: "CT_String", Rank: 4, Many: true},
-		{Space: NS, Local: "rFonts", TypeSpace: NS, TypeName: "CT_Fonts", Rank: 4, Many: true},
-		{Space: NS, Local: "b", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "bCs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "i", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "iCs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "caps", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "smallCaps", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "strike", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "dstrike", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "outline", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "shadow", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "emboss", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "imprint", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "noProof", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "snapToGrid", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "vanish", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "webHidden", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "color", TypeSpace: NS, TypeName: "CT_Color", Rank: 4, Many: true},
-		{Space: NS, Local: "spacing", TypeSpace: NS, TypeName: "CT_SignedTwipsMeasure", Rank: 4, Many: true},
-		{Space: NS, Local: "w", TypeSpace: NS, TypeName: "CT_TextScale", Rank: 4, Many: true},
-		{Space: NS, Local: "kern", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 4, Many: true},
-		{Space: NS, Local: "position", TypeSpace: NS, TypeName: "CT_SignedHpsMeasure", Rank: 4, Many: true},
-		{Space: NS, Local: "sz", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 4, Many: true},
-		{Space: NS, Local: "szCs", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 4, Many: true},
-		{Space: NS, Local: "highlight", TypeSpace: NS, TypeName: "CT_Highlight", Rank: 4, Many: true},
-		{Space: NS, Local: "u", TypeSpace: NS, TypeName: "CT_Underline", Rank: 4, Many: true},
-		{Space: NS, Local: "effect", TypeSpace: NS, TypeName: "CT_TextEffect", Rank: 4, Many: true},
-		{Space: NS, Local: "bdr", TypeSpace: NS, TypeName: "CT_Border", Rank: 4, Many: true},
-		{Space: NS, Local: "shd", TypeSpace: NS, TypeName: "CT_Shd", Rank: 4, Many: true},
-		{Space: NS, Local: "fitText", TypeSpace: NS, TypeName: "CT_FitText", Rank: 4, Many: true},
-		{Space: NS, Local: "vertAlign", TypeSpace: NS, TypeName: "CT_VerticalAlignRun", Rank: 4, Many: true},
-		{Space: NS, Local: "rtl", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "cs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "em", TypeSpace: NS, TypeName: "CT_Em", Rank: 4, Many: true},
-		{Space: NS, Local: "lang", TypeSpace: NS, TypeName: "CT_Language", Rank: 4, Many: true},
-		{Space: NS, Local: "eastAsianLayout", TypeSpace: NS, TypeName: "CT_EastAsianLayout", Rank: 4, Many: true},
-		{Space: NS, Local: "specVanish", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "oMath", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 4, Many: true},
-		{Space: NS, Local: "rPrChange", TypeSpace: NS, TypeName: "CT_ParaRPrChange", Rank: 5},
+		{Space: NS, Local: "rFonts", TypeSpace: NS, TypeName: "CT_Fonts", Rank: 5, Many: true},
+		{Space: NS, Local: "b", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 6, Many: true},
+		{Space: NS, Local: "bCs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 7, Many: true},
+		{Space: NS, Local: "i", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 8, Many: true},
+		{Space: NS, Local: "iCs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 9, Many: true},
+		{Space: NS, Local: "caps", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 10, Many: true},
+		{Space: NS, Local: "smallCaps", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 11, Many: true},
+		{Space: NS, Local: "strike", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 12, Many: true},
+		{Space: NS, Local: "dstrike", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 13, Many: true},
+		{Space: NS, Local: "outline", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 14, Many: true},
+		{Space: NS, Local: "shadow", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 15, Many: true},
+		{Space: NS, Local: "emboss", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 16, Many: true},
+		{Space: NS, Local: "imprint", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 17, Many: true},
+		{Space: NS, Local: "noProof", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 18, Many: true},
+		{Space: NS, Local: "snapToGrid", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 19, Many: true},
+		{Space: NS, Local: "vanish", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 20, Many: true},
+		{Space: NS, Local: "webHidden", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 21, Many: true},
+		{Space: NS, Local: "color", TypeSpace: NS, TypeName: "CT_Color", Rank: 22, Many: true},
+		{Space: NS, Local: "spacing", TypeSpace: NS, TypeName: "CT_SignedTwipsMeasure", Rank: 23, Many: true},
+		{Space: NS, Local: "w", TypeSpace: NS, TypeName: "CT_TextScale", Rank: 24, Many: true},
+		{Space: NS, Local: "kern", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 25, Many: true},
+		{Space: NS, Local: "position", TypeSpace: NS, TypeName: "CT_SignedHpsMeasure", Rank: 26, Many: true},
+		{Space: NS, Local: "sz", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 27, Many: true},
+		{Space: NS, Local: "szCs", TypeSpace: NS, TypeName: "CT_HpsMeasure", Rank: 28, Many: true},
+		{Space: NS, Local: "highlight", TypeSpace: NS, TypeName: "CT_Highlight", Rank: 29, Many: true},
+		{Space: NS, Local: "u", TypeSpace: NS, TypeName: "CT_Underline", Rank: 30, Many: true},
+		{Space: NS, Local: "effect", TypeSpace: NS, TypeName: "CT_TextEffect", Rank: 31, Many: true},
+		{Space: NS, Local: "bdr", TypeSpace: NS, TypeName: "CT_Border", Rank: 32, Many: true},
+		{Space: NS, Local: "shd", TypeSpace: NS, TypeName: "CT_Shd", Rank: 33, Many: true},
+		{Space: NS, Local: "fitText", TypeSpace: NS, TypeName: "CT_FitText", Rank: 34, Many: true},
+		{Space: NS, Local: "vertAlign", TypeSpace: NS, TypeName: "CT_VerticalAlignRun", Rank: 35, Many: true},
+		{Space: NS, Local: "rtl", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 36, Many: true},
+		{Space: NS, Local: "cs", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 37, Many: true},
+		{Space: NS, Local: "em", TypeSpace: NS, TypeName: "CT_Em", Rank: 38, Many: true},
+		{Space: NS, Local: "lang", TypeSpace: NS, TypeName: "CT_Language", Rank: 39, Many: true},
+		{Space: NS, Local: "eastAsianLayout", TypeSpace: NS, TypeName: "CT_EastAsianLayout", Rank: 40, Many: true},
+		{Space: NS, Local: "specVanish", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 41, Many: true},
+		{Space: NS, Local: "oMath", TypeSpace: NS, TypeName: "CT_OnOff", Rank: 42, Many: true},
+		{Space: NS, Local: "rPrChange", TypeSpace: NS, TypeName: "CT_ParaRPrChange", Rank: 43},
 	},
 }
 
@@ -8007,14 +8008,14 @@ var tRubyAlign = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RubyAlign"}
 // (ECMA-376 Part 1, transitional/wml.xsd).
 type RubyAlign struct{ Node markup.Node }
 
-// Val returns the w:val attribute.
+// Val returns the w:val attribute. Text outside the schema's type reads as absent.
 func (v RubyAlign) Val() (RubyAlignValue, bool) {
-	return schema.Enum[RubyAlignValue](v.Node, NS, "val")
+	return schema.Restrict(rWRubyAlign, v.Node, NS, "val", schema.Enum[RubyAlignValue])
 }
 
 // SetVal sets the w:val attribute.
 func (v RubyAlign) SetVal(x RubyAlignValue) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rWRubyAlign.Set(v.Node, NS, "val", string(x))
 }
 
 var tRubyPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RubyPr"}, View: "RubyPr",
@@ -8703,120 +8704,4 @@ func (v RubyContent) AddOMath() (omath.OMath, error) {
 // EachOMath iterates over the m:oMath children.
 func (v RubyContent) EachOMath() iter.Seq[omath.OMath] {
 	return schema.Views[omath.OMath](v.Node, nsM, "oMath")
-}
-
-var tRuby = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Ruby"}, View: "Ruby",
-	Children: []schema.Element{
-		{Space: NS, Local: "rubyPr", TypeSpace: NS, TypeName: "CT_RubyPr"},
-		{Space: NS, Local: "rt", TypeSpace: NS, TypeName: "CT_RubyContent", Rank: 1},
-		{Space: NS, Local: "rubyBase", TypeSpace: NS, TypeName: "CT_RubyContent", Rank: 2},
-	},
-}
-
-// Ruby is a view of an element of the schema's w:CT_Ruby, the type of w:ruby
-// (ECMA-376 Part 1, transitional/wml.xsd).
-type Ruby struct{ Node markup.Node }
-
-// RubyPr returns the first w:rubyPr child, zero if there is none.
-func (v Ruby) RubyPr() RubyPr {
-	return RubyPr{v.Node.Child(NS, "rubyPr")}
-}
-
-// EnsureRubyPr returns the first w:rubyPr child, inserting one if there is none.
-func (v Ruby) EnsureRubyPr() (RubyPr, error) {
-	n, err := schema.Ensure(v.Node, &tRuby, 0)
-	return RubyPr{n}, err
-}
-
-// Rt returns the first w:rt child, zero if there is none.
-func (v Ruby) Rt() RubyContent {
-	return RubyContent{v.Node.Child(NS, "rt")}
-}
-
-// EnsureRt returns the first w:rt child, inserting one if there is none.
-func (v Ruby) EnsureRt() (RubyContent, error) {
-	n, err := schema.Ensure(v.Node, &tRuby, 1)
-	return RubyContent{n}, err
-}
-
-// RubyBase returns the first w:rubyBase child, zero if there is none.
-func (v Ruby) RubyBase() RubyContent {
-	return RubyContent{v.Node.Child(NS, "rubyBase")}
-}
-
-// EnsureRubyBase returns the first w:rubyBase child, inserting one if there is none.
-func (v Ruby) EnsureRubyBase() (RubyContent, error) {
-	n, err := schema.Ensure(v.Node, &tRuby, 2)
-	return RubyContent{n}, err
-}
-
-var tLock = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Lock"}, View: "Lock",
-	Attributes: []schema.Attribute{
-		{Space: NS, Local: "val", Type: "w:ST_Lock"},
-	},
-}
-
-// Lock is a view of an element of the schema's w:CT_Lock, the type of w:lock
-// (ECMA-376 Part 1, transitional/wml.xsd).
-type Lock struct{ Node markup.Node }
-
-// Val returns the w:val attribute.
-func (v Lock) Val() (LockValue, bool) {
-	return schema.Enum[LockValue](v.Node, NS, "val")
-}
-
-// SetVal sets the w:val attribute.
-func (v Lock) SetVal(x LockValue) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
-}
-
-var tSdtListItem = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SdtListItem"}, View: "SdtListItem",
-	Attributes: []schema.Attribute{
-		{Space: NS, Local: "displayText", Type: "s:ST_String"},
-		{Space: NS, Local: "value", Type: "s:ST_String"},
-	},
-}
-
-// SdtListItem is a view of an element of the schema's w:CT_SdtListItem, the type of w:listItem
-// (ECMA-376 Part 1, transitional/wml.xsd).
-type SdtListItem struct{ Node markup.Node }
-
-// DisplayText returns the w:displayText attribute.
-func (v SdtListItem) DisplayText() (string, bool) {
-	return v.Node.Attr(NS, "displayText")
-}
-
-// SetDisplayText sets the w:displayText attribute.
-func (v SdtListItem) SetDisplayText(x string) error {
-	return schema.SetAttr(v.Node, NS, "displayText", x)
-}
-
-// Value returns the w:value attribute.
-func (v SdtListItem) Value() (string, bool) {
-	return v.Node.Attr(NS, "value")
-}
-
-// SetValue sets the w:value attribute.
-func (v SdtListItem) SetValue(x string) error {
-	return schema.SetAttr(v.Node, NS, "value", x)
-}
-
-var tSdtDateMappingType = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SdtDateMappingType"}, View: "SdtDateMappingType",
-	Attributes: []schema.Attribute{
-		{Space: NS, Local: "val", Type: "w:ST_SdtDateMappingType"},
-	},
-}
-
-// SdtDateMappingType is a view of an element of the schema's w:CT_SdtDateMappingType, the type of w:storeMappedDataAs
-// (ECMA-376 Part 1, transitional/wml.xsd).
-type SdtDateMappingType struct{ Node markup.Node }
-
-// Val returns the w:val attribute.
-func (v SdtDateMappingType) Val() (SdtDateMappingTypeValue, bool) {
-	return schema.Enum[SdtDateMappingTypeValue](v.Node, NS, "val")
-}
-
-// SetVal sets the w:val attribute.
-func (v SdtDateMappingType) SetVal(x SdtDateMappingTypeValue) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
 }

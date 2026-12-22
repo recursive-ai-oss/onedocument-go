@@ -11,6 +11,8 @@ import (
 	"iter"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
+	"strings"
 )
 
 var tMsinkProperty = schema.Type{Name: markup.Name{Space: NSMsink, Local: "CT_Property"}, View: "MsinkProperty",
@@ -26,12 +28,12 @@ type MsinkProperty struct{ Node markup.Node }
 
 // Value returns the character content.
 func (v MsinkProperty) Value() string {
-	return v.Node.Text()
+	return rXsdHexBinary.Text(v.Node)
 }
 
 // SetValue replaces the character content.
 func (v MsinkProperty) SetValue(x string) error {
-	return schema.SetText(v.Node, x)
+	return rXsdHexBinary.SetText(v.Node, x)
 }
 
 // Type returns the type attribute.
@@ -55,14 +57,14 @@ var tMsinkCtxLink = schema.Type{Name: markup.Name{Space: NSMsink, Local: "CT_Ctx
 // (a Microsoft extension, microsoft/MS-ODRAWXML/07-http-schemas-microsoft-com-ink-2010-main.xsd).
 type MsinkCtxLink struct{ Node markup.Node }
 
-// Direction returns the direction attribute.
+// Direction returns the direction attribute. Text outside the schema's type reads as absent.
 func (v MsinkCtxLink) Direction() (MsinkDir, bool) {
-	return schema.Enum[MsinkDir](v.Node, "", "direction")
+	return schema.Restrict(rMsinkDir, v.Node, "", "direction", schema.Enum[MsinkDir])
 }
 
 // SetDirection sets the direction attribute.
 func (v MsinkCtxLink) SetDirection(x MsinkDir) error {
-	return schema.SetAttr(v.Node, "", "direction", string(x))
+	return rMsinkDir.Set(v.Node, "", "direction", string(x))
 }
 
 // Ref returns the ref attribute.
@@ -80,23 +82,23 @@ var tMsinkCtxNode = schema.Type{Name: markup.Name{Space: NSMsink, Local: "CT_Ctx
 		{Local: "id", Type: "msink:ST_Guid"},
 		{Local: "type", Type: "msink:ST_CtxNodeType", Required: true},
 		{Local: "rotatedBoundingBox", Type: "msink:ST_Points"},
-		{Local: "alignmentLevel", Type: "xsd:int", Default: "0"},
-		{Local: "contentType", Type: "xsd:int", Default: "0"},
-		{Local: "ascender", Type: "msink:ST_Points", Default: "0,0"},
-		{Local: "descender", Type: "msink:ST_Points", Default: "0,0"},
-		{Local: "baseline", Type: "msink:ST_Points", Default: "0,0"},
-		{Local: "midline", Type: "msink:ST_Points", Default: "0,0"},
+		{Local: "alignmentLevel", Type: "xsd:int", Default: "0", HasDefault: true},
+		{Local: "contentType", Type: "xsd:int", Default: "0", HasDefault: true},
+		{Local: "ascender", Type: "msink:ST_Points", Default: "0,0", HasDefault: true},
+		{Local: "descender", Type: "msink:ST_Points", Default: "0,0", HasDefault: true},
+		{Local: "baseline", Type: "msink:ST_Points", Default: "0,0", HasDefault: true},
+		{Local: "midline", Type: "msink:ST_Points", Default: "0,0", HasDefault: true},
 		{Local: "customRecognizerId", Type: "msink:ST_Guid"},
-		{Local: "mathML", Type: "xsd:string"},
-		{Local: "mathStruct", Type: "xsd:string"},
-		{Local: "mathSymbol", Type: "xsd:string"},
-		{Local: "beginModifierType", Type: "xsd:string"},
-		{Local: "endModifierType", Type: "xsd:string"},
-		{Local: "rotationAngle", Type: "xsd:int", Default: "0"},
+		{Local: "mathML", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "mathStruct", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "mathSymbol", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "beginModifierType", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "endModifierType", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "rotationAngle", Type: "xsd:int", Default: "0", HasDefault: true},
 		{Local: "hotPoints", Type: "msink:ST_Points"},
 		{Local: "centroid", Type: "msink:ST_Point"},
-		{Local: "semanticType", Type: "msink:ST_SemanticType", Default: "none"},
-		{Local: "shapeName", Type: "xsd:string"},
+		{Local: "semanticType", Type: "msink:ST_SemanticType", Default: "none", HasDefault: true},
+		{Local: "shapeName", Type: "xsd:string", Default: "", HasDefault: true},
 		{Local: "shapeGeometry", Type: "msink:ST_Points"},
 	},
 	Children: []schema.Element{
@@ -130,80 +132,92 @@ func (v MsinkCtxNode) SetType(x string) error {
 	return schema.SetAttr(v.Node, "", "type", x)
 }
 
-// RotatedBoundingBox returns the rotatedBoundingBox attribute.
+// RotatedBoundingBox returns the rotatedBoundingBox attribute. Text outside the schema's type reads as absent.
 func (v MsinkCtxNode) RotatedBoundingBox() ([]string, bool) {
-	return schema.List(v.Node, "", "rotatedBoundingBox")
+	return schema.Restrict(rMsinkPoints, v.Node, "", "rotatedBoundingBox", schema.List)
 }
 
 // SetRotatedBoundingBox sets the rotatedBoundingBox attribute.
 func (v MsinkCtxNode) SetRotatedBoundingBox(x []string) error {
-	return schema.SetList(v.Node, "", "rotatedBoundingBox", x)
+	return rMsinkPoints.Set(v.Node, "", "rotatedBoundingBox", strings.Join(x, " "))
 }
 
-// AlignmentLevel returns the alignmentLevel attribute, or "0" and false when it is absent.
+// AlignmentLevel returns the alignmentLevel attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v MsinkCtxNode) AlignmentLevel() (int64, bool) {
 	if _, ok := v.Node.Attr("", "alignmentLevel"); !ok {
 		return 0, false
 	}
-	return schema.Int(v.Node, "", "alignmentLevel")
+	return schema.Restrict(rXsdInt, v.Node, "", "alignmentLevel", schema.Int)
 }
 
 // SetAlignmentLevel sets the alignmentLevel attribute.
 func (v MsinkCtxNode) SetAlignmentLevel(x int64) error {
-	return schema.SetInt(v.Node, "", "alignmentLevel", x)
+	return rXsdInt.Set(v.Node, "", "alignmentLevel", strconv.FormatInt(x, 10))
 }
 
-// ContentType returns the contentType attribute, or "0" and false when it is absent.
+// ContentType returns the contentType attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v MsinkCtxNode) ContentType() (int64, bool) {
 	if _, ok := v.Node.Attr("", "contentType"); !ok {
 		return 0, false
 	}
-	return schema.Int(v.Node, "", "contentType")
+	return schema.Restrict(rXsdInt, v.Node, "", "contentType", schema.Int)
 }
 
 // SetContentType sets the contentType attribute.
 func (v MsinkCtxNode) SetContentType(x int64) error {
-	return schema.SetInt(v.Node, "", "contentType", x)
+	return rXsdInt.Set(v.Node, "", "contentType", strconv.FormatInt(x, 10))
 }
 
-// Ascender returns the ascender attribute.
+// Ascender returns the ascender attribute, or "0,0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v MsinkCtxNode) Ascender() ([]string, bool) {
-	return schema.List(v.Node, "", "ascender")
+	if _, ok := v.Node.Attr("", "ascender"); !ok {
+		return []string{"0,0"}, false
+	}
+	return schema.Restrict(rMsinkPoints, v.Node, "", "ascender", schema.List)
 }
 
 // SetAscender sets the ascender attribute.
 func (v MsinkCtxNode) SetAscender(x []string) error {
-	return schema.SetList(v.Node, "", "ascender", x)
+	return rMsinkPoints.Set(v.Node, "", "ascender", strings.Join(x, " "))
 }
 
-// Descender returns the descender attribute.
+// Descender returns the descender attribute, or "0,0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v MsinkCtxNode) Descender() ([]string, bool) {
-	return schema.List(v.Node, "", "descender")
+	if _, ok := v.Node.Attr("", "descender"); !ok {
+		return []string{"0,0"}, false
+	}
+	return schema.Restrict(rMsinkPoints, v.Node, "", "descender", schema.List)
 }
 
 // SetDescender sets the descender attribute.
 func (v MsinkCtxNode) SetDescender(x []string) error {
-	return schema.SetList(v.Node, "", "descender", x)
+	return rMsinkPoints.Set(v.Node, "", "descender", strings.Join(x, " "))
 }
 
-// Baseline returns the baseline attribute.
+// Baseline returns the baseline attribute, or "0,0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v MsinkCtxNode) Baseline() ([]string, bool) {
-	return schema.List(v.Node, "", "baseline")
+	if _, ok := v.Node.Attr("", "baseline"); !ok {
+		return []string{"0,0"}, false
+	}
+	return schema.Restrict(rMsinkPoints, v.Node, "", "baseline", schema.List)
 }
 
 // SetBaseline sets the baseline attribute.
 func (v MsinkCtxNode) SetBaseline(x []string) error {
-	return schema.SetList(v.Node, "", "baseline", x)
+	return rMsinkPoints.Set(v.Node, "", "baseline", strings.Join(x, " "))
 }
 
-// Midline returns the midline attribute.
+// Midline returns the midline attribute, or "0,0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v MsinkCtxNode) Midline() ([]string, bool) {
-	return schema.List(v.Node, "", "midline")
+	if _, ok := v.Node.Attr("", "midline"); !ok {
+		return []string{"0,0"}, false
+	}
+	return schema.Restrict(rMsinkPoints, v.Node, "", "midline", schema.List)
 }
 
 // SetMidline sets the midline attribute.
 func (v MsinkCtxNode) SetMidline(x []string) error {
-	return schema.SetList(v.Node, "", "midline", x)
+	return rMsinkPoints.Set(v.Node, "", "midline", strings.Join(x, " "))
 }
 
 // CustomRecognizerId returns the customRecognizerId attribute.
@@ -216,8 +230,11 @@ func (v MsinkCtxNode) SetCustomRecognizerId(x string) error {
 	return schema.SetAttr(v.Node, "", "customRecognizerId", x)
 }
 
-// MathML returns the mathML attribute.
+// MathML returns the mathML attribute, or "" and false when it is absent.
 func (v MsinkCtxNode) MathML() (string, bool) {
+	if _, ok := v.Node.Attr("", "mathML"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "mathML")
 }
 
@@ -226,8 +243,11 @@ func (v MsinkCtxNode) SetMathML(x string) error {
 	return schema.SetAttr(v.Node, "", "mathML", x)
 }
 
-// MathStruct returns the mathStruct attribute.
+// MathStruct returns the mathStruct attribute, or "" and false when it is absent.
 func (v MsinkCtxNode) MathStruct() (string, bool) {
+	if _, ok := v.Node.Attr("", "mathStruct"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "mathStruct")
 }
 
@@ -236,8 +256,11 @@ func (v MsinkCtxNode) SetMathStruct(x string) error {
 	return schema.SetAttr(v.Node, "", "mathStruct", x)
 }
 
-// MathSymbol returns the mathSymbol attribute.
+// MathSymbol returns the mathSymbol attribute, or "" and false when it is absent.
 func (v MsinkCtxNode) MathSymbol() (string, bool) {
+	if _, ok := v.Node.Attr("", "mathSymbol"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "mathSymbol")
 }
 
@@ -246,8 +269,11 @@ func (v MsinkCtxNode) SetMathSymbol(x string) error {
 	return schema.SetAttr(v.Node, "", "mathSymbol", x)
 }
 
-// BeginModifierType returns the beginModifierType attribute.
+// BeginModifierType returns the beginModifierType attribute, or "" and false when it is absent.
 func (v MsinkCtxNode) BeginModifierType() (string, bool) {
+	if _, ok := v.Node.Attr("", "beginModifierType"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "beginModifierType")
 }
 
@@ -256,8 +282,11 @@ func (v MsinkCtxNode) SetBeginModifierType(x string) error {
 	return schema.SetAttr(v.Node, "", "beginModifierType", x)
 }
 
-// EndModifierType returns the endModifierType attribute.
+// EndModifierType returns the endModifierType attribute, or "" and false when it is absent.
 func (v MsinkCtxNode) EndModifierType() (string, bool) {
+	if _, ok := v.Node.Attr("", "endModifierType"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "endModifierType")
 }
 
@@ -266,54 +295,57 @@ func (v MsinkCtxNode) SetEndModifierType(x string) error {
 	return schema.SetAttr(v.Node, "", "endModifierType", x)
 }
 
-// RotationAngle returns the rotationAngle attribute, or "0" and false when it is absent.
+// RotationAngle returns the rotationAngle attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v MsinkCtxNode) RotationAngle() (int64, bool) {
 	if _, ok := v.Node.Attr("", "rotationAngle"); !ok {
 		return 0, false
 	}
-	return schema.Int(v.Node, "", "rotationAngle")
+	return schema.Restrict(rXsdInt, v.Node, "", "rotationAngle", schema.Int)
 }
 
 // SetRotationAngle sets the rotationAngle attribute.
 func (v MsinkCtxNode) SetRotationAngle(x int64) error {
-	return schema.SetInt(v.Node, "", "rotationAngle", x)
+	return rXsdInt.Set(v.Node, "", "rotationAngle", strconv.FormatInt(x, 10))
 }
 
-// HotPoints returns the hotPoints attribute.
+// HotPoints returns the hotPoints attribute. Text outside the schema's type reads as absent.
 func (v MsinkCtxNode) HotPoints() ([]string, bool) {
-	return schema.List(v.Node, "", "hotPoints")
+	return schema.Restrict(rMsinkPoints, v.Node, "", "hotPoints", schema.List)
 }
 
 // SetHotPoints sets the hotPoints attribute.
 func (v MsinkCtxNode) SetHotPoints(x []string) error {
-	return schema.SetList(v.Node, "", "hotPoints", x)
+	return rMsinkPoints.Set(v.Node, "", "hotPoints", strings.Join(x, " "))
 }
 
-// Centroid returns the centroid attribute.
+// Centroid returns the centroid attribute. Text outside the schema's type reads as absent.
 func (v MsinkCtxNode) Centroid() (string, bool) {
-	return v.Node.Attr("", "centroid")
+	return schema.Restrict(rMsinkPoint, v.Node, "", "centroid", markup.Node.Attr)
 }
 
 // SetCentroid sets the centroid attribute.
 func (v MsinkCtxNode) SetCentroid(x string) error {
-	return schema.SetAttr(v.Node, "", "centroid", x)
+	return rMsinkPoint.Set(v.Node, "", "centroid", x)
 }
 
-// SemanticType returns the semanticType attribute, or "none" and false when it is absent.
-func (v MsinkCtxNode) SemanticType() (string, bool) {
+// SemanticType returns the semanticType attribute, or "none" and false when it is absent. Text outside the schema's type reads as absent.
+func (v MsinkCtxNode) SemanticType() (schema.NumberOrToken, bool) {
 	if _, ok := v.Node.Attr("", "semanticType"); !ok {
-		return "none", false
+		return schema.NumberOrToken{Number: 0, Token: "none"}, false
 	}
-	return v.Node.Attr("", "semanticType")
+	return schema.Restrict(rMsinkSemanticType, v.Node, "", "semanticType", schema.NumberOrTokenAttr)
 }
 
 // SetSemanticType sets the semanticType attribute.
-func (v MsinkCtxNode) SetSemanticType(x string) error {
-	return schema.SetAttr(v.Node, "", "semanticType", x)
+func (v MsinkCtxNode) SetSemanticType(x schema.NumberOrToken) error {
+	return rMsinkSemanticType.SetNumberOrToken(v.Node, "", "semanticType", x)
 }
 
-// ShapeName returns the shapeName attribute.
+// ShapeName returns the shapeName attribute, or "" and false when it is absent.
 func (v MsinkCtxNode) ShapeName() (string, bool) {
+	if _, ok := v.Node.Attr("", "shapeName"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "shapeName")
 }
 
@@ -322,14 +354,14 @@ func (v MsinkCtxNode) SetShapeName(x string) error {
 	return schema.SetAttr(v.Node, "", "shapeName", x)
 }
 
-// ShapeGeometry returns the shapeGeometry attribute.
+// ShapeGeometry returns the shapeGeometry attribute. Text outside the schema's type reads as absent.
 func (v MsinkCtxNode) ShapeGeometry() ([]string, bool) {
-	return schema.List(v.Node, "", "shapeGeometry")
+	return schema.Restrict(rMsinkPoints, v.Node, "", "shapeGeometry", schema.List)
 }
 
 // SetShapeGeometry sets the shapeGeometry attribute.
 func (v MsinkCtxNode) SetShapeGeometry(x []string) error {
-	return schema.SetList(v.Node, "", "shapeGeometry", x)
+	return rMsinkPoints.Set(v.Node, "", "shapeGeometry", strings.Join(x, " "))
 }
 
 // Property returns the first msink:property child, zero if there is none.

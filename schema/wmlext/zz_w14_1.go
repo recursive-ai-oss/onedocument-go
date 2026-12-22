@@ -15,6 +15,7 @@ import (
 	"recursiveai.org/go/onedocument/schema/dml"
 	"recursiveai.org/go/onedocument/schema/dmlext"
 	"recursiveai.org/go/onedocument/schema/wml"
+	"strconv"
 )
 
 var tW14LongHexNumber = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_LongHexNumber"}, View: "W14LongHexNumber",
@@ -27,14 +28,14 @@ var tW14LongHexNumber = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_L
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14LongHexNumber struct{ Node markup.Node }
 
-// Val returns the w14:val attribute.
+// Val returns the w14:val attribute. Text outside the schema's type reads as absent.
 func (v W14LongHexNumber) Val() (string, bool) {
-	return v.Node.Attr(NSW14, "val")
+	return schema.Restrict(rWLongHexNumber, v.Node, NSW14, "val", markup.Node.Attr)
 }
 
 // SetVal sets the w14:val attribute.
 func (v W14LongHexNumber) SetVal(x string) error {
-	return schema.SetAttr(v.Node, NSW14, "val", x)
+	return rWLongHexNumber.Set(v.Node, NSW14, "val", x)
 }
 
 var tW14OnOff = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_OnOff"}, View: "W14OnOff",
@@ -47,14 +48,14 @@ var tW14OnOff = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_OnOff"}, 
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14OnOff struct{ Node markup.Node }
 
-// Val returns the w14:val attribute.
-func (v W14OnOff) Val() (W14OnOffValue, bool) {
-	return schema.Enum[W14OnOffValue](v.Node, NSW14, "val")
+// Val returns the w14:val attribute. Text outside the schema's type reads as absent.
+func (v W14OnOff) Val() (bool, bool) {
+	return schema.Restrict(rW14OnOff, v.Node, NSW14, "val", schema.Bool)
 }
 
 // SetVal sets the w14:val attribute.
-func (v W14OnOff) SetVal(x W14OnOffValue) error {
-	return schema.SetAttr(v.Node, NSW14, "val", string(x))
+func (v W14OnOff) SetVal(x bool) error {
+	return rW14OnOff.SetBool(v.Node, NSW14, "val", x)
 }
 
 var tW14Percentage = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_Percentage"}, View: "W14Percentage",
@@ -67,14 +68,14 @@ var tW14Percentage = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_Perc
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14Percentage struct{ Node markup.Node }
 
-// Val returns the w14:val attribute.
+// Val returns the w14:val attribute. Text outside the schema's type reads as absent.
 func (v W14Percentage) Val() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "val")
+	return schema.Restrict(rAPercentage, v.Node, NSW14, "val", schema.PercentAttr)
 }
 
 // SetVal sets the w14:val attribute.
 func (v W14Percentage) SetVal(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "val", x)
+	return rAPercentage.SetPercent(v.Node, NSW14, "val", x)
 }
 
 var tW14PositiveFixedPercentage = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_PositiveFixedPercentage"}, View: "W14PositiveFixedPercentage",
@@ -87,14 +88,14 @@ var tW14PositiveFixedPercentage = schema.Type{Name: markup.Name{Space: NSW14, Lo
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14PositiveFixedPercentage struct{ Node markup.Node }
 
-// Val returns the w14:val attribute.
+// Val returns the w14:val attribute. Text outside the schema's type reads as absent.
 func (v W14PositiveFixedPercentage) Val() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "val")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, NSW14, "val", schema.PercentAttr)
 }
 
 // SetVal sets the w14:val attribute.
 func (v W14PositiveFixedPercentage) SetVal(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "val", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, NSW14, "val", x)
 }
 
 var tW14PositivePercentage = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_PositivePercentage"}, View: "W14PositivePercentage",
@@ -107,14 +108,14 @@ var tW14PositivePercentage = schema.Type{Name: markup.Name{Space: NSW14, Local: 
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14PositivePercentage struct{ Node markup.Node }
 
-// Val returns the w14:val attribute.
+// Val returns the w14:val attribute. Text outside the schema's type reads as absent.
 func (v W14PositivePercentage) Val() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "val")
+	return schema.Restrict(rAPositivePercentage, v.Node, NSW14, "val", schema.PercentAttr)
 }
 
 // SetVal sets the w14:val attribute.
 func (v W14PositivePercentage) SetVal(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "val", x)
+	return rAPositivePercentage.SetPercent(v.Node, NSW14, "val", x)
 }
 
 var tW14RelativeRect = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_RelativeRect"}, View: "W14RelativeRect",
@@ -130,44 +131,44 @@ var tW14RelativeRect = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_Re
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14RelativeRect struct{ Node markup.Node }
 
-// L returns the w14:l attribute.
+// L returns the w14:l attribute. Text outside the schema's type reads as absent.
 func (v W14RelativeRect) L() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "l")
+	return schema.Restrict(rAPercentage, v.Node, NSW14, "l", schema.PercentAttr)
 }
 
 // SetL sets the w14:l attribute.
 func (v W14RelativeRect) SetL(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "l", x)
+	return rAPercentage.SetPercent(v.Node, NSW14, "l", x)
 }
 
-// T returns the w14:t attribute.
+// T returns the w14:t attribute. Text outside the schema's type reads as absent.
 func (v W14RelativeRect) T() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "t")
+	return schema.Restrict(rAPercentage, v.Node, NSW14, "t", schema.PercentAttr)
 }
 
 // SetT sets the w14:t attribute.
 func (v W14RelativeRect) SetT(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "t", x)
+	return rAPercentage.SetPercent(v.Node, NSW14, "t", x)
 }
 
-// R returns the w14:r attribute.
+// R returns the w14:r attribute. Text outside the schema's type reads as absent.
 func (v W14RelativeRect) R() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "r")
+	return schema.Restrict(rAPercentage, v.Node, NSW14, "r", schema.PercentAttr)
 }
 
 // SetR sets the w14:r attribute.
 func (v W14RelativeRect) SetR(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "r", x)
+	return rAPercentage.SetPercent(v.Node, NSW14, "r", x)
 }
 
-// B returns the w14:b attribute.
+// B returns the w14:b attribute. Text outside the schema's type reads as absent.
 func (v W14RelativeRect) B() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "b")
+	return schema.Restrict(rAPercentage, v.Node, NSW14, "b", schema.PercentAttr)
 }
 
 // SetB sets the w14:b attribute.
 func (v W14RelativeRect) SetB(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "b", x)
+	return rAPercentage.SetPercent(v.Node, NSW14, "b", x)
 }
 
 var tW14SRgbColor = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_SRgbColor"}, View: "W14SRgbColor",
@@ -192,14 +193,14 @@ var tW14SRgbColor = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_SRgbC
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14SRgbColor struct{ Node markup.Node }
 
-// Val returns the w14:val attribute.
+// Val returns the w14:val attribute. Text outside the schema's type reads as absent.
 func (v W14SRgbColor) Val() (string, bool) {
-	return v.Node.Attr(NSW14, "val")
+	return schema.Restrict(rWHexColorRGB, v.Node, NSW14, "val", markup.Node.Attr)
 }
 
 // SetVal sets the w14:val attribute.
 func (v W14SRgbColor) SetVal(x string) error {
-	return schema.SetAttr(v.Node, NSW14, "val", x)
+	return rWHexColorRGB.Set(v.Node, NSW14, "val", x)
 }
 
 // Tint returns the first w14:tint child, zero if there is none.
@@ -444,14 +445,14 @@ var tW14SchemeColor = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_Sch
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14SchemeColor struct{ Node markup.Node }
 
-// Val returns the w14:val attribute.
+// Val returns the w14:val attribute. Text outside the schema's type reads as absent.
 func (v W14SchemeColor) Val() (W14SchemeColorVal, bool) {
-	return schema.Enum[W14SchemeColorVal](v.Node, NSW14, "val")
+	return schema.Restrict(rW14SchemeColorVal, v.Node, NSW14, "val", schema.Enum[W14SchemeColorVal])
 }
 
 // SetVal sets the w14:val attribute.
 func (v W14SchemeColor) SetVal(x W14SchemeColorVal) error {
-	return schema.SetAttr(v.Node, NSW14, "val", string(x))
+	return rW14SchemeColorVal.Set(v.Node, NSW14, "val", string(x))
 }
 
 // Tint returns the first w14:tint child, zero if there is none.
@@ -721,14 +722,14 @@ var tW14GradientStop = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_Gr
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14GradientStop struct{ Node markup.Node }
 
-// Pos returns the w14:pos attribute.
+// Pos returns the w14:pos attribute. Text outside the schema's type reads as absent.
 func (v W14GradientStop) Pos() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "pos")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, NSW14, "pos", schema.PercentAttr)
 }
 
 // SetPos sets the w14:pos attribute.
 func (v W14GradientStop) SetPos(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "pos", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, NSW14, "pos", x)
 }
 
 // SrgbClr returns the first w14:srgbClr child, zero if there is none.
@@ -796,24 +797,24 @@ var tW14LinearShadeProperties = schema.Type{Name: markup.Name{Space: NSW14, Loca
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14LinearShadeProperties struct{ Node markup.Node }
 
-// Ang returns the w14:ang attribute.
+// Ang returns the w14:ang attribute. Text outside the schema's type reads as absent.
 func (v W14LinearShadeProperties) Ang() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, NSW14, "ang")
+	return schema.Restrict(rAPositiveFixedAngle, v.Node, NSW14, "ang", schema.Measure[schema.Angle])
 }
 
 // SetAng sets the w14:ang attribute.
 func (v W14LinearShadeProperties) SetAng(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, NSW14, "ang", x)
+	return rAPositiveFixedAngle.Set(v.Node, NSW14, "ang", strconv.FormatInt(int64(x), 10))
 }
 
-// Scaled returns the w14:scaled attribute.
-func (v W14LinearShadeProperties) Scaled() (W14OnOffValue, bool) {
-	return schema.Enum[W14OnOffValue](v.Node, NSW14, "scaled")
+// Scaled returns the w14:scaled attribute. Text outside the schema's type reads as absent.
+func (v W14LinearShadeProperties) Scaled() (bool, bool) {
+	return schema.Restrict(rW14OnOff, v.Node, NSW14, "scaled", schema.Bool)
 }
 
 // SetScaled sets the w14:scaled attribute.
-func (v W14LinearShadeProperties) SetScaled(x W14OnOffValue) error {
-	return schema.SetAttr(v.Node, NSW14, "scaled", string(x))
+func (v W14LinearShadeProperties) SetScaled(x bool) error {
+	return rW14OnOff.SetBool(v.Node, NSW14, "scaled", x)
 }
 
 var tW14PathShadeProperties = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_PathShadeProperties"}, View: "W14PathShadeProperties",
@@ -829,14 +830,14 @@ var tW14PathShadeProperties = schema.Type{Name: markup.Name{Space: NSW14, Local:
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14PathShadeProperties struct{ Node markup.Node }
 
-// Path returns the w14:path attribute.
+// Path returns the w14:path attribute. Text outside the schema's type reads as absent.
 func (v W14PathShadeProperties) Path() (W14PathShadeType, bool) {
-	return schema.Enum[W14PathShadeType](v.Node, NSW14, "path")
+	return schema.Restrict(rW14PathShadeType, v.Node, NSW14, "path", schema.Enum[W14PathShadeType])
 }
 
 // SetPath sets the w14:path attribute.
 func (v W14PathShadeProperties) SetPath(x W14PathShadeType) error {
-	return schema.SetAttr(v.Node, NSW14, "path", string(x))
+	return rW14PathShadeType.Set(v.Node, NSW14, "path", string(x))
 }
 
 // FillToRect returns the first w14:fillToRect child, zero if there is none.
@@ -938,14 +939,14 @@ var tW14PresetLineDashProperties = schema.Type{Name: markup.Name{Space: NSW14, L
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14PresetLineDashProperties struct{ Node markup.Node }
 
-// Val returns the w14:val attribute.
+// Val returns the w14:val attribute. Text outside the schema's type reads as absent.
 func (v W14PresetLineDashProperties) Val() (W14PresetLineDashVal, bool) {
-	return schema.Enum[W14PresetLineDashVal](v.Node, NSW14, "val")
+	return schema.Restrict(rW14PresetLineDashVal, v.Node, NSW14, "val", schema.Enum[W14PresetLineDashVal])
 }
 
 // SetVal sets the w14:val attribute.
 func (v W14PresetLineDashProperties) SetVal(x W14PresetLineDashVal) error {
-	return schema.SetAttr(v.Node, NSW14, "val", string(x))
+	return rW14PresetLineDashVal.Set(v.Node, NSW14, "val", string(x))
 }
 
 var tW14LineJoinMiterProperties = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_LineJoinMiterProperties"}, View: "W14LineJoinMiterProperties",
@@ -958,14 +959,14 @@ var tW14LineJoinMiterProperties = schema.Type{Name: markup.Name{Space: NSW14, Lo
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14LineJoinMiterProperties struct{ Node markup.Node }
 
-// Lim returns the w14:lim attribute.
+// Lim returns the w14:lim attribute. Text outside the schema's type reads as absent.
 func (v W14LineJoinMiterProperties) Lim() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "lim")
+	return schema.Restrict(rAPositivePercentage, v.Node, NSW14, "lim", schema.PercentAttr)
 }
 
 // SetLim sets the w14:lim attribute.
 func (v W14LineJoinMiterProperties) SetLim(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "lim", x)
+	return rAPositivePercentage.SetPercent(v.Node, NSW14, "lim", x)
 }
 
 var tW14Camera = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_Camera"}, View: "W14Camera",
@@ -978,14 +979,14 @@ var tW14Camera = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_Camera"}
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14Camera struct{ Node markup.Node }
 
-// Prst returns the w14:prst attribute.
+// Prst returns the w14:prst attribute. Text outside the schema's type reads as absent.
 func (v W14Camera) Prst() (W14PresetCameraType, bool) {
-	return schema.Enum[W14PresetCameraType](v.Node, NSW14, "prst")
+	return schema.Restrict(rW14PresetCameraType, v.Node, NSW14, "prst", schema.Enum[W14PresetCameraType])
 }
 
 // SetPrst sets the w14:prst attribute.
 func (v W14Camera) SetPrst(x W14PresetCameraType) error {
-	return schema.SetAttr(v.Node, NSW14, "prst", string(x))
+	return rW14PresetCameraType.Set(v.Node, NSW14, "prst", string(x))
 }
 
 var tW14SphereCoords = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_SphereCoords"}, View: "W14SphereCoords",
@@ -1000,34 +1001,34 @@ var tW14SphereCoords = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_Sp
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14SphereCoords struct{ Node markup.Node }
 
-// Lat returns the w14:lat attribute.
+// Lat returns the w14:lat attribute. Text outside the schema's type reads as absent.
 func (v W14SphereCoords) Lat() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, NSW14, "lat")
+	return schema.Restrict(rAPositiveFixedAngle, v.Node, NSW14, "lat", schema.Measure[schema.Angle])
 }
 
 // SetLat sets the w14:lat attribute.
 func (v W14SphereCoords) SetLat(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, NSW14, "lat", x)
+	return rAPositiveFixedAngle.Set(v.Node, NSW14, "lat", strconv.FormatInt(int64(x), 10))
 }
 
-// Lon returns the w14:lon attribute.
+// Lon returns the w14:lon attribute. Text outside the schema's type reads as absent.
 func (v W14SphereCoords) Lon() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, NSW14, "lon")
+	return schema.Restrict(rAPositiveFixedAngle, v.Node, NSW14, "lon", schema.Measure[schema.Angle])
 }
 
 // SetLon sets the w14:lon attribute.
 func (v W14SphereCoords) SetLon(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, NSW14, "lon", x)
+	return rAPositiveFixedAngle.Set(v.Node, NSW14, "lon", strconv.FormatInt(int64(x), 10))
 }
 
-// Rev returns the w14:rev attribute.
+// Rev returns the w14:rev attribute. Text outside the schema's type reads as absent.
 func (v W14SphereCoords) Rev() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, NSW14, "rev")
+	return schema.Restrict(rAPositiveFixedAngle, v.Node, NSW14, "rev", schema.Measure[schema.Angle])
 }
 
 // SetRev sets the w14:rev attribute.
 func (v W14SphereCoords) SetRev(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, NSW14, "rev", x)
+	return rAPositiveFixedAngle.Set(v.Node, NSW14, "rev", strconv.FormatInt(int64(x), 10))
 }
 
 var tW14LightRig = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_LightRig"}, View: "W14LightRig",
@@ -1044,24 +1045,24 @@ var tW14LightRig = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_LightR
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14LightRig struct{ Node markup.Node }
 
-// Rig returns the w14:rig attribute.
+// Rig returns the w14:rig attribute. Text outside the schema's type reads as absent.
 func (v W14LightRig) Rig() (W14LightRigType, bool) {
-	return schema.Enum[W14LightRigType](v.Node, NSW14, "rig")
+	return schema.Restrict(rW14LightRigType, v.Node, NSW14, "rig", schema.Enum[W14LightRigType])
 }
 
 // SetRig sets the w14:rig attribute.
 func (v W14LightRig) SetRig(x W14LightRigType) error {
-	return schema.SetAttr(v.Node, NSW14, "rig", string(x))
+	return rW14LightRigType.Set(v.Node, NSW14, "rig", string(x))
 }
 
-// Dir returns the w14:dir attribute.
+// Dir returns the w14:dir attribute. Text outside the schema's type reads as absent.
 func (v W14LightRig) Dir() (W14LightRigDirection, bool) {
-	return schema.Enum[W14LightRigDirection](v.Node, NSW14, "dir")
+	return schema.Restrict(rW14LightRigDirection, v.Node, NSW14, "dir", schema.Enum[W14LightRigDirection])
 }
 
 // SetDir sets the w14:dir attribute.
 func (v W14LightRig) SetDir(x W14LightRigDirection) error {
-	return schema.SetAttr(v.Node, NSW14, "dir", string(x))
+	return rW14LightRigDirection.Set(v.Node, NSW14, "dir", string(x))
 }
 
 // Rot returns the first w14:rot child, zero if there is none.
@@ -1087,34 +1088,34 @@ var tW14Bevel = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_Bevel"}, 
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14Bevel struct{ Node markup.Node }
 
-// W returns the w14:w attribute.
+// W returns the w14:w attribute. Text outside the schema's type reads as absent.
 func (v W14Bevel) W() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, NSW14, "w")
+	return schema.Restrict(rAPositiveCoordinate, v.Node, NSW14, "w", schema.Measure[schema.EMU])
 }
 
 // SetW sets the w14:w attribute.
 func (v W14Bevel) SetW(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, NSW14, "w", x)
+	return rAPositiveCoordinate.Set(v.Node, NSW14, "w", strconv.FormatInt(int64(x), 10))
 }
 
-// H returns the w14:h attribute.
+// H returns the w14:h attribute. Text outside the schema's type reads as absent.
 func (v W14Bevel) H() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, NSW14, "h")
+	return schema.Restrict(rAPositiveCoordinate, v.Node, NSW14, "h", schema.Measure[schema.EMU])
 }
 
 // SetH sets the w14:h attribute.
 func (v W14Bevel) SetH(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, NSW14, "h", x)
+	return rAPositiveCoordinate.Set(v.Node, NSW14, "h", strconv.FormatInt(int64(x), 10))
 }
 
-// Prst returns the w14:prst attribute.
+// Prst returns the w14:prst attribute. Text outside the schema's type reads as absent.
 func (v W14Bevel) Prst() (W14BevelPresetType, bool) {
-	return schema.Enum[W14BevelPresetType](v.Node, NSW14, "prst")
+	return schema.Restrict(rW14BevelPresetType, v.Node, NSW14, "prst", schema.Enum[W14BevelPresetType])
 }
 
 // SetPrst sets the w14:prst attribute.
 func (v W14Bevel) SetPrst(x W14BevelPresetType) error {
-	return schema.SetAttr(v.Node, NSW14, "prst", string(x))
+	return rW14BevelPresetType.Set(v.Node, NSW14, "prst", string(x))
 }
 
 var tW14Glow = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_Glow"}, View: "W14Glow",
@@ -1131,14 +1132,14 @@ var tW14Glow = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_Glow"}, Vi
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14Glow struct{ Node markup.Node }
 
-// Rad returns the w14:rad attribute.
+// Rad returns the w14:rad attribute. Text outside the schema's type reads as absent.
 func (v W14Glow) Rad() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, NSW14, "rad")
+	return schema.Restrict(rAPositiveCoordinate, v.Node, NSW14, "rad", schema.Measure[schema.EMU])
 }
 
 // SetRad sets the w14:rad attribute.
 func (v W14Glow) SetRad(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, NSW14, "rad", x)
+	return rAPositiveCoordinate.Set(v.Node, NSW14, "rad", strconv.FormatInt(int64(x), 10))
 }
 
 // SrgbClr returns the first w14:srgbClr child, zero if there is none.
@@ -1184,84 +1185,84 @@ var tW14Shadow = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_Shadow"}
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14Shadow struct{ Node markup.Node }
 
-// BlurRad returns the w14:blurRad attribute.
+// BlurRad returns the w14:blurRad attribute. Text outside the schema's type reads as absent.
 func (v W14Shadow) BlurRad() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, NSW14, "blurRad")
+	return schema.Restrict(rAPositiveCoordinate, v.Node, NSW14, "blurRad", schema.Measure[schema.EMU])
 }
 
 // SetBlurRad sets the w14:blurRad attribute.
 func (v W14Shadow) SetBlurRad(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, NSW14, "blurRad", x)
+	return rAPositiveCoordinate.Set(v.Node, NSW14, "blurRad", strconv.FormatInt(int64(x), 10))
 }
 
-// Dist returns the w14:dist attribute.
+// Dist returns the w14:dist attribute. Text outside the schema's type reads as absent.
 func (v W14Shadow) Dist() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, NSW14, "dist")
+	return schema.Restrict(rAPositiveCoordinate, v.Node, NSW14, "dist", schema.Measure[schema.EMU])
 }
 
 // SetDist sets the w14:dist attribute.
 func (v W14Shadow) SetDist(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, NSW14, "dist", x)
+	return rAPositiveCoordinate.Set(v.Node, NSW14, "dist", strconv.FormatInt(int64(x), 10))
 }
 
-// Dir returns the w14:dir attribute.
+// Dir returns the w14:dir attribute. Text outside the schema's type reads as absent.
 func (v W14Shadow) Dir() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, NSW14, "dir")
+	return schema.Restrict(rAPositiveFixedAngle, v.Node, NSW14, "dir", schema.Measure[schema.Angle])
 }
 
 // SetDir sets the w14:dir attribute.
 func (v W14Shadow) SetDir(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, NSW14, "dir", x)
+	return rAPositiveFixedAngle.Set(v.Node, NSW14, "dir", strconv.FormatInt(int64(x), 10))
 }
 
-// Sx returns the w14:sx attribute.
+// Sx returns the w14:sx attribute. Text outside the schema's type reads as absent.
 func (v W14Shadow) Sx() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "sx")
+	return schema.Restrict(rAPercentage, v.Node, NSW14, "sx", schema.PercentAttr)
 }
 
 // SetSx sets the w14:sx attribute.
 func (v W14Shadow) SetSx(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "sx", x)
+	return rAPercentage.SetPercent(v.Node, NSW14, "sx", x)
 }
 
-// Sy returns the w14:sy attribute.
+// Sy returns the w14:sy attribute. Text outside the schema's type reads as absent.
 func (v W14Shadow) Sy() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "sy")
+	return schema.Restrict(rAPercentage, v.Node, NSW14, "sy", schema.PercentAttr)
 }
 
 // SetSy sets the w14:sy attribute.
 func (v W14Shadow) SetSy(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "sy", x)
+	return rAPercentage.SetPercent(v.Node, NSW14, "sy", x)
 }
 
-// Kx returns the w14:kx attribute.
+// Kx returns the w14:kx attribute. Text outside the schema's type reads as absent.
 func (v W14Shadow) Kx() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, NSW14, "kx")
+	return schema.Restrict(rAFixedAngle, v.Node, NSW14, "kx", schema.Measure[schema.Angle])
 }
 
 // SetKx sets the w14:kx attribute.
 func (v W14Shadow) SetKx(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, NSW14, "kx", x)
+	return rAFixedAngle.Set(v.Node, NSW14, "kx", strconv.FormatInt(int64(x), 10))
 }
 
-// Ky returns the w14:ky attribute.
+// Ky returns the w14:ky attribute. Text outside the schema's type reads as absent.
 func (v W14Shadow) Ky() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, NSW14, "ky")
+	return schema.Restrict(rAFixedAngle, v.Node, NSW14, "ky", schema.Measure[schema.Angle])
 }
 
 // SetKy sets the w14:ky attribute.
 func (v W14Shadow) SetKy(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, NSW14, "ky", x)
+	return rAFixedAngle.Set(v.Node, NSW14, "ky", strconv.FormatInt(int64(x), 10))
 }
 
-// Algn returns the w14:algn attribute.
+// Algn returns the w14:algn attribute. Text outside the schema's type reads as absent.
 func (v W14Shadow) Algn() (W14RectAlignment, bool) {
-	return schema.Enum[W14RectAlignment](v.Node, NSW14, "algn")
+	return schema.Restrict(rW14RectAlignment, v.Node, NSW14, "algn", schema.Enum[W14RectAlignment])
 }
 
 // SetAlgn sets the w14:algn attribute.
 func (v W14Shadow) SetAlgn(x W14RectAlignment) error {
-	return schema.SetAttr(v.Node, NSW14, "algn", string(x))
+	return rW14RectAlignment.Set(v.Node, NSW14, "algn", string(x))
 }
 
 // SrgbClr returns the first w14:srgbClr child, zero if there is none.
@@ -1308,134 +1309,134 @@ var tW14Reflection = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_Refl
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14Reflection struct{ Node markup.Node }
 
-// BlurRad returns the w14:blurRad attribute.
+// BlurRad returns the w14:blurRad attribute. Text outside the schema's type reads as absent.
 func (v W14Reflection) BlurRad() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, NSW14, "blurRad")
+	return schema.Restrict(rAPositiveCoordinate, v.Node, NSW14, "blurRad", schema.Measure[schema.EMU])
 }
 
 // SetBlurRad sets the w14:blurRad attribute.
 func (v W14Reflection) SetBlurRad(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, NSW14, "blurRad", x)
+	return rAPositiveCoordinate.Set(v.Node, NSW14, "blurRad", strconv.FormatInt(int64(x), 10))
 }
 
-// StA returns the w14:stA attribute.
+// StA returns the w14:stA attribute. Text outside the schema's type reads as absent.
 func (v W14Reflection) StA() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "stA")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, NSW14, "stA", schema.PercentAttr)
 }
 
 // SetStA sets the w14:stA attribute.
 func (v W14Reflection) SetStA(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "stA", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, NSW14, "stA", x)
 }
 
-// StPos returns the w14:stPos attribute.
+// StPos returns the w14:stPos attribute. Text outside the schema's type reads as absent.
 func (v W14Reflection) StPos() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "stPos")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, NSW14, "stPos", schema.PercentAttr)
 }
 
 // SetStPos sets the w14:stPos attribute.
 func (v W14Reflection) SetStPos(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "stPos", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, NSW14, "stPos", x)
 }
 
-// EndA returns the w14:endA attribute.
+// EndA returns the w14:endA attribute. Text outside the schema's type reads as absent.
 func (v W14Reflection) EndA() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "endA")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, NSW14, "endA", schema.PercentAttr)
 }
 
 // SetEndA sets the w14:endA attribute.
 func (v W14Reflection) SetEndA(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "endA", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, NSW14, "endA", x)
 }
 
-// EndPos returns the w14:endPos attribute.
+// EndPos returns the w14:endPos attribute. Text outside the schema's type reads as absent.
 func (v W14Reflection) EndPos() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "endPos")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, NSW14, "endPos", schema.PercentAttr)
 }
 
 // SetEndPos sets the w14:endPos attribute.
 func (v W14Reflection) SetEndPos(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "endPos", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, NSW14, "endPos", x)
 }
 
-// Dist returns the w14:dist attribute.
+// Dist returns the w14:dist attribute. Text outside the schema's type reads as absent.
 func (v W14Reflection) Dist() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, NSW14, "dist")
+	return schema.Restrict(rAPositiveCoordinate, v.Node, NSW14, "dist", schema.Measure[schema.EMU])
 }
 
 // SetDist sets the w14:dist attribute.
 func (v W14Reflection) SetDist(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, NSW14, "dist", x)
+	return rAPositiveCoordinate.Set(v.Node, NSW14, "dist", strconv.FormatInt(int64(x), 10))
 }
 
-// Dir returns the w14:dir attribute.
+// Dir returns the w14:dir attribute. Text outside the schema's type reads as absent.
 func (v W14Reflection) Dir() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, NSW14, "dir")
+	return schema.Restrict(rAPositiveFixedAngle, v.Node, NSW14, "dir", schema.Measure[schema.Angle])
 }
 
 // SetDir sets the w14:dir attribute.
 func (v W14Reflection) SetDir(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, NSW14, "dir", x)
+	return rAPositiveFixedAngle.Set(v.Node, NSW14, "dir", strconv.FormatInt(int64(x), 10))
 }
 
-// FadeDir returns the w14:fadeDir attribute.
+// FadeDir returns the w14:fadeDir attribute. Text outside the schema's type reads as absent.
 func (v W14Reflection) FadeDir() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, NSW14, "fadeDir")
+	return schema.Restrict(rAPositiveFixedAngle, v.Node, NSW14, "fadeDir", schema.Measure[schema.Angle])
 }
 
 // SetFadeDir sets the w14:fadeDir attribute.
 func (v W14Reflection) SetFadeDir(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, NSW14, "fadeDir", x)
+	return rAPositiveFixedAngle.Set(v.Node, NSW14, "fadeDir", strconv.FormatInt(int64(x), 10))
 }
 
-// Sx returns the w14:sx attribute.
+// Sx returns the w14:sx attribute. Text outside the schema's type reads as absent.
 func (v W14Reflection) Sx() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "sx")
+	return schema.Restrict(rAPercentage, v.Node, NSW14, "sx", schema.PercentAttr)
 }
 
 // SetSx sets the w14:sx attribute.
 func (v W14Reflection) SetSx(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "sx", x)
+	return rAPercentage.SetPercent(v.Node, NSW14, "sx", x)
 }
 
-// Sy returns the w14:sy attribute.
+// Sy returns the w14:sy attribute. Text outside the schema's type reads as absent.
 func (v W14Reflection) Sy() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, NSW14, "sy")
+	return schema.Restrict(rAPercentage, v.Node, NSW14, "sy", schema.PercentAttr)
 }
 
 // SetSy sets the w14:sy attribute.
 func (v W14Reflection) SetSy(x schema.Percent) error {
-	return schema.SetPercent(v.Node, NSW14, "sy", x)
+	return rAPercentage.SetPercent(v.Node, NSW14, "sy", x)
 }
 
-// Kx returns the w14:kx attribute.
+// Kx returns the w14:kx attribute. Text outside the schema's type reads as absent.
 func (v W14Reflection) Kx() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, NSW14, "kx")
+	return schema.Restrict(rAFixedAngle, v.Node, NSW14, "kx", schema.Measure[schema.Angle])
 }
 
 // SetKx sets the w14:kx attribute.
 func (v W14Reflection) SetKx(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, NSW14, "kx", x)
+	return rAFixedAngle.Set(v.Node, NSW14, "kx", strconv.FormatInt(int64(x), 10))
 }
 
-// Ky returns the w14:ky attribute.
+// Ky returns the w14:ky attribute. Text outside the schema's type reads as absent.
 func (v W14Reflection) Ky() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, NSW14, "ky")
+	return schema.Restrict(rAFixedAngle, v.Node, NSW14, "ky", schema.Measure[schema.Angle])
 }
 
 // SetKy sets the w14:ky attribute.
 func (v W14Reflection) SetKy(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, NSW14, "ky", x)
+	return rAFixedAngle.Set(v.Node, NSW14, "ky", strconv.FormatInt(int64(x), 10))
 }
 
-// Algn returns the w14:algn attribute.
+// Algn returns the w14:algn attribute. Text outside the schema's type reads as absent.
 func (v W14Reflection) Algn() (W14RectAlignment, bool) {
-	return schema.Enum[W14RectAlignment](v.Node, NSW14, "algn")
+	return schema.Restrict(rW14RectAlignment, v.Node, NSW14, "algn", schema.Enum[W14RectAlignment])
 }
 
 // SetAlgn sets the w14:algn attribute.
 func (v W14Reflection) SetAlgn(x W14RectAlignment) error {
-	return schema.SetAttr(v.Node, NSW14, "algn", string(x))
+	return rW14RectAlignment.Set(v.Node, NSW14, "algn", string(x))
 }
 
 var tW14FillTextEffect = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_FillTextEffect"}, View: "W14FillTextEffect",
@@ -1505,44 +1506,44 @@ var tW14TextOutlineEffect = schema.Type{Name: markup.Name{Space: NSW14, Local: "
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14TextOutlineEffect struct{ Node markup.Node }
 
-// W returns the w14:w attribute.
+// W returns the w14:w attribute. Text outside the schema's type reads as absent.
 func (v W14TextOutlineEffect) W() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, NSW14, "w")
+	return schema.Restrict(rALineWidth, v.Node, NSW14, "w", schema.Measure[schema.EMU])
 }
 
 // SetW sets the w14:w attribute.
 func (v W14TextOutlineEffect) SetW(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, NSW14, "w", x)
+	return rALineWidth.Set(v.Node, NSW14, "w", strconv.FormatInt(int64(x), 10))
 }
 
-// Cap returns the w14:cap attribute.
+// Cap returns the w14:cap attribute. Text outside the schema's type reads as absent.
 func (v W14TextOutlineEffect) Cap() (W14LineCap, bool) {
-	return schema.Enum[W14LineCap](v.Node, NSW14, "cap")
+	return schema.Restrict(rW14LineCap, v.Node, NSW14, "cap", schema.Enum[W14LineCap])
 }
 
 // SetCap sets the w14:cap attribute.
 func (v W14TextOutlineEffect) SetCap(x W14LineCap) error {
-	return schema.SetAttr(v.Node, NSW14, "cap", string(x))
+	return rW14LineCap.Set(v.Node, NSW14, "cap", string(x))
 }
 
-// Cmpd returns the w14:cmpd attribute.
+// Cmpd returns the w14:cmpd attribute. Text outside the schema's type reads as absent.
 func (v W14TextOutlineEffect) Cmpd() (W14CompoundLine, bool) {
-	return schema.Enum[W14CompoundLine](v.Node, NSW14, "cmpd")
+	return schema.Restrict(rW14CompoundLine, v.Node, NSW14, "cmpd", schema.Enum[W14CompoundLine])
 }
 
 // SetCmpd sets the w14:cmpd attribute.
 func (v W14TextOutlineEffect) SetCmpd(x W14CompoundLine) error {
-	return schema.SetAttr(v.Node, NSW14, "cmpd", string(x))
+	return rW14CompoundLine.Set(v.Node, NSW14, "cmpd", string(x))
 }
 
-// Algn returns the w14:algn attribute.
+// Algn returns the w14:algn attribute. Text outside the schema's type reads as absent.
 func (v W14TextOutlineEffect) Algn() (W14PenAlignment, bool) {
-	return schema.Enum[W14PenAlignment](v.Node, NSW14, "algn")
+	return schema.Restrict(rW14PenAlignment, v.Node, NSW14, "algn", schema.Enum[W14PenAlignment])
 }
 
 // SetAlgn sets the w14:algn attribute.
 func (v W14TextOutlineEffect) SetAlgn(x W14PenAlignment) error {
-	return schema.SetAttr(v.Node, NSW14, "algn", string(x))
+	return rW14PenAlignment.Set(v.Node, NSW14, "algn", string(x))
 }
 
 // NoFill returns the first w14:noFill child, zero if there is none.
@@ -1673,34 +1674,34 @@ var tW14Props3D = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_Props3D
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14Props3D struct{ Node markup.Node }
 
-// ExtrusionH returns the w14:extrusionH attribute.
+// ExtrusionH returns the w14:extrusionH attribute. Text outside the schema's type reads as absent.
 func (v W14Props3D) ExtrusionH() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, NSW14, "extrusionH")
+	return schema.Restrict(rAPositiveCoordinate, v.Node, NSW14, "extrusionH", schema.Measure[schema.EMU])
 }
 
 // SetExtrusionH sets the w14:extrusionH attribute.
 func (v W14Props3D) SetExtrusionH(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, NSW14, "extrusionH", x)
+	return rAPositiveCoordinate.Set(v.Node, NSW14, "extrusionH", strconv.FormatInt(int64(x), 10))
 }
 
-// ContourW returns the w14:contourW attribute.
+// ContourW returns the w14:contourW attribute. Text outside the schema's type reads as absent.
 func (v W14Props3D) ContourW() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, NSW14, "contourW")
+	return schema.Restrict(rAPositiveCoordinate, v.Node, NSW14, "contourW", schema.Measure[schema.EMU])
 }
 
 // SetContourW sets the w14:contourW attribute.
 func (v W14Props3D) SetContourW(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, NSW14, "contourW", x)
+	return rAPositiveCoordinate.Set(v.Node, NSW14, "contourW", strconv.FormatInt(int64(x), 10))
 }
 
-// PrstMaterial returns the w14:prstMaterial attribute.
+// PrstMaterial returns the w14:prstMaterial attribute. Text outside the schema's type reads as absent.
 func (v W14Props3D) PrstMaterial() (W14PresetMaterialType, bool) {
-	return schema.Enum[W14PresetMaterialType](v.Node, NSW14, "prstMaterial")
+	return schema.Restrict(rW14PresetMaterialType, v.Node, NSW14, "prstMaterial", schema.Enum[W14PresetMaterialType])
 }
 
 // SetPrstMaterial sets the w14:prstMaterial attribute.
 func (v W14Props3D) SetPrstMaterial(x W14PresetMaterialType) error {
-	return schema.SetAttr(v.Node, NSW14, "prstMaterial", string(x))
+	return rW14PresetMaterialType.Set(v.Node, NSW14, "prstMaterial", string(x))
 }
 
 // BevelT returns the first w14:bevelT child, zero if there is none.
@@ -1757,14 +1758,14 @@ var tW14Ligatures = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_Ligat
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14Ligatures struct{ Node markup.Node }
 
-// Val returns the w14:val attribute.
+// Val returns the w14:val attribute. Text outside the schema's type reads as absent.
 func (v W14Ligatures) Val() (W14LigaturesValue, bool) {
-	return schema.Enum[W14LigaturesValue](v.Node, NSW14, "val")
+	return schema.Restrict(rW14Ligatures, v.Node, NSW14, "val", schema.Enum[W14LigaturesValue])
 }
 
 // SetVal sets the w14:val attribute.
 func (v W14Ligatures) SetVal(x W14LigaturesValue) error {
-	return schema.SetAttr(v.Node, NSW14, "val", string(x))
+	return rW14Ligatures.Set(v.Node, NSW14, "val", string(x))
 }
 
 var tW14NumForm = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_NumForm"}, View: "W14NumForm",
@@ -1777,14 +1778,14 @@ var tW14NumForm = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_NumForm
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14NumForm struct{ Node markup.Node }
 
-// Val returns the w14:val attribute.
+// Val returns the w14:val attribute. Text outside the schema's type reads as absent.
 func (v W14NumForm) Val() (W14NumFormValue, bool) {
-	return schema.Enum[W14NumFormValue](v.Node, NSW14, "val")
+	return schema.Restrict(rW14NumForm, v.Node, NSW14, "val", schema.Enum[W14NumFormValue])
 }
 
 // SetVal sets the w14:val attribute.
 func (v W14NumForm) SetVal(x W14NumFormValue) error {
-	return schema.SetAttr(v.Node, NSW14, "val", string(x))
+	return rW14NumForm.Set(v.Node, NSW14, "val", string(x))
 }
 
 var tW14NumSpacing = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_NumSpacing"}, View: "W14NumSpacing",
@@ -1797,14 +1798,14 @@ var tW14NumSpacing = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_NumS
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14NumSpacing struct{ Node markup.Node }
 
-// Val returns the w14:val attribute.
+// Val returns the w14:val attribute. Text outside the schema's type reads as absent.
 func (v W14NumSpacing) Val() (W14NumSpacingValue, bool) {
-	return schema.Enum[W14NumSpacingValue](v.Node, NSW14, "val")
+	return schema.Restrict(rW14NumSpacing, v.Node, NSW14, "val", schema.Enum[W14NumSpacingValue])
 }
 
 // SetVal sets the w14:val attribute.
 func (v W14NumSpacing) SetVal(x W14NumSpacingValue) error {
-	return schema.SetAttr(v.Node, NSW14, "val", string(x))
+	return rW14NumSpacing.Set(v.Node, NSW14, "val", string(x))
 }
 
 var tW14StyleSet = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_StyleSet"}, View: "W14StyleSet",
@@ -1818,24 +1819,24 @@ var tW14StyleSet = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_StyleS
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14StyleSet struct{ Node markup.Node }
 
-// ID returns the w14:id attribute.
-func (v W14StyleSet) ID() (string, bool) {
-	return v.Node.Attr(NSW14, "id")
+// ID returns the w14:id attribute. Text outside the schema's type reads as absent.
+func (v W14StyleSet) ID() (uint64, bool) {
+	return schema.Restrict(rWUnsignedDecimalNumber, v.Node, NSW14, "id", schema.Uint)
 }
 
 // SetID sets the w14:id attribute.
-func (v W14StyleSet) SetID(x string) error {
-	return schema.SetAttr(v.Node, NSW14, "id", x)
+func (v W14StyleSet) SetID(x uint64) error {
+	return rWUnsignedDecimalNumber.Set(v.Node, NSW14, "id", strconv.FormatUint(x, 10))
 }
 
-// Val returns the w14:val attribute.
-func (v W14StyleSet) Val() (W14OnOffValue, bool) {
-	return schema.Enum[W14OnOffValue](v.Node, NSW14, "val")
+// Val returns the w14:val attribute. Text outside the schema's type reads as absent.
+func (v W14StyleSet) Val() (bool, bool) {
+	return schema.Restrict(rW14OnOff, v.Node, NSW14, "val", schema.Bool)
 }
 
 // SetVal sets the w14:val attribute.
-func (v W14StyleSet) SetVal(x W14OnOffValue) error {
-	return schema.SetAttr(v.Node, NSW14, "val", string(x))
+func (v W14StyleSet) SetVal(x bool) error {
+	return rW14OnOff.SetBool(v.Node, NSW14, "val", x)
 }
 
 var tW14StylisticSets = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_StylisticSets"}, View: "W14StylisticSets",
@@ -1880,14 +1881,14 @@ var tW14DefaultImageDpi = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14DefaultImageDpi struct{ Node markup.Node }
 
-// Val returns the w14:val attribute.
+// Val returns the w14:val attribute. Text outside the schema's type reads as absent.
 func (v W14DefaultImageDpi) Val() (int64, bool) {
-	return schema.Int(v.Node, NSW14, "val")
+	return schema.Restrict(rWDecimalNumber, v.Node, NSW14, "val", schema.Int)
 }
 
 // SetVal sets the w14:val attribute.
 func (v W14DefaultImageDpi) SetVal(x int64) error {
-	return schema.SetInt(v.Node, NSW14, "val", x)
+	return rWDecimalNumber.Set(v.Node, NSW14, "val", strconv.FormatInt(x, 10))
 }
 
 var tW14SdtCheckboxSymbol = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_SdtCheckboxSymbol"}, View: "W14SdtCheckboxSymbol",
@@ -1911,14 +1912,14 @@ func (v W14SdtCheckboxSymbol) SetFont(x string) error {
 	return schema.SetAttr(v.Node, NSW14, "font", x)
 }
 
-// Val returns the w14:val attribute.
+// Val returns the w14:val attribute. Text outside the schema's type reads as absent.
 func (v W14SdtCheckboxSymbol) Val() (string, bool) {
-	return v.Node.Attr(NSW14, "val")
+	return schema.Restrict(rWShortHexNumber, v.Node, NSW14, "val", markup.Node.Attr)
 }
 
 // SetVal sets the w14:val attribute.
 func (v W14SdtCheckboxSymbol) SetVal(x string) error {
-	return schema.SetAttr(v.Node, NSW14, "val", x)
+	return rWShortHexNumber.Set(v.Node, NSW14, "val", x)
 }
 
 var tW14SdtCheckbox = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_SdtCheckbox"}, View: "W14SdtCheckbox",
@@ -2015,14 +2016,14 @@ var tW14WordContentPart = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT
 // (a Microsoft extension, microsoft/MS-ODRAWXML/03-word-2010-wordml.xsd).
 type W14WordContentPart struct{ Node markup.Node }
 
-// BwMode returns the bwMode attribute.
+// BwMode returns the bwMode attribute. Text outside the schema's type reads as absent.
 func (v W14WordContentPart) BwMode() (dml.BlackWhiteMode, bool) {
-	return schema.Enum[dml.BlackWhiteMode](v.Node, "", "bwMode")
+	return schema.Restrict(rABlackWhiteMode, v.Node, "", "bwMode", schema.Enum[dml.BlackWhiteMode])
 }
 
 // SetBwMode sets the bwMode attribute.
 func (v W14WordContentPart) SetBwMode(x dml.BlackWhiteMode) error {
-	return schema.SetAttr(v.Node, "", "bwMode", string(x))
+	return rABlackWhiteMode.Set(v.Node, "", "bwMode", string(x))
 }
 
 // RID returns the r:id attribute.
@@ -2307,24 +2308,24 @@ var tW14Parids = schema.Type{Name: markup.Name{Space: NSW14, Local: "AG_Parids"}
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14Parids struct{ Node markup.Node }
 
-// ParaId returns the w14:paraId attribute.
+// ParaId returns the w14:paraId attribute. Text outside the schema's type reads as absent.
 func (v W14Parids) ParaId() (string, bool) {
-	return v.Node.Attr(NSW14, "paraId")
+	return schema.Restrict(rWLongHexNumber, v.Node, NSW14, "paraId", markup.Node.Attr)
 }
 
 // SetParaId sets the w14:paraId attribute.
 func (v W14Parids) SetParaId(x string) error {
-	return schema.SetAttr(v.Node, NSW14, "paraId", x)
+	return rWLongHexNumber.Set(v.Node, NSW14, "paraId", x)
 }
 
-// TextId returns the w14:textId attribute.
+// TextId returns the w14:textId attribute. Text outside the schema's type reads as absent.
 func (v W14Parids) TextId() (string, bool) {
-	return v.Node.Attr(NSW14, "textId")
+	return schema.Restrict(rWLongHexNumber, v.Node, NSW14, "textId", markup.Node.Attr)
 }
 
 // SetTextId sets the w14:textId attribute.
 func (v W14Parids) SetTextId(x string) error {
-	return schema.SetAttr(v.Node, NSW14, "textId", x)
+	return rWLongHexNumber.Set(v.Node, NSW14, "textId", x)
 }
 
 var tW14Attributes = schema.Type{Name: markup.Name{Space: NSW14, Local: "Attributes"}, View: "W14Attributes",
@@ -2338,22 +2339,22 @@ var tW14Attributes = schema.Type{Name: markup.Name{Space: NSW14, Local: "Attribu
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14Attributes struct{ Node markup.Node }
 
-// AnchorId returns the w14:anchorId attribute.
+// AnchorId returns the w14:anchorId attribute. Text outside the schema's type reads as absent.
 func (v W14Attributes) AnchorId() (string, bool) {
-	return v.Node.Attr(NSW14, "anchorId")
+	return schema.Restrict(rWLongHexNumber, v.Node, NSW14, "anchorId", markup.Node.Attr)
 }
 
 // SetAnchorId sets the w14:anchorId attribute.
 func (v W14Attributes) SetAnchorId(x string) error {
-	return schema.SetAttr(v.Node, NSW14, "anchorId", x)
+	return rWLongHexNumber.Set(v.Node, NSW14, "anchorId", x)
 }
 
-// NoSpellErr returns the w14:noSpellErr attribute.
-func (v W14Attributes) NoSpellErr() (string, bool) {
-	return v.Node.Attr(NSW14, "noSpellErr")
+// NoSpellErr returns the w14:noSpellErr attribute. Text outside the schema's type reads as absent.
+func (v W14Attributes) NoSpellErr() (bool, bool) {
+	return schema.Restrict(rWOnOff, v.Node, NSW14, "noSpellErr", schema.Bool)
 }
 
 // SetNoSpellErr sets the w14:noSpellErr attribute.
-func (v W14Attributes) SetNoSpellErr(x string) error {
-	return schema.SetAttr(v.Node, NSW14, "noSpellErr", x)
+func (v W14Attributes) SetNoSpellErr(x bool) error {
+	return rWOnOff.SetBool(v.Node, NSW14, "noSpellErr", x)
 }

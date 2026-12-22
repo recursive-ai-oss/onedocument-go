@@ -11,6 +11,7 @@ import (
 	"iter"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tXlrvrRichValueRefreshIntervals = schema.Type{Name: markup.Name{Space: NSXlrvr, Local: "CT_RichValueRefreshIntervals"}, View: "XlrvrRichValueRefreshIntervals",
@@ -57,14 +58,14 @@ var tXlrvrRichValueRefreshInterval = schema.Type{Name: markup.Name{Space: NSXlrv
 // (a Microsoft extension, microsoft/MS-XLSX/31-spreadsheetml-2020-richvaluerefresh.xsd).
 type XlrvrRichValueRefreshInterval struct{ Node markup.Node }
 
-// ResourceIdInt returns the resourceIdInt attribute.
+// ResourceIdInt returns the resourceIdInt attribute. Text outside the schema's type reads as absent.
 func (v XlrvrRichValueRefreshInterval) ResourceIdInt() (int64, bool) {
-	return schema.Int(v.Node, "", "resourceIdInt")
+	return schema.Restrict(rXsdInt, v.Node, "", "resourceIdInt", schema.Int)
 }
 
 // SetResourceIdInt sets the resourceIdInt attribute.
 func (v XlrvrRichValueRefreshInterval) SetResourceIdInt(x int64) error {
-	return schema.SetInt(v.Node, "", "resourceIdInt", x)
+	return rXsdInt.Set(v.Node, "", "resourceIdInt", strconv.FormatInt(x, 10))
 }
 
 // ResourceIdStr returns the resourceIdStr attribute.
@@ -77,12 +78,12 @@ func (v XlrvrRichValueRefreshInterval) SetResourceIdStr(x string) error {
 	return schema.SetAttr(v.Node, "", "resourceIdStr", x)
 }
 
-// Interval returns the interval attribute.
+// Interval returns the interval attribute. Text outside the schema's type reads as absent.
 func (v XlrvrRichValueRefreshInterval) Interval() (int64, bool) {
-	return schema.Int(v.Node, "", "interval")
+	return schema.Restrict(rXsdInt, v.Node, "", "interval", schema.Int)
 }
 
 // SetInterval sets the interval attribute.
 func (v XlrvrRichValueRefreshInterval) SetInterval(x int64) error {
-	return schema.SetInt(v.Node, "", "interval", x)
+	return rXsdInt.Set(v.Node, "", "interval", strconv.FormatInt(x, 10))
 }

@@ -12,6 +12,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dml"
+	"strconv"
 )
 
 var tEffectExtent = schema.Type{Name: markup.Name{Space: NS, Local: "CT_EffectExtent"}, View: "EffectExtent",
@@ -27,44 +28,44 @@ var tEffectExtent = schema.Type{Name: markup.Name{Space: NS, Local: "CT_EffectEx
 // (ECMA-376 Part 1, transitional/dml-wordprocessingDrawing.xsd).
 type EffectExtent struct{ Node markup.Node }
 
-// L returns the l attribute.
+// L returns the l attribute. Text outside the schema's type reads as absent.
 func (v EffectExtent) L() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "l")
+	return schema.Restrict(rACoordinate, v.Node, "", "l", schema.Measure[schema.EMU])
 }
 
 // SetL sets the l attribute.
 func (v EffectExtent) SetL(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "l", x)
+	return rACoordinate.Set(v.Node, "", "l", strconv.FormatInt(int64(x), 10))
 }
 
-// T returns the t attribute.
+// T returns the t attribute. Text outside the schema's type reads as absent.
 func (v EffectExtent) T() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "t")
+	return schema.Restrict(rACoordinate, v.Node, "", "t", schema.Measure[schema.EMU])
 }
 
 // SetT sets the t attribute.
 func (v EffectExtent) SetT(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "t", x)
+	return rACoordinate.Set(v.Node, "", "t", strconv.FormatInt(int64(x), 10))
 }
 
-// R returns the r attribute.
+// R returns the r attribute. Text outside the schema's type reads as absent.
 func (v EffectExtent) R() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "r")
+	return schema.Restrict(rACoordinate, v.Node, "", "r", schema.Measure[schema.EMU])
 }
 
 // SetR sets the r attribute.
 func (v EffectExtent) SetR(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "r", x)
+	return rACoordinate.Set(v.Node, "", "r", strconv.FormatInt(int64(x), 10))
 }
 
-// B returns the b attribute.
+// B returns the b attribute. Text outside the schema's type reads as absent.
 func (v EffectExtent) B() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "b")
+	return schema.Restrict(rACoordinate, v.Node, "", "b", schema.Measure[schema.EMU])
 }
 
 // SetB sets the b attribute.
 func (v EffectExtent) SetB(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "b", x)
+	return rACoordinate.Set(v.Node, "", "b", strconv.FormatInt(int64(x), 10))
 }
 
 var tInline = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Inline"}, View: "Inline",
@@ -87,44 +88,44 @@ var tInline = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Inline"}, View
 // (ECMA-376 Part 1, transitional/dml-wordprocessingDrawing.xsd).
 type Inline struct{ Node markup.Node }
 
-// DistT returns the distT attribute.
+// DistT returns the distT attribute. Text outside the schema's type reads as absent.
 func (v Inline) DistT() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distT")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distT", schema.Uint)
 }
 
 // SetDistT sets the distT attribute.
 func (v Inline) SetDistT(x uint64) error {
-	return schema.SetUint(v.Node, "", "distT", x)
+	return rWpWrapDistance.Set(v.Node, "", "distT", strconv.FormatUint(x, 10))
 }
 
-// DistB returns the distB attribute.
+// DistB returns the distB attribute. Text outside the schema's type reads as absent.
 func (v Inline) DistB() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distB")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distB", schema.Uint)
 }
 
 // SetDistB sets the distB attribute.
 func (v Inline) SetDistB(x uint64) error {
-	return schema.SetUint(v.Node, "", "distB", x)
+	return rWpWrapDistance.Set(v.Node, "", "distB", strconv.FormatUint(x, 10))
 }
 
-// DistL returns the distL attribute.
+// DistL returns the distL attribute. Text outside the schema's type reads as absent.
 func (v Inline) DistL() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distL")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distL", schema.Uint)
 }
 
 // SetDistL sets the distL attribute.
 func (v Inline) SetDistL(x uint64) error {
-	return schema.SetUint(v.Node, "", "distL", x)
+	return rWpWrapDistance.Set(v.Node, "", "distL", strconv.FormatUint(x, 10))
 }
 
-// DistR returns the distR attribute.
+// DistR returns the distR attribute. Text outside the schema's type reads as absent.
 func (v Inline) DistR() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distR")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distR", schema.Uint)
 }
 
 // SetDistR sets the distR attribute.
 func (v Inline) SetDistR(x uint64) error {
-	return schema.SetUint(v.Node, "", "distR", x)
+	return rWpWrapDistance.Set(v.Node, "", "distR", strconv.FormatUint(x, 10))
 }
 
 // Extent returns the first wp:extent child, zero if there is none.
@@ -196,14 +197,14 @@ var tWrapPath = schema.Type{Name: markup.Name{Space: NS, Local: "CT_WrapPath"}, 
 // (ECMA-376 Part 1, transitional/dml-wordprocessingDrawing.xsd).
 type WrapPath struct{ Node markup.Node }
 
-// Edited returns the edited attribute.
+// Edited returns the edited attribute. Text outside the schema's type reads as absent.
 func (v WrapPath) Edited() (bool, bool) {
-	return schema.Bool(v.Node, "", "edited")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "edited", schema.Bool)
 }
 
 // SetEdited sets the edited attribute.
 func (v WrapPath) SetEdited(x bool) error {
-	return schema.SetBool(v.Node, "", "edited", x)
+	return rXsdBoolean.SetBool(v.Node, "", "edited", x)
 }
 
 // Start returns the first wp:start child, zero if there is none.
@@ -262,54 +263,54 @@ var tWrapSquare = schema.Type{Name: markup.Name{Space: NS, Local: "CT_WrapSquare
 // (ECMA-376 Part 1, transitional/dml-wordprocessingDrawing.xsd).
 type WrapSquare struct{ Node markup.Node }
 
-// WrapText returns the wrapText attribute.
+// WrapText returns the wrapText attribute. Text outside the schema's type reads as absent.
 func (v WrapSquare) WrapText() (WrapText, bool) {
-	return schema.Enum[WrapText](v.Node, "", "wrapText")
+	return schema.Restrict(rWpWrapText, v.Node, "", "wrapText", schema.Enum[WrapText])
 }
 
 // SetWrapText sets the wrapText attribute.
 func (v WrapSquare) SetWrapText(x WrapText) error {
-	return schema.SetAttr(v.Node, "", "wrapText", string(x))
+	return rWpWrapText.Set(v.Node, "", "wrapText", string(x))
 }
 
-// DistT returns the distT attribute.
+// DistT returns the distT attribute. Text outside the schema's type reads as absent.
 func (v WrapSquare) DistT() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distT")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distT", schema.Uint)
 }
 
 // SetDistT sets the distT attribute.
 func (v WrapSquare) SetDistT(x uint64) error {
-	return schema.SetUint(v.Node, "", "distT", x)
+	return rWpWrapDistance.Set(v.Node, "", "distT", strconv.FormatUint(x, 10))
 }
 
-// DistB returns the distB attribute.
+// DistB returns the distB attribute. Text outside the schema's type reads as absent.
 func (v WrapSquare) DistB() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distB")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distB", schema.Uint)
 }
 
 // SetDistB sets the distB attribute.
 func (v WrapSquare) SetDistB(x uint64) error {
-	return schema.SetUint(v.Node, "", "distB", x)
+	return rWpWrapDistance.Set(v.Node, "", "distB", strconv.FormatUint(x, 10))
 }
 
-// DistL returns the distL attribute.
+// DistL returns the distL attribute. Text outside the schema's type reads as absent.
 func (v WrapSquare) DistL() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distL")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distL", schema.Uint)
 }
 
 // SetDistL sets the distL attribute.
 func (v WrapSquare) SetDistL(x uint64) error {
-	return schema.SetUint(v.Node, "", "distL", x)
+	return rWpWrapDistance.Set(v.Node, "", "distL", strconv.FormatUint(x, 10))
 }
 
-// DistR returns the distR attribute.
+// DistR returns the distR attribute. Text outside the schema's type reads as absent.
 func (v WrapSquare) DistR() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distR")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distR", schema.Uint)
 }
 
 // SetDistR sets the distR attribute.
 func (v WrapSquare) SetDistR(x uint64) error {
-	return schema.SetUint(v.Node, "", "distR", x)
+	return rWpWrapDistance.Set(v.Node, "", "distR", strconv.FormatUint(x, 10))
 }
 
 // EffectExtent returns the first wp:effectExtent child, zero if there is none.
@@ -338,34 +339,34 @@ var tWrapTight = schema.Type{Name: markup.Name{Space: NS, Local: "CT_WrapTight"}
 // (ECMA-376 Part 1, transitional/dml-wordprocessingDrawing.xsd).
 type WrapTight struct{ Node markup.Node }
 
-// WrapText returns the wrapText attribute.
+// WrapText returns the wrapText attribute. Text outside the schema's type reads as absent.
 func (v WrapTight) WrapText() (WrapText, bool) {
-	return schema.Enum[WrapText](v.Node, "", "wrapText")
+	return schema.Restrict(rWpWrapText, v.Node, "", "wrapText", schema.Enum[WrapText])
 }
 
 // SetWrapText sets the wrapText attribute.
 func (v WrapTight) SetWrapText(x WrapText) error {
-	return schema.SetAttr(v.Node, "", "wrapText", string(x))
+	return rWpWrapText.Set(v.Node, "", "wrapText", string(x))
 }
 
-// DistL returns the distL attribute.
+// DistL returns the distL attribute. Text outside the schema's type reads as absent.
 func (v WrapTight) DistL() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distL")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distL", schema.Uint)
 }
 
 // SetDistL sets the distL attribute.
 func (v WrapTight) SetDistL(x uint64) error {
-	return schema.SetUint(v.Node, "", "distL", x)
+	return rWpWrapDistance.Set(v.Node, "", "distL", strconv.FormatUint(x, 10))
 }
 
-// DistR returns the distR attribute.
+// DistR returns the distR attribute. Text outside the schema's type reads as absent.
 func (v WrapTight) DistR() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distR")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distR", schema.Uint)
 }
 
 // SetDistR sets the distR attribute.
 func (v WrapTight) SetDistR(x uint64) error {
-	return schema.SetUint(v.Node, "", "distR", x)
+	return rWpWrapDistance.Set(v.Node, "", "distR", strconv.FormatUint(x, 10))
 }
 
 // WrapPolygon returns the first wp:wrapPolygon child, zero if there is none.
@@ -394,34 +395,34 @@ var tWrapThrough = schema.Type{Name: markup.Name{Space: NS, Local: "CT_WrapThrou
 // (ECMA-376 Part 1, transitional/dml-wordprocessingDrawing.xsd).
 type WrapThrough struct{ Node markup.Node }
 
-// WrapText returns the wrapText attribute.
+// WrapText returns the wrapText attribute. Text outside the schema's type reads as absent.
 func (v WrapThrough) WrapText() (WrapText, bool) {
-	return schema.Enum[WrapText](v.Node, "", "wrapText")
+	return schema.Restrict(rWpWrapText, v.Node, "", "wrapText", schema.Enum[WrapText])
 }
 
 // SetWrapText sets the wrapText attribute.
 func (v WrapThrough) SetWrapText(x WrapText) error {
-	return schema.SetAttr(v.Node, "", "wrapText", string(x))
+	return rWpWrapText.Set(v.Node, "", "wrapText", string(x))
 }
 
-// DistL returns the distL attribute.
+// DistL returns the distL attribute. Text outside the schema's type reads as absent.
 func (v WrapThrough) DistL() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distL")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distL", schema.Uint)
 }
 
 // SetDistL sets the distL attribute.
 func (v WrapThrough) SetDistL(x uint64) error {
-	return schema.SetUint(v.Node, "", "distL", x)
+	return rWpWrapDistance.Set(v.Node, "", "distL", strconv.FormatUint(x, 10))
 }
 
-// DistR returns the distR attribute.
+// DistR returns the distR attribute. Text outside the schema's type reads as absent.
 func (v WrapThrough) DistR() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distR")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distR", schema.Uint)
 }
 
 // SetDistR sets the distR attribute.
 func (v WrapThrough) SetDistR(x uint64) error {
-	return schema.SetUint(v.Node, "", "distR", x)
+	return rWpWrapDistance.Set(v.Node, "", "distR", strconv.FormatUint(x, 10))
 }
 
 // WrapPolygon returns the first wp:wrapPolygon child, zero if there is none.
@@ -449,24 +450,24 @@ var tWrapTopBottom = schema.Type{Name: markup.Name{Space: NS, Local: "CT_WrapTop
 // (ECMA-376 Part 1, transitional/dml-wordprocessingDrawing.xsd).
 type WrapTopBottom struct{ Node markup.Node }
 
-// DistT returns the distT attribute.
+// DistT returns the distT attribute. Text outside the schema's type reads as absent.
 func (v WrapTopBottom) DistT() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distT")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distT", schema.Uint)
 }
 
 // SetDistT sets the distT attribute.
 func (v WrapTopBottom) SetDistT(x uint64) error {
-	return schema.SetUint(v.Node, "", "distT", x)
+	return rWpWrapDistance.Set(v.Node, "", "distT", strconv.FormatUint(x, 10))
 }
 
-// DistB returns the distB attribute.
+// DistB returns the distB attribute. Text outside the schema's type reads as absent.
 func (v WrapTopBottom) DistB() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distB")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distB", schema.Uint)
 }
 
 // SetDistB sets the distB attribute.
 func (v WrapTopBottom) SetDistB(x uint64) error {
-	return schema.SetUint(v.Node, "", "distB", x)
+	return rWpWrapDistance.Set(v.Node, "", "distB", strconv.FormatUint(x, 10))
 }
 
 // EffectExtent returns the first wp:effectExtent child, zero if there is none.
@@ -494,14 +495,14 @@ var tPosH = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PosH"}, View: "P
 // (ECMA-376 Part 1, transitional/dml-wordprocessingDrawing.xsd).
 type PosH struct{ Node markup.Node }
 
-// RelativeFrom returns the relativeFrom attribute.
+// RelativeFrom returns the relativeFrom attribute. Text outside the schema's type reads as absent.
 func (v PosH) RelativeFrom() (RelFromH, bool) {
-	return schema.Enum[RelFromH](v.Node, "", "relativeFrom")
+	return schema.Restrict(rWpRelFromH, v.Node, "", "relativeFrom", schema.Enum[RelFromH])
 }
 
 // SetRelativeFrom sets the relativeFrom attribute.
 func (v PosH) SetRelativeFrom(x RelFromH) error {
-	return schema.SetAttr(v.Node, "", "relativeFrom", string(x))
+	return rWpRelFromH.Set(v.Node, "", "relativeFrom", string(x))
 }
 
 // Align returns the first wp:align child, zero if there is none.
@@ -540,14 +541,14 @@ var tPosV = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PosV"}, View: "P
 // (ECMA-376 Part 1, transitional/dml-wordprocessingDrawing.xsd).
 type PosV struct{ Node markup.Node }
 
-// RelativeFrom returns the relativeFrom attribute.
+// RelativeFrom returns the relativeFrom attribute. Text outside the schema's type reads as absent.
 func (v PosV) RelativeFrom() (RelFromV, bool) {
-	return schema.Enum[RelFromV](v.Node, "", "relativeFrom")
+	return schema.Restrict(rWpRelFromV, v.Node, "", "relativeFrom", schema.Enum[RelFromV])
 }
 
 // SetRelativeFrom sets the relativeFrom attribute.
 func (v PosV) SetRelativeFrom(x RelFromV) error {
-	return schema.SetAttr(v.Node, "", "relativeFrom", string(x))
+	return rWpRelFromV.Set(v.Node, "", "relativeFrom", string(x))
 }
 
 // Align returns the first wp:align child, zero if there is none.
@@ -607,114 +608,114 @@ var tAnchor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Anchor"}, View
 // (ECMA-376 Part 1, transitional/dml-wordprocessingDrawing.xsd).
 type Anchor struct{ Node markup.Node }
 
-// DistT returns the distT attribute.
+// DistT returns the distT attribute. Text outside the schema's type reads as absent.
 func (v Anchor) DistT() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distT")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distT", schema.Uint)
 }
 
 // SetDistT sets the distT attribute.
 func (v Anchor) SetDistT(x uint64) error {
-	return schema.SetUint(v.Node, "", "distT", x)
+	return rWpWrapDistance.Set(v.Node, "", "distT", strconv.FormatUint(x, 10))
 }
 
-// DistB returns the distB attribute.
+// DistB returns the distB attribute. Text outside the schema's type reads as absent.
 func (v Anchor) DistB() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distB")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distB", schema.Uint)
 }
 
 // SetDistB sets the distB attribute.
 func (v Anchor) SetDistB(x uint64) error {
-	return schema.SetUint(v.Node, "", "distB", x)
+	return rWpWrapDistance.Set(v.Node, "", "distB", strconv.FormatUint(x, 10))
 }
 
-// DistL returns the distL attribute.
+// DistL returns the distL attribute. Text outside the schema's type reads as absent.
 func (v Anchor) DistL() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distL")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distL", schema.Uint)
 }
 
 // SetDistL sets the distL attribute.
 func (v Anchor) SetDistL(x uint64) error {
-	return schema.SetUint(v.Node, "", "distL", x)
+	return rWpWrapDistance.Set(v.Node, "", "distL", strconv.FormatUint(x, 10))
 }
 
-// DistR returns the distR attribute.
+// DistR returns the distR attribute. Text outside the schema's type reads as absent.
 func (v Anchor) DistR() (uint64, bool) {
-	return schema.Uint(v.Node, "", "distR")
+	return schema.Restrict(rWpWrapDistance, v.Node, "", "distR", schema.Uint)
 }
 
 // SetDistR sets the distR attribute.
 func (v Anchor) SetDistR(x uint64) error {
-	return schema.SetUint(v.Node, "", "distR", x)
+	return rWpWrapDistance.Set(v.Node, "", "distR", strconv.FormatUint(x, 10))
 }
 
-// SimplePos returns the simplePos attribute.
+// SimplePos returns the simplePos attribute. Text outside the schema's type reads as absent.
 func (v Anchor) SimplePos() (bool, bool) {
-	return schema.Bool(v.Node, "", "simplePos")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "simplePos", schema.Bool)
 }
 
 // SetSimplePos sets the simplePos attribute.
 func (v Anchor) SetSimplePos(x bool) error {
-	return schema.SetBool(v.Node, "", "simplePos", x)
+	return rXsdBoolean.SetBool(v.Node, "", "simplePos", x)
 }
 
-// RelativeHeight returns the relativeHeight attribute.
+// RelativeHeight returns the relativeHeight attribute. Text outside the schema's type reads as absent.
 func (v Anchor) RelativeHeight() (uint64, bool) {
-	return schema.Uint(v.Node, "", "relativeHeight")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "relativeHeight", schema.Uint)
 }
 
 // SetRelativeHeight sets the relativeHeight attribute.
 func (v Anchor) SetRelativeHeight(x uint64) error {
-	return schema.SetUint(v.Node, "", "relativeHeight", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "relativeHeight", strconv.FormatUint(x, 10))
 }
 
-// BehindDoc returns the behindDoc attribute.
+// BehindDoc returns the behindDoc attribute. Text outside the schema's type reads as absent.
 func (v Anchor) BehindDoc() (bool, bool) {
-	return schema.Bool(v.Node, "", "behindDoc")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "behindDoc", schema.Bool)
 }
 
 // SetBehindDoc sets the behindDoc attribute.
 func (v Anchor) SetBehindDoc(x bool) error {
-	return schema.SetBool(v.Node, "", "behindDoc", x)
+	return rXsdBoolean.SetBool(v.Node, "", "behindDoc", x)
 }
 
-// Locked returns the locked attribute.
+// Locked returns the locked attribute. Text outside the schema's type reads as absent.
 func (v Anchor) Locked() (bool, bool) {
-	return schema.Bool(v.Node, "", "locked")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "locked", schema.Bool)
 }
 
 // SetLocked sets the locked attribute.
 func (v Anchor) SetLocked(x bool) error {
-	return schema.SetBool(v.Node, "", "locked", x)
+	return rXsdBoolean.SetBool(v.Node, "", "locked", x)
 }
 
-// LayoutInCell returns the layoutInCell attribute.
+// LayoutInCell returns the layoutInCell attribute. Text outside the schema's type reads as absent.
 func (v Anchor) LayoutInCell() (bool, bool) {
-	return schema.Bool(v.Node, "", "layoutInCell")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "layoutInCell", schema.Bool)
 }
 
 // SetLayoutInCell sets the layoutInCell attribute.
 func (v Anchor) SetLayoutInCell(x bool) error {
-	return schema.SetBool(v.Node, "", "layoutInCell", x)
+	return rXsdBoolean.SetBool(v.Node, "", "layoutInCell", x)
 }
 
-// Hidden returns the hidden attribute.
+// Hidden returns the hidden attribute. Text outside the schema's type reads as absent.
 func (v Anchor) Hidden() (bool, bool) {
-	return schema.Bool(v.Node, "", "hidden")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "hidden", schema.Bool)
 }
 
 // SetHidden sets the hidden attribute.
 func (v Anchor) SetHidden(x bool) error {
-	return schema.SetBool(v.Node, "", "hidden", x)
+	return rXsdBoolean.SetBool(v.Node, "", "hidden", x)
 }
 
-// AllowOverlap returns the allowOverlap attribute.
+// AllowOverlap returns the allowOverlap attribute. Text outside the schema's type reads as absent.
 func (v Anchor) AllowOverlap() (bool, bool) {
-	return schema.Bool(v.Node, "", "allowOverlap")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "allowOverlap", schema.Bool)
 }
 
 // SetAllowOverlap sets the allowOverlap attribute.
 func (v Anchor) SetAllowOverlap(x bool) error {
-	return schema.SetBool(v.Node, "", "allowOverlap", x)
+	return rXsdBoolean.SetBool(v.Node, "", "allowOverlap", x)
 }
 
 // SimplePosElem returns the first wp:simplePos child, zero if there is none.
@@ -1561,7 +1562,7 @@ func (v TxbxContent) EachAltChunk() iter.Seq[markup.Node] {
 
 var tTextboxInfo = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TextboxInfo"}, View: "TextboxInfo",
 	Attributes: []schema.Attribute{
-		{Local: "id", Type: "xsd:unsignedShort", Default: "0"},
+		{Local: "id", Type: "xsd:unsignedShort", Default: "0", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "txbxContent", TypeSpace: NS, TypeName: "CT_TxbxContent"},
@@ -1573,17 +1574,17 @@ var tTextboxInfo = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TextboxIn
 // (ECMA-376 Part 1, transitional/dml-wordprocessingDrawing.xsd).
 type TextboxInfo struct{ Node markup.Node }
 
-// ID returns the id attribute, or "0" and false when it is absent.
+// ID returns the id attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v TextboxInfo) ID() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "id"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rXsdUnsignedShort, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v TextboxInfo) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rXsdUnsignedShort.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // TxbxContent returns the first wp:txbxContent child, zero if there is none.
@@ -1622,24 +1623,24 @@ var tLinkedTextboxInformation = schema.Type{Name: markup.Name{Space: NS, Local: 
 // (ECMA-376 Part 1, transitional/dml-wordprocessingDrawing.xsd).
 type LinkedTextboxInformation struct{ Node markup.Node }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v LinkedTextboxInformation) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rXsdUnsignedShort, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v LinkedTextboxInformation) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rXsdUnsignedShort.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
-// Seq returns the seq attribute.
+// Seq returns the seq attribute. Text outside the schema's type reads as absent.
 func (v LinkedTextboxInformation) Seq() (uint64, bool) {
-	return schema.Uint(v.Node, "", "seq")
+	return schema.Restrict(rXsdUnsignedShort, v.Node, "", "seq", schema.Uint)
 }
 
 // SetSeq sets the seq attribute.
 func (v LinkedTextboxInformation) SetSeq(x uint64) error {
-	return schema.SetUint(v.Node, "", "seq", x)
+	return rXsdUnsignedShort.Set(v.Node, "", "seq", strconv.FormatUint(x, 10))
 }
 
 // ExtLst returns the first wp:extLst child, zero if there is none.
@@ -1655,7 +1656,7 @@ func (v LinkedTextboxInformation) EnsureExtLst() (dml.OfficeArtExtensionList, er
 
 var tWordprocessingShape = schema.Type{Name: markup.Name{Space: NS, Local: "CT_WordprocessingShape"}, View: "WordprocessingShape",
 	Attributes: []schema.Attribute{
-		{Local: "normalEastAsianFlow", Type: "xsd:boolean", Default: "false"},
+		{Local: "normalEastAsianFlow", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "cNvPr", TypeSpace: nsA, TypeName: "CT_NonVisualDrawingProps"},
@@ -1674,17 +1675,17 @@ var tWordprocessingShape = schema.Type{Name: markup.Name{Space: NS, Local: "CT_W
 // (ECMA-376 Part 1, transitional/dml-wordprocessingDrawing.xsd).
 type WordprocessingShape struct{ Node markup.Node }
 
-// NormalEastAsianFlow returns the normalEastAsianFlow attribute, or "false" and false when it is absent.
+// NormalEastAsianFlow returns the normalEastAsianFlow attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v WordprocessingShape) NormalEastAsianFlow() (bool, bool) {
 	if _, ok := v.Node.Attr("", "normalEastAsianFlow"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "normalEastAsianFlow")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "normalEastAsianFlow", schema.Bool)
 }
 
 // SetNormalEastAsianFlow sets the normalEastAsianFlow attribute.
 func (v WordprocessingShape) SetNormalEastAsianFlow(x bool) error {
-	return schema.SetBool(v.Node, "", "normalEastAsianFlow", x)
+	return rXsdBoolean.SetBool(v.Node, "", "normalEastAsianFlow", x)
 }
 
 // CNvPr returns the first wp:cNvPr child, zero if there is none.
@@ -1904,14 +1905,14 @@ var tWordprocessingContentPart = schema.Type{Name: markup.Name{Space: NS, Local:
 // (ECMA-376 Part 1, transitional/dml-wordprocessingDrawing.xsd).
 type WordprocessingContentPart struct{ Node markup.Node }
 
-// BwMode returns the bwMode attribute.
+// BwMode returns the bwMode attribute. Text outside the schema's type reads as absent.
 func (v WordprocessingContentPart) BwMode() (dml.BlackWhiteMode, bool) {
-	return schema.Enum[dml.BlackWhiteMode](v.Node, "", "bwMode")
+	return schema.Restrict(rABlackWhiteMode, v.Node, "", "bwMode", schema.Enum[dml.BlackWhiteMode])
 }
 
 // SetBwMode sets the bwMode attribute.
 func (v WordprocessingContentPart) SetBwMode(x dml.BlackWhiteMode) error {
-	return schema.SetAttr(v.Node, "", "bwMode", string(x))
+	return rABlackWhiteMode.Set(v.Node, "", "bwMode", string(x))
 }
 
 // RID returns the r:id attribute.

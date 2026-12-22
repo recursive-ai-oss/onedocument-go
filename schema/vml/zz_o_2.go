@@ -81,17 +81,6 @@ const (
 	OfficeColorModeCustom OfficeColorMode = "custom"
 )
 
-// OfficeDiagramLayout is the enumeration o:ST_DiagramLayout.
-type OfficeDiagramLayout string
-
-// The values of [OfficeDiagramLayout].
-const (
-	OfficeDiagramLayout0 OfficeDiagramLayout = "0"
-	OfficeDiagramLayout1 OfficeDiagramLayout = "1"
-	OfficeDiagramLayout2 OfficeDiagramLayout = "2"
-	OfficeDiagramLayout3 OfficeDiagramLayout = "3"
-)
-
 // OfficeExtrusionType is the enumeration o:ST_ExtrusionType.
 type OfficeExtrusionType string
 

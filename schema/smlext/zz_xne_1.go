@@ -11,6 +11,7 @@ import (
 	"iter"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tXneDefinedName = schema.Type{Name: markup.Name{Space: NSXne, Local: "CT_DefinedName"}, View: "XneDefinedName",
@@ -68,14 +69,14 @@ func (v XneDefinedNameArgumentDescription) SetValue(x string) error {
 	return schema.SetText(v.Node, x)
 }
 
-// Index returns the index attribute.
+// Index returns the index attribute. Text outside the schema's type reads as absent.
 func (v XneDefinedNameArgumentDescription) Index() (uint64, bool) {
-	return schema.Uint(v.Node, "", "index")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "index", schema.Uint)
 }
 
 // SetIndex sets the index attribute.
 func (v XneDefinedNameArgumentDescription) SetIndex(x uint64) error {
-	return schema.SetUint(v.Node, "", "index", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "index", strconv.FormatUint(x, 10))
 }
 
 var tXneDefinedNameArgumentDescriptions = schema.Type{Name: markup.Name{Space: NSXne, Local: "CT_DefinedNameArgumentDescriptions"}, View: "XneDefinedNameArgumentDescriptions",
@@ -91,14 +92,14 @@ var tXneDefinedNameArgumentDescriptions = schema.Type{Name: markup.Name{Space: N
 // (a Microsoft extension, microsoft/MS-OFFMACRO2/03-excel-2008-2-main.xsd).
 type XneDefinedNameArgumentDescriptions struct{ Node markup.Node }
 
-// Count returns the count attribute.
+// Count returns the count attribute. Text outside the schema's type reads as absent.
 func (v XneDefinedNameArgumentDescriptions) Count() (uint64, bool) {
-	return schema.Uint(v.Node, "", "count")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
 func (v XneDefinedNameArgumentDescriptions) SetCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "count", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
 // ArgumentDescription returns the first xne:argumentDescription child, zero if there is none.

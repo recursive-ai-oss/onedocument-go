@@ -30,14 +30,14 @@ var tXfpbFeaturePropertyBags = schema.Type{Name: markup.Name{Space: NSXfpb, Loca
 // (a Microsoft extension, microsoft/MS-XLSX/36-spreadsheetml-2022-featurepropertybag.xsd).
 type XfpbFeaturePropertyBags struct{ Node markup.Node }
 
-// Count returns the count attribute.
+// Count returns the count attribute. Text outside the schema's type reads as absent.
 func (v XfpbFeaturePropertyBags) Count() (uint64, bool) {
-	return schema.Uint(v.Node, "", "count")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
 func (v XfpbFeaturePropertyBags) SetCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "count", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
 // BagExt returns the first xfpb:bagExt child, zero if there is none.
@@ -158,14 +158,14 @@ func (v XfpbFeaturePropertyBag) SetExtRef(x string) error {
 	return schema.SetAttr(v.Node, "", "extRef", x)
 }
 
-// BagExtId returns the bagExtId attribute.
+// BagExtId returns the bagExtId attribute. Text outside the schema's type reads as absent.
 func (v XfpbFeaturePropertyBag) BagExtId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "bagExtId")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "bagExtId", schema.Uint)
 }
 
 // SetBagExtId sets the bagExtId attribute.
 func (v XfpbFeaturePropertyBag) SetBagExtId(x uint64) error {
-	return schema.SetUint(v.Node, "", "bagExtId", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "bagExtId", strconv.FormatUint(x, 10))
 }
 
 // Att returns the att attribute.
@@ -345,12 +345,12 @@ type XfpbBagFeatureProperty struct{ Node markup.Node }
 
 // Value returns the character content.
 func (v XfpbBagFeatureProperty) Value() (uint64, bool) {
-	return schema.ParseUint(v.Node.Text())
+	return schema.ParseUint(rXsdUnsignedInt.Text(v.Node))
 }
 
 // SetValue replaces the character content.
 func (v XfpbBagFeatureProperty) SetValue(x uint64) error {
-	return schema.SetText(v.Node, strconv.FormatUint(x, 10))
+	return rXsdUnsignedInt.SetText(v.Node, strconv.FormatUint(x, 10))
 }
 
 // K returns the k attribute.
@@ -376,12 +376,12 @@ type XfpbIntFeatureProperty struct{ Node markup.Node }
 
 // Value returns the character content.
 func (v XfpbIntFeatureProperty) Value() (int64, bool) {
-	return schema.ParseInt(v.Node.Text())
+	return schema.ParseInt(rXsdInteger.Text(v.Node))
 }
 
 // SetValue replaces the character content.
 func (v XfpbIntFeatureProperty) SetValue(x int64) error {
-	return schema.SetText(v.Node, strconv.FormatInt(x, 10))
+	return rXsdInteger.SetText(v.Node, strconv.FormatInt(x, 10))
 }
 
 // K returns the k attribute.
@@ -438,12 +438,12 @@ type XfpbBoolFeatureProperty struct{ Node markup.Node }
 
 // Value returns the character content.
 func (v XfpbBoolFeatureProperty) Value() (bool, bool) {
-	return schema.ParseBool(v.Node.Text())
+	return schema.ParseBool(rXsdBoolean.Text(v.Node))
 }
 
 // SetValue replaces the character content.
 func (v XfpbBoolFeatureProperty) SetValue(x bool) error {
-	return schema.SetText(v.Node, schema.FormatBool(x))
+	return rXsdBoolean.SetText(v.Node, schema.FormatBool(x))
 }
 
 // K returns the k attribute.
@@ -469,12 +469,12 @@ type XfpbDecimalFeatureProperty struct{ Node markup.Node }
 
 // Value returns the character content.
 func (v XfpbDecimalFeatureProperty) Value() (float64, bool) {
-	return schema.ParseFloat(v.Node.Text())
+	return schema.ParseFloat(rXsdDouble.Text(v.Node))
 }
 
 // SetValue replaces the character content.
 func (v XfpbDecimalFeatureProperty) SetValue(x float64) error {
-	return schema.SetText(v.Node, schema.FormatFloat(x))
+	return rXsdDouble.SetText(v.Node, schema.FormatFloat(x))
 }
 
 // K returns the k attribute.
@@ -547,25 +547,25 @@ func (v XfpbArrayFeatureProperty) SetK(x string) error {
 }
 
 // BagId returns the first xfpb:bagId child, zero if there is none.
-func (v XfpbArrayFeatureProperty) BagId() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NSXfpb, "bagId")}
+func (v XfpbArrayFeatureProperty) BagId() schema.UintElement {
+	return schema.UintElement{Node: v.Node.Child(NSXfpb, "bagId")}
 }
 
 // EnsureBagId returns the first xfpb:bagId child, inserting one if there is none.
-func (v XfpbArrayFeatureProperty) EnsureBagId() (schema.StringElement, error) {
+func (v XfpbArrayFeatureProperty) EnsureBagId() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tXfpbArrayFeatureProperty, 0)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 // AddBagId inserts a new xfpb:bagId child after those there are.
-func (v XfpbArrayFeatureProperty) AddBagId() (schema.StringElement, error) {
+func (v XfpbArrayFeatureProperty) AddBagId() (schema.UintElement, error) {
 	n, err := schema.Insert(v.Node, &tXfpbArrayFeatureProperty, 0)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 // EachBagId iterates over the xfpb:bagId children.
-func (v XfpbArrayFeatureProperty) EachBagId() iter.Seq[schema.StringElement] {
-	return schema.Views[schema.StringElement](v.Node, NSXfpb, "bagId")
+func (v XfpbArrayFeatureProperty) EachBagId() iter.Seq[schema.UintElement] {
+	return schema.Views[schema.UintElement](v.Node, NSXfpb, "bagId")
 }
 
 // I returns the first xfpb:i child, zero if there is none.
@@ -709,14 +709,14 @@ var tXfpbXfComplement = schema.Type{Name: markup.Name{Space: NSXfpb, Local: "CT_
 // (a Microsoft extension, microsoft/MS-XLSX/36-spreadsheetml-2022-featurepropertybag.xsd).
 type XfpbXfComplement struct{ Node markup.Node }
 
-// I returns the i attribute.
+// I returns the i attribute. Text outside the schema's type reads as absent.
 func (v XfpbXfComplement) I() (uint64, bool) {
-	return schema.Uint(v.Node, "", "i")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "i", schema.Uint)
 }
 
 // SetI sets the i attribute.
 func (v XfpbXfComplement) SetI(x uint64) error {
-	return schema.SetUint(v.Node, "", "i", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "i", strconv.FormatUint(x, 10))
 }
 
 var tXfpbDXFComplementExt = schema.Type{Name: markup.Name{Space: NSXfpb, Local: "CT_DXFComplementExt"}, View: "XfpbDXFComplementExt",
@@ -750,12 +750,12 @@ var tXfpbDXFComplement = schema.Type{Name: markup.Name{Space: NSXfpb, Local: "CT
 // (a Microsoft extension, microsoft/MS-XLSX/36-spreadsheetml-2022-featurepropertybag.xsd).
 type XfpbDXFComplement struct{ Node markup.Node }
 
-// I returns the i attribute.
+// I returns the i attribute. Text outside the schema's type reads as absent.
 func (v XfpbDXFComplement) I() (uint64, bool) {
-	return schema.Uint(v.Node, "", "i")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "i", schema.Uint)
 }
 
 // SetI sets the i attribute.
 func (v XfpbDXFComplement) SetI(x uint64) error {
-	return schema.SetUint(v.Node, "", "i", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "i", strconv.FormatUint(x, 10))
 }

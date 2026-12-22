@@ -22,12 +22,12 @@ var tAhypHyperlinkColor = schema.Type{Name: markup.Name{Space: NSAhyp, Local: "C
 // (a Microsoft extension, microsoft/MS-ODRAWXML/33-drawing-2018-hyperlinkcolor.xsd).
 type AhypHyperlinkColor struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v AhypHyperlinkColor) Val() (AhypHyperlinkColorValue, bool) {
-	return schema.Enum[AhypHyperlinkColorValue](v.Node, "", "val")
+	return schema.Restrict(rAhypHyperlinkColor, v.Node, "", "val", schema.Enum[AhypHyperlinkColorValue])
 }
 
 // SetVal sets the val attribute.
 func (v AhypHyperlinkColor) SetVal(x AhypHyperlinkColorValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rAhypHyperlinkColor.Set(v.Node, "", "val", string(x))
 }

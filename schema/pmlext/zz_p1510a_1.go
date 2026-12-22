@@ -12,13 +12,14 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/pml"
+	"strconv"
 )
 
 var tP1510aClientRevision = schema.Type{Name: markup.Name{Space: NSP1510a, Local: "CT_ClientRevision"}, View: "P1510aClientRevision",
 	Attributes: []schema.Attribute{
 		{Local: "id", Type: "p1510a:ST_ClientID", Required: true},
-		{Local: "v", Type: "p1510a:ST_ClientRevisionNumber", Default: "0"},
-		{Local: "vWet", Type: "p1510a:ST_ClientRevisionNumber", Default: "0"},
+		{Local: "v", Type: "p1510a:ST_ClientRevisionNumber", Default: "0", HasDefault: true},
+		{Local: "vWet", Type: "p1510a:ST_ClientRevisionNumber", Default: "0", HasDefault: true},
 		{Local: "dt", Type: "xsd:dateTime", Required: true},
 	},
 }
@@ -37,30 +38,30 @@ func (v P1510aClientRevision) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 
-// V returns the v attribute, or "0" and false when it is absent.
+// V returns the v attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P1510aClientRevision) V() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "v"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, "", "v")
+	return schema.Restrict(rP1510aClientRevisionNumber, v.Node, "", "v", schema.Uint)
 }
 
 // SetV sets the v attribute.
 func (v P1510aClientRevision) SetV(x uint64) error {
-	return schema.SetUint(v.Node, "", "v", x)
+	return rP1510aClientRevisionNumber.Set(v.Node, "", "v", strconv.FormatUint(x, 10))
 }
 
-// VWet returns the vWet attribute, or "0" and false when it is absent.
+// VWet returns the vWet attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P1510aClientRevision) VWet() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "vWet"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, "", "vWet")
+	return schema.Restrict(rP1510aClientRevisionNumber, v.Node, "", "vWet", schema.Uint)
 }
 
 // SetVWet sets the vWet attribute.
 func (v P1510aClientRevision) SetVWet(x uint64) error {
-	return schema.SetUint(v.Node, "", "vWet", x)
+	return rP1510aClientRevisionNumber.Set(v.Node, "", "vWet", strconv.FormatUint(x, 10))
 }
 
 // Dt returns the dt attribute.

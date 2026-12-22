@@ -1129,31 +1129,6 @@ const (
 	TextAutonumberSchemeHindiAlpha1Period     TextAutonumberScheme = "hindiAlpha1Period"
 )
 
-// PitchFamily is the enumeration a:ST_PitchFamily.
-type PitchFamily string
-
-// The values of [PitchFamily].
-const (
-	PitchFamily00 PitchFamily = "00"
-	PitchFamily01 PitchFamily = "01"
-	PitchFamily02 PitchFamily = "02"
-	PitchFamily16 PitchFamily = "16"
-	PitchFamily17 PitchFamily = "17"
-	PitchFamily18 PitchFamily = "18"
-	PitchFamily32 PitchFamily = "32"
-	PitchFamily33 PitchFamily = "33"
-	PitchFamily34 PitchFamily = "34"
-	PitchFamily48 PitchFamily = "48"
-	PitchFamily49 PitchFamily = "49"
-	PitchFamily50 PitchFamily = "50"
-	PitchFamily64 PitchFamily = "64"
-	PitchFamily65 PitchFamily = "65"
-	PitchFamily66 PitchFamily = "66"
-	PitchFamily80 PitchFamily = "80"
-	PitchFamily81 PitchFamily = "81"
-	PitchFamily82 PitchFamily = "82"
-)
-
 // TextUnderlineType is the enumeration a:ST_TextUnderlineType.
 type TextUnderlineType string
 

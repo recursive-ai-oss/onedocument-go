@@ -10,6 +10,7 @@ package smlext
 import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tXecsExternalCodeServiceExt = schema.Type{Name: markup.Name{Space: NSXecs, Local: "CT_ExternalCodeServiceExt"}, View: "XecsExternalCodeServiceExt",
@@ -35,7 +36,7 @@ func (v XecsExternalCodeServiceExt) EnsureExternalCodeService() (XecsExternalCod
 
 var tXecsExternalCodeService = schema.Type{Name: markup.Name{Space: NSXecs, Local: "CT_ExternalCodeService"}, View: "XecsExternalCodeService",
 	Attributes: []schema.Attribute{
-		{Local: "autoShow", Type: "xsd:unsignedInt", Default: "1"},
+		{Local: "autoShow", Type: "xsd:unsignedInt", Default: "1", HasDefault: true},
 		{Local: "timeout", Type: "xsd:unsignedInt"},
 	},
 }
@@ -44,25 +45,25 @@ var tXecsExternalCodeService = schema.Type{Name: markup.Name{Space: NSXecs, Loca
 // (a Microsoft extension, microsoft/MS-XLSX/38-spreadsheetml-2023-externalcodeservice.xsd).
 type XecsExternalCodeService struct{ Node markup.Node }
 
-// AutoShow returns the autoShow attribute, or "1" and false when it is absent.
+// AutoShow returns the autoShow attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v XecsExternalCodeService) AutoShow() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "autoShow"); !ok {
 		return 1, false
 	}
-	return schema.Uint(v.Node, "", "autoShow")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "autoShow", schema.Uint)
 }
 
 // SetAutoShow sets the autoShow attribute.
 func (v XecsExternalCodeService) SetAutoShow(x uint64) error {
-	return schema.SetUint(v.Node, "", "autoShow", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "autoShow", strconv.FormatUint(x, 10))
 }
 
-// Timeout returns the timeout attribute.
+// Timeout returns the timeout attribute. Text outside the schema's type reads as absent.
 func (v XecsExternalCodeService) Timeout() (uint64, bool) {
-	return schema.Uint(v.Node, "", "timeout")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "timeout", schema.Uint)
 }
 
 // SetTimeout sets the timeout attribute.
 func (v XecsExternalCodeService) SetTimeout(x uint64) error {
-	return schema.SetUint(v.Node, "", "timeout", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "timeout", strconv.FormatUint(x, 10))
 }

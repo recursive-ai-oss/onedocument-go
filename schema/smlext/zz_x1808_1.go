@@ -22,12 +22,12 @@ var tX1808Attributes = schema.Type{Name: markup.Name{Space: NSX1808, Local: "Att
 // (a Microsoft extension, microsoft/MS-XLSX/24-spreadsheetml-2018-08-main.xsd).
 type X1808Attributes struct{ Node markup.Node }
 
-// MisleadingFormat returns the x1808:misleadingFormat attribute.
+// MisleadingFormat returns the x1808:misleadingFormat attribute. Text outside the schema's type reads as absent.
 func (v X1808Attributes) MisleadingFormat() (bool, bool) {
-	return schema.Bool(v.Node, NSX1808, "misleadingFormat")
+	return schema.Restrict(rXsdBoolean, v.Node, NSX1808, "misleadingFormat", schema.Bool)
 }
 
 // SetMisleadingFormat sets the x1808:misleadingFormat attribute.
 func (v X1808Attributes) SetMisleadingFormat(x bool) error {
-	return schema.SetBool(v.Node, NSX1808, "misleadingFormat", x)
+	return rXsdBoolean.SetBool(v.Node, NSX1808, "misleadingFormat", x)
 }

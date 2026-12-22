@@ -14,6 +14,7 @@ import (
 	"recursiveai.org/go/onedocument/schema/dml"
 	"recursiveai.org/go/onedocument/schema/dmlext"
 	"recursiveai.org/go/onedocument/schema/pml"
+	"strings"
 )
 
 var tP188Author = schema.Type{Name: markup.Name{Space: NSP188, Local: "CT_Author"}, View: "P188Author",
@@ -130,7 +131,7 @@ var tP188CommentReply = schema.Type{Name: markup.Name{Space: NSP188, Local: "CT_
 	Attributes: []schema.Attribute{
 		{Local: "id", Type: "p188:ST_CommentId", Required: true},
 		{Local: "authorId", Type: "p188:ST_AuthorId", Required: true},
-		{Local: "status", Type: "p188:ST_CommentStatus", Default: "active"},
+		{Local: "status", Type: "p188:ST_CommentStatus", Default: "active", HasDefault: true},
 		{Local: "created", Type: "xsd:dateTime", Required: true},
 	},
 	Children: []schema.Element{
@@ -163,17 +164,17 @@ func (v P188CommentReply) SetAuthorId(x string) error {
 	return schema.SetAttr(v.Node, "", "authorId", x)
 }
 
-// Status returns the status attribute, or "active" and false when it is absent.
+// Status returns the status attribute, or "active" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P188CommentReply) Status() (P188CommentStatus, bool) {
 	if _, ok := v.Node.Attr("", "status"); !ok {
 		return P188CommentStatus("active"), false
 	}
-	return schema.Enum[P188CommentStatus](v.Node, "", "status")
+	return schema.Restrict(rP188CommentStatus, v.Node, "", "status", schema.Enum[P188CommentStatus])
 }
 
 // SetStatus sets the status attribute.
 func (v P188CommentReply) SetStatus(x P188CommentStatus) error {
-	return schema.SetAttr(v.Node, "", "status", string(x))
+	return rP188CommentStatus.Set(v.Node, "", "status", string(x))
 }
 
 // Created returns the created attribute.
@@ -250,13 +251,13 @@ var tP188Comment = schema.Type{Name: markup.Name{Space: NSP188, Local: "CT_Comme
 	Attributes: []schema.Attribute{
 		{Local: "id", Type: "p188:ST_CommentId", Required: true},
 		{Local: "authorId", Type: "p188:ST_AuthorId", Required: true},
-		{Local: "status", Type: "p188:ST_CommentStatus", Default: "active"},
+		{Local: "status", Type: "p188:ST_CommentStatus", Default: "active", HasDefault: true},
 		{Local: "created", Type: "xsd:dateTime", Required: true},
 		{Local: "startDate", Type: "xsd:dateTime"},
 		{Local: "dueDate", Type: "xsd:dateTime"},
-		{Local: "assignedTo", Type: "p188:ST_AuthorIdList"},
-		{Local: "complete", Type: "s:ST_PositiveFixedPercentage", Default: "0%"},
-		{Local: "title", Type: "xsd:string"},
+		{Local: "assignedTo", Type: "p188:ST_AuthorIdList", Default: "", HasDefault: true},
+		{Local: "complete", Type: "s:ST_PositiveFixedPercentage", Default: "0%", HasDefault: true},
+		{Local: "title", Type: "xsd:string", Default: "", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSPc, Local: "sldMkLst", TypeSpace: NSPc, TypeName: "CT_SlideMonikerList", Choice: 1, Alternative: 0},
@@ -294,17 +295,17 @@ func (v P188Comment) SetAuthorId(x string) error {
 	return schema.SetAttr(v.Node, "", "authorId", x)
 }
 
-// Status returns the status attribute, or "active" and false when it is absent.
+// Status returns the status attribute, or "active" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P188Comment) Status() (P188CommentStatus, bool) {
 	if _, ok := v.Node.Attr("", "status"); !ok {
 		return P188CommentStatus("active"), false
 	}
-	return schema.Enum[P188CommentStatus](v.Node, "", "status")
+	return schema.Restrict(rP188CommentStatus, v.Node, "", "status", schema.Enum[P188CommentStatus])
 }
 
 // SetStatus sets the status attribute.
 func (v P188Comment) SetStatus(x P188CommentStatus) error {
-	return schema.SetAttr(v.Node, "", "status", string(x))
+	return rP188CommentStatus.Set(v.Node, "", "status", string(x))
 }
 
 // Created returns the created attribute.
@@ -337,28 +338,37 @@ func (v P188Comment) SetDueDate(x string) error {
 	return schema.SetAttr(v.Node, "", "dueDate", x)
 }
 
-// AssignedTo returns the assignedTo attribute.
+// AssignedTo returns the assignedTo attribute, or "" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P188Comment) AssignedTo() ([]string, bool) {
-	return schema.List(v.Node, "", "assignedTo")
+	if _, ok := v.Node.Attr("", "assignedTo"); !ok {
+		return []string{}, false
+	}
+	return schema.Restrict(rP188AuthorIdList, v.Node, "", "assignedTo", schema.List)
 }
 
 // SetAssignedTo sets the assignedTo attribute.
 func (v P188Comment) SetAssignedTo(x []string) error {
-	return schema.SetList(v.Node, "", "assignedTo", x)
+	return rP188AuthorIdList.Set(v.Node, "", "assignedTo", strings.Join(x, " "))
 }
 
-// Complete returns the complete attribute.
-func (v P188Comment) Complete() (schema.NumberOrPercent, bool) {
-	return schema.NumberOrPercentAttr(v.Node, "", "complete")
+// Complete returns the complete attribute, or "0%" and false when it is absent. Text outside the schema's type reads as absent.
+func (v P188Comment) Complete() (schema.Percent, bool) {
+	if _, ok := v.Node.Attr("", "complete"); !ok {
+		return schema.Percent(0), false
+	}
+	return schema.Restrict(rSPositiveFixedPercentage, v.Node, "", "complete", schema.PercentAttr)
 }
 
 // SetComplete sets the complete attribute.
-func (v P188Comment) SetComplete(x schema.NumberOrPercent) error {
-	return schema.SetNumberOrPercent(v.Node, "", "complete", x)
+func (v P188Comment) SetComplete(x schema.Percent) error {
+	return rSPositiveFixedPercentage.SetPercent(v.Node, "", "complete", x)
 }
 
-// Title returns the title attribute.
+// Title returns the title attribute, or "" and false when it is absent.
 func (v P188Comment) Title() (string, bool) {
+	if _, ok := v.Node.Attr("", "title"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "title")
 }
 

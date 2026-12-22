@@ -12,6 +12,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/sml"
+	"strconv"
 )
 
 var tXlrdRichValueData = schema.Type{Name: markup.Name{Space: NSXlrd, Local: "CT_RichValueData"}, View: "XlrdRichValueData",
@@ -28,14 +29,14 @@ var tXlrdRichValueData = schema.Type{Name: markup.Name{Space: NSXlrd, Local: "CT
 // (a Microsoft extension, microsoft/MS-XLSX/21-spreadsheetml-2017-richdata.xsd).
 type XlrdRichValueData struct{ Node markup.Node }
 
-// Count returns the count attribute.
+// Count returns the count attribute. Text outside the schema's type reads as absent.
 func (v XlrdRichValueData) Count() (uint64, bool) {
-	return schema.Uint(v.Node, "", "count")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
 func (v XlrdRichValueData) SetCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "count", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
 // Rv returns the first xlrd:rv child, zero if there is none.
@@ -85,14 +86,14 @@ var tXlrdRichValue = schema.Type{Name: markup.Name{Space: NSXlrd, Local: "CT_Ric
 // (a Microsoft extension, microsoft/MS-XLSX/21-spreadsheetml-2017-richdata.xsd).
 type XlrdRichValue struct{ Node markup.Node }
 
-// S returns the s attribute.
+// S returns the s attribute. Text outside the schema's type reads as absent.
 func (v XlrdRichValue) S() (uint64, bool) {
-	return schema.Uint(v.Node, "", "s")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "s", schema.Uint)
 }
 
 // SetS sets the s attribute.
 func (v XlrdRichValue) SetS(x uint64) error {
-	return schema.SetUint(v.Node, "", "s", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "s", strconv.FormatUint(x, 10))
 }
 
 // Fb returns the first xlrd:fb child, zero if there is none.
@@ -148,7 +149,7 @@ func (v XlrdValue) SetValue(x string) error {
 
 var tXlrdRichValueFallback = schema.Type{Name: markup.Name{Space: NSXlrd, Local: "CT_RichValueFallback"}, View: "XlrdRichValueFallback",
 	Attributes: []schema.Attribute{
-		{Local: "t", Type: "xlrd:ST_RichValueFallbackType", Default: "n"},
+		{Local: "t", Type: "xlrd:ST_RichValueFallbackType", Default: "n", HasDefault: true},
 	},
 	Text: "xsd:string",
 }
@@ -167,17 +168,17 @@ func (v XlrdRichValueFallback) SetValue(x string) error {
 	return schema.SetText(v.Node, x)
 }
 
-// T returns the t attribute, or "n" and false when it is absent.
+// T returns the t attribute, or "n" and false when it is absent. Text outside the schema's type reads as absent.
 func (v XlrdRichValueFallback) T() (XlrdRichValueFallbackType, bool) {
 	if _, ok := v.Node.Attr("", "t"); !ok {
 		return XlrdRichValueFallbackType("n"), false
 	}
-	return schema.Enum[XlrdRichValueFallbackType](v.Node, "", "t")
+	return schema.Restrict(rXlrdRichValueFallbackType, v.Node, "", "t", schema.Enum[XlrdRichValueFallbackType])
 }
 
 // SetT sets the t attribute.
 func (v XlrdRichValueFallback) SetT(x XlrdRichValueFallbackType) error {
-	return schema.SetAttr(v.Node, "", "t", string(x))
+	return rXlrdRichValueFallbackType.Set(v.Node, "", "t", string(x))
 }
 
 var tXlrdRichValueStructures = schema.Type{Name: markup.Name{Space: NSXlrd, Local: "CT_RichValueStructures"}, View: "XlrdRichValueStructures",
@@ -194,14 +195,14 @@ var tXlrdRichValueStructures = schema.Type{Name: markup.Name{Space: NSXlrd, Loca
 // (a Microsoft extension, microsoft/MS-XLSX/21-spreadsheetml-2017-richdata.xsd).
 type XlrdRichValueStructures struct{ Node markup.Node }
 
-// Count returns the count attribute.
+// Count returns the count attribute. Text outside the schema's type reads as absent.
 func (v XlrdRichValueStructures) Count() (uint64, bool) {
-	return schema.Uint(v.Node, "", "count")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
 func (v XlrdRichValueStructures) SetCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "count", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
 // S returns the first xlrd:s child, zero if there is none.
@@ -285,7 +286,7 @@ func (v XlrdRichValueStructure) EachK() iter.Seq[XlrdKey] {
 var tXlrdKey = schema.Type{Name: markup.Name{Space: NSXlrd, Local: "CT_Key"}, View: "XlrdKey",
 	Attributes: []schema.Attribute{
 		{Local: "n", Type: "x:ST_Xstring", Required: true},
-		{Local: "t", Type: "xlrd:ST_RichValueValueType", Default: "d"},
+		{Local: "t", Type: "xlrd:ST_RichValueValueType", Default: "d", HasDefault: true},
 	},
 }
 
@@ -303,17 +304,17 @@ func (v XlrdKey) SetN(x string) error {
 	return schema.SetAttr(v.Node, "", "n", x)
 }
 
-// T returns the t attribute, or "d" and false when it is absent.
+// T returns the t attribute, or "d" and false when it is absent. Text outside the schema's type reads as absent.
 func (v XlrdKey) T() (XlrdRichValueValueType, bool) {
 	if _, ok := v.Node.Attr("", "t"); !ok {
 		return XlrdRichValueValueType("d"), false
 	}
-	return schema.Enum[XlrdRichValueValueType](v.Node, "", "t")
+	return schema.Restrict(rXlrdRichValueValueType, v.Node, "", "t", schema.Enum[XlrdRichValueValueType])
 }
 
 // SetT sets the t attribute.
 func (v XlrdKey) SetT(x XlrdRichValueValueType) error {
-	return schema.SetAttr(v.Node, "", "t", string(x))
+	return rXlrdRichValueValueType.Set(v.Node, "", "t", string(x))
 }
 
 var tXlrdRichValueBlock = schema.Type{Name: markup.Name{Space: NSXlrd, Local: "CT_RichValueBlock"}, View: "XlrdRichValueBlock",
@@ -326,12 +327,12 @@ var tXlrdRichValueBlock = schema.Type{Name: markup.Name{Space: NSXlrd, Local: "C
 // (a Microsoft extension, microsoft/MS-XLSX/21-spreadsheetml-2017-richdata.xsd).
 type XlrdRichValueBlock struct{ Node markup.Node }
 
-// I returns the i attribute.
+// I returns the i attribute. Text outside the schema's type reads as absent.
 func (v XlrdRichValueBlock) I() (uint64, bool) {
-	return schema.Uint(v.Node, "", "i")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "i", schema.Uint)
 }
 
 // SetI sets the i attribute.
 func (v XlrdRichValueBlock) SetI(x uint64) error {
-	return schema.SetUint(v.Node, "", "i", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "i", strconv.FormatUint(x, 10))
 }

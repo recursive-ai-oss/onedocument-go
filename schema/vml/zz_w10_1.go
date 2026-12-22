@@ -10,6 +10,7 @@ package vml
 import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tWordBorder = schema.Type{Name: markup.Name{Space: NSWord, Local: "CT_Border"}, View: "WordBorder",
@@ -24,34 +25,34 @@ var tWordBorder = schema.Type{Name: markup.Name{Space: NSWord, Local: "CT_Border
 // (ECMA-376 Part 4, transitional/vml-wordprocessingDrawing.xsd).
 type WordBorder struct{ Node markup.Node }
 
-// Type returns the type attribute.
+// Type returns the type attribute. Text outside the schema's type reads as absent.
 func (v WordBorder) Type() (WordBorderType, bool) {
-	return schema.Enum[WordBorderType](v.Node, "", "type")
+	return schema.Restrict(rW10BorderType, v.Node, "", "type", schema.Enum[WordBorderType])
 }
 
 // SetType sets the type attribute.
 func (v WordBorder) SetType(x WordBorderType) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rW10BorderType.Set(v.Node, "", "type", string(x))
 }
 
-// Width returns the width attribute.
+// Width returns the width attribute. Text outside the schema's type reads as absent.
 func (v WordBorder) Width() (uint64, bool) {
-	return schema.Uint(v.Node, "", "width")
+	return schema.Restrict(rXsdPositiveInteger, v.Node, "", "width", schema.Uint)
 }
 
 // SetWidth sets the width attribute.
 func (v WordBorder) SetWidth(x uint64) error {
-	return schema.SetUint(v.Node, "", "width", x)
+	return rXsdPositiveInteger.Set(v.Node, "", "width", strconv.FormatUint(x, 10))
 }
 
-// Shadow returns the shadow attribute.
+// Shadow returns the shadow attribute. Text outside the schema's type reads as absent.
 func (v WordBorder) Shadow() (WordBorderShadow, bool) {
-	return schema.Enum[WordBorderShadow](v.Node, "", "shadow")
+	return schema.Restrict(rW10BorderShadow, v.Node, "", "shadow", schema.Enum[WordBorderShadow])
 }
 
 // SetShadow sets the shadow attribute.
 func (v WordBorder) SetShadow(x WordBorderShadow) error {
-	return schema.SetAttr(v.Node, "", "shadow", string(x))
+	return rW10BorderShadow.Set(v.Node, "", "shadow", string(x))
 }
 
 var tWordWrap = schema.Type{Name: markup.Name{Space: NSWord, Local: "CT_Wrap"}, View: "WordWrap",
@@ -67,44 +68,44 @@ var tWordWrap = schema.Type{Name: markup.Name{Space: NSWord, Local: "CT_Wrap"}, 
 // (ECMA-376 Part 4, transitional/vml-wordprocessingDrawing.xsd).
 type WordWrap struct{ Node markup.Node }
 
-// Type returns the type attribute.
+// Type returns the type attribute. Text outside the schema's type reads as absent.
 func (v WordWrap) Type() (WordWrapType, bool) {
-	return schema.Enum[WordWrapType](v.Node, "", "type")
+	return schema.Restrict(rW10WrapType, v.Node, "", "type", schema.Enum[WordWrapType])
 }
 
 // SetType sets the type attribute.
 func (v WordWrap) SetType(x WordWrapType) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rW10WrapType.Set(v.Node, "", "type", string(x))
 }
 
-// Side returns the side attribute.
+// Side returns the side attribute. Text outside the schema's type reads as absent.
 func (v WordWrap) Side() (WordWrapSide, bool) {
-	return schema.Enum[WordWrapSide](v.Node, "", "side")
+	return schema.Restrict(rW10WrapSide, v.Node, "", "side", schema.Enum[WordWrapSide])
 }
 
 // SetSide sets the side attribute.
 func (v WordWrap) SetSide(x WordWrapSide) error {
-	return schema.SetAttr(v.Node, "", "side", string(x))
+	return rW10WrapSide.Set(v.Node, "", "side", string(x))
 }
 
-// Anchorx returns the anchorx attribute.
+// Anchorx returns the anchorx attribute. Text outside the schema's type reads as absent.
 func (v WordWrap) Anchorx() (WordHorizontalAnchor, bool) {
-	return schema.Enum[WordHorizontalAnchor](v.Node, "", "anchorx")
+	return schema.Restrict(rW10HorizontalAnchor, v.Node, "", "anchorx", schema.Enum[WordHorizontalAnchor])
 }
 
 // SetAnchorx sets the anchorx attribute.
 func (v WordWrap) SetAnchorx(x WordHorizontalAnchor) error {
-	return schema.SetAttr(v.Node, "", "anchorx", string(x))
+	return rW10HorizontalAnchor.Set(v.Node, "", "anchorx", string(x))
 }
 
-// Anchory returns the anchory attribute.
+// Anchory returns the anchory attribute. Text outside the schema's type reads as absent.
 func (v WordWrap) Anchory() (WordVerticalAnchor, bool) {
-	return schema.Enum[WordVerticalAnchor](v.Node, "", "anchory")
+	return schema.Restrict(rW10VerticalAnchor, v.Node, "", "anchory", schema.Enum[WordVerticalAnchor])
 }
 
 // SetAnchory sets the anchory attribute.
 func (v WordWrap) SetAnchory(x WordVerticalAnchor) error {
-	return schema.SetAttr(v.Node, "", "anchory", string(x))
+	return rW10VerticalAnchor.Set(v.Node, "", "anchory", string(x))
 }
 
 var tWordAnchorLock = schema.Type{Name: markup.Name{Space: NSWord, Local: "CT_AnchorLock"}, View: "WordAnchorLock"}

@@ -11,6 +11,7 @@ import (
 	"iter"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tAudioFile = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AudioFile"}, View: "AudioFile",
@@ -140,7 +141,7 @@ func (v QuickTimeFile) EnsureExtLst() (OfficeArtExtensionList, error) {
 var tAudioCDTime = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AudioCDTime"}, View: "AudioCDTime",
 	Attributes: []schema.Attribute{
 		{Local: "track", Type: "xsd:unsignedByte", Required: true},
-		{Local: "time", Type: "xsd:unsignedInt", Default: "0"},
+		{Local: "time", Type: "xsd:unsignedInt", Default: "0", HasDefault: true},
 	},
 }
 
@@ -148,27 +149,27 @@ var tAudioCDTime = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AudioCDTi
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type AudioCDTime struct{ Node markup.Node }
 
-// Track returns the track attribute.
+// Track returns the track attribute. Text outside the schema's type reads as absent.
 func (v AudioCDTime) Track() (uint64, bool) {
-	return schema.Uint(v.Node, "", "track")
+	return schema.Restrict(rXsdUnsignedByte, v.Node, "", "track", schema.Uint)
 }
 
 // SetTrack sets the track attribute.
 func (v AudioCDTime) SetTrack(x uint64) error {
-	return schema.SetUint(v.Node, "", "track", x)
+	return rXsdUnsignedByte.Set(v.Node, "", "track", strconv.FormatUint(x, 10))
 }
 
-// Time returns the time attribute, or "0" and false when it is absent.
+// Time returns the time attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v AudioCDTime) Time() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "time"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, "", "time")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "time", schema.Uint)
 }
 
 // SetTime sets the time attribute.
 func (v AudioCDTime) SetTime(x uint64) error {
-	return schema.SetUint(v.Node, "", "time", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "time", strconv.FormatUint(x, 10))
 }
 
 var tAudioCD = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AudioCD"}, View: "AudioCD",
@@ -396,7 +397,7 @@ func (v ColorScheme) EnsureExtLst() (OfficeArtExtensionList, error) {
 
 var tCustomColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_CustomColor"}, View: "CustomColor",
 	Attributes: []schema.Attribute{
-		{Local: "name", Type: "xsd:string"},
+		{Local: "name", Type: "xsd:string", Default: "", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "scrgbClr", TypeSpace: NS, TypeName: "CT_ScRgbColor", Choice: 1, Alternative: 0},
@@ -412,8 +413,11 @@ var tCustomColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_CustomCol
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type CustomColor struct{ Node markup.Node }
 
-// Name returns the name attribute.
+// Name returns the name attribute, or "" and false when it is absent.
 func (v CustomColor) Name() (string, bool) {
+	if _, ok := v.Node.Attr("", "name"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "name")
 }
 
@@ -1106,7 +1110,7 @@ func (v BackgroundFillStyleList) EachGrpFill() iter.Seq[GroupFillProperties] {
 
 var tStyleMatrix = schema.Type{Name: markup.Name{Space: NS, Local: "CT_StyleMatrix"}, View: "StyleMatrix",
 	Attributes: []schema.Attribute{
-		{Local: "name", Type: "xsd:string"},
+		{Local: "name", Type: "xsd:string", Default: "", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "fillStyleLst", TypeSpace: NS, TypeName: "CT_FillStyleList"},
@@ -1120,8 +1124,11 @@ var tStyleMatrix = schema.Type{Name: markup.Name{Space: NS, Local: "CT_StyleMatr
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type StyleMatrix struct{ Node markup.Node }
 
-// Name returns the name attribute.
+// Name returns the name attribute, or "" and false when it is absent.
 func (v StyleMatrix) Name() (string, bool) {
+	if _, ok := v.Node.Attr("", "name"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "name")
 }
 
@@ -1262,14 +1269,14 @@ var tAngle = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Angle"}, View: 
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type Angle struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v Angle) Val() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, "", "val")
+	return schema.Restrict(rAAngle, v.Node, "", "val", schema.Measure[schema.Angle])
 }
 
 // SetVal sets the val attribute.
 func (v Angle) SetVal(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, "", "val", x)
+	return rAAngle.Set(v.Node, "", "val", strconv.FormatInt(int64(x), 10))
 }
 
 var tPositiveFixedAngle = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PositiveFixedAngle"}, View: "PositiveFixedAngle",
@@ -1282,14 +1289,14 @@ var tPositiveFixedAngle = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Po
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type PositiveFixedAngle struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v PositiveFixedAngle) Val() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, "", "val")
+	return schema.Restrict(rAPositiveFixedAngle, v.Node, "", "val", schema.Measure[schema.Angle])
 }
 
 // SetVal sets the val attribute.
 func (v PositiveFixedAngle) SetVal(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, "", "val", x)
+	return rAPositiveFixedAngle.Set(v.Node, "", "val", strconv.FormatInt(int64(x), 10))
 }
 
 var tPercentage = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Percentage"}, View: "Percentage",
@@ -1302,14 +1309,14 @@ var tPercentage = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Percentage
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type Percentage struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v Percentage) Val() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "val")
+	return schema.Restrict(rAPercentage, v.Node, "", "val", schema.PercentAttr)
 }
 
 // SetVal sets the val attribute.
 func (v Percentage) SetVal(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "val", x)
+	return rAPercentage.SetPercent(v.Node, "", "val", x)
 }
 
 var tPositivePercentage = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PositivePercentage"}, View: "PositivePercentage",
@@ -1322,14 +1329,14 @@ var tPositivePercentage = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Po
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type PositivePercentage struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v PositivePercentage) Val() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "val")
+	return schema.Restrict(rAPositivePercentage, v.Node, "", "val", schema.PercentAttr)
 }
 
 // SetVal sets the val attribute.
 func (v PositivePercentage) SetVal(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "val", x)
+	return rAPositivePercentage.SetPercent(v.Node, "", "val", x)
 }
 
 var tFixedPercentage = schema.Type{Name: markup.Name{Space: NS, Local: "CT_FixedPercentage"}, View: "FixedPercentage",
@@ -1342,14 +1349,14 @@ var tFixedPercentage = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Fixed
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type FixedPercentage struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v FixedPercentage) Val() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "val")
+	return schema.Restrict(rAFixedPercentage, v.Node, "", "val", schema.PercentAttr)
 }
 
 // SetVal sets the val attribute.
 func (v FixedPercentage) SetVal(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "val", x)
+	return rAFixedPercentage.SetPercent(v.Node, "", "val", x)
 }
 
 var tPositiveFixedPercentage = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PositiveFixedPercentage"}, View: "PositiveFixedPercentage",
@@ -1362,14 +1369,14 @@ var tPositiveFixedPercentage = schema.Type{Name: markup.Name{Space: NS, Local: "
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type PositiveFixedPercentage struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v PositiveFixedPercentage) Val() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "val")
+	return schema.Restrict(rAPositiveFixedPercentage, v.Node, "", "val", schema.PercentAttr)
 }
 
 // SetVal sets the val attribute.
 func (v PositiveFixedPercentage) SetVal(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "val", x)
+	return rAPositiveFixedPercentage.SetPercent(v.Node, "", "val", x)
 }
 
 var tRatio = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Ratio"}, View: "Ratio",
@@ -1383,24 +1390,24 @@ var tRatio = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Ratio"}, View: 
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type Ratio struct{ Node markup.Node }
 
-// N returns the n attribute.
+// N returns the n attribute. Text outside the schema's type reads as absent.
 func (v Ratio) N() (int64, bool) {
-	return schema.Int(v.Node, "", "n")
+	return schema.Restrict(rXsdLong, v.Node, "", "n", schema.Int)
 }
 
 // SetN sets the n attribute.
 func (v Ratio) SetN(x int64) error {
-	return schema.SetInt(v.Node, "", "n", x)
+	return rXsdLong.Set(v.Node, "", "n", strconv.FormatInt(x, 10))
 }
 
-// D returns the d attribute.
+// D returns the d attribute. Text outside the schema's type reads as absent.
 func (v Ratio) D() (int64, bool) {
-	return schema.Int(v.Node, "", "d")
+	return schema.Restrict(rXsdLong, v.Node, "", "d", schema.Int)
 }
 
 // SetD sets the d attribute.
 func (v Ratio) SetD(x int64) error {
-	return schema.SetInt(v.Node, "", "d", x)
+	return rXsdLong.Set(v.Node, "", "d", strconv.FormatInt(x, 10))
 }
 
 var tPoint2D = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Point2D"}, View: "Point2D",
@@ -1414,24 +1421,24 @@ var tPoint2D = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Point2D"}, Vi
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type Point2D struct{ Node markup.Node }
 
-// X returns the x attribute.
+// X returns the x attribute. Text outside the schema's type reads as absent.
 func (v Point2D) X() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "x")
+	return schema.Restrict(rACoordinate, v.Node, "", "x", schema.Measure[schema.EMU])
 }
 
 // SetX sets the x attribute.
 func (v Point2D) SetX(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "x", x)
+	return rACoordinate.Set(v.Node, "", "x", strconv.FormatInt(int64(x), 10))
 }
 
-// Y returns the y attribute.
+// Y returns the y attribute. Text outside the schema's type reads as absent.
 func (v Point2D) Y() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "y")
+	return schema.Restrict(rACoordinate, v.Node, "", "y", schema.Measure[schema.EMU])
 }
 
 // SetY sets the y attribute.
 func (v Point2D) SetY(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "y", x)
+	return rACoordinate.Set(v.Node, "", "y", strconv.FormatInt(int64(x), 10))
 }
 
 var tPositiveSize2D = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PositiveSize2D"}, View: "PositiveSize2D",
@@ -1445,24 +1452,24 @@ var tPositiveSize2D = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Positi
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type PositiveSize2D struct{ Node markup.Node }
 
-// Cx returns the cx attribute.
+// Cx returns the cx attribute. Text outside the schema's type reads as absent.
 func (v PositiveSize2D) Cx() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "cx")
+	return schema.Restrict(rAPositiveCoordinate, v.Node, "", "cx", schema.Measure[schema.EMU])
 }
 
 // SetCx sets the cx attribute.
 func (v PositiveSize2D) SetCx(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "cx", x)
+	return rAPositiveCoordinate.Set(v.Node, "", "cx", strconv.FormatInt(int64(x), 10))
 }
 
-// Cy returns the cy attribute.
+// Cy returns the cy attribute. Text outside the schema's type reads as absent.
 func (v PositiveSize2D) Cy() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "cy")
+	return schema.Restrict(rAPositiveCoordinate, v.Node, "", "cy", schema.Measure[schema.EMU])
 }
 
 // SetCy sets the cy attribute.
 func (v PositiveSize2D) SetCy(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "cy", x)
+	return rAPositiveCoordinate.Set(v.Node, "", "cy", strconv.FormatInt(int64(x), 10))
 }
 
 var tComplementTransform = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ComplementTransform"}, View: "ComplementTransform"}
@@ -1537,34 +1544,34 @@ var tScRgbColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ScRgbColor
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type ScRgbColor struct{ Node markup.Node }
 
-// R returns the r attribute.
+// R returns the r attribute. Text outside the schema's type reads as absent.
 func (v ScRgbColor) R() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "r")
+	return schema.Restrict(rAPercentage, v.Node, "", "r", schema.PercentAttr)
 }
 
 // SetR sets the r attribute.
 func (v ScRgbColor) SetR(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "r", x)
+	return rAPercentage.SetPercent(v.Node, "", "r", x)
 }
 
-// G returns the g attribute.
+// G returns the g attribute. Text outside the schema's type reads as absent.
 func (v ScRgbColor) G() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "g")
+	return schema.Restrict(rAPercentage, v.Node, "", "g", schema.PercentAttr)
 }
 
 // SetG sets the g attribute.
 func (v ScRgbColor) SetG(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "g", x)
+	return rAPercentage.SetPercent(v.Node, "", "g", x)
 }
 
-// B returns the b attribute.
+// B returns the b attribute. Text outside the schema's type reads as absent.
 func (v ScRgbColor) B() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "b")
+	return schema.Restrict(rAPercentage, v.Node, "", "b", schema.PercentAttr)
 }
 
 // SetB sets the b attribute.
 func (v ScRgbColor) SetB(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "b", x)
+	return rAPercentage.SetPercent(v.Node, "", "b", x)
 }
 
 // Tint returns the first a:tint child, zero if there is none.
@@ -2223,14 +2230,14 @@ var tSRgbColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SRgbColor"}
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type SRgbColor struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v SRgbColor) Val() (string, bool) {
-	return v.Node.Attr("", "val")
+	return schema.Restrict(rSHexColorRGB, v.Node, "", "val", markup.Node.Attr)
 }
 
 // SetVal sets the val attribute.
 func (v SRgbColor) SetVal(x string) error {
-	return schema.SetAttr(v.Node, "", "val", x)
+	return rSHexColorRGB.Set(v.Node, "", "val", x)
 }
 
 // Tint returns the first a:tint child, zero if there is none.
@@ -2891,34 +2898,34 @@ var tHslColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_HslColor"}, 
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type HslColor struct{ Node markup.Node }
 
-// Hue returns the hue attribute.
+// Hue returns the hue attribute. Text outside the schema's type reads as absent.
 func (v HslColor) Hue() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, "", "hue")
+	return schema.Restrict(rAPositiveFixedAngle, v.Node, "", "hue", schema.Measure[schema.Angle])
 }
 
 // SetHue sets the hue attribute.
 func (v HslColor) SetHue(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, "", "hue", x)
+	return rAPositiveFixedAngle.Set(v.Node, "", "hue", strconv.FormatInt(int64(x), 10))
 }
 
-// Sat returns the sat attribute.
+// Sat returns the sat attribute. Text outside the schema's type reads as absent.
 func (v HslColor) Sat() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "sat")
+	return schema.Restrict(rAPercentage, v.Node, "", "sat", schema.PercentAttr)
 }
 
 // SetSat sets the sat attribute.
 func (v HslColor) SetSat(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "sat", x)
+	return rAPercentage.SetPercent(v.Node, "", "sat", x)
 }
 
-// Lum returns the lum attribute.
+// Lum returns the lum attribute. Text outside the schema's type reads as absent.
 func (v HslColor) Lum() (schema.Percent, bool) {
-	return schema.PercentAttr(v.Node, "", "lum")
+	return schema.Restrict(rAPercentage, v.Node, "", "lum", schema.PercentAttr)
 }
 
 // SetLum sets the lum attribute.
 func (v HslColor) SetLum(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "lum", x)
+	return rAPercentage.SetPercent(v.Node, "", "lum", x)
 }
 
 // Tint returns the first a:tint child, zero if there is none.
@@ -3578,24 +3585,24 @@ var tSystemColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SystemCol
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type SystemColor struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v SystemColor) Val() (SystemColorVal, bool) {
-	return schema.Enum[SystemColorVal](v.Node, "", "val")
+	return schema.Restrict(rASystemColorVal, v.Node, "", "val", schema.Enum[SystemColorVal])
 }
 
 // SetVal sets the val attribute.
 func (v SystemColor) SetVal(x SystemColorVal) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rASystemColorVal.Set(v.Node, "", "val", string(x))
 }
 
-// LastClr returns the lastClr attribute.
+// LastClr returns the lastClr attribute. Text outside the schema's type reads as absent.
 func (v SystemColor) LastClr() (string, bool) {
-	return v.Node.Attr("", "lastClr")
+	return schema.Restrict(rSHexColorRGB, v.Node, "", "lastClr", markup.Node.Attr)
 }
 
 // SetLastClr sets the lastClr attribute.
 func (v SystemColor) SetLastClr(x string) error {
-	return schema.SetAttr(v.Node, "", "lastClr", x)
+	return rSHexColorRGB.Set(v.Node, "", "lastClr", x)
 }
 
 // Tint returns the first a:tint child, zero if there is none.
@@ -4254,14 +4261,14 @@ var tSchemeColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SchemeCol
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type SchemeColor struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v SchemeColor) Val() (SchemeColorVal, bool) {
-	return schema.Enum[SchemeColorVal](v.Node, "", "val")
+	return schema.Restrict(rASchemeColorVal, v.Node, "", "val", schema.Enum[SchemeColorVal])
 }
 
 // SetVal sets the val attribute.
 func (v SchemeColor) SetVal(x SchemeColorVal) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rASchemeColorVal.Set(v.Node, "", "val", string(x))
 }
 
 // Tint returns the first a:tint child, zero if there is none.
@@ -4920,14 +4927,14 @@ var tPresetColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PresetCol
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type PresetColor struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v PresetColor) Val() (PresetColorVal, bool) {
-	return schema.Enum[PresetColorVal](v.Node, "", "val")
+	return schema.Restrict(rAPresetColorVal, v.Node, "", "val", schema.Enum[PresetColorVal])
 }
 
 // SetVal sets the val attribute.
 func (v PresetColor) SetVal(x PresetColorVal) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rAPresetColorVal.Set(v.Node, "", "val", string(x))
 }
 
 // Tint returns the first a:tint child, zero if there is none.
@@ -5613,9 +5620,9 @@ func (v Scale2D) EnsureSy() (Ratio, error) {
 
 var tTransform2D = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Transform2D"}, View: "Transform2D",
 	Attributes: []schema.Attribute{
-		{Local: "rot", Type: "a:ST_Angle", Default: "0"},
-		{Local: "flipH", Type: "xsd:boolean", Default: "false"},
-		{Local: "flipV", Type: "xsd:boolean", Default: "false"},
+		{Local: "rot", Type: "a:ST_Angle", Default: "0", HasDefault: true},
+		{Local: "flipH", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "flipV", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "off", TypeSpace: NS, TypeName: "CT_Point2D"},
@@ -5627,43 +5634,43 @@ var tTransform2D = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Transform
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type Transform2D struct{ Node markup.Node }
 
-// Rot returns the rot attribute, or "0" and false when it is absent.
+// Rot returns the rot attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Transform2D) Rot() (schema.Angle, bool) {
 	if _, ok := v.Node.Attr("", "rot"); !ok {
 		return schema.Angle(0), false
 	}
-	return schema.Measure[schema.Angle](v.Node, "", "rot")
+	return schema.Restrict(rAAngle, v.Node, "", "rot", schema.Measure[schema.Angle])
 }
 
 // SetRot sets the rot attribute.
 func (v Transform2D) SetRot(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, "", "rot", x)
+	return rAAngle.Set(v.Node, "", "rot", strconv.FormatInt(int64(x), 10))
 }
 
-// FlipH returns the flipH attribute, or "false" and false when it is absent.
+// FlipH returns the flipH attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Transform2D) FlipH() (bool, bool) {
 	if _, ok := v.Node.Attr("", "flipH"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "flipH")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "flipH", schema.Bool)
 }
 
 // SetFlipH sets the flipH attribute.
 func (v Transform2D) SetFlipH(x bool) error {
-	return schema.SetBool(v.Node, "", "flipH", x)
+	return rXsdBoolean.SetBool(v.Node, "", "flipH", x)
 }
 
-// FlipV returns the flipV attribute, or "false" and false when it is absent.
+// FlipV returns the flipV attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Transform2D) FlipV() (bool, bool) {
 	if _, ok := v.Node.Attr("", "flipV"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "flipV")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "flipV", schema.Bool)
 }
 
 // SetFlipV sets the flipV attribute.
 func (v Transform2D) SetFlipV(x bool) error {
-	return schema.SetBool(v.Node, "", "flipV", x)
+	return rXsdBoolean.SetBool(v.Node, "", "flipV", x)
 }
 
 // Off returns the first a:off child, zero if there is none.
@@ -5690,9 +5697,9 @@ func (v Transform2D) EnsureExt() (PositiveSize2D, error) {
 
 var tGroupTransform2D = schema.Type{Name: markup.Name{Space: NS, Local: "CT_GroupTransform2D"}, View: "GroupTransform2D",
 	Attributes: []schema.Attribute{
-		{Local: "rot", Type: "a:ST_Angle", Default: "0"},
-		{Local: "flipH", Type: "xsd:boolean", Default: "false"},
-		{Local: "flipV", Type: "xsd:boolean", Default: "false"},
+		{Local: "rot", Type: "a:ST_Angle", Default: "0", HasDefault: true},
+		{Local: "flipH", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "flipV", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "off", TypeSpace: NS, TypeName: "CT_Point2D"},
@@ -5706,43 +5713,43 @@ var tGroupTransform2D = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Grou
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type GroupTransform2D struct{ Node markup.Node }
 
-// Rot returns the rot attribute, or "0" and false when it is absent.
+// Rot returns the rot attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GroupTransform2D) Rot() (schema.Angle, bool) {
 	if _, ok := v.Node.Attr("", "rot"); !ok {
 		return schema.Angle(0), false
 	}
-	return schema.Measure[schema.Angle](v.Node, "", "rot")
+	return schema.Restrict(rAAngle, v.Node, "", "rot", schema.Measure[schema.Angle])
 }
 
 // SetRot sets the rot attribute.
 func (v GroupTransform2D) SetRot(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, "", "rot", x)
+	return rAAngle.Set(v.Node, "", "rot", strconv.FormatInt(int64(x), 10))
 }
 
-// FlipH returns the flipH attribute, or "false" and false when it is absent.
+// FlipH returns the flipH attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GroupTransform2D) FlipH() (bool, bool) {
 	if _, ok := v.Node.Attr("", "flipH"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "flipH")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "flipH", schema.Bool)
 }
 
 // SetFlipH sets the flipH attribute.
 func (v GroupTransform2D) SetFlipH(x bool) error {
-	return schema.SetBool(v.Node, "", "flipH", x)
+	return rXsdBoolean.SetBool(v.Node, "", "flipH", x)
 }
 
-// FlipV returns the flipV attribute, or "false" and false when it is absent.
+// FlipV returns the flipV attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GroupTransform2D) FlipV() (bool, bool) {
 	if _, ok := v.Node.Attr("", "flipV"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "flipV")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "flipV", schema.Bool)
 }
 
 // SetFlipV sets the flipV attribute.
 func (v GroupTransform2D) SetFlipV(x bool) error {
-	return schema.SetBool(v.Node, "", "flipV", x)
+	return rXsdBoolean.SetBool(v.Node, "", "flipV", x)
 }
 
 // Off returns the first a:off child, zero if there is none.
@@ -5801,34 +5808,34 @@ var tPoint3D = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Point3D"}, Vi
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type Point3D struct{ Node markup.Node }
 
-// X returns the x attribute.
+// X returns the x attribute. Text outside the schema's type reads as absent.
 func (v Point3D) X() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "x")
+	return schema.Restrict(rACoordinate, v.Node, "", "x", schema.Measure[schema.EMU])
 }
 
 // SetX sets the x attribute.
 func (v Point3D) SetX(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "x", x)
+	return rACoordinate.Set(v.Node, "", "x", strconv.FormatInt(int64(x), 10))
 }
 
-// Y returns the y attribute.
+// Y returns the y attribute. Text outside the schema's type reads as absent.
 func (v Point3D) Y() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "y")
+	return schema.Restrict(rACoordinate, v.Node, "", "y", schema.Measure[schema.EMU])
 }
 
 // SetY sets the y attribute.
 func (v Point3D) SetY(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "y", x)
+	return rACoordinate.Set(v.Node, "", "y", strconv.FormatInt(int64(x), 10))
 }
 
-// Z returns the z attribute.
+// Z returns the z attribute. Text outside the schema's type reads as absent.
 func (v Point3D) Z() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "z")
+	return schema.Restrict(rACoordinate, v.Node, "", "z", schema.Measure[schema.EMU])
 }
 
 // SetZ sets the z attribute.
 func (v Point3D) SetZ(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "z", x)
+	return rACoordinate.Set(v.Node, "", "z", strconv.FormatInt(int64(x), 10))
 }
 
 var tVector3D = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Vector3D"}, View: "Vector3D",
@@ -5843,34 +5850,34 @@ var tVector3D = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Vector3D"}, 
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type Vector3D struct{ Node markup.Node }
 
-// Dx returns the dx attribute.
+// Dx returns the dx attribute. Text outside the schema's type reads as absent.
 func (v Vector3D) Dx() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "dx")
+	return schema.Restrict(rACoordinate, v.Node, "", "dx", schema.Measure[schema.EMU])
 }
 
 // SetDx sets the dx attribute.
 func (v Vector3D) SetDx(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "dx", x)
+	return rACoordinate.Set(v.Node, "", "dx", strconv.FormatInt(int64(x), 10))
 }
 
-// Dy returns the dy attribute.
+// Dy returns the dy attribute. Text outside the schema's type reads as absent.
 func (v Vector3D) Dy() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "dy")
+	return schema.Restrict(rACoordinate, v.Node, "", "dy", schema.Measure[schema.EMU])
 }
 
 // SetDy sets the dy attribute.
 func (v Vector3D) SetDy(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "dy", x)
+	return rACoordinate.Set(v.Node, "", "dy", strconv.FormatInt(int64(x), 10))
 }
 
-// Dz returns the dz attribute.
+// Dz returns the dz attribute. Text outside the schema's type reads as absent.
 func (v Vector3D) Dz() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "dz")
+	return schema.Restrict(rACoordinate, v.Node, "", "dz", schema.Measure[schema.EMU])
 }
 
 // SetDz sets the dz attribute.
 func (v Vector3D) SetDz(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "dz", x)
+	return rACoordinate.Set(v.Node, "", "dz", strconv.FormatInt(int64(x), 10))
 }
 
 var tSphereCoords = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SphereCoords"}, View: "SphereCoords",
@@ -5885,42 +5892,42 @@ var tSphereCoords = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SphereCo
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type SphereCoords struct{ Node markup.Node }
 
-// Lat returns the lat attribute.
+// Lat returns the lat attribute. Text outside the schema's type reads as absent.
 func (v SphereCoords) Lat() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, "", "lat")
+	return schema.Restrict(rAPositiveFixedAngle, v.Node, "", "lat", schema.Measure[schema.Angle])
 }
 
 // SetLat sets the lat attribute.
 func (v SphereCoords) SetLat(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, "", "lat", x)
+	return rAPositiveFixedAngle.Set(v.Node, "", "lat", strconv.FormatInt(int64(x), 10))
 }
 
-// Lon returns the lon attribute.
+// Lon returns the lon attribute. Text outside the schema's type reads as absent.
 func (v SphereCoords) Lon() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, "", "lon")
+	return schema.Restrict(rAPositiveFixedAngle, v.Node, "", "lon", schema.Measure[schema.Angle])
 }
 
 // SetLon sets the lon attribute.
 func (v SphereCoords) SetLon(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, "", "lon", x)
+	return rAPositiveFixedAngle.Set(v.Node, "", "lon", strconv.FormatInt(int64(x), 10))
 }
 
-// Rev returns the rev attribute.
+// Rev returns the rev attribute. Text outside the schema's type reads as absent.
 func (v SphereCoords) Rev() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, "", "rev")
+	return schema.Restrict(rAPositiveFixedAngle, v.Node, "", "rev", schema.Measure[schema.Angle])
 }
 
 // SetRev sets the rev attribute.
 func (v SphereCoords) SetRev(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, "", "rev", x)
+	return rAPositiveFixedAngle.Set(v.Node, "", "rev", strconv.FormatInt(int64(x), 10))
 }
 
 var tRelativeRect = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RelativeRect"}, View: "RelativeRect",
 	Attributes: []schema.Attribute{
-		{Local: "l", Type: "a:ST_Percentage", Default: "0%"},
-		{Local: "t", Type: "a:ST_Percentage", Default: "0%"},
-		{Local: "r", Type: "a:ST_Percentage", Default: "0%"},
-		{Local: "b", Type: "a:ST_Percentage", Default: "0%"},
+		{Local: "l", Type: "a:ST_Percentage", Default: "0%", HasDefault: true},
+		{Local: "t", Type: "a:ST_Percentage", Default: "0%", HasDefault: true},
+		{Local: "r", Type: "a:ST_Percentage", Default: "0%", HasDefault: true},
+		{Local: "b", Type: "a:ST_Percentage", Default: "0%", HasDefault: true},
 	},
 }
 
@@ -5928,56 +5935,56 @@ var tRelativeRect = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Relative
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type RelativeRect struct{ Node markup.Node }
 
-// L returns the l attribute, or "0%" and false when it is absent.
+// L returns the l attribute, or "0%" and false when it is absent. Text outside the schema's type reads as absent.
 func (v RelativeRect) L() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "l"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "l")
+	return schema.Restrict(rAPercentage, v.Node, "", "l", schema.PercentAttr)
 }
 
 // SetL sets the l attribute.
 func (v RelativeRect) SetL(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "l", x)
+	return rAPercentage.SetPercent(v.Node, "", "l", x)
 }
 
-// T returns the t attribute, or "0%" and false when it is absent.
+// T returns the t attribute, or "0%" and false when it is absent. Text outside the schema's type reads as absent.
 func (v RelativeRect) T() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "t"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "t")
+	return schema.Restrict(rAPercentage, v.Node, "", "t", schema.PercentAttr)
 }
 
 // SetT sets the t attribute.
 func (v RelativeRect) SetT(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "t", x)
+	return rAPercentage.SetPercent(v.Node, "", "t", x)
 }
 
-// R returns the r attribute, or "0%" and false when it is absent.
+// R returns the r attribute, or "0%" and false when it is absent. Text outside the schema's type reads as absent.
 func (v RelativeRect) R() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "r"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "r")
+	return schema.Restrict(rAPercentage, v.Node, "", "r", schema.PercentAttr)
 }
 
 // SetR sets the r attribute.
 func (v RelativeRect) SetR(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "r", x)
+	return rAPercentage.SetPercent(v.Node, "", "r", x)
 }
 
-// B returns the b attribute, or "0%" and false when it is absent.
+// B returns the b attribute, or "0%" and false when it is absent. Text outside the schema's type reads as absent.
 func (v RelativeRect) B() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "b"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "b")
+	return schema.Restrict(rAPercentage, v.Node, "", "b", schema.PercentAttr)
 }
 
 // SetB sets the b attribute.
 func (v RelativeRect) SetB(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "b", x)
+	return rAPercentage.SetPercent(v.Node, "", "b", x)
 }
 
 var tColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Color"}, View: "Color",
@@ -6211,7 +6218,7 @@ func (v ColorMRU) EachPrstClr() iter.Seq[PresetColor] {
 var tEmbeddedWAVAudioFile = schema.Type{Name: markup.Name{Space: NS, Local: "CT_EmbeddedWAVAudioFile"}, View: "EmbeddedWAVAudioFile",
 	Attributes: []schema.Attribute{
 		{Space: nsR, Local: "embed", Type: "r:ST_RelationshipId", Required: true},
-		{Local: "name", Type: "xsd:string"},
+		{Local: "name", Type: "xsd:string", Default: "", HasDefault: true},
 	},
 }
 
@@ -6229,8 +6236,11 @@ func (v EmbeddedWAVAudioFile) SetREmbed(x string) error {
 	return schema.SetAttr(v.Node, nsR, "embed", x)
 }
 
-// Name returns the name attribute.
+// Name returns the name attribute, or "" and false when it is absent.
 func (v EmbeddedWAVAudioFile) Name() (string, bool) {
+	if _, ok := v.Node.Attr("", "name"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "name")
 }
 
@@ -6242,13 +6252,13 @@ func (v EmbeddedWAVAudioFile) SetName(x string) error {
 var tHyperlink = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Hyperlink"}, View: "Hyperlink",
 	Attributes: []schema.Attribute{
 		{Space: nsR, Local: "id", Type: "r:ST_RelationshipId"},
-		{Local: "invalidUrl", Type: "xsd:string"},
-		{Local: "action", Type: "xsd:string"},
-		{Local: "tgtFrame", Type: "xsd:string"},
-		{Local: "tooltip", Type: "xsd:string"},
-		{Local: "history", Type: "xsd:boolean", Default: "true"},
-		{Local: "highlightClick", Type: "xsd:boolean", Default: "false"},
-		{Local: "endSnd", Type: "xsd:boolean", Default: "false"},
+		{Local: "invalidUrl", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "action", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "tgtFrame", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "tooltip", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "history", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "highlightClick", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "endSnd", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "snd", TypeSpace: NS, TypeName: "CT_EmbeddedWAVAudioFile"},
@@ -6270,8 +6280,11 @@ func (v Hyperlink) SetRID(x string) error {
 	return schema.SetAttr(v.Node, nsR, "id", x)
 }
 
-// InvalidUrl returns the invalidUrl attribute.
+// InvalidUrl returns the invalidUrl attribute, or "" and false when it is absent.
 func (v Hyperlink) InvalidUrl() (string, bool) {
+	if _, ok := v.Node.Attr("", "invalidUrl"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "invalidUrl")
 }
 
@@ -6280,8 +6293,11 @@ func (v Hyperlink) SetInvalidUrl(x string) error {
 	return schema.SetAttr(v.Node, "", "invalidUrl", x)
 }
 
-// Action returns the action attribute.
+// Action returns the action attribute, or "" and false when it is absent.
 func (v Hyperlink) Action() (string, bool) {
+	if _, ok := v.Node.Attr("", "action"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "action")
 }
 
@@ -6290,8 +6306,11 @@ func (v Hyperlink) SetAction(x string) error {
 	return schema.SetAttr(v.Node, "", "action", x)
 }
 
-// TgtFrame returns the tgtFrame attribute.
+// TgtFrame returns the tgtFrame attribute, or "" and false when it is absent.
 func (v Hyperlink) TgtFrame() (string, bool) {
+	if _, ok := v.Node.Attr("", "tgtFrame"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "tgtFrame")
 }
 
@@ -6300,8 +6319,11 @@ func (v Hyperlink) SetTgtFrame(x string) error {
 	return schema.SetAttr(v.Node, "", "tgtFrame", x)
 }
 
-// Tooltip returns the tooltip attribute.
+// Tooltip returns the tooltip attribute, or "" and false when it is absent.
 func (v Hyperlink) Tooltip() (string, bool) {
+	if _, ok := v.Node.Attr("", "tooltip"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "tooltip")
 }
 
@@ -6310,43 +6332,43 @@ func (v Hyperlink) SetTooltip(x string) error {
 	return schema.SetAttr(v.Node, "", "tooltip", x)
 }
 
-// History returns the history attribute, or "true" and false when it is absent.
+// History returns the history attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Hyperlink) History() (bool, bool) {
 	if _, ok := v.Node.Attr("", "history"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "history")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "history", schema.Bool)
 }
 
 // SetHistory sets the history attribute.
 func (v Hyperlink) SetHistory(x bool) error {
-	return schema.SetBool(v.Node, "", "history", x)
+	return rXsdBoolean.SetBool(v.Node, "", "history", x)
 }
 
-// HighlightClick returns the highlightClick attribute, or "false" and false when it is absent.
+// HighlightClick returns the highlightClick attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Hyperlink) HighlightClick() (bool, bool) {
 	if _, ok := v.Node.Attr("", "highlightClick"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "highlightClick")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "highlightClick", schema.Bool)
 }
 
 // SetHighlightClick sets the highlightClick attribute.
 func (v Hyperlink) SetHighlightClick(x bool) error {
-	return schema.SetBool(v.Node, "", "highlightClick", x)
+	return rXsdBoolean.SetBool(v.Node, "", "highlightClick", x)
 }
 
-// EndSnd returns the endSnd attribute, or "false" and false when it is absent.
+// EndSnd returns the endSnd attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Hyperlink) EndSnd() (bool, bool) {
 	if _, ok := v.Node.Attr("", "endSnd"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "endSnd")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "endSnd", schema.Bool)
 }
 
 // SetEndSnd sets the endSnd attribute.
 func (v Hyperlink) SetEndSnd(x bool) error {
-	return schema.SetBool(v.Node, "", "endSnd", x)
+	return rXsdBoolean.SetBool(v.Node, "", "endSnd", x)
 }
 
 // Snd returns the first a:snd child, zero if there is none.
@@ -6373,16 +6395,16 @@ func (v Hyperlink) EnsureExtLst() (OfficeArtExtensionList, error) {
 
 var tConnectorLocking = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ConnectorLocking"}, View: "ConnectorLocking",
 	Attributes: []schema.Attribute{
-		{Local: "noGrp", Type: "xsd:boolean", Default: "false"},
-		{Local: "noSelect", Type: "xsd:boolean", Default: "false"},
-		{Local: "noRot", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeAspect", Type: "xsd:boolean", Default: "false"},
-		{Local: "noMove", Type: "xsd:boolean", Default: "false"},
-		{Local: "noResize", Type: "xsd:boolean", Default: "false"},
-		{Local: "noEditPoints", Type: "xsd:boolean", Default: "false"},
-		{Local: "noAdjustHandles", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeArrowheads", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeShapeType", Type: "xsd:boolean", Default: "false"},
+		{Local: "noGrp", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noSelect", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noRot", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeAspect", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noMove", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noResize", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noEditPoints", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noAdjustHandles", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeArrowheads", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeShapeType", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "extLst", TypeSpace: NS, TypeName: "CT_OfficeArtExtensionList"},
@@ -6393,134 +6415,134 @@ var tConnectorLocking = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Conn
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type ConnectorLocking struct{ Node markup.Node }
 
-// NoGrp returns the noGrp attribute, or "false" and false when it is absent.
+// NoGrp returns the noGrp attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ConnectorLocking) NoGrp() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noGrp"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noGrp")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noGrp", schema.Bool)
 }
 
 // SetNoGrp sets the noGrp attribute.
 func (v ConnectorLocking) SetNoGrp(x bool) error {
-	return schema.SetBool(v.Node, "", "noGrp", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noGrp", x)
 }
 
-// NoSelect returns the noSelect attribute, or "false" and false when it is absent.
+// NoSelect returns the noSelect attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ConnectorLocking) NoSelect() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noSelect"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noSelect")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noSelect", schema.Bool)
 }
 
 // SetNoSelect sets the noSelect attribute.
 func (v ConnectorLocking) SetNoSelect(x bool) error {
-	return schema.SetBool(v.Node, "", "noSelect", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noSelect", x)
 }
 
-// NoRot returns the noRot attribute, or "false" and false when it is absent.
+// NoRot returns the noRot attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ConnectorLocking) NoRot() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noRot"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noRot")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noRot", schema.Bool)
 }
 
 // SetNoRot sets the noRot attribute.
 func (v ConnectorLocking) SetNoRot(x bool) error {
-	return schema.SetBool(v.Node, "", "noRot", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noRot", x)
 }
 
-// NoChangeAspect returns the noChangeAspect attribute, or "false" and false when it is absent.
+// NoChangeAspect returns the noChangeAspect attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ConnectorLocking) NoChangeAspect() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeAspect"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeAspect")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeAspect", schema.Bool)
 }
 
 // SetNoChangeAspect sets the noChangeAspect attribute.
 func (v ConnectorLocking) SetNoChangeAspect(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeAspect", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeAspect", x)
 }
 
-// NoMove returns the noMove attribute, or "false" and false when it is absent.
+// NoMove returns the noMove attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ConnectorLocking) NoMove() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noMove"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noMove")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noMove", schema.Bool)
 }
 
 // SetNoMove sets the noMove attribute.
 func (v ConnectorLocking) SetNoMove(x bool) error {
-	return schema.SetBool(v.Node, "", "noMove", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noMove", x)
 }
 
-// NoResize returns the noResize attribute, or "false" and false when it is absent.
+// NoResize returns the noResize attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ConnectorLocking) NoResize() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noResize"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noResize")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noResize", schema.Bool)
 }
 
 // SetNoResize sets the noResize attribute.
 func (v ConnectorLocking) SetNoResize(x bool) error {
-	return schema.SetBool(v.Node, "", "noResize", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noResize", x)
 }
 
-// NoEditPoints returns the noEditPoints attribute, or "false" and false when it is absent.
+// NoEditPoints returns the noEditPoints attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ConnectorLocking) NoEditPoints() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noEditPoints"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noEditPoints")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noEditPoints", schema.Bool)
 }
 
 // SetNoEditPoints sets the noEditPoints attribute.
 func (v ConnectorLocking) SetNoEditPoints(x bool) error {
-	return schema.SetBool(v.Node, "", "noEditPoints", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noEditPoints", x)
 }
 
-// NoAdjustHandles returns the noAdjustHandles attribute, or "false" and false when it is absent.
+// NoAdjustHandles returns the noAdjustHandles attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ConnectorLocking) NoAdjustHandles() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noAdjustHandles"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noAdjustHandles")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noAdjustHandles", schema.Bool)
 }
 
 // SetNoAdjustHandles sets the noAdjustHandles attribute.
 func (v ConnectorLocking) SetNoAdjustHandles(x bool) error {
-	return schema.SetBool(v.Node, "", "noAdjustHandles", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noAdjustHandles", x)
 }
 
-// NoChangeArrowheads returns the noChangeArrowheads attribute, or "false" and false when it is absent.
+// NoChangeArrowheads returns the noChangeArrowheads attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ConnectorLocking) NoChangeArrowheads() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeArrowheads"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeArrowheads")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeArrowheads", schema.Bool)
 }
 
 // SetNoChangeArrowheads sets the noChangeArrowheads attribute.
 func (v ConnectorLocking) SetNoChangeArrowheads(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeArrowheads", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeArrowheads", x)
 }
 
-// NoChangeShapeType returns the noChangeShapeType attribute, or "false" and false when it is absent.
+// NoChangeShapeType returns the noChangeShapeType attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ConnectorLocking) NoChangeShapeType() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeShapeType"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeShapeType")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeShapeType", schema.Bool)
 }
 
 // SetNoChangeShapeType sets the noChangeShapeType attribute.
 func (v ConnectorLocking) SetNoChangeShapeType(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeShapeType", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeShapeType", x)
 }
 
 // ExtLst returns the first a:extLst child, zero if there is none.
@@ -6536,17 +6558,17 @@ func (v ConnectorLocking) EnsureExtLst() (OfficeArtExtensionList, error) {
 
 var tShapeLocking = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ShapeLocking"}, View: "ShapeLocking",
 	Attributes: []schema.Attribute{
-		{Local: "noGrp", Type: "xsd:boolean", Default: "false"},
-		{Local: "noSelect", Type: "xsd:boolean", Default: "false"},
-		{Local: "noRot", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeAspect", Type: "xsd:boolean", Default: "false"},
-		{Local: "noMove", Type: "xsd:boolean", Default: "false"},
-		{Local: "noResize", Type: "xsd:boolean", Default: "false"},
-		{Local: "noEditPoints", Type: "xsd:boolean", Default: "false"},
-		{Local: "noAdjustHandles", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeArrowheads", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeShapeType", Type: "xsd:boolean", Default: "false"},
-		{Local: "noTextEdit", Type: "xsd:boolean", Default: "false"},
+		{Local: "noGrp", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noSelect", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noRot", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeAspect", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noMove", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noResize", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noEditPoints", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noAdjustHandles", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeArrowheads", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeShapeType", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noTextEdit", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "extLst", TypeSpace: NS, TypeName: "CT_OfficeArtExtensionList"},
@@ -6557,147 +6579,147 @@ var tShapeLocking = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ShapeLoc
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type ShapeLocking struct{ Node markup.Node }
 
-// NoGrp returns the noGrp attribute, or "false" and false when it is absent.
+// NoGrp returns the noGrp attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ShapeLocking) NoGrp() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noGrp"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noGrp")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noGrp", schema.Bool)
 }
 
 // SetNoGrp sets the noGrp attribute.
 func (v ShapeLocking) SetNoGrp(x bool) error {
-	return schema.SetBool(v.Node, "", "noGrp", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noGrp", x)
 }
 
-// NoSelect returns the noSelect attribute, or "false" and false when it is absent.
+// NoSelect returns the noSelect attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ShapeLocking) NoSelect() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noSelect"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noSelect")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noSelect", schema.Bool)
 }
 
 // SetNoSelect sets the noSelect attribute.
 func (v ShapeLocking) SetNoSelect(x bool) error {
-	return schema.SetBool(v.Node, "", "noSelect", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noSelect", x)
 }
 
-// NoRot returns the noRot attribute, or "false" and false when it is absent.
+// NoRot returns the noRot attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ShapeLocking) NoRot() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noRot"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noRot")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noRot", schema.Bool)
 }
 
 // SetNoRot sets the noRot attribute.
 func (v ShapeLocking) SetNoRot(x bool) error {
-	return schema.SetBool(v.Node, "", "noRot", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noRot", x)
 }
 
-// NoChangeAspect returns the noChangeAspect attribute, or "false" and false when it is absent.
+// NoChangeAspect returns the noChangeAspect attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ShapeLocking) NoChangeAspect() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeAspect"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeAspect")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeAspect", schema.Bool)
 }
 
 // SetNoChangeAspect sets the noChangeAspect attribute.
 func (v ShapeLocking) SetNoChangeAspect(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeAspect", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeAspect", x)
 }
 
-// NoMove returns the noMove attribute, or "false" and false when it is absent.
+// NoMove returns the noMove attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ShapeLocking) NoMove() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noMove"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noMove")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noMove", schema.Bool)
 }
 
 // SetNoMove sets the noMove attribute.
 func (v ShapeLocking) SetNoMove(x bool) error {
-	return schema.SetBool(v.Node, "", "noMove", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noMove", x)
 }
 
-// NoResize returns the noResize attribute, or "false" and false when it is absent.
+// NoResize returns the noResize attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ShapeLocking) NoResize() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noResize"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noResize")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noResize", schema.Bool)
 }
 
 // SetNoResize sets the noResize attribute.
 func (v ShapeLocking) SetNoResize(x bool) error {
-	return schema.SetBool(v.Node, "", "noResize", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noResize", x)
 }
 
-// NoEditPoints returns the noEditPoints attribute, or "false" and false when it is absent.
+// NoEditPoints returns the noEditPoints attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ShapeLocking) NoEditPoints() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noEditPoints"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noEditPoints")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noEditPoints", schema.Bool)
 }
 
 // SetNoEditPoints sets the noEditPoints attribute.
 func (v ShapeLocking) SetNoEditPoints(x bool) error {
-	return schema.SetBool(v.Node, "", "noEditPoints", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noEditPoints", x)
 }
 
-// NoAdjustHandles returns the noAdjustHandles attribute, or "false" and false when it is absent.
+// NoAdjustHandles returns the noAdjustHandles attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ShapeLocking) NoAdjustHandles() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noAdjustHandles"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noAdjustHandles")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noAdjustHandles", schema.Bool)
 }
 
 // SetNoAdjustHandles sets the noAdjustHandles attribute.
 func (v ShapeLocking) SetNoAdjustHandles(x bool) error {
-	return schema.SetBool(v.Node, "", "noAdjustHandles", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noAdjustHandles", x)
 }
 
-// NoChangeArrowheads returns the noChangeArrowheads attribute, or "false" and false when it is absent.
+// NoChangeArrowheads returns the noChangeArrowheads attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ShapeLocking) NoChangeArrowheads() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeArrowheads"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeArrowheads")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeArrowheads", schema.Bool)
 }
 
 // SetNoChangeArrowheads sets the noChangeArrowheads attribute.
 func (v ShapeLocking) SetNoChangeArrowheads(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeArrowheads", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeArrowheads", x)
 }
 
-// NoChangeShapeType returns the noChangeShapeType attribute, or "false" and false when it is absent.
+// NoChangeShapeType returns the noChangeShapeType attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ShapeLocking) NoChangeShapeType() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeShapeType"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeShapeType")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeShapeType", schema.Bool)
 }
 
 // SetNoChangeShapeType sets the noChangeShapeType attribute.
 func (v ShapeLocking) SetNoChangeShapeType(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeShapeType", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeShapeType", x)
 }
 
-// NoTextEdit returns the noTextEdit attribute, or "false" and false when it is absent.
+// NoTextEdit returns the noTextEdit attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ShapeLocking) NoTextEdit() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noTextEdit"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noTextEdit")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noTextEdit", schema.Bool)
 }
 
 // SetNoTextEdit sets the noTextEdit attribute.
 func (v ShapeLocking) SetNoTextEdit(x bool) error {
-	return schema.SetBool(v.Node, "", "noTextEdit", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noTextEdit", x)
 }
 
 // ExtLst returns the first a:extLst child, zero if there is none.
@@ -6713,17 +6735,17 @@ func (v ShapeLocking) EnsureExtLst() (OfficeArtExtensionList, error) {
 
 var tPictureLocking = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PictureLocking"}, View: "PictureLocking",
 	Attributes: []schema.Attribute{
-		{Local: "noGrp", Type: "xsd:boolean", Default: "false"},
-		{Local: "noSelect", Type: "xsd:boolean", Default: "false"},
-		{Local: "noRot", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeAspect", Type: "xsd:boolean", Default: "false"},
-		{Local: "noMove", Type: "xsd:boolean", Default: "false"},
-		{Local: "noResize", Type: "xsd:boolean", Default: "false"},
-		{Local: "noEditPoints", Type: "xsd:boolean", Default: "false"},
-		{Local: "noAdjustHandles", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeArrowheads", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeShapeType", Type: "xsd:boolean", Default: "false"},
-		{Local: "noCrop", Type: "xsd:boolean", Default: "false"},
+		{Local: "noGrp", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noSelect", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noRot", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeAspect", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noMove", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noResize", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noEditPoints", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noAdjustHandles", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeArrowheads", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeShapeType", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noCrop", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "extLst", TypeSpace: NS, TypeName: "CT_OfficeArtExtensionList"},
@@ -6734,147 +6756,147 @@ var tPictureLocking = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Pictur
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type PictureLocking struct{ Node markup.Node }
 
-// NoGrp returns the noGrp attribute, or "false" and false when it is absent.
+// NoGrp returns the noGrp attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PictureLocking) NoGrp() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noGrp"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noGrp")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noGrp", schema.Bool)
 }
 
 // SetNoGrp sets the noGrp attribute.
 func (v PictureLocking) SetNoGrp(x bool) error {
-	return schema.SetBool(v.Node, "", "noGrp", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noGrp", x)
 }
 
-// NoSelect returns the noSelect attribute, or "false" and false when it is absent.
+// NoSelect returns the noSelect attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PictureLocking) NoSelect() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noSelect"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noSelect")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noSelect", schema.Bool)
 }
 
 // SetNoSelect sets the noSelect attribute.
 func (v PictureLocking) SetNoSelect(x bool) error {
-	return schema.SetBool(v.Node, "", "noSelect", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noSelect", x)
 }
 
-// NoRot returns the noRot attribute, or "false" and false when it is absent.
+// NoRot returns the noRot attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PictureLocking) NoRot() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noRot"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noRot")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noRot", schema.Bool)
 }
 
 // SetNoRot sets the noRot attribute.
 func (v PictureLocking) SetNoRot(x bool) error {
-	return schema.SetBool(v.Node, "", "noRot", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noRot", x)
 }
 
-// NoChangeAspect returns the noChangeAspect attribute, or "false" and false when it is absent.
+// NoChangeAspect returns the noChangeAspect attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PictureLocking) NoChangeAspect() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeAspect"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeAspect")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeAspect", schema.Bool)
 }
 
 // SetNoChangeAspect sets the noChangeAspect attribute.
 func (v PictureLocking) SetNoChangeAspect(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeAspect", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeAspect", x)
 }
 
-// NoMove returns the noMove attribute, or "false" and false when it is absent.
+// NoMove returns the noMove attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PictureLocking) NoMove() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noMove"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noMove")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noMove", schema.Bool)
 }
 
 // SetNoMove sets the noMove attribute.
 func (v PictureLocking) SetNoMove(x bool) error {
-	return schema.SetBool(v.Node, "", "noMove", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noMove", x)
 }
 
-// NoResize returns the noResize attribute, or "false" and false when it is absent.
+// NoResize returns the noResize attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PictureLocking) NoResize() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noResize"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noResize")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noResize", schema.Bool)
 }
 
 // SetNoResize sets the noResize attribute.
 func (v PictureLocking) SetNoResize(x bool) error {
-	return schema.SetBool(v.Node, "", "noResize", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noResize", x)
 }
 
-// NoEditPoints returns the noEditPoints attribute, or "false" and false when it is absent.
+// NoEditPoints returns the noEditPoints attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PictureLocking) NoEditPoints() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noEditPoints"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noEditPoints")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noEditPoints", schema.Bool)
 }
 
 // SetNoEditPoints sets the noEditPoints attribute.
 func (v PictureLocking) SetNoEditPoints(x bool) error {
-	return schema.SetBool(v.Node, "", "noEditPoints", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noEditPoints", x)
 }
 
-// NoAdjustHandles returns the noAdjustHandles attribute, or "false" and false when it is absent.
+// NoAdjustHandles returns the noAdjustHandles attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PictureLocking) NoAdjustHandles() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noAdjustHandles"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noAdjustHandles")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noAdjustHandles", schema.Bool)
 }
 
 // SetNoAdjustHandles sets the noAdjustHandles attribute.
 func (v PictureLocking) SetNoAdjustHandles(x bool) error {
-	return schema.SetBool(v.Node, "", "noAdjustHandles", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noAdjustHandles", x)
 }
 
-// NoChangeArrowheads returns the noChangeArrowheads attribute, or "false" and false when it is absent.
+// NoChangeArrowheads returns the noChangeArrowheads attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PictureLocking) NoChangeArrowheads() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeArrowheads"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeArrowheads")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeArrowheads", schema.Bool)
 }
 
 // SetNoChangeArrowheads sets the noChangeArrowheads attribute.
 func (v PictureLocking) SetNoChangeArrowheads(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeArrowheads", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeArrowheads", x)
 }
 
-// NoChangeShapeType returns the noChangeShapeType attribute, or "false" and false when it is absent.
+// NoChangeShapeType returns the noChangeShapeType attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PictureLocking) NoChangeShapeType() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeShapeType"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeShapeType")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeShapeType", schema.Bool)
 }
 
 // SetNoChangeShapeType sets the noChangeShapeType attribute.
 func (v PictureLocking) SetNoChangeShapeType(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeShapeType", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeShapeType", x)
 }
 
-// NoCrop returns the noCrop attribute, or "false" and false when it is absent.
+// NoCrop returns the noCrop attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PictureLocking) NoCrop() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noCrop"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noCrop")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noCrop", schema.Bool)
 }
 
 // SetNoCrop sets the noCrop attribute.
 func (v PictureLocking) SetNoCrop(x bool) error {
-	return schema.SetBool(v.Node, "", "noCrop", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noCrop", x)
 }
 
 // ExtLst returns the first a:extLst child, zero if there is none.
@@ -6890,13 +6912,13 @@ func (v PictureLocking) EnsureExtLst() (OfficeArtExtensionList, error) {
 
 var tGroupLocking = schema.Type{Name: markup.Name{Space: NS, Local: "CT_GroupLocking"}, View: "GroupLocking",
 	Attributes: []schema.Attribute{
-		{Local: "noGrp", Type: "xsd:boolean", Default: "false"},
-		{Local: "noUngrp", Type: "xsd:boolean", Default: "false"},
-		{Local: "noSelect", Type: "xsd:boolean", Default: "false"},
-		{Local: "noRot", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeAspect", Type: "xsd:boolean", Default: "false"},
-		{Local: "noMove", Type: "xsd:boolean", Default: "false"},
-		{Local: "noResize", Type: "xsd:boolean", Default: "false"},
+		{Local: "noGrp", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noUngrp", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noSelect", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noRot", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeAspect", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noMove", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noResize", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "extLst", TypeSpace: NS, TypeName: "CT_OfficeArtExtensionList"},
@@ -6907,95 +6929,95 @@ var tGroupLocking = schema.Type{Name: markup.Name{Space: NS, Local: "CT_GroupLoc
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type GroupLocking struct{ Node markup.Node }
 
-// NoGrp returns the noGrp attribute, or "false" and false when it is absent.
+// NoGrp returns the noGrp attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GroupLocking) NoGrp() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noGrp"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noGrp")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noGrp", schema.Bool)
 }
 
 // SetNoGrp sets the noGrp attribute.
 func (v GroupLocking) SetNoGrp(x bool) error {
-	return schema.SetBool(v.Node, "", "noGrp", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noGrp", x)
 }
 
-// NoUngrp returns the noUngrp attribute, or "false" and false when it is absent.
+// NoUngrp returns the noUngrp attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GroupLocking) NoUngrp() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noUngrp"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noUngrp")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noUngrp", schema.Bool)
 }
 
 // SetNoUngrp sets the noUngrp attribute.
 func (v GroupLocking) SetNoUngrp(x bool) error {
-	return schema.SetBool(v.Node, "", "noUngrp", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noUngrp", x)
 }
 
-// NoSelect returns the noSelect attribute, or "false" and false when it is absent.
+// NoSelect returns the noSelect attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GroupLocking) NoSelect() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noSelect"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noSelect")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noSelect", schema.Bool)
 }
 
 // SetNoSelect sets the noSelect attribute.
 func (v GroupLocking) SetNoSelect(x bool) error {
-	return schema.SetBool(v.Node, "", "noSelect", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noSelect", x)
 }
 
-// NoRot returns the noRot attribute, or "false" and false when it is absent.
+// NoRot returns the noRot attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GroupLocking) NoRot() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noRot"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noRot")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noRot", schema.Bool)
 }
 
 // SetNoRot sets the noRot attribute.
 func (v GroupLocking) SetNoRot(x bool) error {
-	return schema.SetBool(v.Node, "", "noRot", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noRot", x)
 }
 
-// NoChangeAspect returns the noChangeAspect attribute, or "false" and false when it is absent.
+// NoChangeAspect returns the noChangeAspect attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GroupLocking) NoChangeAspect() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeAspect"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeAspect")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeAspect", schema.Bool)
 }
 
 // SetNoChangeAspect sets the noChangeAspect attribute.
 func (v GroupLocking) SetNoChangeAspect(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeAspect", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeAspect", x)
 }
 
-// NoMove returns the noMove attribute, or "false" and false when it is absent.
+// NoMove returns the noMove attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GroupLocking) NoMove() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noMove"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noMove")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noMove", schema.Bool)
 }
 
 // SetNoMove sets the noMove attribute.
 func (v GroupLocking) SetNoMove(x bool) error {
-	return schema.SetBool(v.Node, "", "noMove", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noMove", x)
 }
 
-// NoResize returns the noResize attribute, or "false" and false when it is absent.
+// NoResize returns the noResize attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GroupLocking) NoResize() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noResize"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noResize")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noResize", schema.Bool)
 }
 
 // SetNoResize sets the noResize attribute.
 func (v GroupLocking) SetNoResize(x bool) error {
-	return schema.SetBool(v.Node, "", "noResize", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noResize", x)
 }
 
 // ExtLst returns the first a:extLst child, zero if there is none.
@@ -7011,12 +7033,12 @@ func (v GroupLocking) EnsureExtLst() (OfficeArtExtensionList, error) {
 
 var tGraphicalObjectFrameLocking = schema.Type{Name: markup.Name{Space: NS, Local: "CT_GraphicalObjectFrameLocking"}, View: "GraphicalObjectFrameLocking",
 	Attributes: []schema.Attribute{
-		{Local: "noGrp", Type: "xsd:boolean", Default: "false"},
-		{Local: "noDrilldown", Type: "xsd:boolean", Default: "false"},
-		{Local: "noSelect", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeAspect", Type: "xsd:boolean", Default: "false"},
-		{Local: "noMove", Type: "xsd:boolean", Default: "false"},
-		{Local: "noResize", Type: "xsd:boolean", Default: "false"},
+		{Local: "noGrp", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noDrilldown", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noSelect", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeAspect", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noMove", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noResize", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "extLst", TypeSpace: NS, TypeName: "CT_OfficeArtExtensionList"},
@@ -7027,82 +7049,82 @@ var tGraphicalObjectFrameLocking = schema.Type{Name: markup.Name{Space: NS, Loca
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type GraphicalObjectFrameLocking struct{ Node markup.Node }
 
-// NoGrp returns the noGrp attribute, or "false" and false when it is absent.
+// NoGrp returns the noGrp attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GraphicalObjectFrameLocking) NoGrp() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noGrp"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noGrp")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noGrp", schema.Bool)
 }
 
 // SetNoGrp sets the noGrp attribute.
 func (v GraphicalObjectFrameLocking) SetNoGrp(x bool) error {
-	return schema.SetBool(v.Node, "", "noGrp", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noGrp", x)
 }
 
-// NoDrilldown returns the noDrilldown attribute, or "false" and false when it is absent.
+// NoDrilldown returns the noDrilldown attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GraphicalObjectFrameLocking) NoDrilldown() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noDrilldown"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noDrilldown")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noDrilldown", schema.Bool)
 }
 
 // SetNoDrilldown sets the noDrilldown attribute.
 func (v GraphicalObjectFrameLocking) SetNoDrilldown(x bool) error {
-	return schema.SetBool(v.Node, "", "noDrilldown", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noDrilldown", x)
 }
 
-// NoSelect returns the noSelect attribute, or "false" and false when it is absent.
+// NoSelect returns the noSelect attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GraphicalObjectFrameLocking) NoSelect() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noSelect"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noSelect")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noSelect", schema.Bool)
 }
 
 // SetNoSelect sets the noSelect attribute.
 func (v GraphicalObjectFrameLocking) SetNoSelect(x bool) error {
-	return schema.SetBool(v.Node, "", "noSelect", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noSelect", x)
 }
 
-// NoChangeAspect returns the noChangeAspect attribute, or "false" and false when it is absent.
+// NoChangeAspect returns the noChangeAspect attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GraphicalObjectFrameLocking) NoChangeAspect() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeAspect"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeAspect")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeAspect", schema.Bool)
 }
 
 // SetNoChangeAspect sets the noChangeAspect attribute.
 func (v GraphicalObjectFrameLocking) SetNoChangeAspect(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeAspect", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeAspect", x)
 }
 
-// NoMove returns the noMove attribute, or "false" and false when it is absent.
+// NoMove returns the noMove attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GraphicalObjectFrameLocking) NoMove() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noMove"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noMove")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noMove", schema.Bool)
 }
 
 // SetNoMove sets the noMove attribute.
 func (v GraphicalObjectFrameLocking) SetNoMove(x bool) error {
-	return schema.SetBool(v.Node, "", "noMove", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noMove", x)
 }
 
-// NoResize returns the noResize attribute, or "false" and false when it is absent.
+// NoResize returns the noResize attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GraphicalObjectFrameLocking) NoResize() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noResize"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noResize")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noResize", schema.Bool)
 }
 
 // SetNoResize sets the noResize attribute.
 func (v GraphicalObjectFrameLocking) SetNoResize(x bool) error {
-	return schema.SetBool(v.Node, "", "noResize", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noResize", x)
 }
 
 // ExtLst returns the first a:extLst child, zero if there is none.
@@ -7118,16 +7140,16 @@ func (v GraphicalObjectFrameLocking) EnsureExtLst() (OfficeArtExtensionList, err
 
 var tContentPartLocking = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ContentPartLocking"}, View: "ContentPartLocking",
 	Attributes: []schema.Attribute{
-		{Local: "noGrp", Type: "xsd:boolean", Default: "false"},
-		{Local: "noSelect", Type: "xsd:boolean", Default: "false"},
-		{Local: "noRot", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeAspect", Type: "xsd:boolean", Default: "false"},
-		{Local: "noMove", Type: "xsd:boolean", Default: "false"},
-		{Local: "noResize", Type: "xsd:boolean", Default: "false"},
-		{Local: "noEditPoints", Type: "xsd:boolean", Default: "false"},
-		{Local: "noAdjustHandles", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeArrowheads", Type: "xsd:boolean", Default: "false"},
-		{Local: "noChangeShapeType", Type: "xsd:boolean", Default: "false"},
+		{Local: "noGrp", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noSelect", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noRot", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeAspect", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noMove", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noResize", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noEditPoints", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noAdjustHandles", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeArrowheads", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "noChangeShapeType", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "extLst", TypeSpace: NS, TypeName: "CT_OfficeArtExtensionList"},
@@ -7138,134 +7160,134 @@ var tContentPartLocking = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Co
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type ContentPartLocking struct{ Node markup.Node }
 
-// NoGrp returns the noGrp attribute, or "false" and false when it is absent.
+// NoGrp returns the noGrp attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ContentPartLocking) NoGrp() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noGrp"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noGrp")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noGrp", schema.Bool)
 }
 
 // SetNoGrp sets the noGrp attribute.
 func (v ContentPartLocking) SetNoGrp(x bool) error {
-	return schema.SetBool(v.Node, "", "noGrp", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noGrp", x)
 }
 
-// NoSelect returns the noSelect attribute, or "false" and false when it is absent.
+// NoSelect returns the noSelect attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ContentPartLocking) NoSelect() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noSelect"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noSelect")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noSelect", schema.Bool)
 }
 
 // SetNoSelect sets the noSelect attribute.
 func (v ContentPartLocking) SetNoSelect(x bool) error {
-	return schema.SetBool(v.Node, "", "noSelect", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noSelect", x)
 }
 
-// NoRot returns the noRot attribute, or "false" and false when it is absent.
+// NoRot returns the noRot attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ContentPartLocking) NoRot() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noRot"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noRot")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noRot", schema.Bool)
 }
 
 // SetNoRot sets the noRot attribute.
 func (v ContentPartLocking) SetNoRot(x bool) error {
-	return schema.SetBool(v.Node, "", "noRot", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noRot", x)
 }
 
-// NoChangeAspect returns the noChangeAspect attribute, or "false" and false when it is absent.
+// NoChangeAspect returns the noChangeAspect attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ContentPartLocking) NoChangeAspect() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeAspect"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeAspect")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeAspect", schema.Bool)
 }
 
 // SetNoChangeAspect sets the noChangeAspect attribute.
 func (v ContentPartLocking) SetNoChangeAspect(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeAspect", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeAspect", x)
 }
 
-// NoMove returns the noMove attribute, or "false" and false when it is absent.
+// NoMove returns the noMove attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ContentPartLocking) NoMove() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noMove"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noMove")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noMove", schema.Bool)
 }
 
 // SetNoMove sets the noMove attribute.
 func (v ContentPartLocking) SetNoMove(x bool) error {
-	return schema.SetBool(v.Node, "", "noMove", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noMove", x)
 }
 
-// NoResize returns the noResize attribute, or "false" and false when it is absent.
+// NoResize returns the noResize attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ContentPartLocking) NoResize() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noResize"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noResize")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noResize", schema.Bool)
 }
 
 // SetNoResize sets the noResize attribute.
 func (v ContentPartLocking) SetNoResize(x bool) error {
-	return schema.SetBool(v.Node, "", "noResize", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noResize", x)
 }
 
-// NoEditPoints returns the noEditPoints attribute, or "false" and false when it is absent.
+// NoEditPoints returns the noEditPoints attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ContentPartLocking) NoEditPoints() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noEditPoints"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noEditPoints")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noEditPoints", schema.Bool)
 }
 
 // SetNoEditPoints sets the noEditPoints attribute.
 func (v ContentPartLocking) SetNoEditPoints(x bool) error {
-	return schema.SetBool(v.Node, "", "noEditPoints", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noEditPoints", x)
 }
 
-// NoAdjustHandles returns the noAdjustHandles attribute, or "false" and false when it is absent.
+// NoAdjustHandles returns the noAdjustHandles attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ContentPartLocking) NoAdjustHandles() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noAdjustHandles"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noAdjustHandles")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noAdjustHandles", schema.Bool)
 }
 
 // SetNoAdjustHandles sets the noAdjustHandles attribute.
 func (v ContentPartLocking) SetNoAdjustHandles(x bool) error {
-	return schema.SetBool(v.Node, "", "noAdjustHandles", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noAdjustHandles", x)
 }
 
-// NoChangeArrowheads returns the noChangeArrowheads attribute, or "false" and false when it is absent.
+// NoChangeArrowheads returns the noChangeArrowheads attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ContentPartLocking) NoChangeArrowheads() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeArrowheads"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeArrowheads")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeArrowheads", schema.Bool)
 }
 
 // SetNoChangeArrowheads sets the noChangeArrowheads attribute.
 func (v ContentPartLocking) SetNoChangeArrowheads(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeArrowheads", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeArrowheads", x)
 }
 
-// NoChangeShapeType returns the noChangeShapeType attribute, or "false" and false when it is absent.
+// NoChangeShapeType returns the noChangeShapeType attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v ContentPartLocking) NoChangeShapeType() (bool, bool) {
 	if _, ok := v.Node.Attr("", "noChangeShapeType"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "noChangeShapeType")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "noChangeShapeType", schema.Bool)
 }
 
 // SetNoChangeShapeType sets the noChangeShapeType attribute.
 func (v ContentPartLocking) SetNoChangeShapeType(x bool) error {
-	return schema.SetBool(v.Node, "", "noChangeShapeType", x)
+	return rXsdBoolean.SetBool(v.Node, "", "noChangeShapeType", x)
 }
 
 // ExtLst returns the first a:extLst child, zero if there is none.
@@ -7283,9 +7305,9 @@ var tNonVisualDrawingProps = schema.Type{Name: markup.Name{Space: NS, Local: "CT
 	Attributes: []schema.Attribute{
 		{Local: "id", Type: "a:ST_DrawingElementId", Required: true},
 		{Local: "name", Type: "xsd:string", Required: true},
-		{Local: "descr", Type: "xsd:string"},
-		{Local: "hidden", Type: "xsd:boolean", Default: "false"},
-		{Local: "title", Type: "xsd:string"},
+		{Local: "descr", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "hidden", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "title", Type: "xsd:string", Default: "", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "hlinkClick", TypeSpace: NS, TypeName: "CT_Hyperlink"},
@@ -7298,14 +7320,14 @@ var tNonVisualDrawingProps = schema.Type{Name: markup.Name{Space: NS, Local: "CT
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type NonVisualDrawingProps struct{ Node markup.Node }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v NonVisualDrawingProps) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rADrawingElementId, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v NonVisualDrawingProps) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rADrawingElementId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // Name returns the name attribute.
@@ -7318,8 +7340,11 @@ func (v NonVisualDrawingProps) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// Descr returns the descr attribute.
+// Descr returns the descr attribute, or "" and false when it is absent.
 func (v NonVisualDrawingProps) Descr() (string, bool) {
+	if _, ok := v.Node.Attr("", "descr"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "descr")
 }
 
@@ -7328,21 +7353,24 @@ func (v NonVisualDrawingProps) SetDescr(x string) error {
 	return schema.SetAttr(v.Node, "", "descr", x)
 }
 
-// Hidden returns the hidden attribute, or "false" and false when it is absent.
+// Hidden returns the hidden attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v NonVisualDrawingProps) Hidden() (bool, bool) {
 	if _, ok := v.Node.Attr("", "hidden"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "hidden")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "hidden", schema.Bool)
 }
 
 // SetHidden sets the hidden attribute.
 func (v NonVisualDrawingProps) SetHidden(x bool) error {
-	return schema.SetBool(v.Node, "", "hidden", x)
+	return rXsdBoolean.SetBool(v.Node, "", "hidden", x)
 }
 
-// Title returns the title attribute.
+// Title returns the title attribute, or "" and false when it is absent.
 func (v NonVisualDrawingProps) Title() (string, bool) {
+	if _, ok := v.Node.Attr("", "title"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "title")
 }
 
@@ -7386,7 +7414,7 @@ func (v NonVisualDrawingProps) EnsureExtLst() (OfficeArtExtensionList, error) {
 
 var tNonVisualDrawingShapeProps = schema.Type{Name: markup.Name{Space: NS, Local: "CT_NonVisualDrawingShapeProps"}, View: "NonVisualDrawingShapeProps",
 	Attributes: []schema.Attribute{
-		{Local: "txBox", Type: "xsd:boolean", Default: "false"},
+		{Local: "txBox", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "spLocks", TypeSpace: NS, TypeName: "CT_ShapeLocking"},
@@ -7398,17 +7426,17 @@ var tNonVisualDrawingShapeProps = schema.Type{Name: markup.Name{Space: NS, Local
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type NonVisualDrawingShapeProps struct{ Node markup.Node }
 
-// TxBox returns the txBox attribute, or "false" and false when it is absent.
+// TxBox returns the txBox attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v NonVisualDrawingShapeProps) TxBox() (bool, bool) {
 	if _, ok := v.Node.Attr("", "txBox"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "txBox")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "txBox", schema.Bool)
 }
 
 // SetTxBox sets the txBox attribute.
 func (v NonVisualDrawingShapeProps) SetTxBox(x bool) error {
-	return schema.SetBool(v.Node, "", "txBox", x)
+	return rXsdBoolean.SetBool(v.Node, "", "txBox", x)
 }
 
 // SpLocks returns the first a:spLocks child, zero if there is none.
@@ -7492,7 +7520,7 @@ func (v NonVisualConnectorProperties) EnsureExtLst() (OfficeArtExtensionList, er
 
 var tNonVisualPictureProperties = schema.Type{Name: markup.Name{Space: NS, Local: "CT_NonVisualPictureProperties"}, View: "NonVisualPictureProperties",
 	Attributes: []schema.Attribute{
-		{Local: "preferRelativeResize", Type: "xsd:boolean", Default: "true"},
+		{Local: "preferRelativeResize", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "picLocks", TypeSpace: NS, TypeName: "CT_PictureLocking"},
@@ -7504,17 +7532,17 @@ var tNonVisualPictureProperties = schema.Type{Name: markup.Name{Space: NS, Local
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type NonVisualPictureProperties struct{ Node markup.Node }
 
-// PreferRelativeResize returns the preferRelativeResize attribute, or "true" and false when it is absent.
+// PreferRelativeResize returns the preferRelativeResize attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v NonVisualPictureProperties) PreferRelativeResize() (bool, bool) {
 	if _, ok := v.Node.Attr("", "preferRelativeResize"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "preferRelativeResize")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "preferRelativeResize", schema.Bool)
 }
 
 // SetPreferRelativeResize sets the preferRelativeResize attribute.
 func (v NonVisualPictureProperties) SetPreferRelativeResize(x bool) error {
-	return schema.SetBool(v.Node, "", "preferRelativeResize", x)
+	return rXsdBoolean.SetBool(v.Node, "", "preferRelativeResize", x)
 }
 
 // PicLocks returns the first a:picLocks child, zero if there is none.
@@ -7607,7 +7635,7 @@ func (v NonVisualGraphicFrameProperties) EnsureExtLst() (OfficeArtExtensionList,
 
 var tNonVisualContentPartProperties = schema.Type{Name: markup.Name{Space: NS, Local: "CT_NonVisualContentPartProperties"}, View: "NonVisualContentPartProperties",
 	Attributes: []schema.Attribute{
-		{Local: "isComment", Type: "xsd:boolean", Default: "true"},
+		{Local: "isComment", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "cpLocks", TypeSpace: NS, TypeName: "CT_ContentPartLocking"},
@@ -7619,17 +7647,17 @@ var tNonVisualContentPartProperties = schema.Type{Name: markup.Name{Space: NS, L
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type NonVisualContentPartProperties struct{ Node markup.Node }
 
-// IsComment returns the isComment attribute, or "true" and false when it is absent.
+// IsComment returns the isComment attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v NonVisualContentPartProperties) IsComment() (bool, bool) {
 	if _, ok := v.Node.Attr("", "isComment"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "isComment")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "isComment", schema.Bool)
 }
 
 // SetIsComment sets the isComment attribute.
 func (v NonVisualContentPartProperties) SetIsComment(x bool) error {
-	return schema.SetBool(v.Node, "", "isComment", x)
+	return rXsdBoolean.SetBool(v.Node, "", "isComment", x)
 }
 
 // CpLocks returns the first a:cpLocks child, zero if there is none.
@@ -7698,8 +7726,8 @@ func (v GraphicalObject) EnsureGraphicData() (GraphicalObjectData, error) {
 
 var tAnimationDgmElement = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AnimationDgmElement"}, View: "AnimationDgmElement",
 	Attributes: []schema.Attribute{
-		{Local: "id", Type: "s:ST_Guid", Default: "{00000000-0000-0000-0000-000000000000}"},
-		{Local: "bldStep", Type: "a:ST_DgmBuildStep", Default: "sp"},
+		{Local: "id", Type: "s:ST_Guid", Default: "{00000000-0000-0000-0000-000000000000}", HasDefault: true},
+		{Local: "bldStep", Type: "a:ST_DgmBuildStep", Default: "sp", HasDefault: true},
 	},
 }
 
@@ -7720,23 +7748,23 @@ func (v AnimationDgmElement) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 
-// BldStep returns the bldStep attribute, or "sp" and false when it is absent.
+// BldStep returns the bldStep attribute, or "sp" and false when it is absent. Text outside the schema's type reads as absent.
 func (v AnimationDgmElement) BldStep() (DgmBuildStep, bool) {
 	if _, ok := v.Node.Attr("", "bldStep"); !ok {
 		return DgmBuildStep("sp"), false
 	}
-	return schema.Enum[DgmBuildStep](v.Node, "", "bldStep")
+	return schema.Restrict(rADgmBuildStep, v.Node, "", "bldStep", schema.Enum[DgmBuildStep])
 }
 
 // SetBldStep sets the bldStep attribute.
 func (v AnimationDgmElement) SetBldStep(x DgmBuildStep) error {
-	return schema.SetAttr(v.Node, "", "bldStep", string(x))
+	return rADgmBuildStep.Set(v.Node, "", "bldStep", string(x))
 }
 
 var tAnimationChartElement = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AnimationChartElement"}, View: "AnimationChartElement",
 	Attributes: []schema.Attribute{
-		{Local: "seriesIdx", Type: "xsd:int", Default: "-1"},
-		{Local: "categoryIdx", Type: "xsd:int", Default: "-1"},
+		{Local: "seriesIdx", Type: "xsd:int", Default: "-1", HasDefault: true},
+		{Local: "categoryIdx", Type: "xsd:int", Default: "-1", HasDefault: true},
 		{Local: "bldStep", Type: "a:ST_ChartBuildStep", Required: true},
 	},
 }
@@ -7745,40 +7773,40 @@ var tAnimationChartElement = schema.Type{Name: markup.Name{Space: NS, Local: "CT
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type AnimationChartElement struct{ Node markup.Node }
 
-// SeriesIdx returns the seriesIdx attribute, or "-1" and false when it is absent.
+// SeriesIdx returns the seriesIdx attribute, or "-1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v AnimationChartElement) SeriesIdx() (int64, bool) {
 	if _, ok := v.Node.Attr("", "seriesIdx"); !ok {
 		return -1, false
 	}
-	return schema.Int(v.Node, "", "seriesIdx")
+	return schema.Restrict(rXsdInt, v.Node, "", "seriesIdx", schema.Int)
 }
 
 // SetSeriesIdx sets the seriesIdx attribute.
 func (v AnimationChartElement) SetSeriesIdx(x int64) error {
-	return schema.SetInt(v.Node, "", "seriesIdx", x)
+	return rXsdInt.Set(v.Node, "", "seriesIdx", strconv.FormatInt(x, 10))
 }
 
-// CategoryIdx returns the categoryIdx attribute, or "-1" and false when it is absent.
+// CategoryIdx returns the categoryIdx attribute, or "-1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v AnimationChartElement) CategoryIdx() (int64, bool) {
 	if _, ok := v.Node.Attr("", "categoryIdx"); !ok {
 		return -1, false
 	}
-	return schema.Int(v.Node, "", "categoryIdx")
+	return schema.Restrict(rXsdInt, v.Node, "", "categoryIdx", schema.Int)
 }
 
 // SetCategoryIdx sets the categoryIdx attribute.
 func (v AnimationChartElement) SetCategoryIdx(x int64) error {
-	return schema.SetInt(v.Node, "", "categoryIdx", x)
+	return rXsdInt.Set(v.Node, "", "categoryIdx", strconv.FormatInt(x, 10))
 }
 
-// BldStep returns the bldStep attribute.
+// BldStep returns the bldStep attribute. Text outside the schema's type reads as absent.
 func (v AnimationChartElement) BldStep() (ChartBuildStep, bool) {
-	return schema.Enum[ChartBuildStep](v.Node, "", "bldStep")
+	return schema.Restrict(rAChartBuildStep, v.Node, "", "bldStep", schema.Enum[ChartBuildStep])
 }
 
 // SetBldStep sets the bldStep attribute.
 func (v AnimationChartElement) SetBldStep(x ChartBuildStep) error {
-	return schema.SetAttr(v.Node, "", "bldStep", string(x))
+	return rAChartBuildStep.Set(v.Node, "", "bldStep", string(x))
 }
 
 var tAnimationElementChoice = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AnimationElementChoice"}, View: "AnimationElementChoice",
@@ -7816,8 +7844,8 @@ func (v AnimationElementChoice) EnsureChart() (AnimationChartElement, error) {
 
 var tAnimationDgmBuildProperties = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AnimationDgmBuildProperties"}, View: "AnimationDgmBuildProperties",
 	Attributes: []schema.Attribute{
-		{Local: "bld", Type: "a:ST_AnimationDgmBuildType", Default: "allAtOnce"},
-		{Local: "rev", Type: "xsd:boolean", Default: "false"},
+		{Local: "bld", Type: "a:ST_AnimationDgmBuildType", Default: "allAtOnce", HasDefault: true},
+		{Local: "rev", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -7825,36 +7853,36 @@ var tAnimationDgmBuildProperties = schema.Type{Name: markup.Name{Space: NS, Loca
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type AnimationDgmBuildProperties struct{ Node markup.Node }
 
-// Bld returns the bld attribute, or "allAtOnce" and false when it is absent.
+// Bld returns the bld attribute, or "allAtOnce" and false when it is absent. Text outside the schema's type reads as absent.
 func (v AnimationDgmBuildProperties) Bld() (string, bool) {
 	if _, ok := v.Node.Attr("", "bld"); !ok {
 		return "allAtOnce", false
 	}
-	return v.Node.Attr("", "bld")
+	return schema.Restrict(rAAnimationDgmBuildType, v.Node, "", "bld", markup.Node.Attr)
 }
 
 // SetBld sets the bld attribute.
 func (v AnimationDgmBuildProperties) SetBld(x string) error {
-	return schema.SetAttr(v.Node, "", "bld", x)
+	return rAAnimationDgmBuildType.Set(v.Node, "", "bld", x)
 }
 
-// Rev returns the rev attribute, or "false" and false when it is absent.
+// Rev returns the rev attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v AnimationDgmBuildProperties) Rev() (bool, bool) {
 	if _, ok := v.Node.Attr("", "rev"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "rev")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "rev", schema.Bool)
 }
 
 // SetRev sets the rev attribute.
 func (v AnimationDgmBuildProperties) SetRev(x bool) error {
-	return schema.SetBool(v.Node, "", "rev", x)
+	return rXsdBoolean.SetBool(v.Node, "", "rev", x)
 }
 
 var tAnimationChartBuildProperties = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AnimationChartBuildProperties"}, View: "AnimationChartBuildProperties",
 	Attributes: []schema.Attribute{
-		{Local: "bld", Type: "a:ST_AnimationChartBuildType", Default: "allAtOnce"},
-		{Local: "animBg", Type: "xsd:boolean", Default: "true"},
+		{Local: "bld", Type: "a:ST_AnimationChartBuildType", Default: "allAtOnce", HasDefault: true},
+		{Local: "animBg", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 }
 
@@ -7862,30 +7890,30 @@ var tAnimationChartBuildProperties = schema.Type{Name: markup.Name{Space: NS, Lo
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type AnimationChartBuildProperties struct{ Node markup.Node }
 
-// Bld returns the bld attribute, or "allAtOnce" and false when it is absent.
+// Bld returns the bld attribute, or "allAtOnce" and false when it is absent. Text outside the schema's type reads as absent.
 func (v AnimationChartBuildProperties) Bld() (string, bool) {
 	if _, ok := v.Node.Attr("", "bld"); !ok {
 		return "allAtOnce", false
 	}
-	return v.Node.Attr("", "bld")
+	return schema.Restrict(rAAnimationChartBuildType, v.Node, "", "bld", markup.Node.Attr)
 }
 
 // SetBld sets the bld attribute.
 func (v AnimationChartBuildProperties) SetBld(x string) error {
-	return schema.SetAttr(v.Node, "", "bld", x)
+	return rAAnimationChartBuildType.Set(v.Node, "", "bld", x)
 }
 
-// AnimBg returns the animBg attribute, or "true" and false when it is absent.
+// AnimBg returns the animBg attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v AnimationChartBuildProperties) AnimBg() (bool, bool) {
 	if _, ok := v.Node.Attr("", "animBg"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "animBg")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "animBg", schema.Bool)
 }
 
 // SetAnimBg sets the animBg attribute.
 func (v AnimationChartBuildProperties) SetAnimBg(x bool) error {
-	return schema.SetBool(v.Node, "", "animBg", x)
+	return rXsdBoolean.SetBool(v.Node, "", "animBg", x)
 }
 
 var tAnimationGraphicalObjectBuildProperties = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AnimationGraphicalObjectBuildProperties"}, View: "AnimationGraphicalObjectBuildProperties",
@@ -8024,304 +8052,4 @@ func (v BackgroundFormatting) EffectDag() EffectContainer {
 func (v BackgroundFormatting) EnsureEffectDag() (EffectContainer, error) {
 	n, err := schema.Ensure(v.Node, &tBackgroundFormatting, 7)
 	return EffectContainer{n}, err
-}
-
-var tWholeE2oFormatting = schema.Type{Name: markup.Name{Space: NS, Local: "CT_WholeE2oFormatting"}, View: "WholeE2oFormatting",
-	Children: []schema.Element{
-		{Space: NS, Local: "ln", TypeSpace: NS, TypeName: "CT_LineProperties"},
-		{Space: NS, Local: "effectLst", TypeSpace: NS, TypeName: "CT_EffectList", Rank: 1, Choice: 1, Alternative: 0},
-		{Space: NS, Local: "effectDag", TypeSpace: NS, TypeName: "CT_EffectContainer", Rank: 1, Choice: 1, Alternative: 1},
-	},
-}
-
-// WholeE2oFormatting is a view of an element of the schema's a:CT_WholeE2oFormatting, the type of dgm:whole among others
-// (ECMA-376 Part 1, transitional/dml-main.xsd).
-type WholeE2oFormatting struct{ Node markup.Node }
-
-// Ln returns the first a:ln child, zero if there is none.
-func (v WholeE2oFormatting) Ln() LineProperties {
-	return LineProperties{v.Node.Child(NS, "ln")}
-}
-
-// EnsureLn returns the first a:ln child, inserting one if there is none.
-func (v WholeE2oFormatting) EnsureLn() (LineProperties, error) {
-	n, err := schema.Ensure(v.Node, &tWholeE2oFormatting, 0)
-	return LineProperties{n}, err
-}
-
-// EffectLst returns the first a:effectLst child, zero if there is none.
-func (v WholeE2oFormatting) EffectLst() EffectList {
-	return EffectList{v.Node.Child(NS, "effectLst")}
-}
-
-// EnsureEffectLst returns the first a:effectLst child, inserting one if there is none.
-func (v WholeE2oFormatting) EnsureEffectLst() (EffectList, error) {
-	n, err := schema.Ensure(v.Node, &tWholeE2oFormatting, 1)
-	return EffectList{n}, err
-}
-
-// EffectDag returns the first a:effectDag child, zero if there is none.
-func (v WholeE2oFormatting) EffectDag() EffectContainer {
-	return EffectContainer{v.Node.Child(NS, "effectDag")}
-}
-
-// EnsureEffectDag returns the first a:effectDag child, inserting one if there is none.
-func (v WholeE2oFormatting) EnsureEffectDag() (EffectContainer, error) {
-	n, err := schema.Ensure(v.Node, &tWholeE2oFormatting, 2)
-	return EffectContainer{n}, err
-}
-
-var tGvmlUseShapeRectangle = schema.Type{Name: markup.Name{Space: NS, Local: "CT_GvmlUseShapeRectangle"}, View: "GvmlUseShapeRectangle"}
-
-// GvmlUseShapeRectangle is a view of an element of the schema's a:CT_GvmlUseShapeRectangle, the type of a:useSpRect
-// (ECMA-376 Part 1, transitional/dml-main.xsd).
-type GvmlUseShapeRectangle struct{ Node markup.Node }
-
-var tGvmlTextShape = schema.Type{Name: markup.Name{Space: NS, Local: "CT_GvmlTextShape"}, View: "GvmlTextShape",
-	Children: []schema.Element{
-		{Space: NS, Local: "txBody", TypeSpace: NS, TypeName: "CT_TextBody"},
-		{Space: NS, Local: "useSpRect", TypeSpace: NS, TypeName: "CT_GvmlUseShapeRectangle", Rank: 1, Choice: 1, Alternative: 0},
-		{Space: NS, Local: "xfrm", TypeSpace: NS, TypeName: "CT_Transform2D", Rank: 1, Choice: 1, Alternative: 1},
-		{Space: NS, Local: "extLst", TypeSpace: NS, TypeName: "CT_OfficeArtExtensionList", Rank: 2},
-	},
-}
-
-// GvmlTextShape is a view of an element of the schema's a:CT_GvmlTextShape, the type of a:txSp
-// (ECMA-376 Part 1, transitional/dml-main.xsd).
-type GvmlTextShape struct{ Node markup.Node }
-
-// TxBody returns the first a:txBody child, zero if there is none.
-func (v GvmlTextShape) TxBody() TextBody {
-	return TextBody{v.Node.Child(NS, "txBody")}
-}
-
-// EnsureTxBody returns the first a:txBody child, inserting one if there is none.
-func (v GvmlTextShape) EnsureTxBody() (TextBody, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlTextShape, 0)
-	return TextBody{n}, err
-}
-
-// UseSpRect returns the first a:useSpRect child, zero if there is none.
-func (v GvmlTextShape) UseSpRect() GvmlUseShapeRectangle {
-	return GvmlUseShapeRectangle{v.Node.Child(NS, "useSpRect")}
-}
-
-// EnsureUseSpRect returns the first a:useSpRect child, inserting one if there is none.
-func (v GvmlTextShape) EnsureUseSpRect() (GvmlUseShapeRectangle, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlTextShape, 1)
-	return GvmlUseShapeRectangle{n}, err
-}
-
-// Xfrm returns the first a:xfrm child, zero if there is none.
-func (v GvmlTextShape) Xfrm() Transform2D {
-	return Transform2D{v.Node.Child(NS, "xfrm")}
-}
-
-// EnsureXfrm returns the first a:xfrm child, inserting one if there is none.
-func (v GvmlTextShape) EnsureXfrm() (Transform2D, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlTextShape, 2)
-	return Transform2D{n}, err
-}
-
-// ExtLst returns the first a:extLst child, zero if there is none.
-func (v GvmlTextShape) ExtLst() OfficeArtExtensionList {
-	return OfficeArtExtensionList{v.Node.Child(NS, "extLst")}
-}
-
-// EnsureExtLst returns the first a:extLst child, inserting one if there is none.
-func (v GvmlTextShape) EnsureExtLst() (OfficeArtExtensionList, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlTextShape, 3)
-	return OfficeArtExtensionList{n}, err
-}
-
-var tGvmlShapeNonVisual = schema.Type{Name: markup.Name{Space: NS, Local: "CT_GvmlShapeNonVisual"}, View: "GvmlShapeNonVisual",
-	Children: []schema.Element{
-		{Space: NS, Local: "cNvPr", TypeSpace: NS, TypeName: "CT_NonVisualDrawingProps"},
-		{Space: NS, Local: "cNvSpPr", TypeSpace: NS, TypeName: "CT_NonVisualDrawingShapeProps", Rank: 1},
-	},
-}
-
-// GvmlShapeNonVisual is a view of an element of the schema's a:CT_GvmlShapeNonVisual, the type of a:nvSpPr
-// (ECMA-376 Part 1, transitional/dml-main.xsd).
-type GvmlShapeNonVisual struct{ Node markup.Node }
-
-// CNvPr returns the first a:cNvPr child, zero if there is none.
-func (v GvmlShapeNonVisual) CNvPr() NonVisualDrawingProps {
-	return NonVisualDrawingProps{v.Node.Child(NS, "cNvPr")}
-}
-
-// EnsureCNvPr returns the first a:cNvPr child, inserting one if there is none.
-func (v GvmlShapeNonVisual) EnsureCNvPr() (NonVisualDrawingProps, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlShapeNonVisual, 0)
-	return NonVisualDrawingProps{n}, err
-}
-
-// CNvSpPr returns the first a:cNvSpPr child, zero if there is none.
-func (v GvmlShapeNonVisual) CNvSpPr() NonVisualDrawingShapeProps {
-	return NonVisualDrawingShapeProps{v.Node.Child(NS, "cNvSpPr")}
-}
-
-// EnsureCNvSpPr returns the first a:cNvSpPr child, inserting one if there is none.
-func (v GvmlShapeNonVisual) EnsureCNvSpPr() (NonVisualDrawingShapeProps, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlShapeNonVisual, 1)
-	return NonVisualDrawingShapeProps{n}, err
-}
-
-var tGvmlShape = schema.Type{Name: markup.Name{Space: NS, Local: "CT_GvmlShape"}, View: "GvmlShape",
-	Children: []schema.Element{
-		{Space: NS, Local: "nvSpPr", TypeSpace: NS, TypeName: "CT_GvmlShapeNonVisual"},
-		{Space: NS, Local: "spPr", TypeSpace: NS, TypeName: "CT_ShapeProperties", Rank: 1},
-		{Space: NS, Local: "txSp", TypeSpace: NS, TypeName: "CT_GvmlTextShape", Rank: 2},
-		{Space: NS, Local: "style", TypeSpace: NS, TypeName: "CT_ShapeStyle", Rank: 3},
-		{Space: NS, Local: "extLst", TypeSpace: NS, TypeName: "CT_OfficeArtExtensionList", Rank: 4},
-	},
-}
-
-// GvmlShape is a view of an element of the schema's a:CT_GvmlShape, the type of a:sp
-// (ECMA-376 Part 1, transitional/dml-main.xsd).
-type GvmlShape struct{ Node markup.Node }
-
-// NvSpPr returns the first a:nvSpPr child, zero if there is none.
-func (v GvmlShape) NvSpPr() GvmlShapeNonVisual {
-	return GvmlShapeNonVisual{v.Node.Child(NS, "nvSpPr")}
-}
-
-// EnsureNvSpPr returns the first a:nvSpPr child, inserting one if there is none.
-func (v GvmlShape) EnsureNvSpPr() (GvmlShapeNonVisual, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlShape, 0)
-	return GvmlShapeNonVisual{n}, err
-}
-
-// SpPr returns the first a:spPr child, zero if there is none.
-func (v GvmlShape) SpPr() ShapeProperties {
-	return ShapeProperties{v.Node.Child(NS, "spPr")}
-}
-
-// EnsureSpPr returns the first a:spPr child, inserting one if there is none.
-func (v GvmlShape) EnsureSpPr() (ShapeProperties, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlShape, 1)
-	return ShapeProperties{n}, err
-}
-
-// TxSp returns the first a:txSp child, zero if there is none.
-func (v GvmlShape) TxSp() GvmlTextShape {
-	return GvmlTextShape{v.Node.Child(NS, "txSp")}
-}
-
-// EnsureTxSp returns the first a:txSp child, inserting one if there is none.
-func (v GvmlShape) EnsureTxSp() (GvmlTextShape, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlShape, 2)
-	return GvmlTextShape{n}, err
-}
-
-// Style returns the first a:style child, zero if there is none.
-func (v GvmlShape) Style() ShapeStyle {
-	return ShapeStyle{v.Node.Child(NS, "style")}
-}
-
-// EnsureStyle returns the first a:style child, inserting one if there is none.
-func (v GvmlShape) EnsureStyle() (ShapeStyle, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlShape, 3)
-	return ShapeStyle{n}, err
-}
-
-// ExtLst returns the first a:extLst child, zero if there is none.
-func (v GvmlShape) ExtLst() OfficeArtExtensionList {
-	return OfficeArtExtensionList{v.Node.Child(NS, "extLst")}
-}
-
-// EnsureExtLst returns the first a:extLst child, inserting one if there is none.
-func (v GvmlShape) EnsureExtLst() (OfficeArtExtensionList, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlShape, 4)
-	return OfficeArtExtensionList{n}, err
-}
-
-var tGvmlConnectorNonVisual = schema.Type{Name: markup.Name{Space: NS, Local: "CT_GvmlConnectorNonVisual"}, View: "GvmlConnectorNonVisual",
-	Children: []schema.Element{
-		{Space: NS, Local: "cNvPr", TypeSpace: NS, TypeName: "CT_NonVisualDrawingProps"},
-		{Space: NS, Local: "cNvCxnSpPr", TypeSpace: NS, TypeName: "CT_NonVisualConnectorProperties", Rank: 1},
-	},
-}
-
-// GvmlConnectorNonVisual is a view of an element of the schema's a:CT_GvmlConnectorNonVisual, the type of a:nvCxnSpPr
-// (ECMA-376 Part 1, transitional/dml-main.xsd).
-type GvmlConnectorNonVisual struct{ Node markup.Node }
-
-// CNvPr returns the first a:cNvPr child, zero if there is none.
-func (v GvmlConnectorNonVisual) CNvPr() NonVisualDrawingProps {
-	return NonVisualDrawingProps{v.Node.Child(NS, "cNvPr")}
-}
-
-// EnsureCNvPr returns the first a:cNvPr child, inserting one if there is none.
-func (v GvmlConnectorNonVisual) EnsureCNvPr() (NonVisualDrawingProps, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlConnectorNonVisual, 0)
-	return NonVisualDrawingProps{n}, err
-}
-
-// CNvCxnSpPr returns the first a:cNvCxnSpPr child, zero if there is none.
-func (v GvmlConnectorNonVisual) CNvCxnSpPr() NonVisualConnectorProperties {
-	return NonVisualConnectorProperties{v.Node.Child(NS, "cNvCxnSpPr")}
-}
-
-// EnsureCNvCxnSpPr returns the first a:cNvCxnSpPr child, inserting one if there is none.
-func (v GvmlConnectorNonVisual) EnsureCNvCxnSpPr() (NonVisualConnectorProperties, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlConnectorNonVisual, 1)
-	return NonVisualConnectorProperties{n}, err
-}
-
-var tGvmlConnector = schema.Type{Name: markup.Name{Space: NS, Local: "CT_GvmlConnector"}, View: "GvmlConnector",
-	Children: []schema.Element{
-		{Space: NS, Local: "nvCxnSpPr", TypeSpace: NS, TypeName: "CT_GvmlConnectorNonVisual"},
-		{Space: NS, Local: "spPr", TypeSpace: NS, TypeName: "CT_ShapeProperties", Rank: 1},
-		{Space: NS, Local: "style", TypeSpace: NS, TypeName: "CT_ShapeStyle", Rank: 2},
-		{Space: NS, Local: "extLst", TypeSpace: NS, TypeName: "CT_OfficeArtExtensionList", Rank: 3},
-	},
-}
-
-// GvmlConnector is a view of an element of the schema's a:CT_GvmlConnector, the type of a:cxnSp
-// (ECMA-376 Part 1, transitional/dml-main.xsd).
-type GvmlConnector struct{ Node markup.Node }
-
-// NvCxnSpPr returns the first a:nvCxnSpPr child, zero if there is none.
-func (v GvmlConnector) NvCxnSpPr() GvmlConnectorNonVisual {
-	return GvmlConnectorNonVisual{v.Node.Child(NS, "nvCxnSpPr")}
-}
-
-// EnsureNvCxnSpPr returns the first a:nvCxnSpPr child, inserting one if there is none.
-func (v GvmlConnector) EnsureNvCxnSpPr() (GvmlConnectorNonVisual, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlConnector, 0)
-	return GvmlConnectorNonVisual{n}, err
-}
-
-// SpPr returns the first a:spPr child, zero if there is none.
-func (v GvmlConnector) SpPr() ShapeProperties {
-	return ShapeProperties{v.Node.Child(NS, "spPr")}
-}
-
-// EnsureSpPr returns the first a:spPr child, inserting one if there is none.
-func (v GvmlConnector) EnsureSpPr() (ShapeProperties, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlConnector, 1)
-	return ShapeProperties{n}, err
-}
-
-// Style returns the first a:style child, zero if there is none.
-func (v GvmlConnector) Style() ShapeStyle {
-	return ShapeStyle{v.Node.Child(NS, "style")}
-}
-
-// EnsureStyle returns the first a:style child, inserting one if there is none.
-func (v GvmlConnector) EnsureStyle() (ShapeStyle, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlConnector, 2)
-	return ShapeStyle{n}, err
-}
-
-// ExtLst returns the first a:extLst child, zero if there is none.
-func (v GvmlConnector) ExtLst() OfficeArtExtensionList {
-	return OfficeArtExtensionList{v.Node.Child(NS, "extLst")}
-}
-
-// EnsureExtLst returns the first a:extLst child, inserting one if there is none.
-func (v GvmlConnector) EnsureExtLst() (OfficeArtExtensionList, error) {
-	n, err := schema.Ensure(v.Node, &tGvmlConnector, 3)
-	return OfficeArtExtensionList{n}, err
 }

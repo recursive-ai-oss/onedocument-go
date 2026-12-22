@@ -10,11 +10,12 @@ package wmlext
 import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tW16ceiCommentEntityInfo = schema.Type{Name: markup.Name{Space: NSW16cei, Local: "CT_CommentEntityInfo"}, View: "W16ceiCommentEntityInfo",
 	Attributes: []schema.Attribute{
-		{Space: NSW16cei, Local: "entityType", Type: "xsd:unsignedInt", Default: "0"},
+		{Space: NSW16cei, Local: "entityType", Type: "xsd:unsignedInt", Default: "0", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSW16cei, Local: "extLst", TypeSpace: NSW16, TypeName: "CT_ExtensionList"},
@@ -25,17 +26,17 @@ var tW16ceiCommentEntityInfo = schema.Type{Name: markup.Name{Space: NSW16cei, Lo
 // (a Microsoft extension, microsoft/MS-DOCX/10-word-2026-wordml-cei.xsd).
 type W16ceiCommentEntityInfo struct{ Node markup.Node }
 
-// EntityType returns the w16cei:entityType attribute, or "0" and false when it is absent.
+// EntityType returns the w16cei:entityType attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v W16ceiCommentEntityInfo) EntityType() (uint64, bool) {
 	if _, ok := v.Node.Attr(NSW16cei, "entityType"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, NSW16cei, "entityType")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, NSW16cei, "entityType", schema.Uint)
 }
 
 // SetEntityType sets the w16cei:entityType attribute.
 func (v W16ceiCommentEntityInfo) SetEntityType(x uint64) error {
-	return schema.SetUint(v.Node, NSW16cei, "entityType", x)
+	return rXsdUnsignedInt.Set(v.Node, NSW16cei, "entityType", strconv.FormatUint(x, 10))
 }
 
 // ExtLst returns the first w16cei:extLst child, zero if there is none.

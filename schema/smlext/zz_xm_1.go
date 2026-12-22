@@ -38,34 +38,34 @@ func (v XmRef) SetValue(x string) error {
 	return schema.SetText(v.Node, x)
 }
 
-// Edited returns the edited attribute.
+// Edited returns the edited attribute. Text outside the schema's type reads as absent.
 func (v XmRef) Edited() (bool, bool) {
-	return schema.Bool(v.Node, "", "edited")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "edited", schema.Bool)
 }
 
 // SetEdited sets the edited attribute.
 func (v XmRef) SetEdited(x bool) error {
-	return schema.SetBool(v.Node, "", "edited", x)
+	return rXsdBoolean.SetBool(v.Node, "", "edited", x)
 }
 
-// Adjusted returns the adjusted attribute.
+// Adjusted returns the adjusted attribute. Text outside the schema's type reads as absent.
 func (v XmRef) Adjusted() (bool, bool) {
-	return schema.Bool(v.Node, "", "adjusted")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "adjusted", schema.Bool)
 }
 
 // SetAdjusted sets the adjusted attribute.
 func (v XmRef) SetAdjusted(x bool) error {
-	return schema.SetBool(v.Node, "", "adjusted", x)
+	return rXsdBoolean.SetBool(v.Node, "", "adjusted", x)
 }
 
-// Adjust returns the adjust attribute.
+// Adjust returns the adjust attribute. Text outside the schema's type reads as absent.
 func (v XmRef) Adjust() (bool, bool) {
-	return schema.Bool(v.Node, "", "adjust")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "adjust", schema.Bool)
 }
 
 // SetAdjust sets the adjust attribute.
 func (v XmRef) SetAdjust(x bool) error {
-	return schema.SetBool(v.Node, "", "adjust", x)
+	return rXsdBoolean.SetBool(v.Node, "", "adjust", x)
 }
 
 var tXmSqref = schema.Type{Name: markup.Name{Space: NSXm, Local: "CT_Sqref"}, View: "XmSqref",
@@ -84,52 +84,52 @@ type XmSqref struct{ Node markup.Node }
 
 // Value returns the character content.
 func (v XmSqref) Value() string {
-	return v.Node.Text()
+	return rXmSqref.Text(v.Node)
 }
 
 // SetValue replaces the character content.
 func (v XmSqref) SetValue(x string) error {
-	return schema.SetText(v.Node, x)
+	return rXmSqref.SetText(v.Node, x)
 }
 
-// Edited returns the edited attribute.
+// Edited returns the edited attribute. Text outside the schema's type reads as absent.
 func (v XmSqref) Edited() (bool, bool) {
-	return schema.Bool(v.Node, "", "edited")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "edited", schema.Bool)
 }
 
 // SetEdited sets the edited attribute.
 func (v XmSqref) SetEdited(x bool) error {
-	return schema.SetBool(v.Node, "", "edited", x)
+	return rXsdBoolean.SetBool(v.Node, "", "edited", x)
 }
 
-// Split returns the split attribute.
+// Split returns the split attribute. Text outside the schema's type reads as absent.
 func (v XmSqref) Split() (bool, bool) {
-	return schema.Bool(v.Node, "", "split")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "split", schema.Bool)
 }
 
 // SetSplit sets the split attribute.
 func (v XmSqref) SetSplit(x bool) error {
-	return schema.SetBool(v.Node, "", "split", x)
+	return rXsdBoolean.SetBool(v.Node, "", "split", x)
 }
 
-// Adjusted returns the adjusted attribute.
+// Adjusted returns the adjusted attribute. Text outside the schema's type reads as absent.
 func (v XmSqref) Adjusted() (bool, bool) {
-	return schema.Bool(v.Node, "", "adjusted")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "adjusted", schema.Bool)
 }
 
 // SetAdjusted sets the adjusted attribute.
 func (v XmSqref) SetAdjusted(x bool) error {
-	return schema.SetBool(v.Node, "", "adjusted", x)
+	return rXsdBoolean.SetBool(v.Node, "", "adjusted", x)
 }
 
-// Adjust returns the adjust attribute.
+// Adjust returns the adjust attribute. Text outside the schema's type reads as absent.
 func (v XmSqref) Adjust() (bool, bool) {
-	return schema.Bool(v.Node, "", "adjust")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "adjust", schema.Bool)
 }
 
 // SetAdjust sets the adjust attribute.
 func (v XmSqref) SetAdjust(x bool) error {
-	return schema.SetBool(v.Node, "", "adjust", x)
+	return rXsdBoolean.SetBool(v.Node, "", "adjust", x)
 }
 
 var tXmWorksheet = schema.Type{Name: markup.Name{Space: NSXm, Local: "CT_Worksheet"}, View: "XmWorksheet",

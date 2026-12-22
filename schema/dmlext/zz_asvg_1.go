@@ -14,8 +14,8 @@ import (
 
 var tAsvgSVGBlip = schema.Type{Name: markup.Name{Space: NSAsvg, Local: "CT_SVGBlip"}, View: "AsvgSVGBlip",
 	Attributes: []schema.Attribute{
-		{Space: nsR, Local: "embed", Type: "r:ST_RelationshipId"},
-		{Space: nsR, Local: "link", Type: "r:ST_RelationshipId"},
+		{Space: nsR, Local: "embed", Type: "r:ST_RelationshipId", Default: "", HasDefault: true},
+		{Space: nsR, Local: "link", Type: "r:ST_RelationshipId", Default: "", HasDefault: true},
 	},
 }
 
@@ -23,8 +23,11 @@ var tAsvgSVGBlip = schema.Type{Name: markup.Name{Space: NSAsvg, Local: "CT_SVGBl
 // (a Microsoft extension, microsoft/MS-ODRAWXML/24-drawing-2016-svg-main.xsd).
 type AsvgSVGBlip struct{ Node markup.Node }
 
-// REmbed returns the r:embed attribute.
+// REmbed returns the r:embed attribute, or "" and false when it is absent.
 func (v AsvgSVGBlip) REmbed() (string, bool) {
+	if _, ok := v.Node.Attr(nsR, "embed"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(nsR, "embed")
 }
 
@@ -33,8 +36,11 @@ func (v AsvgSVGBlip) SetREmbed(x string) error {
 	return schema.SetAttr(v.Node, nsR, "embed", x)
 }
 
-// RLink returns the r:link attribute.
+// RLink returns the r:link attribute, or "" and false when it is absent.
 func (v AsvgSVGBlip) RLink() (string, bool) {
+	if _, ok := v.Node.Attr(nsR, "link"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(nsR, "link")
 }
 

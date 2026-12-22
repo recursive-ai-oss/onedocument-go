@@ -26,44 +26,44 @@ var tA15BackgroundPr = schema.Type{Name: markup.Name{Space: NSA15, Local: "CT_Ba
 // (a Microsoft extension, microsoft/MS-ODRAWXML/14-drawing-2012-main.xsd).
 type A15BackgroundPr struct{ Node markup.Node }
 
-// BwMode returns the bwMode attribute.
+// BwMode returns the bwMode attribute. Text outside the schema's type reads as absent.
 func (v A15BackgroundPr) BwMode() (dml.BlackWhiteMode, bool) {
-	return schema.Enum[dml.BlackWhiteMode](v.Node, "", "bwMode")
+	return schema.Restrict(rABlackWhiteMode, v.Node, "", "bwMode", schema.Enum[dml.BlackWhiteMode])
 }
 
 // SetBwMode sets the bwMode attribute.
 func (v A15BackgroundPr) SetBwMode(x dml.BlackWhiteMode) error {
-	return schema.SetAttr(v.Node, "", "bwMode", string(x))
+	return rABlackWhiteMode.Set(v.Node, "", "bwMode", string(x))
 }
 
-// BwPure returns the bwPure attribute.
+// BwPure returns the bwPure attribute. Text outside the schema's type reads as absent.
 func (v A15BackgroundPr) BwPure() (dml.BlackWhiteMode, bool) {
-	return schema.Enum[dml.BlackWhiteMode](v.Node, "", "bwPure")
+	return schema.Restrict(rABlackWhiteMode, v.Node, "", "bwPure", schema.Enum[dml.BlackWhiteMode])
 }
 
 // SetBwPure sets the bwPure attribute.
 func (v A15BackgroundPr) SetBwPure(x dml.BlackWhiteMode) error {
-	return schema.SetAttr(v.Node, "", "bwPure", string(x))
+	return rABlackWhiteMode.Set(v.Node, "", "bwPure", string(x))
 }
 
-// BwNormal returns the bwNormal attribute.
+// BwNormal returns the bwNormal attribute. Text outside the schema's type reads as absent.
 func (v A15BackgroundPr) BwNormal() (dml.BlackWhiteMode, bool) {
-	return schema.Enum[dml.BlackWhiteMode](v.Node, "", "bwNormal")
+	return schema.Restrict(rABlackWhiteMode, v.Node, "", "bwNormal", schema.Enum[dml.BlackWhiteMode])
 }
 
 // SetBwNormal sets the bwNormal attribute.
 func (v A15BackgroundPr) SetBwNormal(x dml.BlackWhiteMode) error {
-	return schema.SetAttr(v.Node, "", "bwNormal", string(x))
+	return rABlackWhiteMode.Set(v.Node, "", "bwNormal", string(x))
 }
 
-// TargetScreenSize returns the targetScreenSize attribute.
+// TargetScreenSize returns the targetScreenSize attribute. Text outside the schema's type reads as absent.
 func (v A15BackgroundPr) TargetScreenSize() (A15TargetScreenSz, bool) {
-	return schema.Enum[A15TargetScreenSz](v.Node, "", "targetScreenSize")
+	return schema.Restrict(rA15TargetScreenSz, v.Node, "", "targetScreenSize", schema.Enum[A15TargetScreenSz])
 }
 
 // SetTargetScreenSize sets the targetScreenSize attribute.
 func (v A15BackgroundPr) SetTargetScreenSize(x A15TargetScreenSz) error {
-	return schema.SetAttr(v.Node, "", "targetScreenSize", string(x))
+	return rA15TargetScreenSz.Set(v.Node, "", "targetScreenSize", string(x))
 }
 
 var tA15NonVisualGroupProps = schema.Type{Name: markup.Name{Space: NSA15, Local: "CT_NonVisualGroupProps"}, View: "A15NonVisualGroupProps",
@@ -76,14 +76,14 @@ var tA15NonVisualGroupProps = schema.Type{Name: markup.Name{Space: NSA15, Local:
 // (a Microsoft extension, microsoft/MS-ODRAWXML/14-drawing-2012-main.xsd).
 type A15NonVisualGroupProps struct{ Node markup.Node }
 
-// IsLegacyGroup returns the isLegacyGroup attribute.
+// IsLegacyGroup returns the isLegacyGroup attribute. Text outside the schema's type reads as absent.
 func (v A15NonVisualGroupProps) IsLegacyGroup() (bool, bool) {
-	return schema.Bool(v.Node, "", "isLegacyGroup")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "isLegacyGroup", schema.Bool)
 }
 
 // SetIsLegacyGroup sets the isLegacyGroup attribute.
 func (v A15NonVisualGroupProps) SetIsLegacyGroup(x bool) error {
-	return schema.SetBool(v.Node, "", "isLegacyGroup", x)
+	return rXsdBoolean.SetBool(v.Node, "", "isLegacyGroup", x)
 }
 
 var tA15ObjectPr = schema.Type{Name: markup.Name{Space: NSA15, Local: "CT_ObjectPr"}, View: "A15ObjectPr",
@@ -108,14 +108,14 @@ func (v A15ObjectPr) SetObjectId(x string) error {
 	return schema.SetAttr(v.Node, "", "objectId", x)
 }
 
-// IsActiveX returns the isActiveX attribute.
+// IsActiveX returns the isActiveX attribute. Text outside the schema's type reads as absent.
 func (v A15ObjectPr) IsActiveX() (bool, bool) {
-	return schema.Bool(v.Node, "", "isActiveX")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "isActiveX", schema.Bool)
 }
 
 // SetIsActiveX sets the isActiveX attribute.
 func (v A15ObjectPr) SetIsActiveX(x bool) error {
-	return schema.SetBool(v.Node, "", "isActiveX", x)
+	return rXsdBoolean.SetBool(v.Node, "", "isActiveX", x)
 }
 
 // LinkType returns the linkType attribute.
@@ -149,14 +149,14 @@ var tA15SignatureLine = schema.Type{Name: markup.Name{Space: NSA15, Local: "CT_S
 // (a Microsoft extension, microsoft/MS-ODRAWXML/14-drawing-2012-main.xsd).
 type A15SignatureLine struct{ Node markup.Node }
 
-// IsSignatureLine returns the isSignatureLine attribute.
+// IsSignatureLine returns the isSignatureLine attribute. Text outside the schema's type reads as absent.
 func (v A15SignatureLine) IsSignatureLine() (bool, bool) {
-	return schema.Bool(v.Node, "", "isSignatureLine")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "isSignatureLine", schema.Bool)
 }
 
 // SetIsSignatureLine sets the isSignatureLine attribute.
 func (v A15SignatureLine) SetIsSignatureLine(x bool) error {
-	return schema.SetBool(v.Node, "", "isSignatureLine", x)
+	return rXsdBoolean.SetBool(v.Node, "", "isSignatureLine", x)
 }
 
 // ID returns the id attribute.
@@ -179,34 +179,34 @@ func (v A15SignatureLine) SetProvId(x string) error {
 	return schema.SetAttr(v.Node, "", "provId", x)
 }
 
-// SigningInstructionsSet returns the signingInstructionsSet attribute.
+// SigningInstructionsSet returns the signingInstructionsSet attribute. Text outside the schema's type reads as absent.
 func (v A15SignatureLine) SigningInstructionsSet() (bool, bool) {
-	return schema.Bool(v.Node, "", "signingInstructionsSet")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "signingInstructionsSet", schema.Bool)
 }
 
 // SetSigningInstructionsSet sets the signingInstructionsSet attribute.
 func (v A15SignatureLine) SetSigningInstructionsSet(x bool) error {
-	return schema.SetBool(v.Node, "", "signingInstructionsSet", x)
+	return rXsdBoolean.SetBool(v.Node, "", "signingInstructionsSet", x)
 }
 
-// AllowComments returns the allowComments attribute.
+// AllowComments returns the allowComments attribute. Text outside the schema's type reads as absent.
 func (v A15SignatureLine) AllowComments() (bool, bool) {
-	return schema.Bool(v.Node, "", "allowComments")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "allowComments", schema.Bool)
 }
 
 // SetAllowComments sets the allowComments attribute.
 func (v A15SignatureLine) SetAllowComments(x bool) error {
-	return schema.SetBool(v.Node, "", "allowComments", x)
+	return rXsdBoolean.SetBool(v.Node, "", "allowComments", x)
 }
 
-// ShowSignDate returns the showSignDate attribute.
+// ShowSignDate returns the showSignDate attribute. Text outside the schema's type reads as absent.
 func (v A15SignatureLine) ShowSignDate() (bool, bool) {
-	return schema.Bool(v.Node, "", "showSignDate")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showSignDate", schema.Bool)
 }
 
 // SetShowSignDate sets the showSignDate attribute.
 func (v A15SignatureLine) SetShowSignDate(x bool) error {
-	return schema.SetBool(v.Node, "", "showSignDate", x)
+	return rXsdBoolean.SetBool(v.Node, "", "showSignDate", x)
 }
 
 // SuggestedSigner returns the suggestedSigner attribute.

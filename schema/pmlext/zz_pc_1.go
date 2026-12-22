@@ -13,6 +13,8 @@ import (
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dmlext"
 	"recursiveai.org/go/onedocument/schema/pml"
+	"strconv"
+	"strings"
 )
 
 var tPcDocumentMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT_DocumentMoniker"}, View: "PcDocumentMoniker"}
@@ -32,24 +34,24 @@ var tPcSlideMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT_Slid
 // (a Microsoft extension, microsoft/MS-PPTX/03-powerpoint-2013-main-command.xsd).
 type PcSlideMoniker struct{ Node markup.Node }
 
-// CId returns the cId attribute.
+// CId returns the cId attribute. Text outside the schema's type reads as absent.
 func (v PcSlideMoniker) CId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "cId")
+	return schema.Restrict(rPcCreationId, v.Node, "", "cId", schema.Uint)
 }
 
 // SetCId sets the cId attribute.
 func (v PcSlideMoniker) SetCId(x uint64) error {
-	return schema.SetUint(v.Node, "", "cId", x)
+	return rPcCreationId.Set(v.Node, "", "cId", strconv.FormatUint(x, 10))
 }
 
-// SldId returns the sldId attribute.
+// SldId returns the sldId attribute. Text outside the schema's type reads as absent.
 func (v PcSlideMoniker) SldId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "sldId")
+	return schema.Restrict(rPSlideId, v.Node, "", "sldId", schema.Uint)
 }
 
 // SetSldId sets the sldId attribute.
 func (v PcSlideMoniker) SetSldId(x uint64) error {
-	return schema.SetUint(v.Node, "", "sldId", x)
+	return rPSlideId.Set(v.Node, "", "sldId", strconv.FormatUint(x, 10))
 }
 
 var tPcMainMasterMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT_MainMasterMoniker"}, View: "PcMainMasterMoniker",
@@ -63,24 +65,24 @@ var tPcMainMasterMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT
 // (a Microsoft extension, microsoft/MS-PPTX/03-powerpoint-2013-main-command.xsd).
 type PcMainMasterMoniker struct{ Node markup.Node }
 
-// CId returns the cId attribute.
+// CId returns the cId attribute. Text outside the schema's type reads as absent.
 func (v PcMainMasterMoniker) CId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "cId")
+	return schema.Restrict(rPcCreationId, v.Node, "", "cId", schema.Uint)
 }
 
 // SetCId sets the cId attribute.
 func (v PcMainMasterMoniker) SetCId(x uint64) error {
-	return schema.SetUint(v.Node, "", "cId", x)
+	return rPcCreationId.Set(v.Node, "", "cId", strconv.FormatUint(x, 10))
 }
 
-// SldId returns the sldId attribute.
+// SldId returns the sldId attribute. Text outside the schema's type reads as absent.
 func (v PcMainMasterMoniker) SldId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "sldId")
+	return schema.Restrict(rPSlideMasterId, v.Node, "", "sldId", schema.Uint)
 }
 
 // SetSldId sets the sldId attribute.
 func (v PcMainMasterMoniker) SetSldId(x uint64) error {
-	return schema.SetUint(v.Node, "", "sldId", x)
+	return rPSlideMasterId.Set(v.Node, "", "sldId", strconv.FormatUint(x, 10))
 }
 
 var tPcSlideLayoutMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT_SlideLayoutMoniker"}, View: "PcSlideLayoutMoniker",
@@ -94,24 +96,24 @@ var tPcSlideLayoutMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: "C
 // (a Microsoft extension, microsoft/MS-PPTX/03-powerpoint-2013-main-command.xsd).
 type PcSlideLayoutMoniker struct{ Node markup.Node }
 
-// CId returns the cId attribute.
+// CId returns the cId attribute. Text outside the schema's type reads as absent.
 func (v PcSlideLayoutMoniker) CId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "cId")
+	return schema.Restrict(rPcCreationId, v.Node, "", "cId", schema.Uint)
 }
 
 // SetCId sets the cId attribute.
 func (v PcSlideLayoutMoniker) SetCId(x uint64) error {
-	return schema.SetUint(v.Node, "", "cId", x)
+	return rPcCreationId.Set(v.Node, "", "cId", strconv.FormatUint(x, 10))
 }
 
-// SldId returns the sldId attribute.
+// SldId returns the sldId attribute. Text outside the schema's type reads as absent.
 func (v PcSlideLayoutMoniker) SldId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "sldId")
+	return schema.Restrict(rPSlideLayoutId, v.Node, "", "sldId", schema.Uint)
 }
 
 // SetSldId sets the sldId attribute.
 func (v PcSlideLayoutMoniker) SetSldId(x uint64) error {
-	return schema.SetUint(v.Node, "", "sldId", x)
+	return rPSlideLayoutId.Set(v.Node, "", "sldId", strconv.FormatUint(x, 10))
 }
 
 var tPcCommentMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT_CommentMoniker"}, View: "PcCommentMoniker",
@@ -125,24 +127,24 @@ var tPcCommentMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT_Co
 // (a Microsoft extension, microsoft/MS-PPTX/03-powerpoint-2013-main-command.xsd).
 type PcCommentMoniker struct{ Node markup.Node }
 
-// AuthorId returns the authorId attribute.
+// AuthorId returns the authorId attribute. Text outside the schema's type reads as absent.
 func (v PcCommentMoniker) AuthorId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "authorId")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "authorId", schema.Uint)
 }
 
 // SetAuthorId sets the authorId attribute.
 func (v PcCommentMoniker) SetAuthorId(x uint64) error {
-	return schema.SetUint(v.Node, "", "authorId", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "authorId", strconv.FormatUint(x, 10))
 }
 
-// Idx returns the idx attribute.
+// Idx returns the idx attribute. Text outside the schema's type reads as absent.
 func (v PcCommentMoniker) Idx() (uint64, bool) {
-	return schema.Uint(v.Node, "", "idx")
+	return schema.Restrict(rPIndex, v.Node, "", "idx", schema.Uint)
 }
 
 // SetIdx sets the idx attribute.
 func (v PcCommentMoniker) SetIdx(x uint64) error {
-	return schema.SetUint(v.Node, "", "idx", x)
+	return rPIndex.Set(v.Node, "", "idx", strconv.FormatUint(x, 10))
 }
 
 var tPcCommentAuthorMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT_CommentAuthorMoniker"}, View: "PcCommentAuthorMoniker",
@@ -155,14 +157,14 @@ var tPcCommentAuthorMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: 
 // (a Microsoft extension, microsoft/MS-PPTX/03-powerpoint-2013-main-command.xsd).
 type PcCommentAuthorMoniker struct{ Node markup.Node }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v PcCommentAuthorMoniker) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v PcCommentAuthorMoniker) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 var tPcDocumentMonikerList = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT_DocumentMonikerList"}, View: "PcDocumentMonikerList",
@@ -236,14 +238,14 @@ var tPcCommentChanges = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT_Co
 // (a Microsoft extension, microsoft/MS-PPTX/03-powerpoint-2013-main-command.xsd).
 type PcCommentChanges struct{ Node markup.Node }
 
-// Chg returns the chg attribute.
+// Chg returns the chg attribute. Text outside the schema's type reads as absent.
 func (v PcCommentChanges) Chg() ([]string, bool) {
-	return schema.List(v.Node, "", "chg")
+	return schema.Restrict(rPcCommentChangeBits, v.Node, "", "chg", schema.List)
 }
 
 // SetChg sets the chg attribute.
 func (v PcCommentChanges) SetChg(x []string) error {
-	return schema.SetList(v.Node, "", "chg", x)
+	return rPcCommentChangeBits.Set(v.Node, "", "chg", strings.Join(x, " "))
 }
 
 // ChgData returns the first pc:chgData child, zero if there is none.
@@ -294,14 +296,14 @@ var tPcCommentAuthorChanges = schema.Type{Name: markup.Name{Space: NSPc, Local: 
 // (a Microsoft extension, microsoft/MS-PPTX/03-powerpoint-2013-main-command.xsd).
 type PcCommentAuthorChanges struct{ Node markup.Node }
 
-// Chg returns the chg attribute.
+// Chg returns the chg attribute. Text outside the schema's type reads as absent.
 func (v PcCommentAuthorChanges) Chg() ([]string, bool) {
-	return schema.List(v.Node, "", "chg")
+	return schema.Restrict(rPcCommentAuthorChangeBits, v.Node, "", "chg", schema.List)
 }
 
 // SetChg sets the chg attribute.
 func (v PcCommentAuthorChanges) SetChg(x []string) error {
-	return schema.SetList(v.Node, "", "chg", x)
+	return rPcCommentAuthorChangeBits.Set(v.Node, "", "chg", strings.Join(x, " "))
 }
 
 // ChgData returns the first pc:chgData child, zero if there is none.
@@ -359,14 +361,14 @@ var tPcSlideChanges = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT_Slid
 // (a Microsoft extension, microsoft/MS-PPTX/03-powerpoint-2013-main-command.xsd).
 type PcSlideChanges struct{ Node markup.Node }
 
-// Chg returns the chg attribute.
+// Chg returns the chg attribute. Text outside the schema's type reads as absent.
 func (v PcSlideChanges) Chg() ([]string, bool) {
-	return schema.List(v.Node, "", "chg")
+	return schema.Restrict(rPcSlideChangeBits, v.Node, "", "chg", schema.List)
 }
 
 // SetChg sets the chg attribute.
 func (v PcSlideChanges) SetChg(x []string) error {
-	return schema.SetList(v.Node, "", "chg", x)
+	return rPcSlideChangeBits.Set(v.Node, "", "chg", strings.Join(x, " "))
 }
 
 // ChgData returns the first pc:chgData child, zero if there is none.
@@ -577,14 +579,14 @@ var tPcSlideLayoutChanges = schema.Type{Name: markup.Name{Space: NSPc, Local: "C
 // (a Microsoft extension, microsoft/MS-PPTX/03-powerpoint-2013-main-command.xsd).
 type PcSlideLayoutChanges struct{ Node markup.Node }
 
-// Chg returns the chg attribute.
+// Chg returns the chg attribute. Text outside the schema's type reads as absent.
 func (v PcSlideLayoutChanges) Chg() ([]string, bool) {
-	return schema.List(v.Node, "", "chg")
+	return schema.Restrict(rPcSlideLayoutChangeBits, v.Node, "", "chg", schema.List)
 }
 
 // SetChg sets the chg attribute.
 func (v PcSlideLayoutChanges) SetChg(x []string) error {
-	return schema.SetList(v.Node, "", "chg", x)
+	return rPcSlideLayoutChangeBits.Set(v.Node, "", "chg", strings.Join(x, " "))
 }
 
 // ChgData returns the first pc:chgData child, zero if there is none.
@@ -774,14 +776,14 @@ var tPcMainMasterChanges = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT
 // (a Microsoft extension, microsoft/MS-PPTX/03-powerpoint-2013-main-command.xsd).
 type PcMainMasterChanges struct{ Node markup.Node }
 
-// Chg returns the chg attribute.
+// Chg returns the chg attribute. Text outside the schema's type reads as absent.
 func (v PcMainMasterChanges) Chg() ([]string, bool) {
-	return schema.List(v.Node, "", "chg")
+	return schema.Restrict(rPcMainMasterChangeBits, v.Node, "", "chg", schema.List)
 }
 
 // SetChg sets the chg attribute.
 func (v PcMainMasterChanges) SetChg(x []string) error {
-	return schema.SetList(v.Node, "", "chg", x)
+	return rPcMainMasterChangeBits.Set(v.Node, "", "chg", strings.Join(x, " "))
 }
 
 // ChgData returns the first pc:chgData child, zero if there is none.
@@ -989,14 +991,14 @@ var tPcDocumentChanges = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT_D
 // (a Microsoft extension, microsoft/MS-PPTX/03-powerpoint-2013-main-command.xsd).
 type PcDocumentChanges struct{ Node markup.Node }
 
-// Chg returns the chg attribute.
+// Chg returns the chg attribute. Text outside the schema's type reads as absent.
 func (v PcDocumentChanges) Chg() ([]string, bool) {
-	return schema.List(v.Node, "", "chg")
+	return schema.Restrict(rPcDocumentChangeBits, v.Node, "", "chg", schema.List)
 }
 
 // SetChg sets the chg attribute.
 func (v PcDocumentChanges) SetChg(x []string) error {
-	return schema.SetList(v.Node, "", "chg", x)
+	return rPcDocumentChangeBits.Set(v.Node, "", "chg", strings.Join(x, " "))
 }
 
 // ChgData returns the first pc:chgData child, zero if there is none.

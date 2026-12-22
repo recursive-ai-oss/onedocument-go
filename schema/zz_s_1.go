@@ -56,40 +56,6 @@ const (
 	AlgTypeCustom  AlgType = "custom"
 )
 
-// OnOff1 is the enumeration s:ST_OnOff1.
-type OnOff1 string
-
-// The values of [OnOff1].
-const (
-	OnOff1On  OnOff1 = "on"
-	OnOff1Off OnOff1 = "off"
-)
-
-// TrueFalse is the enumeration s:ST_TrueFalse.
-type TrueFalse string
-
-// The values of [TrueFalse].
-const (
-	TrueFalseT     TrueFalse = "t"
-	TrueFalseF     TrueFalse = "f"
-	TrueFalseTrue  TrueFalse = "true"
-	TrueFalseFalse TrueFalse = "false"
-)
-
-// TrueFalseBlank is the enumeration s:ST_TrueFalseBlank.
-type TrueFalseBlank string
-
-// The values of [TrueFalseBlank].
-const (
-	TrueFalseBlankT      TrueFalseBlank = "t"
-	TrueFalseBlankF      TrueFalseBlank = "f"
-	TrueFalseBlankTrue   TrueFalseBlank = "true"
-	TrueFalseBlankFalse  TrueFalseBlank = "false"
-	TrueFalseBlankEmpty  TrueFalseBlank = ""
-	TrueFalseBlankTrue2  TrueFalseBlank = "True"
-	TrueFalseBlankFalse2 TrueFalseBlank = "False"
-)
-
 // VerticalAlignRun is the enumeration s:ST_VerticalAlignRun.
 type VerticalAlignRun string
 

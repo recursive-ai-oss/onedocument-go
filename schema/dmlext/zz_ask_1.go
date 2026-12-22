@@ -11,6 +11,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dml"
+	"strconv"
 )
 
 var tAskEmpty = schema.Type{Name: markup.Name{Space: NSAsk, Local: "CT_Empty"}, View: "AskEmpty"}
@@ -93,14 +94,14 @@ var tAskLineSketchStyleProperties = schema.Type{Name: markup.Name{Space: NSAsk, 
 // (a Microsoft extension, microsoft/MS-ODRAWXML/36-drawing-2018-sketchyshapes.xsd).
 type AskLineSketchStyleProperties struct{ Node markup.Node }
 
-// Sd returns the sd attribute.
+// Sd returns the sd attribute. Text outside the schema's type reads as absent.
 func (v AskLineSketchStyleProperties) Sd() (uint64, bool) {
-	return schema.Uint(v.Node, "", "sd")
+	return schema.Restrict(rAskLineSketchSeed, v.Node, "", "sd", schema.Uint)
 }
 
 // SetSd sets the sd attribute.
 func (v AskLineSketchStyleProperties) SetSd(x uint64) error {
-	return schema.SetUint(v.Node, "", "sd", x)
+	return rAskLineSketchSeed.Set(v.Node, "", "sd", strconv.FormatUint(x, 10))
 }
 
 // Type returns the first ask:type child, zero if there is none.
@@ -115,14 +116,14 @@ func (v AskLineSketchStyleProperties) EnsureType() (AskLineSketchTypeProperties,
 }
 
 // Seed returns the first ask:seed child, zero if there is none.
-func (v AskLineSketchStyleProperties) Seed() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NSAsk, "seed")}
+func (v AskLineSketchStyleProperties) Seed() schema.UintElement {
+	return schema.UintElement{Node: v.Node.Child(NSAsk, "seed")}
 }
 
 // EnsureSeed returns the first ask:seed child, inserting one if there is none.
-func (v AskLineSketchStyleProperties) EnsureSeed() (schema.StringElement, error) {
+func (v AskLineSketchStyleProperties) EnsureSeed() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tAskLineSketchStyleProperties, 3)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 // ExtLst returns the first ask:extLst child, zero if there is none.

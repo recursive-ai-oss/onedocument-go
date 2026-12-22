@@ -14,9 +14,9 @@ import (
 
 var tXpdlPivotTableDefinition16 = schema.Type{Name: markup.Name{Space: NSXpdl, Local: "CT_PivotTableDefinition16"}, View: "XpdlPivotTableDefinition16",
 	Attributes: []schema.Attribute{
-		{Local: "EnabledSubtotalsDefault", Type: "xsd:boolean", Default: "true"},
-		{Local: "SubtotalsOnTopDefault", Type: "xsd:boolean", Default: "true"},
-		{Local: "InsertBlankRowDefault", Type: "xsd:boolean", Default: "false"},
+		{Local: "EnabledSubtotalsDefault", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "SubtotalsOnTopDefault", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "InsertBlankRowDefault", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -24,41 +24,41 @@ var tXpdlPivotTableDefinition16 = schema.Type{Name: markup.Name{Space: NSXpdl, L
 // (a Microsoft extension, microsoft/MS-XLSX/19-spreadsheetml-2016-pivotdefaultlayout.xsd).
 type XpdlPivotTableDefinition16 struct{ Node markup.Node }
 
-// EnabledSubtotalsDefault returns the EnabledSubtotalsDefault attribute, or "true" and false when it is absent.
+// EnabledSubtotalsDefault returns the EnabledSubtotalsDefault attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v XpdlPivotTableDefinition16) EnabledSubtotalsDefault() (bool, bool) {
 	if _, ok := v.Node.Attr("", "EnabledSubtotalsDefault"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "EnabledSubtotalsDefault")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "EnabledSubtotalsDefault", schema.Bool)
 }
 
 // SetEnabledSubtotalsDefault sets the EnabledSubtotalsDefault attribute.
 func (v XpdlPivotTableDefinition16) SetEnabledSubtotalsDefault(x bool) error {
-	return schema.SetBool(v.Node, "", "EnabledSubtotalsDefault", x)
+	return rXsdBoolean.SetBool(v.Node, "", "EnabledSubtotalsDefault", x)
 }
 
-// SubtotalsOnTopDefault returns the SubtotalsOnTopDefault attribute, or "true" and false when it is absent.
+// SubtotalsOnTopDefault returns the SubtotalsOnTopDefault attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v XpdlPivotTableDefinition16) SubtotalsOnTopDefault() (bool, bool) {
 	if _, ok := v.Node.Attr("", "SubtotalsOnTopDefault"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "SubtotalsOnTopDefault")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "SubtotalsOnTopDefault", schema.Bool)
 }
 
 // SetSubtotalsOnTopDefault sets the SubtotalsOnTopDefault attribute.
 func (v XpdlPivotTableDefinition16) SetSubtotalsOnTopDefault(x bool) error {
-	return schema.SetBool(v.Node, "", "SubtotalsOnTopDefault", x)
+	return rXsdBoolean.SetBool(v.Node, "", "SubtotalsOnTopDefault", x)
 }
 
-// InsertBlankRowDefault returns the InsertBlankRowDefault attribute, or "false" and false when it is absent.
+// InsertBlankRowDefault returns the InsertBlankRowDefault attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v XpdlPivotTableDefinition16) InsertBlankRowDefault() (bool, bool) {
 	if _, ok := v.Node.Attr("", "InsertBlankRowDefault"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "InsertBlankRowDefault")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "InsertBlankRowDefault", schema.Bool)
 }
 
 // SetInsertBlankRowDefault sets the InsertBlankRowDefault attribute.
 func (v XpdlPivotTableDefinition16) SetInsertBlankRowDefault(x bool) error {
-	return schema.SetBool(v.Node, "", "InsertBlankRowDefault", x)
+	return rXsdBoolean.SetBool(v.Node, "", "InsertBlankRowDefault", x)
 }

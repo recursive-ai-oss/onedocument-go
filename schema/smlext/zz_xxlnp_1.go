@@ -14,7 +14,7 @@ import (
 
 var tXxlnpExternalLinksPr = schema.Type{Name: markup.Name{Space: NSXxlnp, Local: "CT_ExternalLinksPr"}, View: "XxlnpExternalLinksPr",
 	Attributes: []schema.Attribute{
-		{Local: "autoRefresh", Type: "xsd:boolean", Default: "false"},
+		{Local: "autoRefresh", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -22,15 +22,15 @@ var tXxlnpExternalLinksPr = schema.Type{Name: markup.Name{Space: NSXxlnp, Local:
 // (a Microsoft extension, microsoft/MS-XLSX/27-spreadsheetml-2019-extlinksprops.xsd).
 type XxlnpExternalLinksPr struct{ Node markup.Node }
 
-// AutoRefresh returns the autoRefresh attribute, or "false" and false when it is absent.
+// AutoRefresh returns the autoRefresh attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v XxlnpExternalLinksPr) AutoRefresh() (bool, bool) {
 	if _, ok := v.Node.Attr("", "autoRefresh"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "autoRefresh")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "autoRefresh", schema.Bool)
 }
 
 // SetAutoRefresh sets the autoRefresh attribute.
 func (v XxlnpExternalLinksPr) SetAutoRefresh(x bool) error {
-	return schema.SetBool(v.Node, "", "autoRefresh", x)
+	return rXsdBoolean.SetBool(v.Node, "", "autoRefresh", x)
 }

@@ -13,13 +13,14 @@ import (
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dml"
 	"recursiveai.org/go/onedocument/schema/pml"
+	"strconv"
 )
 
 var tP15PresetTransition = schema.Type{Name: markup.Name{Space: NSP15, Local: "CT_PresetTransition"}, View: "P15PresetTransition",
 	Attributes: []schema.Attribute{
 		{Local: "prst", Type: "xsd:string"},
-		{Local: "invX", Type: "xsd:boolean", Default: "false"},
-		{Local: "invY", Type: "xsd:boolean", Default: "false"},
+		{Local: "invX", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "invY", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -37,30 +38,30 @@ func (v P15PresetTransition) SetPrst(x string) error {
 	return schema.SetAttr(v.Node, "", "prst", x)
 }
 
-// InvX returns the invX attribute, or "false" and false when it is absent.
+// InvX returns the invX attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P15PresetTransition) InvX() (bool, bool) {
 	if _, ok := v.Node.Attr("", "invX"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "invX")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "invX", schema.Bool)
 }
 
 // SetInvX sets the invX attribute.
 func (v P15PresetTransition) SetInvX(x bool) error {
-	return schema.SetBool(v.Node, "", "invX", x)
+	return rXsdBoolean.SetBool(v.Node, "", "invX", x)
 }
 
-// InvY returns the invY attribute, or "false" and false when it is absent.
+// InvY returns the invY attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P15PresetTransition) InvY() (bool, bool) {
 	if _, ok := v.Node.Attr("", "invY"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "invY")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "invY", schema.Bool)
 }
 
 // SetInvY sets the invY attribute.
 func (v P15PresetTransition) SetInvY(x bool) error {
-	return schema.SetBool(v.Node, "", "invY", x)
+	return rXsdBoolean.SetBool(v.Node, "", "invY", x)
 }
 
 var tP15PresenceInfo = schema.Type{Name: markup.Name{Space: NSP15, Local: "CT_PresenceInfo"}, View: "P15PresenceInfo",
@@ -105,24 +106,24 @@ var tP15ParentCommentIdentifier = schema.Type{Name: markup.Name{Space: NSP15, Lo
 // (a Microsoft extension, microsoft/MS-PPTX/02-powerpoint-2012-main.xsd).
 type P15ParentCommentIdentifier struct{ Node markup.Node }
 
-// AuthorId returns the authorId attribute.
+// AuthorId returns the authorId attribute. Text outside the schema's type reads as absent.
 func (v P15ParentCommentIdentifier) AuthorId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "authorId")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "authorId", schema.Uint)
 }
 
 // SetAuthorId sets the authorId attribute.
 func (v P15ParentCommentIdentifier) SetAuthorId(x uint64) error {
-	return schema.SetUint(v.Node, "", "authorId", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "authorId", strconv.FormatUint(x, 10))
 }
 
-// Idx returns the idx attribute.
+// Idx returns the idx attribute. Text outside the schema's type reads as absent.
 func (v P15ParentCommentIdentifier) Idx() (uint64, bool) {
-	return schema.Uint(v.Node, "", "idx")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "idx", schema.Uint)
 }
 
 // SetIdx sets the idx attribute.
 func (v P15ParentCommentIdentifier) SetIdx(x uint64) error {
-	return schema.SetUint(v.Node, "", "idx", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "idx", strconv.FormatUint(x, 10))
 }
 
 var tP15CommentThreading = schema.Type{Name: markup.Name{Space: NSP15, Local: "CT_CommentThreading"}, View: "P15CommentThreading",
@@ -138,14 +139,14 @@ var tP15CommentThreading = schema.Type{Name: markup.Name{Space: NSP15, Local: "C
 // (a Microsoft extension, microsoft/MS-PPTX/02-powerpoint-2012-main.xsd).
 type P15CommentThreading struct{ Node markup.Node }
 
-// TimeZoneBias returns the timeZoneBias attribute.
+// TimeZoneBias returns the timeZoneBias attribute. Text outside the schema's type reads as absent.
 func (v P15CommentThreading) TimeZoneBias() (int64, bool) {
-	return schema.Int(v.Node, "", "timeZoneBias")
+	return schema.Restrict(rXsdInt, v.Node, "", "timeZoneBias", schema.Int)
 }
 
 // SetTimeZoneBias sets the timeZoneBias attribute.
 func (v P15CommentThreading) SetTimeZoneBias(x int64) error {
-	return schema.SetInt(v.Node, "", "timeZoneBias", x)
+	return rXsdInt.Set(v.Node, "", "timeZoneBias", strconv.FormatInt(x, 10))
 }
 
 // ParentCm returns the first p15:parentCm child, zero if there is none.
@@ -162,10 +163,10 @@ func (v P15CommentThreading) EnsureParentCm() (P15ParentCommentIdentifier, error
 var tP15ExtendedGuide = schema.Type{Name: markup.Name{Space: NSP15, Local: "CT_ExtendedGuide"}, View: "P15ExtendedGuide",
 	Attributes: []schema.Attribute{
 		{Local: "id", Type: "xsd:unsignedInt", Required: true},
-		{Local: "name", Type: "xsd:string"},
-		{Local: "orient", Type: "p:ST_Direction", Default: "vert"},
-		{Local: "pos", Type: "a:ST_Coordinate32", Default: "0"},
-		{Local: "userDrawn", Type: "xsd:boolean", Default: "false"},
+		{Local: "name", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "orient", Type: "p:ST_Direction", Default: "vert", HasDefault: true},
+		{Local: "pos", Type: "a:ST_Coordinate32", Default: "0", HasDefault: true},
+		{Local: "userDrawn", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSP15, Local: "clr", TypeSpace: nsA, TypeName: "CT_Color"},
@@ -177,18 +178,21 @@ var tP15ExtendedGuide = schema.Type{Name: markup.Name{Space: NSP15, Local: "CT_E
 // (a Microsoft extension, microsoft/MS-PPTX/02-powerpoint-2012-main.xsd).
 type P15ExtendedGuide struct{ Node markup.Node }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v P15ExtendedGuide) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v P15ExtendedGuide) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
-// Name returns the name attribute.
+// Name returns the name attribute, or "" and false when it is absent.
 func (v P15ExtendedGuide) Name() (string, bool) {
+	if _, ok := v.Node.Attr("", "name"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "name")
 }
 
@@ -197,43 +201,43 @@ func (v P15ExtendedGuide) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// Orient returns the orient attribute, or "vert" and false when it is absent.
+// Orient returns the orient attribute, or "vert" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P15ExtendedGuide) Orient() (pml.Direction, bool) {
 	if _, ok := v.Node.Attr("", "orient"); !ok {
 		return pml.Direction("vert"), false
 	}
-	return schema.Enum[pml.Direction](v.Node, "", "orient")
+	return schema.Restrict(rPDirection, v.Node, "", "orient", schema.Enum[pml.Direction])
 }
 
 // SetOrient sets the orient attribute.
 func (v P15ExtendedGuide) SetOrient(x pml.Direction) error {
-	return schema.SetAttr(v.Node, "", "orient", string(x))
+	return rPDirection.Set(v.Node, "", "orient", string(x))
 }
 
-// Pos returns the pos attribute, or "0" and false when it is absent.
+// Pos returns the pos attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P15ExtendedGuide) Pos() (schema.EMU, bool) {
 	if _, ok := v.Node.Attr("", "pos"); !ok {
 		return schema.EMU(0), false
 	}
-	return schema.Measure[schema.EMU](v.Node, "", "pos")
+	return schema.Restrict(rACoordinate32, v.Node, "", "pos", schema.Measure[schema.EMU])
 }
 
 // SetPos sets the pos attribute.
 func (v P15ExtendedGuide) SetPos(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "pos", x)
+	return rACoordinate32.Set(v.Node, "", "pos", strconv.FormatInt(int64(x), 10))
 }
 
-// UserDrawn returns the userDrawn attribute, or "false" and false when it is absent.
+// UserDrawn returns the userDrawn attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P15ExtendedGuide) UserDrawn() (bool, bool) {
 	if _, ok := v.Node.Attr("", "userDrawn"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "userDrawn")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "userDrawn", schema.Bool)
 }
 
 // SetUserDrawn sets the userDrawn attribute.
 func (v P15ExtendedGuide) SetUserDrawn(x bool) error {
-	return schema.SetBool(v.Node, "", "userDrawn", x)
+	return rXsdBoolean.SetBool(v.Node, "", "userDrawn", x)
 }
 
 // Clr returns the first p15:clr child, zero if there is none.
@@ -312,19 +316,19 @@ var tP15ChartTrackingRefBased = schema.Type{Name: markup.Name{Space: NSP15, Loca
 // (a Microsoft extension, microsoft/MS-PPTX/02-powerpoint-2012-main.xsd).
 type P15ChartTrackingRefBased struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v P15ChartTrackingRefBased) Val() (bool, bool) {
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v P15ChartTrackingRefBased) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }
 
 var tP15IsNarration = schema.Type{Name: markup.Name{Space: NSP15, Local: "CT_IsNarration"}, View: "P15IsNarration",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "xsd:boolean", Default: "false"},
+		{Local: "val", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -332,15 +336,15 @@ var tP15IsNarration = schema.Type{Name: markup.Name{Space: NSP15, Local: "CT_IsN
 // (a Microsoft extension, microsoft/MS-PPTX/02-powerpoint-2012-main.xsd).
 type P15IsNarration struct{ Node markup.Node }
 
-// Val returns the val attribute, or "false" and false when it is absent.
+// Val returns the val attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P15IsNarration) Val() (bool, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v P15IsNarration) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }

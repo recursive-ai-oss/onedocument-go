@@ -222,24 +222,24 @@ func (v WneMcd) SetMenuHelp(x string) error {
 	return schema.SetAttr(v.Node, "", "menuHelp", x)
 }
 
-// BEncrypt returns the bEncrypt attribute.
+// BEncrypt returns the bEncrypt attribute. Text outside the schema's type reads as absent.
 func (v WneMcd) BEncrypt() (string, bool) {
-	return v.Node.Attr("", "bEncrypt")
+	return schema.Restrict(rWUcharHexNumber, v.Node, "", "bEncrypt", markup.Node.Attr)
 }
 
 // SetBEncrypt sets the bEncrypt attribute.
 func (v WneMcd) SetBEncrypt(x string) error {
-	return schema.SetAttr(v.Node, "", "bEncrypt", x)
+	return rWUcharHexNumber.Set(v.Node, "", "bEncrypt", x)
 }
 
-// Cmg returns the cmg attribute.
+// Cmg returns the cmg attribute. Text outside the schema's type reads as absent.
 func (v WneMcd) Cmg() (string, bool) {
-	return v.Node.Attr("", "cmg")
+	return schema.Restrict(rWUcharHexNumber, v.Node, "", "cmg", markup.Node.Attr)
 }
 
 // SetCmg sets the cmg attribute.
 func (v WneMcd) SetCmg(x string) error {
-	return schema.SetAttr(v.Node, "", "cmg", x)
+	return rWUcharHexNumber.Set(v.Node, "", "cmg", x)
 }
 
 var tWneMcds = schema.Type{Name: markup.Name{Space: NSWne, Local: "CT_Mcds"}, View: "WneMcds",

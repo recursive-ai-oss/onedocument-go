@@ -12,6 +12,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dml"
+	"strconv"
 )
 
 var tAm3dPositiveRatio = schema.Type{Name: markup.Name{Space: NSAm3d, Local: "CT_PositiveRatio"}, View: "Am3dPositiveRatio",
@@ -25,31 +26,31 @@ var tAm3dPositiveRatio = schema.Type{Name: markup.Name{Space: NSAm3d, Local: "CT
 // (a Microsoft extension, microsoft/MS-ODRAWXML/29-drawing-2017-model3d.xsd).
 type Am3dPositiveRatio struct{ Node markup.Node }
 
-// N returns the n attribute.
+// N returns the n attribute. Text outside the schema's type reads as absent.
 func (v Am3dPositiveRatio) N() (uint64, bool) {
-	return schema.Uint(v.Node, "", "n")
+	return schema.Restrict(rXsdUnsignedLong, v.Node, "", "n", schema.Uint)
 }
 
 // SetN sets the n attribute.
 func (v Am3dPositiveRatio) SetN(x uint64) error {
-	return schema.SetUint(v.Node, "", "n", x)
+	return rXsdUnsignedLong.Set(v.Node, "", "n", strconv.FormatUint(x, 10))
 }
 
-// D returns the d attribute.
+// D returns the d attribute. Text outside the schema's type reads as absent.
 func (v Am3dPositiveRatio) D() (uint64, bool) {
-	return schema.Uint(v.Node, "", "d")
+	return schema.Restrict(rXsdUnsignedLong, v.Node, "", "d", schema.Uint)
 }
 
 // SetD sets the d attribute.
 func (v Am3dPositiveRatio) SetD(x uint64) error {
-	return schema.SetUint(v.Node, "", "d", x)
+	return rXsdUnsignedLong.Set(v.Node, "", "d", strconv.FormatUint(x, 10))
 }
 
 var tAm3dRotate3D = schema.Type{Name: markup.Name{Space: NSAm3d, Local: "CT_Rotate3D"}, View: "Am3dRotate3D",
 	Attributes: []schema.Attribute{
-		{Local: "ax", Type: "a:ST_Angle", Default: "0"},
-		{Local: "ay", Type: "a:ST_Angle", Default: "0"},
-		{Local: "az", Type: "a:ST_Angle", Default: "0"},
+		{Local: "ax", Type: "a:ST_Angle", Default: "0", HasDefault: true},
+		{Local: "ay", Type: "a:ST_Angle", Default: "0", HasDefault: true},
+		{Local: "az", Type: "a:ST_Angle", Default: "0", HasDefault: true},
 	},
 }
 
@@ -57,43 +58,43 @@ var tAm3dRotate3D = schema.Type{Name: markup.Name{Space: NSAm3d, Local: "CT_Rota
 // (a Microsoft extension, microsoft/MS-ODRAWXML/29-drawing-2017-model3d.xsd).
 type Am3dRotate3D struct{ Node markup.Node }
 
-// Ax returns the ax attribute, or "0" and false when it is absent.
+// Ax returns the ax attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Am3dRotate3D) Ax() (schema.Angle, bool) {
 	if _, ok := v.Node.Attr("", "ax"); !ok {
 		return schema.Angle(0), false
 	}
-	return schema.Measure[schema.Angle](v.Node, "", "ax")
+	return schema.Restrict(rAAngle, v.Node, "", "ax", schema.Measure[schema.Angle])
 }
 
 // SetAx sets the ax attribute.
 func (v Am3dRotate3D) SetAx(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, "", "ax", x)
+	return rAAngle.Set(v.Node, "", "ax", strconv.FormatInt(int64(x), 10))
 }
 
-// Ay returns the ay attribute, or "0" and false when it is absent.
+// Ay returns the ay attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Am3dRotate3D) Ay() (schema.Angle, bool) {
 	if _, ok := v.Node.Attr("", "ay"); !ok {
 		return schema.Angle(0), false
 	}
-	return schema.Measure[schema.Angle](v.Node, "", "ay")
+	return schema.Restrict(rAAngle, v.Node, "", "ay", schema.Measure[schema.Angle])
 }
 
 // SetAy sets the ay attribute.
 func (v Am3dRotate3D) SetAy(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, "", "ay", x)
+	return rAAngle.Set(v.Node, "", "ay", strconv.FormatInt(int64(x), 10))
 }
 
-// Az returns the az attribute, or "0" and false when it is absent.
+// Az returns the az attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Am3dRotate3D) Az() (schema.Angle, bool) {
 	if _, ok := v.Node.Attr("", "az"); !ok {
 		return schema.Angle(0), false
 	}
-	return schema.Measure[schema.Angle](v.Node, "", "az")
+	return schema.Restrict(rAAngle, v.Node, "", "az", schema.Measure[schema.Angle])
 }
 
 // SetAz sets the az attribute.
 func (v Am3dRotate3D) SetAz(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, "", "az", x)
+	return rAAngle.Set(v.Node, "", "az", strconv.FormatInt(int64(x), 10))
 }
 
 var tAm3dScale3D = schema.Type{Name: markup.Name{Space: NSAm3d, Local: "CT_Scale3D"}, View: "Am3dScale3D",
@@ -268,14 +269,14 @@ var tAm3dPerspectiveProjection = schema.Type{Name: markup.Name{Space: NSAm3d, Lo
 // (a Microsoft extension, microsoft/MS-ODRAWXML/29-drawing-2017-model3d.xsd).
 type Am3dPerspectiveProjection struct{ Node markup.Node }
 
-// Fov returns the fov attribute.
+// Fov returns the fov attribute. Text outside the schema's type reads as absent.
 func (v Am3dPerspectiveProjection) Fov() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, "", "fov")
+	return schema.Restrict(rAFOVAngle, v.Node, "", "fov", schema.Measure[schema.Angle])
 }
 
 // SetFov sets the fov attribute.
 func (v Am3dPerspectiveProjection) SetFov(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, "", "fov", x)
+	return rAFOVAngle.Set(v.Node, "", "fov", strconv.FormatInt(int64(x), 10))
 }
 
 // ExtLst returns the first am3d:extLst child, zero if there is none.
@@ -428,14 +429,14 @@ var tAm3dObjectViewport = schema.Type{Name: markup.Name{Space: NSAm3d, Local: "C
 // (a Microsoft extension, microsoft/MS-ODRAWXML/29-drawing-2017-model3d.xsd).
 type Am3dObjectViewport struct{ Node markup.Node }
 
-// ViewportSz returns the viewportSz attribute.
+// ViewportSz returns the viewportSz attribute. Text outside the schema's type reads as absent.
 func (v Am3dObjectViewport) ViewportSz() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "viewportSz")
+	return schema.Restrict(rAPositiveCoordinate, v.Node, "", "viewportSz", schema.Measure[schema.EMU])
 }
 
 // SetViewportSz sets the viewportSz attribute.
 func (v Am3dObjectViewport) SetViewportSz(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "viewportSz", x)
+	return rAPositiveCoordinate.Set(v.Node, "", "viewportSz", strconv.FormatInt(int64(x), 10))
 }
 
 // ExtLst returns the first am3d:extLst child, zero if there is none.
@@ -472,7 +473,7 @@ func (v Am3dWindowViewport) EnsureExtLst() (dml.OfficeArtExtensionList, error) {
 
 var tAm3dAmbientLight = schema.Type{Name: markup.Name{Space: NSAm3d, Local: "CT_AmbientLight"}, View: "Am3dAmbientLight",
 	Attributes: []schema.Attribute{
-		{Local: "enabled", Type: "xsd:boolean", Default: "true"},
+		{Local: "enabled", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSAm3d, Local: "clr", TypeSpace: nsA, TypeName: "CT_Color"},
@@ -485,17 +486,17 @@ var tAm3dAmbientLight = schema.Type{Name: markup.Name{Space: NSAm3d, Local: "CT_
 // (a Microsoft extension, microsoft/MS-ODRAWXML/29-drawing-2017-model3d.xsd).
 type Am3dAmbientLight struct{ Node markup.Node }
 
-// Enabled returns the enabled attribute, or "true" and false when it is absent.
+// Enabled returns the enabled attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Am3dAmbientLight) Enabled() (bool, bool) {
 	if _, ok := v.Node.Attr("", "enabled"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "enabled")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "enabled", schema.Bool)
 }
 
 // SetEnabled sets the enabled attribute.
 func (v Am3dAmbientLight) SetEnabled(x bool) error {
-	return schema.SetBool(v.Node, "", "enabled", x)
+	return rXsdBoolean.SetBool(v.Node, "", "enabled", x)
 }
 
 // Clr returns the first am3d:clr child, zero if there is none.
@@ -533,7 +534,7 @@ func (v Am3dAmbientLight) EnsureExtLst() (dml.OfficeArtExtensionList, error) {
 
 var tAm3dPointLight = schema.Type{Name: markup.Name{Space: NSAm3d, Local: "CT_PointLight"}, View: "Am3dPointLight",
 	Attributes: []schema.Attribute{
-		{Local: "enabled", Type: "xsd:boolean", Default: "true"},
+		{Local: "enabled", Type: "xsd:boolean", Default: "true", HasDefault: true},
 		{Local: "rad", Type: "a:ST_PositiveCoordinate", Required: true},
 	},
 	Children: []schema.Element{
@@ -548,27 +549,27 @@ var tAm3dPointLight = schema.Type{Name: markup.Name{Space: NSAm3d, Local: "CT_Po
 // (a Microsoft extension, microsoft/MS-ODRAWXML/29-drawing-2017-model3d.xsd).
 type Am3dPointLight struct{ Node markup.Node }
 
-// Enabled returns the enabled attribute, or "true" and false when it is absent.
+// Enabled returns the enabled attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Am3dPointLight) Enabled() (bool, bool) {
 	if _, ok := v.Node.Attr("", "enabled"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "enabled")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "enabled", schema.Bool)
 }
 
 // SetEnabled sets the enabled attribute.
 func (v Am3dPointLight) SetEnabled(x bool) error {
-	return schema.SetBool(v.Node, "", "enabled", x)
+	return rXsdBoolean.SetBool(v.Node, "", "enabled", x)
 }
 
-// Rad returns the rad attribute.
+// Rad returns the rad attribute. Text outside the schema's type reads as absent.
 func (v Am3dPointLight) Rad() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "rad")
+	return schema.Restrict(rAPositiveCoordinate, v.Node, "", "rad", schema.Measure[schema.EMU])
 }
 
 // SetRad sets the rad attribute.
 func (v Am3dPointLight) SetRad(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "rad", x)
+	return rAPositiveCoordinate.Set(v.Node, "", "rad", strconv.FormatInt(int64(x), 10))
 }
 
 // Clr returns the first am3d:clr child, zero if there is none.
@@ -617,7 +618,7 @@ func (v Am3dPointLight) EnsureExtLst() (dml.OfficeArtExtensionList, error) {
 
 var tAm3dSpotLight = schema.Type{Name: markup.Name{Space: NSAm3d, Local: "CT_SpotLight"}, View: "Am3dSpotLight",
 	Attributes: []schema.Attribute{
-		{Local: "enabled", Type: "xsd:boolean", Default: "true"},
+		{Local: "enabled", Type: "xsd:boolean", Default: "true", HasDefault: true},
 		{Local: "rad", Type: "a:ST_PositiveCoordinate", Required: true},
 		{Local: "spotAng", Type: "a:ST_FOVAngle", Required: true},
 	},
@@ -634,37 +635,37 @@ var tAm3dSpotLight = schema.Type{Name: markup.Name{Space: NSAm3d, Local: "CT_Spo
 // (a Microsoft extension, microsoft/MS-ODRAWXML/29-drawing-2017-model3d.xsd).
 type Am3dSpotLight struct{ Node markup.Node }
 
-// Enabled returns the enabled attribute, or "true" and false when it is absent.
+// Enabled returns the enabled attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Am3dSpotLight) Enabled() (bool, bool) {
 	if _, ok := v.Node.Attr("", "enabled"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "enabled")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "enabled", schema.Bool)
 }
 
 // SetEnabled sets the enabled attribute.
 func (v Am3dSpotLight) SetEnabled(x bool) error {
-	return schema.SetBool(v.Node, "", "enabled", x)
+	return rXsdBoolean.SetBool(v.Node, "", "enabled", x)
 }
 
-// Rad returns the rad attribute.
+// Rad returns the rad attribute. Text outside the schema's type reads as absent.
 func (v Am3dSpotLight) Rad() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "rad")
+	return schema.Restrict(rAPositiveCoordinate, v.Node, "", "rad", schema.Measure[schema.EMU])
 }
 
 // SetRad sets the rad attribute.
 func (v Am3dSpotLight) SetRad(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "rad", x)
+	return rAPositiveCoordinate.Set(v.Node, "", "rad", strconv.FormatInt(int64(x), 10))
 }
 
-// SpotAng returns the spotAng attribute.
+// SpotAng returns the spotAng attribute. Text outside the schema's type reads as absent.
 func (v Am3dSpotLight) SpotAng() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, "", "spotAng")
+	return schema.Restrict(rAFOVAngle, v.Node, "", "spotAng", schema.Measure[schema.Angle])
 }
 
 // SetSpotAng sets the spotAng attribute.
 func (v Am3dSpotLight) SetSpotAng(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, "", "spotAng", x)
+	return rAFOVAngle.Set(v.Node, "", "spotAng", strconv.FormatInt(int64(x), 10))
 }
 
 // Clr returns the first am3d:clr child, zero if there is none.
@@ -724,7 +725,7 @@ func (v Am3dSpotLight) EnsureExtLst() (dml.OfficeArtExtensionList, error) {
 
 var tAm3dDirectionalLight = schema.Type{Name: markup.Name{Space: NSAm3d, Local: "CT_DirectionalLight"}, View: "Am3dDirectionalLight",
 	Attributes: []schema.Attribute{
-		{Local: "enabled", Type: "xsd:boolean", Default: "true"},
+		{Local: "enabled", Type: "xsd:boolean", Default: "true", HasDefault: true},
 		{Local: "angularRad", Type: "am3d:ST_AngularRadius", Required: true},
 	},
 	Children: []schema.Element{
@@ -740,27 +741,27 @@ var tAm3dDirectionalLight = schema.Type{Name: markup.Name{Space: NSAm3d, Local: 
 // (a Microsoft extension, microsoft/MS-ODRAWXML/29-drawing-2017-model3d.xsd).
 type Am3dDirectionalLight struct{ Node markup.Node }
 
-// Enabled returns the enabled attribute, or "true" and false when it is absent.
+// Enabled returns the enabled attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Am3dDirectionalLight) Enabled() (bool, bool) {
 	if _, ok := v.Node.Attr("", "enabled"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "enabled")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "enabled", schema.Bool)
 }
 
 // SetEnabled sets the enabled attribute.
 func (v Am3dDirectionalLight) SetEnabled(x bool) error {
-	return schema.SetBool(v.Node, "", "enabled", x)
+	return rXsdBoolean.SetBool(v.Node, "", "enabled", x)
 }
 
-// AngularRad returns the angularRad attribute.
+// AngularRad returns the angularRad attribute. Text outside the schema's type reads as absent.
 func (v Am3dDirectionalLight) AngularRad() (schema.Angle, bool) {
-	return schema.Measure[schema.Angle](v.Node, "", "angularRad")
+	return schema.Restrict(rAm3dAngularRadius, v.Node, "", "angularRad", schema.Measure[schema.Angle])
 }
 
 // SetAngularRad sets the angularRad attribute.
 func (v Am3dDirectionalLight) SetAngularRad(x schema.Angle) error {
-	return schema.SetMeasure(v.Node, "", "angularRad", x)
+	return rAm3dAngularRadius.Set(v.Node, "", "angularRad", strconv.FormatInt(int64(x), 10))
 }
 
 // Clr returns the first am3d:clr child, zero if there is none.
@@ -826,8 +827,8 @@ type Am3dUnknownLight struct{ Node markup.Node }
 
 var tAm3dModel3D = schema.Type{Name: markup.Name{Space: NSAm3d, Local: "CT_Model3D"}, View: "Am3dModel3D",
 	Attributes: []schema.Attribute{
-		{Space: nsR, Local: "embed", Type: "r:ST_RelationshipId"},
-		{Space: nsR, Local: "link", Type: "r:ST_RelationshipId"},
+		{Space: nsR, Local: "embed", Type: "r:ST_RelationshipId", Default: "", HasDefault: true},
+		{Space: nsR, Local: "link", Type: "r:ST_RelationshipId", Default: "", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSAm3d, Local: "spPr", TypeSpace: nsA, TypeName: "CT_ShapeProperties"},
@@ -850,8 +851,11 @@ var tAm3dModel3D = schema.Type{Name: markup.Name{Space: NSAm3d, Local: "CT_Model
 // (a Microsoft extension, microsoft/MS-ODRAWXML/29-drawing-2017-model3d.xsd).
 type Am3dModel3D struct{ Node markup.Node }
 
-// REmbed returns the r:embed attribute.
+// REmbed returns the r:embed attribute, or "" and false when it is absent.
 func (v Am3dModel3D) REmbed() (string, bool) {
+	if _, ok := v.Node.Attr(nsR, "embed"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(nsR, "embed")
 }
 
@@ -860,8 +864,11 @@ func (v Am3dModel3D) SetREmbed(x string) error {
 	return schema.SetAttr(v.Node, nsR, "embed", x)
 }
 
-// RLink returns the r:link attribute.
+// RLink returns the r:link attribute, or "" and false when it is absent.
 func (v Am3dModel3D) RLink() (string, bool) {
+	if _, ok := v.Node.Attr(nsR, "link"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(nsR, "link")
 }
 

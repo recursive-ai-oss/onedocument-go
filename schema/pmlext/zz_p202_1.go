@@ -79,7 +79,7 @@ func (v P202DesignerTagList) EachDesignTag() iter.Seq[P202DesignerTag] {
 
 var tP202DesignerDrawingProps = schema.Type{Name: markup.Name{Space: NSP202, Local: "CT_DesignerDrawingProps"}, View: "P202DesignerDrawingProps",
 	Attributes: []schema.Attribute{
-		{Local: "edtDesignElem", Type: "xsd:boolean", Default: "false"},
+		{Local: "edtDesignElem", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSP202, Local: "designTagLst", TypeSpace: NSP202, TypeName: "CT_DesignerTagList"},
@@ -91,17 +91,17 @@ var tP202DesignerDrawingProps = schema.Type{Name: markup.Name{Space: NSP202, Loc
 // (a Microsoft extension, microsoft/MS-PPTX/16-powerpoint-2020-02-main.xsd).
 type P202DesignerDrawingProps struct{ Node markup.Node }
 
-// EdtDesignElem returns the edtDesignElem attribute, or "false" and false when it is absent.
+// EdtDesignElem returns the edtDesignElem attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P202DesignerDrawingProps) EdtDesignElem() (bool, bool) {
 	if _, ok := v.Node.Attr("", "edtDesignElem"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "edtDesignElem")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "edtDesignElem", schema.Bool)
 }
 
 // SetEdtDesignElem sets the edtDesignElem attribute.
 func (v P202DesignerDrawingProps) SetEdtDesignElem(x bool) error {
-	return schema.SetBool(v.Node, "", "edtDesignElem", x)
+	return rXsdBoolean.SetBool(v.Node, "", "edtDesignElem", x)
 }
 
 // DesignTagLst returns the first p202:designTagLst child, zero if there is none.

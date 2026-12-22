@@ -172,7 +172,7 @@ func (v XlpyPythonEnvironmentDefinition) EnsureExtLst() (sml.ExtensionList, erro
 
 var tXlpyPythonInitialization = schema.Type{Name: markup.Name{Space: NSXlpy, Local: "CT_PythonInitialization"}, View: "XlpyPythonInitialization",
 	Attributes: []schema.Attribute{
-		{Local: "userModified", Type: "xsd:boolean", Default: "false"},
+		{Local: "userModified", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSXlpy, Local: "code"},
@@ -183,17 +183,17 @@ var tXlpyPythonInitialization = schema.Type{Name: markup.Name{Space: NSXlpy, Loc
 // (a Microsoft extension, microsoft/MS-XLSX/39-spreadsheetml-2023-python.xsd).
 type XlpyPythonInitialization struct{ Node markup.Node }
 
-// UserModified returns the userModified attribute, or "false" and false when it is absent.
+// UserModified returns the userModified attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v XlpyPythonInitialization) UserModified() (bool, bool) {
 	if _, ok := v.Node.Attr("", "userModified"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "userModified")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "userModified", schema.Bool)
 }
 
 // SetUserModified sets the userModified attribute.
 func (v XlpyPythonInitialization) SetUserModified(x bool) error {
-	return schema.SetBool(v.Node, "", "userModified", x)
+	return rXsdBoolean.SetBool(v.Node, "", "userModified", x)
 }
 
 // Code returns the first xlpy:code child, zero if there is none.

@@ -11,6 +11,7 @@ import (
 	"iter"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tInteger255 = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Integer255"}, View: "Integer255",
@@ -23,14 +24,14 @@ var tInteger255 = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Integer255
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type Integer255 struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v Integer255) Val() (int64, bool) {
-	return schema.Int(v.Node, NS, "val")
+	return schema.Restrict(rMInteger255, v.Node, NS, "val", schema.Int)
 }
 
 // SetVal sets the m:val attribute.
 func (v Integer255) SetVal(x int64) error {
-	return schema.SetInt(v.Node, NS, "val", x)
+	return rMInteger255.Set(v.Node, NS, "val", strconv.FormatInt(x, 10))
 }
 
 var tInteger2 = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Integer2"}, View: "Integer2",
@@ -43,14 +44,14 @@ var tInteger2 = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Integer2"}, 
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type Integer2 struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v Integer2) Val() (int64, bool) {
-	return schema.Int(v.Node, NS, "val")
+	return schema.Restrict(rMInteger2, v.Node, NS, "val", schema.Int)
 }
 
 // SetVal sets the m:val attribute.
 func (v Integer2) SetVal(x int64) error {
-	return schema.SetInt(v.Node, NS, "val", x)
+	return rMInteger2.Set(v.Node, NS, "val", strconv.FormatInt(x, 10))
 }
 
 var tSpacingRule = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SpacingRule"}, View: "SpacingRule",
@@ -63,14 +64,14 @@ var tSpacingRule = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SpacingRu
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type SpacingRule struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v SpacingRule) Val() (int64, bool) {
-	return schema.Int(v.Node, NS, "val")
+	return schema.Restrict(rMSpacingRule, v.Node, NS, "val", schema.Int)
 }
 
 // SetVal sets the m:val attribute.
 func (v SpacingRule) SetVal(x int64) error {
-	return schema.SetInt(v.Node, NS, "val", x)
+	return rMSpacingRule.Set(v.Node, NS, "val", strconv.FormatInt(x, 10))
 }
 
 var tUnSignedInteger = schema.Type{Name: markup.Name{Space: NS, Local: "CT_UnSignedInteger"}, View: "UnSignedInteger",
@@ -83,14 +84,14 @@ var tUnSignedInteger = schema.Type{Name: markup.Name{Space: NS, Local: "CT_UnSig
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type UnSignedInteger struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v UnSignedInteger) Val() (uint64, bool) {
-	return schema.Uint(v.Node, NS, "val")
+	return schema.Restrict(rMUnSignedInteger, v.Node, NS, "val", schema.Uint)
 }
 
 // SetVal sets the m:val attribute.
 func (v UnSignedInteger) SetVal(x uint64) error {
-	return schema.SetUint(v.Node, NS, "val", x)
+	return rMUnSignedInteger.Set(v.Node, NS, "val", strconv.FormatUint(x, 10))
 }
 
 var tChar = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Char"}, View: "Char",
@@ -103,14 +104,14 @@ var tChar = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Char"}, View: "C
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type Char struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v Char) Val() (string, bool) {
-	return v.Node.Attr(NS, "val")
+	return schema.Restrict(rMChar, v.Node, NS, "val", markup.Node.Attr)
 }
 
 // SetVal sets the m:val attribute.
 func (v Char) SetVal(x string) error {
-	return schema.SetAttr(v.Node, NS, "val", x)
+	return rMChar.Set(v.Node, NS, "val", x)
 }
 
 var tOnOff = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OnOff"}, View: "OnOff",
@@ -123,14 +124,14 @@ var tOnOff = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OnOff"}, View: 
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type OnOff struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v OnOff) Val() (bool, bool) {
-	return schema.Bool(v.Node, NS, "val")
+	return schema.Restrict(rSOnOff, v.Node, NS, "val", schema.Bool)
 }
 
 // SetVal sets the m:val attribute.
 func (v OnOff) SetVal(x bool) error {
-	return schema.SetBool(v.Node, NS, "val", x)
+	return rSOnOff.SetBool(v.Node, NS, "val", x)
 }
 
 var tString = schema.Type{Name: markup.Name{Space: NS, Local: "CT_String"}, View: "String",
@@ -163,14 +164,14 @@ var tXAlign = schema.Type{Name: markup.Name{Space: NS, Local: "CT_XAlign"}, View
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type XAlign struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v XAlign) Val() (schema.XAlign, bool) {
-	return schema.Enum[schema.XAlign](v.Node, NS, "val")
+	return schema.Restrict(rSXAlign, v.Node, NS, "val", schema.Enum[schema.XAlign])
 }
 
 // SetVal sets the m:val attribute.
 func (v XAlign) SetVal(x schema.XAlign) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rSXAlign.Set(v.Node, NS, "val", string(x))
 }
 
 var tYAlign = schema.Type{Name: markup.Name{Space: NS, Local: "CT_YAlign"}, View: "YAlign",
@@ -183,14 +184,14 @@ var tYAlign = schema.Type{Name: markup.Name{Space: NS, Local: "CT_YAlign"}, View
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type YAlign struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v YAlign) Val() (schema.YAlign, bool) {
-	return schema.Enum[schema.YAlign](v.Node, NS, "val")
+	return schema.Restrict(rSYAlign, v.Node, NS, "val", schema.Enum[schema.YAlign])
 }
 
 // SetVal sets the m:val attribute.
 func (v YAlign) SetVal(x schema.YAlign) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rSYAlign.Set(v.Node, NS, "val", string(x))
 }
 
 var tShp = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Shp"}, View: "Shp",
@@ -203,14 +204,14 @@ var tShp = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Shp"}, View: "Shp
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type Shp struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v Shp) Val() (ShpValue, bool) {
-	return schema.Enum[ShpValue](v.Node, NS, "val")
+	return schema.Restrict(rMShp, v.Node, NS, "val", schema.Enum[ShpValue])
 }
 
 // SetVal sets the m:val attribute.
 func (v Shp) SetVal(x ShpValue) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rMShp.Set(v.Node, NS, "val", string(x))
 }
 
 var tFType = schema.Type{Name: markup.Name{Space: NS, Local: "CT_FType"}, View: "FType",
@@ -223,14 +224,14 @@ var tFType = schema.Type{Name: markup.Name{Space: NS, Local: "CT_FType"}, View: 
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type FType struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v FType) Val() (FTypeValue, bool) {
-	return schema.Enum[FTypeValue](v.Node, NS, "val")
+	return schema.Restrict(rMFType, v.Node, NS, "val", schema.Enum[FTypeValue])
 }
 
 // SetVal sets the m:val attribute.
 func (v FType) SetVal(x FTypeValue) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rMFType.Set(v.Node, NS, "val", string(x))
 }
 
 var tLimLoc = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LimLoc"}, View: "LimLoc",
@@ -243,14 +244,14 @@ var tLimLoc = schema.Type{Name: markup.Name{Space: NS, Local: "CT_LimLoc"}, View
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type LimLoc struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v LimLoc) Val() (LimLocValue, bool) {
-	return schema.Enum[LimLocValue](v.Node, NS, "val")
+	return schema.Restrict(rMLimLoc, v.Node, NS, "val", schema.Enum[LimLocValue])
 }
 
 // SetVal sets the m:val attribute.
 func (v LimLoc) SetVal(x LimLocValue) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rMLimLoc.Set(v.Node, NS, "val", string(x))
 }
 
 var tTopBot = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TopBot"}, View: "TopBot",
@@ -263,14 +264,14 @@ var tTopBot = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TopBot"}, View
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type TopBot struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v TopBot) Val() (TopBotValue, bool) {
-	return schema.Enum[TopBotValue](v.Node, NS, "val")
+	return schema.Restrict(rMTopBot, v.Node, NS, "val", schema.Enum[TopBotValue])
 }
 
 // SetVal sets the m:val attribute.
 func (v TopBot) SetVal(x TopBotValue) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rMTopBot.Set(v.Node, NS, "val", string(x))
 }
 
 var tScript = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Script"}, View: "Script",
@@ -283,14 +284,14 @@ var tScript = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Script"}, View
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type Script struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v Script) Val() (ScriptValue, bool) {
-	return schema.Enum[ScriptValue](v.Node, NS, "val")
+	return schema.Restrict(rMScript, v.Node, NS, "val", schema.Enum[ScriptValue])
 }
 
 // SetVal sets the m:val attribute.
 func (v Script) SetVal(x ScriptValue) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rMScript.Set(v.Node, NS, "val", string(x))
 }
 
 var tStyle = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Style"}, View: "Style",
@@ -303,14 +304,14 @@ var tStyle = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Style"}, View: 
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type Style struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v Style) Val() (StyleValue, bool) {
-	return schema.Enum[StyleValue](v.Node, NS, "val")
+	return schema.Restrict(rMStyle, v.Node, NS, "val", schema.Enum[StyleValue])
 }
 
 // SetVal sets the m:val attribute.
 func (v Style) SetVal(x StyleValue) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rMStyle.Set(v.Node, NS, "val", string(x))
 }
 
 var tManualBreak = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ManualBreak"}, View: "ManualBreak",
@@ -323,14 +324,14 @@ var tManualBreak = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ManualBre
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type ManualBreak struct{ Node markup.Node }
 
-// AlnAt returns the m:alnAt attribute.
+// AlnAt returns the m:alnAt attribute. Text outside the schema's type reads as absent.
 func (v ManualBreak) AlnAt() (int64, bool) {
-	return schema.Int(v.Node, NS, "alnAt")
+	return schema.Restrict(rMInteger255, v.Node, NS, "alnAt", schema.Int)
 }
 
 // SetAlnAt sets the m:alnAt attribute.
 func (v ManualBreak) SetAlnAt(x int64) error {
-	return schema.SetInt(v.Node, NS, "alnAt", x)
+	return rMInteger255.Set(v.Node, NS, "alnAt", strconv.FormatInt(x, 10))
 }
 
 var tRPR = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RPR"}, View: "RPR",
@@ -4440,14 +4441,14 @@ var tOMathJc = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OMathJc"}, Vi
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type OMathJc struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v OMathJc) Val() (Jc, bool) {
-	return schema.Enum[Jc](v.Node, NS, "val")
+	return schema.Restrict(rMJc, v.Node, NS, "val", schema.Enum[Jc])
 }
 
 // SetVal sets the m:val attribute.
 func (v OMathJc) SetVal(x Jc) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rMJc.Set(v.Node, NS, "val", string(x))
 }
 
 var tOMathParaPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OMathParaPr"}, View: "OMathParaPr",
@@ -4481,14 +4482,14 @@ var tTwipsMeasure = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TwipsMea
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type TwipsMeasure struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v TwipsMeasure) Val() (schema.Twips, bool) {
-	return schema.Measure[schema.Twips](v.Node, NS, "val")
+	return schema.Restrict(rSTwipsMeasure, v.Node, NS, "val", schema.Measure[schema.Twips])
 }
 
 // SetVal sets the m:val attribute.
 func (v TwipsMeasure) SetVal(x schema.Twips) error {
-	return schema.SetMeasure(v.Node, NS, "val", x)
+	return rSTwipsMeasure.Set(v.Node, NS, "val", strconv.FormatInt(int64(x), 10))
 }
 
 var tBreakBin = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BreakBin"}, View: "BreakBin",
@@ -4501,14 +4502,14 @@ var tBreakBin = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BreakBin"}, 
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type BreakBin struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v BreakBin) Val() (BreakBinValue, bool) {
-	return schema.Enum[BreakBinValue](v.Node, NS, "val")
+	return schema.Restrict(rMBreakBin, v.Node, NS, "val", schema.Enum[BreakBinValue])
 }
 
 // SetVal sets the m:val attribute.
 func (v BreakBin) SetVal(x BreakBinValue) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rMBreakBin.Set(v.Node, NS, "val", string(x))
 }
 
 var tBreakBinSub = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BreakBinSub"}, View: "BreakBinSub",
@@ -4521,14 +4522,14 @@ var tBreakBinSub = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BreakBinS
 // (ECMA-376 Part 1, transitional/shared-math.xsd).
 type BreakBinSub struct{ Node markup.Node }
 
-// Val returns the m:val attribute.
+// Val returns the m:val attribute. Text outside the schema's type reads as absent.
 func (v BreakBinSub) Val() (BreakBinSubValue, bool) {
-	return schema.Enum[BreakBinSubValue](v.Node, NS, "val")
+	return schema.Restrict(rMBreakBinSub, v.Node, NS, "val", schema.Enum[BreakBinSubValue])
 }
 
 // SetVal sets the m:val attribute.
 func (v BreakBinSub) SetVal(x BreakBinSubValue) error {
-	return schema.SetAttr(v.Node, NS, "val", string(x))
+	return rMBreakBinSub.Set(v.Node, NS, "val", string(x))
 }
 
 var tMathPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_MathPr"}, View: "MathPr",

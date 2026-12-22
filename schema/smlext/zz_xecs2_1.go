@@ -10,6 +10,7 @@ package smlext
 import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tXecs2ExternalCodeServiceImageAsInputExt = schema.Type{Name: markup.Name{Space: NSXecs2, Local: "CT_ExternalCodeServiceImageAsInputExt"}, View: "Xecs2ExternalCodeServiceImageAsInputExt",
@@ -35,8 +36,8 @@ func (v Xecs2ExternalCodeServiceImageAsInputExt) EnsureExternalCodeServiceImageA
 
 var tXecs2ExternalCodeServiceImageAsInput = schema.Type{Name: markup.Name{Space: NSXecs2, Local: "CT_ExternalCodeServiceImageAsInput"}, View: "Xecs2ExternalCodeServiceImageAsInput",
 	Attributes: []schema.Attribute{
-		{Local: "maxWidth", Type: "xsd:unsignedInt", Default: "0"},
-		{Local: "maxHeight", Type: "xsd:unsignedInt", Default: "0"},
+		{Local: "maxWidth", Type: "xsd:unsignedInt", Default: "0", HasDefault: true},
+		{Local: "maxHeight", Type: "xsd:unsignedInt", Default: "0", HasDefault: true},
 	},
 }
 
@@ -44,28 +45,28 @@ var tXecs2ExternalCodeServiceImageAsInput = schema.Type{Name: markup.Name{Space:
 // (a Microsoft extension, microsoft/MS-XLSX/44-spreadsheetml-2025-externalcodeservice2.xsd).
 type Xecs2ExternalCodeServiceImageAsInput struct{ Node markup.Node }
 
-// MaxWidth returns the maxWidth attribute, or "0" and false when it is absent.
+// MaxWidth returns the maxWidth attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Xecs2ExternalCodeServiceImageAsInput) MaxWidth() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "maxWidth"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, "", "maxWidth")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "maxWidth", schema.Uint)
 }
 
 // SetMaxWidth sets the maxWidth attribute.
 func (v Xecs2ExternalCodeServiceImageAsInput) SetMaxWidth(x uint64) error {
-	return schema.SetUint(v.Node, "", "maxWidth", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "maxWidth", strconv.FormatUint(x, 10))
 }
 
-// MaxHeight returns the maxHeight attribute, or "0" and false when it is absent.
+// MaxHeight returns the maxHeight attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Xecs2ExternalCodeServiceImageAsInput) MaxHeight() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "maxHeight"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, "", "maxHeight")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "maxHeight", schema.Uint)
 }
 
 // SetMaxHeight sets the maxHeight attribute.
 func (v Xecs2ExternalCodeServiceImageAsInput) SetMaxHeight(x uint64) error {
-	return schema.SetUint(v.Node, "", "maxHeight", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "maxHeight", strconv.FormatUint(x, 10))
 }

@@ -15,9 +15,9 @@ import (
 
 var tIactActionData = schema.Type{Name: markup.Name{Space: NSIact, Local: "CT_ActionData"}, View: "IactActionData",
 	Attributes: []schema.Attribute{
-		{Space: markup.XMLNamespace, Local: "id", Type: "xsd:string"},
-		{Local: "name", Type: "iact:ST_DataName", Default: "stroke"},
-		{Local: "ref", Type: "xsd:anyURI"},
+		{Space: markup.XMLNamespace, Local: "id", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "name", Type: "iact:ST_DataName", Default: "stroke", HasDefault: true},
+		{Local: "ref", Type: "xsd:anyURI", Default: "", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSIact, Local: "transform"},
@@ -30,8 +30,11 @@ var tIactActionData = schema.Type{Name: markup.Name{Space: NSIact, Local: "CT_Ac
 // (a Microsoft extension, microsoft/MS-ODRAWXML/19-powerpoint-2014-inkaction.xsd).
 type IactActionData struct{ Node markup.Node }
 
-// XMLID returns the xml:id attribute.
+// XMLID returns the xml:id attribute, or "" and false when it is absent.
 func (v IactActionData) XMLID() (string, bool) {
+	if _, ok := v.Node.Attr(markup.XMLNamespace, "id"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(markup.XMLNamespace, "id")
 }
 
@@ -53,8 +56,11 @@ func (v IactActionData) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// Ref returns the ref attribute.
+// Ref returns the ref attribute, or "" and false when it is absent.
 func (v IactActionData) Ref() (string, bool) {
+	if _, ok := v.Node.Attr("", "ref"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "ref")
 }
 
@@ -120,8 +126,8 @@ func (v IactActionData) EachTraceView() iter.Seq[markup.Node] {
 
 var tIactActionDataGroup = schema.Type{Name: markup.Name{Space: NSIact, Local: "CT_ActionDataGroup"}, View: "IactActionDataGroup",
 	Attributes: []schema.Attribute{
-		{Space: markup.XMLNamespace, Local: "id", Type: "xsd:string"},
-		{Local: "name", Type: "iact:ST_DataName", Default: "stroke"},
+		{Space: markup.XMLNamespace, Local: "id", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "name", Type: "iact:ST_DataName", Default: "stroke", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSIact, Local: "actionData", TypeSpace: NSIact, TypeName: "CT_ActionData", Many: true},
@@ -132,8 +138,11 @@ var tIactActionDataGroup = schema.Type{Name: markup.Name{Space: NSIact, Local: "
 // (a Microsoft extension, microsoft/MS-ODRAWXML/19-powerpoint-2014-inkaction.xsd).
 type IactActionDataGroup struct{ Node markup.Node }
 
-// XMLID returns the xml:id attribute.
+// XMLID returns the xml:id attribute, or "" and false when it is absent.
 func (v IactActionDataGroup) XMLID() (string, bool) {
+	if _, ok := v.Node.Attr(markup.XMLNamespace, "id"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(markup.XMLNamespace, "id")
 }
 
@@ -180,7 +189,7 @@ func (v IactActionDataGroup) EachActionData() iter.Seq[IactActionData] {
 var tIactActionProperty = schema.Type{Name: markup.Name{Space: NSIact, Local: "CT_ActionProperty"}, View: "IactActionProperty",
 	Attributes: []schema.Attribute{
 		{Local: "name", Type: "iact:ST_PropertyName", Required: true},
-		{Local: "value", Type: "iact:ST_PropertyValue", Default: "ink"},
+		{Local: "value", Type: "iact:ST_PropertyValue", Default: "ink", HasDefault: true},
 	},
 }
 
@@ -213,7 +222,7 @@ func (v IactActionProperty) SetValue(x string) error {
 
 var tIactAction = schema.Type{Name: markup.Name{Space: NSIact, Local: "CT_Action"}, View: "IactAction",
 	Attributes: []schema.Attribute{
-		{Space: markup.XMLNamespace, Local: "id", Type: "xsd:string"},
+		{Space: markup.XMLNamespace, Local: "id", Type: "xsd:string", Default: "", HasDefault: true},
 		{Local: "type", Type: "iact:ST_ActionType", Required: true},
 		{Local: "startTime", Type: "xsd:decimal", Required: true},
 	},
@@ -228,8 +237,11 @@ var tIactAction = schema.Type{Name: markup.Name{Space: NSIact, Local: "CT_Action
 // (a Microsoft extension, microsoft/MS-ODRAWXML/19-powerpoint-2014-inkaction.xsd).
 type IactAction struct{ Node markup.Node }
 
-// XMLID returns the xml:id attribute.
+// XMLID returns the xml:id attribute, or "" and false when it is absent.
 func (v IactAction) XMLID() (string, bool) {
+	if _, ok := v.Node.Attr(markup.XMLNamespace, "id"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(markup.XMLNamespace, "id")
 }
 
@@ -248,14 +260,14 @@ func (v IactAction) SetType(x string) error {
 	return schema.SetAttr(v.Node, "", "type", x)
 }
 
-// StartTime returns the startTime attribute.
+// StartTime returns the startTime attribute. Text outside the schema's type reads as absent.
 func (v IactAction) StartTime() (float64, bool) {
-	return schema.Float(v.Node, "", "startTime")
+	return schema.Restrict(rXsdDecimal, v.Node, "", "startTime", schema.Float)
 }
 
 // SetStartTime sets the startTime attribute.
 func (v IactAction) SetStartTime(x float64) error {
-	return schema.SetFloat(v.Node, "", "startTime", x)
+	return rXsdDecimal.Set(v.Node, "", "startTime", schema.FormatFloat(x))
 }
 
 // Property returns the first iact:property child, zero if there is none.
@@ -326,7 +338,7 @@ func (v IactAction) EachActionDataGroup() iter.Seq[IactActionDataGroup] {
 
 var tIactActionGroup = schema.Type{Name: markup.Name{Space: NSIact, Local: "CT_ActionGroup"}, View: "IactActionGroup",
 	Attributes: []schema.Attribute{
-		{Space: markup.XMLNamespace, Local: "id", Type: "xsd:string"},
+		{Space: markup.XMLNamespace, Local: "id", Type: "xsd:string", Default: "", HasDefault: true},
 		{Local: "type", Type: "iact:ST_ActionType", Required: true},
 		{Local: "startTime", Type: "xsd:decimal", Required: true},
 	},
@@ -339,8 +351,11 @@ var tIactActionGroup = schema.Type{Name: markup.Name{Space: NSIact, Local: "CT_A
 // (a Microsoft extension, microsoft/MS-ODRAWXML/19-powerpoint-2014-inkaction.xsd).
 type IactActionGroup struct{ Node markup.Node }
 
-// XMLID returns the xml:id attribute.
+// XMLID returns the xml:id attribute, or "" and false when it is absent.
 func (v IactActionGroup) XMLID() (string, bool) {
+	if _, ok := v.Node.Attr(markup.XMLNamespace, "id"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(markup.XMLNamespace, "id")
 }
 
@@ -359,14 +374,14 @@ func (v IactActionGroup) SetType(x string) error {
 	return schema.SetAttr(v.Node, "", "type", x)
 }
 
-// StartTime returns the startTime attribute.
+// StartTime returns the startTime attribute. Text outside the schema's type reads as absent.
 func (v IactActionGroup) StartTime() (float64, bool) {
-	return schema.Float(v.Node, "", "startTime")
+	return schema.Restrict(rXsdDecimal, v.Node, "", "startTime", schema.Float)
 }
 
 // SetStartTime sets the startTime attribute.
 func (v IactActionGroup) SetStartTime(x float64) error {
-	return schema.SetFloat(v.Node, "", "startTime", x)
+	return rXsdDecimal.Set(v.Node, "", "startTime", schema.FormatFloat(x))
 }
 
 // Action returns the first iact:action child, zero if there is none.
@@ -393,7 +408,7 @@ func (v IactActionGroup) EachAction() iter.Seq[IactAction] {
 
 var tIactActions = schema.Type{Name: markup.Name{Space: NSIact, Local: "CT_Actions"}, View: "IactActions",
 	Attributes: []schema.Attribute{
-		{Space: markup.XMLNamespace, Local: "id", Type: "xsd:string"},
+		{Space: markup.XMLNamespace, Local: "id", Type: "xsd:string", Default: "", HasDefault: true},
 		{Local: "lengthUnit", Type: "inkml:ST_StandardLengthUnits", Required: true},
 		{Local: "timeUnit", Type: "inkml:ST_StandardTimeUnits", Required: true},
 	},
@@ -408,8 +423,11 @@ var tIactActions = schema.Type{Name: markup.Name{Space: NSIact, Local: "CT_Actio
 // (a Microsoft extension, microsoft/MS-ODRAWXML/19-powerpoint-2014-inkaction.xsd).
 type IactActions struct{ Node markup.Node }
 
-// XMLID returns the xml:id attribute.
+// XMLID returns the xml:id attribute, or "" and false when it is absent.
 func (v IactActions) XMLID() (string, bool) {
+	if _, ok := v.Node.Attr(markup.XMLNamespace, "id"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(markup.XMLNamespace, "id")
 }
 

@@ -68,14 +68,14 @@ func (v Characteristic) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// Relation returns the relation attribute.
+// Relation returns the relation attribute. Text outside the schema's type reads as absent.
 func (v Characteristic) Relation() (Relation, bool) {
-	return schema.Enum[Relation](v.Node, "", "relation")
+	return schema.Restrict(rAcRelation, v.Node, "", "relation", schema.Enum[Relation])
 }
 
 // SetRelation sets the relation attribute.
 func (v Characteristic) SetRelation(x Relation) error {
-	return schema.SetAttr(v.Node, "", "relation", string(x))
+	return rAcRelation.Set(v.Node, "", "relation", string(x))
 }
 
 // Val returns the val attribute.

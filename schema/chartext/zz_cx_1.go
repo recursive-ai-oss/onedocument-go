@@ -12,12 +12,13 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dml"
+	"strconv"
 )
 
 var tCxFeatureExtension = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_FeatureExtension"}, View: "CxFeatureExtension",
 	Attributes: []schema.Attribute{
 		{Local: "feature", Type: "xsd:string", Required: true},
-		{Local: "drop", Type: "cx:ST_ExtensionDropMode", Default: "never"},
+		{Local: "drop", Type: "cx:ST_ExtensionDropMode", Default: "never", HasDefault: true},
 	},
 	AnyElement: true,
 }
@@ -36,17 +37,17 @@ func (v CxFeatureExtension) SetFeature(x string) error {
 	return schema.SetAttr(v.Node, "", "feature", x)
 }
 
-// Drop returns the drop attribute, or "never" and false when it is absent.
+// Drop returns the drop attribute, or "never" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxFeatureExtension) Drop() (CxExtensionDropMode, bool) {
 	if _, ok := v.Node.Attr("", "drop"); !ok {
 		return CxExtensionDropMode("never"), false
 	}
-	return schema.Enum[CxExtensionDropMode](v.Node, "", "drop")
+	return schema.Restrict(rCxExtensionDropMode, v.Node, "", "drop", schema.Enum[CxExtensionDropMode])
 }
 
 // SetDrop sets the drop attribute.
 func (v CxFeatureExtension) SetDrop(x CxExtensionDropMode) error {
-	return schema.SetAttr(v.Node, "", "drop", string(x))
+	return rCxExtensionDropMode.Set(v.Node, "", "drop", string(x))
 }
 
 var tCxExtension = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Extension"}, View: "CxExtension",
@@ -123,14 +124,14 @@ func (v CxNumberFormat) SetFormatCode(x string) error {
 	return schema.SetAttr(v.Node, "", "formatCode", x)
 }
 
-// SourceLinked returns the sourceLinked attribute.
+// SourceLinked returns the sourceLinked attribute. Text outside the schema's type reads as absent.
 func (v CxNumberFormat) SourceLinked() (bool, bool) {
-	return schema.Bool(v.Node, "", "sourceLinked")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "sourceLinked", schema.Bool)
 }
 
 // SetSourceLinked sets the sourceLinked attribute.
 func (v CxNumberFormat) SetSourceLinked(x bool) error {
-	return schema.SetBool(v.Node, "", "sourceLinked", x)
+	return rXsdBoolean.SetBool(v.Node, "", "sourceLinked", x)
 }
 
 var tCxRelId = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_RelId"}, View: "CxRelId",
@@ -219,19 +220,19 @@ func (v CxExternalData) SetRID(x string) error {
 	return schema.SetAttr(v.Node, nsR, "id", x)
 }
 
-// AutoUpdate returns the autoUpdate attribute.
+// AutoUpdate returns the autoUpdate attribute. Text outside the schema's type reads as absent.
 func (v CxExternalData) AutoUpdate() (bool, bool) {
-	return schema.Bool(v.Node, "", "autoUpdate")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "autoUpdate", schema.Bool)
 }
 
 // SetAutoUpdate sets the autoUpdate attribute.
 func (v CxExternalData) SetAutoUpdate(x bool) error {
-	return schema.SetBool(v.Node, "", "autoUpdate", x)
+	return rXsdBoolean.SetBool(v.Node, "", "autoUpdate", x)
 }
 
 var tCxFormula = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Formula"}, View: "CxFormula",
 	Attributes: []schema.Attribute{
-		{Local: "dir", Type: "cx:ST_FormulaDirection", Default: "col"},
+		{Local: "dir", Type: "cx:ST_FormulaDirection", Default: "col", HasDefault: true},
 	},
 	Text: "xsd:string",
 }
@@ -250,17 +251,17 @@ func (v CxFormula) SetValue(x string) error {
 	return schema.SetText(v.Node, x)
 }
 
-// Dir returns the dir attribute, or "col" and false when it is absent.
+// Dir returns the dir attribute, or "col" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxFormula) Dir() (CxFormulaDirection, bool) {
 	if _, ok := v.Node.Attr("", "dir"); !ok {
 		return CxFormulaDirection("col"), false
 	}
-	return schema.Enum[CxFormulaDirection](v.Node, "", "dir")
+	return schema.Restrict(rCxFormulaDirection, v.Node, "", "dir", schema.Enum[CxFormulaDirection])
 }
 
 // SetDir sets the dir attribute.
 func (v CxFormula) SetDir(x CxFormulaDirection) error {
-	return schema.SetAttr(v.Node, "", "dir", string(x))
+	return rCxFormulaDirection.Set(v.Node, "", "dir", string(x))
 }
 
 var tCxDataId = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_DataId"}, View: "CxDataId",
@@ -273,14 +274,14 @@ var tCxDataId = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_DataId"}, 
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxDataId struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v CxDataId) Val() (uint64, bool) {
-	return schema.Uint(v.Node, "", "val")
+	return schema.Restrict(rCxDataId, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
 func (v CxDataId) SetVal(x uint64) error {
-	return schema.SetUint(v.Node, "", "val", x)
+	return rCxDataId.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
 var tCxStringValue = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_StringValue"}, View: "CxStringValue",
@@ -304,14 +305,14 @@ func (v CxStringValue) SetValue(x string) error {
 	return schema.SetText(v.Node, x)
 }
 
-// Idx returns the idx attribute.
+// Idx returns the idx attribute. Text outside the schema's type reads as absent.
 func (v CxStringValue) Idx() (uint64, bool) {
-	return schema.Uint(v.Node, "", "idx")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "idx", schema.Uint)
 }
 
 // SetIdx sets the idx attribute.
 func (v CxStringValue) SetIdx(x uint64) error {
-	return schema.SetUint(v.Node, "", "idx", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "idx", strconv.FormatUint(x, 10))
 }
 
 var tCxStringLevel = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_StringLevel"}, View: "CxStringLevel",
@@ -328,14 +329,14 @@ var tCxStringLevel = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Strin
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxStringLevel struct{ Node markup.Node }
 
-// PtCount returns the ptCount attribute.
+// PtCount returns the ptCount attribute. Text outside the schema's type reads as absent.
 func (v CxStringLevel) PtCount() (uint64, bool) {
-	return schema.Uint(v.Node, "", "ptCount")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "ptCount", schema.Uint)
 }
 
 // SetPtCount sets the ptCount attribute.
 func (v CxStringLevel) SetPtCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "ptCount", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "ptCount", strconv.FormatUint(x, 10))
 }
 
 // Name returns the name attribute.
@@ -385,14 +386,14 @@ var tCxStringDimension = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_S
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxStringDimension struct{ Node markup.Node }
 
-// Type returns the type attribute.
+// Type returns the type attribute. Text outside the schema's type reads as absent.
 func (v CxStringDimension) Type() (CxStringDimensionType, bool) {
-	return schema.Enum[CxStringDimensionType](v.Node, "", "type")
+	return schema.Restrict(rCxStringDimensionType, v.Node, "", "type", schema.Enum[CxStringDimensionType])
 }
 
 // SetType sets the type attribute.
 func (v CxStringDimension) SetType(x CxStringDimensionType) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rCxStringDimensionType.Set(v.Node, "", "type", string(x))
 }
 
 // F returns the first cx:f child, zero if there is none.
@@ -452,22 +453,22 @@ type CxNumericValue struct{ Node markup.Node }
 
 // Value returns the character content.
 func (v CxNumericValue) Value() (float64, bool) {
-	return schema.ParseFloat(v.Node.Text())
+	return schema.ParseFloat(rXsdDouble.Text(v.Node))
 }
 
 // SetValue replaces the character content.
 func (v CxNumericValue) SetValue(x float64) error {
-	return schema.SetText(v.Node, schema.FormatFloat(x))
+	return rXsdDouble.SetText(v.Node, schema.FormatFloat(x))
 }
 
-// Idx returns the idx attribute.
+// Idx returns the idx attribute. Text outside the schema's type reads as absent.
 func (v CxNumericValue) Idx() (uint64, bool) {
-	return schema.Uint(v.Node, "", "idx")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "idx", schema.Uint)
 }
 
 // SetIdx sets the idx attribute.
 func (v CxNumericValue) SetIdx(x uint64) error {
-	return schema.SetUint(v.Node, "", "idx", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "idx", strconv.FormatUint(x, 10))
 }
 
 var tCxNumericLevel = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_NumericLevel"}, View: "CxNumericLevel",
@@ -485,14 +486,14 @@ var tCxNumericLevel = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Nume
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxNumericLevel struct{ Node markup.Node }
 
-// PtCount returns the ptCount attribute.
+// PtCount returns the ptCount attribute. Text outside the schema's type reads as absent.
 func (v CxNumericLevel) PtCount() (uint64, bool) {
-	return schema.Uint(v.Node, "", "ptCount")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "ptCount", schema.Uint)
 }
 
 // SetPtCount sets the ptCount attribute.
 func (v CxNumericLevel) SetPtCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "ptCount", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "ptCount", strconv.FormatUint(x, 10))
 }
 
 // FormatCode returns the formatCode attribute.
@@ -552,14 +553,14 @@ var tCxNumericDimension = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxNumericDimension struct{ Node markup.Node }
 
-// Type returns the type attribute.
+// Type returns the type attribute. Text outside the schema's type reads as absent.
 func (v CxNumericDimension) Type() (CxNumericDimensionType, bool) {
-	return schema.Enum[CxNumericDimensionType](v.Node, "", "type")
+	return schema.Restrict(rCxNumericDimensionType, v.Node, "", "type", schema.Enum[CxNumericDimensionType])
 }
 
 // SetType sets the type attribute.
 func (v CxNumericDimension) SetType(x CxNumericDimensionType) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rCxNumericDimensionType.Set(v.Node, "", "type", string(x))
 }
 
 // F returns the first cx:f child, zero if there is none.
@@ -621,14 +622,14 @@ var tCxData = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Data"}, View
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxData struct{ Node markup.Node }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v CxData) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rCxDataId, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v CxData) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rCxDataId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // NumDim returns the first cx:numDim child, zero if there is none.
@@ -819,31 +820,31 @@ var tCxOffset = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Offset"}, 
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxOffset struct{ Node markup.Node }
 
-// Top returns the top attribute.
+// Top returns the top attribute. Text outside the schema's type reads as absent.
 func (v CxOffset) Top() (float64, bool) {
-	return schema.Float(v.Node, "", "top")
+	return schema.Restrict(rXsdDouble, v.Node, "", "top", schema.Float)
 }
 
 // SetTop sets the top attribute.
 func (v CxOffset) SetTop(x float64) error {
-	return schema.SetFloat(v.Node, "", "top", x)
+	return rXsdDouble.Set(v.Node, "", "top", schema.FormatFloat(x))
 }
 
-// Left returns the left attribute.
+// Left returns the left attribute. Text outside the schema's type reads as absent.
 func (v CxOffset) Left() (float64, bool) {
-	return schema.Float(v.Node, "", "left")
+	return schema.Restrict(rXsdDouble, v.Node, "", "left", schema.Float)
 }
 
 // SetLeft sets the left attribute.
 func (v CxOffset) SetLeft(x float64) error {
-	return schema.SetFloat(v.Node, "", "left", x)
+	return rXsdDouble.Set(v.Node, "", "left", schema.FormatFloat(x))
 }
 
 var tCxChartTitle = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_ChartTitle"}, View: "CxChartTitle",
 	Attributes: []schema.Attribute{
-		{Local: "pos", Type: "cx:ST_SidePos", Default: "t"},
-		{Local: "align", Type: "cx:ST_PosAlign", Default: "ctr"},
-		{Local: "overlay", Type: "xsd:boolean", Default: "0"},
+		{Local: "pos", Type: "cx:ST_SidePos", Default: "t", HasDefault: true},
+		{Local: "align", Type: "cx:ST_PosAlign", Default: "ctr", HasDefault: true},
+		{Local: "overlay", Type: "xsd:boolean", Default: "0", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSCx, Local: "tx", TypeSpace: NSCx, TypeName: "CT_Text"},
@@ -858,43 +859,43 @@ var tCxChartTitle = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_ChartT
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxChartTitle struct{ Node markup.Node }
 
-// Pos returns the pos attribute, or "t" and false when it is absent.
+// Pos returns the pos attribute, or "t" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxChartTitle) Pos() (CxSidePos, bool) {
 	if _, ok := v.Node.Attr("", "pos"); !ok {
 		return CxSidePos("t"), false
 	}
-	return schema.Enum[CxSidePos](v.Node, "", "pos")
+	return schema.Restrict(rCxSidePos, v.Node, "", "pos", schema.Enum[CxSidePos])
 }
 
 // SetPos sets the pos attribute.
 func (v CxChartTitle) SetPos(x CxSidePos) error {
-	return schema.SetAttr(v.Node, "", "pos", string(x))
+	return rCxSidePos.Set(v.Node, "", "pos", string(x))
 }
 
-// Align returns the align attribute, or "ctr" and false when it is absent.
+// Align returns the align attribute, or "ctr" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxChartTitle) Align() (CxPosAlign, bool) {
 	if _, ok := v.Node.Attr("", "align"); !ok {
 		return CxPosAlign("ctr"), false
 	}
-	return schema.Enum[CxPosAlign](v.Node, "", "align")
+	return schema.Restrict(rCxPosAlign, v.Node, "", "align", schema.Enum[CxPosAlign])
 }
 
 // SetAlign sets the align attribute.
 func (v CxChartTitle) SetAlign(x CxPosAlign) error {
-	return schema.SetAttr(v.Node, "", "align", string(x))
+	return rCxPosAlign.Set(v.Node, "", "align", string(x))
 }
 
-// Overlay returns the overlay attribute, or "0" and false when it is absent.
+// Overlay returns the overlay attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxChartTitle) Overlay() (bool, bool) {
 	if _, ok := v.Node.Attr("", "overlay"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "overlay")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "overlay", schema.Bool)
 }
 
 // SetOverlay sets the overlay attribute.
 func (v CxChartTitle) SetOverlay(x bool) error {
-	return schema.SetBool(v.Node, "", "overlay", x)
+	return rXsdBoolean.SetBool(v.Node, "", "overlay", x)
 }
 
 // Tx returns the first cx:tx child, zero if there is none.
@@ -962,14 +963,14 @@ var tCxCategoryAxisScaling = schema.Type{Name: markup.Name{Space: NSCx, Local: "
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxCategoryAxisScaling struct{ Node markup.Node }
 
-// GapWidth returns the gapWidth attribute.
-func (v CxCategoryAxisScaling) GapWidth() (string, bool) {
-	return v.Node.Attr("", "gapWidth")
+// GapWidth returns the gapWidth attribute. Text outside the schema's type reads as absent.
+func (v CxCategoryAxisScaling) GapWidth() (schema.NumberOrToken, bool) {
+	return schema.Restrict(rCxGapWidthRatio, v.Node, "", "gapWidth", schema.NumberOrTokenAttr)
 }
 
 // SetGapWidth sets the gapWidth attribute.
-func (v CxCategoryAxisScaling) SetGapWidth(x string) error {
-	return schema.SetAttr(v.Node, "", "gapWidth", x)
+func (v CxCategoryAxisScaling) SetGapWidth(x schema.NumberOrToken) error {
+	return rCxGapWidthRatio.SetNumberOrToken(v.Node, "", "gapWidth", x)
 }
 
 var tCxValueAxisScaling = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_ValueAxisScaling"}, View: "CxValueAxisScaling",
@@ -985,44 +986,44 @@ var tCxValueAxisScaling = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxValueAxisScaling struct{ Node markup.Node }
 
-// Max returns the max attribute.
-func (v CxValueAxisScaling) Max() (string, bool) {
-	return v.Node.Attr("", "max")
+// Max returns the max attribute. Text outside the schema's type reads as absent.
+func (v CxValueAxisScaling) Max() (schema.NumberOrToken, bool) {
+	return schema.Restrict(rCxDoubleOrAutomatic, v.Node, "", "max", schema.NumberOrTokenAttr)
 }
 
 // SetMax sets the max attribute.
-func (v CxValueAxisScaling) SetMax(x string) error {
-	return schema.SetAttr(v.Node, "", "max", x)
+func (v CxValueAxisScaling) SetMax(x schema.NumberOrToken) error {
+	return rCxDoubleOrAutomatic.SetNumberOrToken(v.Node, "", "max", x)
 }
 
-// Min returns the min attribute.
-func (v CxValueAxisScaling) Min() (string, bool) {
-	return v.Node.Attr("", "min")
+// Min returns the min attribute. Text outside the schema's type reads as absent.
+func (v CxValueAxisScaling) Min() (schema.NumberOrToken, bool) {
+	return schema.Restrict(rCxDoubleOrAutomatic, v.Node, "", "min", schema.NumberOrTokenAttr)
 }
 
 // SetMin sets the min attribute.
-func (v CxValueAxisScaling) SetMin(x string) error {
-	return schema.SetAttr(v.Node, "", "min", x)
+func (v CxValueAxisScaling) SetMin(x schema.NumberOrToken) error {
+	return rCxDoubleOrAutomatic.SetNumberOrToken(v.Node, "", "min", x)
 }
 
-// MajorUnit returns the majorUnit attribute.
-func (v CxValueAxisScaling) MajorUnit() (string, bool) {
-	return v.Node.Attr("", "majorUnit")
+// MajorUnit returns the majorUnit attribute. Text outside the schema's type reads as absent.
+func (v CxValueAxisScaling) MajorUnit() (schema.NumberOrToken, bool) {
+	return schema.Restrict(rCxValueAxisUnit, v.Node, "", "majorUnit", schema.NumberOrTokenAttr)
 }
 
 // SetMajorUnit sets the majorUnit attribute.
-func (v CxValueAxisScaling) SetMajorUnit(x string) error {
-	return schema.SetAttr(v.Node, "", "majorUnit", x)
+func (v CxValueAxisScaling) SetMajorUnit(x schema.NumberOrToken) error {
+	return rCxValueAxisUnit.SetNumberOrToken(v.Node, "", "majorUnit", x)
 }
 
-// MinorUnit returns the minorUnit attribute.
-func (v CxValueAxisScaling) MinorUnit() (string, bool) {
-	return v.Node.Attr("", "minorUnit")
+// MinorUnit returns the minorUnit attribute. Text outside the schema's type reads as absent.
+func (v CxValueAxisScaling) MinorUnit() (schema.NumberOrToken, bool) {
+	return schema.Restrict(rCxValueAxisUnit, v.Node, "", "minorUnit", schema.NumberOrTokenAttr)
 }
 
 // SetMinorUnit sets the minorUnit attribute.
-func (v CxValueAxisScaling) SetMinorUnit(x string) error {
-	return schema.SetAttr(v.Node, "", "minorUnit", x)
+func (v CxValueAxisScaling) SetMinorUnit(x schema.NumberOrToken) error {
+	return rCxValueAxisUnit.SetNumberOrToken(v.Node, "", "minorUnit", x)
 }
 
 var tCxAxisTitle = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_AxisTitle"}, View: "CxAxisTitle",
@@ -1165,14 +1166,14 @@ var tCxAxisUnits = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_AxisUni
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxAxisUnits struct{ Node markup.Node }
 
-// Unit returns the unit attribute.
+// Unit returns the unit attribute. Text outside the schema's type reads as absent.
 func (v CxAxisUnits) Unit() (CxAxisUnit, bool) {
-	return schema.Enum[CxAxisUnit](v.Node, "", "unit")
+	return schema.Restrict(rCxAxisUnit, v.Node, "", "unit", schema.Enum[CxAxisUnit])
 }
 
 // SetUnit sets the unit attribute.
 func (v CxAxisUnits) SetUnit(x CxAxisUnit) error {
-	return schema.SetAttr(v.Node, "", "unit", string(x))
+	return rCxAxisUnit.Set(v.Node, "", "unit", string(x))
 }
 
 // UnitsLabel returns the first cx:unitsLabel child, zero if there is none.
@@ -1243,14 +1244,14 @@ var tCxTickMarks = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_TickMar
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxTickMarks struct{ Node markup.Node }
 
-// Type returns the type attribute.
+// Type returns the type attribute. Text outside the schema's type reads as absent.
 func (v CxTickMarks) Type() (CxTickMarksType, bool) {
-	return schema.Enum[CxTickMarksType](v.Node, "", "type")
+	return schema.Restrict(rCxTickMarksType, v.Node, "", "type", schema.Enum[CxTickMarksType])
 }
 
 // SetType sets the type attribute.
 func (v CxTickMarks) SetType(x CxTickMarksType) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rCxTickMarksType.Set(v.Node, "", "type", string(x))
 }
 
 // ExtLst returns the first cx:extLst child, zero if there is none.
@@ -1288,7 +1289,7 @@ func (v CxTickLabels) EnsureExtLst() (CxExtensionList, error) {
 var tCxAxis = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Axis"}, View: "CxAxis",
 	Attributes: []schema.Attribute{
 		{Local: "id", Type: "cx:ST_AxisId", Required: true},
-		{Local: "hidden", Type: "xsd:boolean", Default: "0"},
+		{Local: "hidden", Type: "xsd:boolean", Default: "0", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSCx, Local: "catScaling", TypeSpace: NSCx, TypeName: "CT_CategoryAxisScaling", Choice: 1, Alternative: 0},
@@ -1311,27 +1312,27 @@ var tCxAxis = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Axis"}, View
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxAxis struct{ Node markup.Node }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v CxAxis) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rCxAxisId, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v CxAxis) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rCxAxisId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
-// Hidden returns the hidden attribute, or "0" and false when it is absent.
+// Hidden returns the hidden attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxAxis) Hidden() (bool, bool) {
 	if _, ok := v.Node.Attr("", "hidden"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "hidden")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "hidden", schema.Bool)
 }
 
 // SetHidden sets the hidden attribute.
 func (v CxAxis) SetHidden(x bool) error {
-	return schema.SetBool(v.Node, "", "hidden", x)
+	return rXsdBoolean.SetBool(v.Node, "", "hidden", x)
 }
 
 // CatScaling returns the first cx:catScaling child, zero if there is none.
@@ -1487,14 +1488,14 @@ var tCxParentLabelLayout = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxParentLabelLayout struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v CxParentLabelLayout) Val() (CxParentLabelLayoutValue, bool) {
-	return schema.Enum[CxParentLabelLayoutValue](v.Node, "", "val")
+	return schema.Restrict(rCxParentLabelLayout, v.Node, "", "val", schema.Enum[CxParentLabelLayoutValue])
 }
 
 // SetVal sets the val attribute.
 func (v CxParentLabelLayout) SetVal(x CxParentLabelLayoutValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCxParentLabelLayout.Set(v.Node, "", "val", string(x))
 }
 
 var tCxRegionLabelLayout = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_RegionLabelLayout"}, View: "CxRegionLabelLayout",
@@ -1507,14 +1508,14 @@ var tCxRegionLabelLayout = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxRegionLabelLayout struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v CxRegionLabelLayout) Val() (CxRegionLabelLayoutValue, bool) {
-	return schema.Enum[CxRegionLabelLayoutValue](v.Node, "", "val")
+	return schema.Restrict(rCxRegionLabelLayout, v.Node, "", "val", schema.Enum[CxRegionLabelLayoutValue])
 }
 
 // SetVal sets the val attribute.
 func (v CxRegionLabelLayout) SetVal(x CxRegionLabelLayoutValue) error {
-	return schema.SetAttr(v.Node, "", "val", string(x))
+	return rCxRegionLabelLayout.Set(v.Node, "", "val", string(x))
 }
 
 var tCxSeriesElementVisibilities = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_SeriesElementVisibilities"}, View: "CxSeriesElementVisibilities",
@@ -1531,54 +1532,54 @@ var tCxSeriesElementVisibilities = schema.Type{Name: markup.Name{Space: NSCx, Lo
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxSeriesElementVisibilities struct{ Node markup.Node }
 
-// ConnectorLines returns the connectorLines attribute.
+// ConnectorLines returns the connectorLines attribute. Text outside the schema's type reads as absent.
 func (v CxSeriesElementVisibilities) ConnectorLines() (bool, bool) {
-	return schema.Bool(v.Node, "", "connectorLines")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "connectorLines", schema.Bool)
 }
 
 // SetConnectorLines sets the connectorLines attribute.
 func (v CxSeriesElementVisibilities) SetConnectorLines(x bool) error {
-	return schema.SetBool(v.Node, "", "connectorLines", x)
+	return rXsdBoolean.SetBool(v.Node, "", "connectorLines", x)
 }
 
-// MeanLine returns the meanLine attribute.
+// MeanLine returns the meanLine attribute. Text outside the schema's type reads as absent.
 func (v CxSeriesElementVisibilities) MeanLine() (bool, bool) {
-	return schema.Bool(v.Node, "", "meanLine")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "meanLine", schema.Bool)
 }
 
 // SetMeanLine sets the meanLine attribute.
 func (v CxSeriesElementVisibilities) SetMeanLine(x bool) error {
-	return schema.SetBool(v.Node, "", "meanLine", x)
+	return rXsdBoolean.SetBool(v.Node, "", "meanLine", x)
 }
 
-// MeanMarker returns the meanMarker attribute.
+// MeanMarker returns the meanMarker attribute. Text outside the schema's type reads as absent.
 func (v CxSeriesElementVisibilities) MeanMarker() (bool, bool) {
-	return schema.Bool(v.Node, "", "meanMarker")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "meanMarker", schema.Bool)
 }
 
 // SetMeanMarker sets the meanMarker attribute.
 func (v CxSeriesElementVisibilities) SetMeanMarker(x bool) error {
-	return schema.SetBool(v.Node, "", "meanMarker", x)
+	return rXsdBoolean.SetBool(v.Node, "", "meanMarker", x)
 }
 
-// Nonoutliers returns the nonoutliers attribute.
+// Nonoutliers returns the nonoutliers attribute. Text outside the schema's type reads as absent.
 func (v CxSeriesElementVisibilities) Nonoutliers() (bool, bool) {
-	return schema.Bool(v.Node, "", "nonoutliers")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "nonoutliers", schema.Bool)
 }
 
 // SetNonoutliers sets the nonoutliers attribute.
 func (v CxSeriesElementVisibilities) SetNonoutliers(x bool) error {
-	return schema.SetBool(v.Node, "", "nonoutliers", x)
+	return rXsdBoolean.SetBool(v.Node, "", "nonoutliers", x)
 }
 
-// Outliers returns the outliers attribute.
+// Outliers returns the outliers attribute. Text outside the schema's type reads as absent.
 func (v CxSeriesElementVisibilities) Outliers() (bool, bool) {
-	return schema.Bool(v.Node, "", "outliers")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "outliers", schema.Bool)
 }
 
 // SetOutliers sets the outliers attribute.
 func (v CxSeriesElementVisibilities) SetOutliers(x bool) error {
-	return schema.SetBool(v.Node, "", "outliers", x)
+	return rXsdBoolean.SetBool(v.Node, "", "outliers", x)
 }
 
 var tCxAggregation = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Aggregation"}, View: "CxAggregation"}
@@ -1603,34 +1604,34 @@ var tCxBinning = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Binning"}
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxBinning struct{ Node markup.Node }
 
-// IntervalClosed returns the intervalClosed attribute.
+// IntervalClosed returns the intervalClosed attribute. Text outside the schema's type reads as absent.
 func (v CxBinning) IntervalClosed() (CxIntervalClosedSide, bool) {
-	return schema.Enum[CxIntervalClosedSide](v.Node, "", "intervalClosed")
+	return schema.Restrict(rCxIntervalClosedSide, v.Node, "", "intervalClosed", schema.Enum[CxIntervalClosedSide])
 }
 
 // SetIntervalClosed sets the intervalClosed attribute.
 func (v CxBinning) SetIntervalClosed(x CxIntervalClosedSide) error {
-	return schema.SetAttr(v.Node, "", "intervalClosed", string(x))
+	return rCxIntervalClosedSide.Set(v.Node, "", "intervalClosed", string(x))
 }
 
-// Underflow returns the underflow attribute.
-func (v CxBinning) Underflow() (string, bool) {
-	return v.Node.Attr("", "underflow")
+// Underflow returns the underflow attribute. Text outside the schema's type reads as absent.
+func (v CxBinning) Underflow() (schema.NumberOrToken, bool) {
+	return schema.Restrict(rCxDoubleOrAutomatic, v.Node, "", "underflow", schema.NumberOrTokenAttr)
 }
 
 // SetUnderflow sets the underflow attribute.
-func (v CxBinning) SetUnderflow(x string) error {
-	return schema.SetAttr(v.Node, "", "underflow", x)
+func (v CxBinning) SetUnderflow(x schema.NumberOrToken) error {
+	return rCxDoubleOrAutomatic.SetNumberOrToken(v.Node, "", "underflow", x)
 }
 
-// Overflow returns the overflow attribute.
-func (v CxBinning) Overflow() (string, bool) {
-	return v.Node.Attr("", "overflow")
+// Overflow returns the overflow attribute. Text outside the schema's type reads as absent.
+func (v CxBinning) Overflow() (schema.NumberOrToken, bool) {
+	return schema.Restrict(rCxDoubleOrAutomatic, v.Node, "", "overflow", schema.NumberOrTokenAttr)
 }
 
 // SetOverflow sets the overflow attribute.
-func (v CxBinning) SetOverflow(x string) error {
-	return schema.SetAttr(v.Node, "", "overflow", x)
+func (v CxBinning) SetOverflow(x schema.NumberOrToken) error {
+	return rCxDoubleOrAutomatic.SetNumberOrToken(v.Node, "", "overflow", x)
 }
 
 // BinSize returns the first cx:binSize child, zero if there is none.
@@ -1645,14 +1646,14 @@ func (v CxBinning) EnsureBinSize() (schema.FloatElement, error) {
 }
 
 // BinCount returns the first cx:binCount child, zero if there is none.
-func (v CxBinning) BinCount() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NSCx, "binCount")}
+func (v CxBinning) BinCount() schema.UintElement {
+	return schema.UintElement{Node: v.Node.Child(NSCx, "binCount")}
 }
 
 // EnsureBinCount returns the first cx:binCount child, inserting one if there is none.
-func (v CxBinning) EnsureBinCount() (schema.StringElement, error) {
+func (v CxBinning) EnsureBinCount() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tCxBinning, 1)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 var tCxGeoLocationQuery = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_GeoLocationQuery"}, View: "CxGeoLocationQuery",
@@ -1709,14 +1710,14 @@ func (v CxGeoLocationQuery) SetPostalCode(x string) error {
 	return schema.SetAttr(v.Node, "", "postalCode", x)
 }
 
-// EntityType returns the entityType attribute.
+// EntityType returns the entityType attribute. Text outside the schema's type reads as absent.
 func (v CxGeoLocationQuery) EntityType() (CxEntityType, bool) {
-	return schema.Enum[CxEntityType](v.Node, "", "entityType")
+	return schema.Restrict(rCxEntityType, v.Node, "", "entityType", schema.Enum[CxEntityType])
 }
 
 // SetEntityType sets the entityType attribute.
 func (v CxGeoLocationQuery) SetEntityType(x CxEntityType) error {
-	return schema.SetAttr(v.Node, "", "entityType", string(x))
+	return rCxEntityType.Set(v.Node, "", "entityType", string(x))
 }
 
 var tCxAddress = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Address"}, View: "CxAddress",
@@ -1821,24 +1822,24 @@ var tCxGeoLocation = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_GeoLo
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxGeoLocation struct{ Node markup.Node }
 
-// Latitude returns the latitude attribute.
+// Latitude returns the latitude attribute. Text outside the schema's type reads as absent.
 func (v CxGeoLocation) Latitude() (float64, bool) {
-	return schema.Float(v.Node, "", "latitude")
+	return schema.Restrict(rXsdDouble, v.Node, "", "latitude", schema.Float)
 }
 
 // SetLatitude sets the latitude attribute.
 func (v CxGeoLocation) SetLatitude(x float64) error {
-	return schema.SetFloat(v.Node, "", "latitude", x)
+	return rXsdDouble.Set(v.Node, "", "latitude", schema.FormatFloat(x))
 }
 
-// Longitude returns the longitude attribute.
+// Longitude returns the longitude attribute. Text outside the schema's type reads as absent.
 func (v CxGeoLocation) Longitude() (float64, bool) {
-	return schema.Float(v.Node, "", "longitude")
+	return schema.Restrict(rXsdDouble, v.Node, "", "longitude", schema.Float)
 }
 
 // SetLongitude sets the longitude attribute.
 func (v CxGeoLocation) SetLongitude(x float64) error {
-	return schema.SetFloat(v.Node, "", "longitude", x)
+	return rXsdDouble.Set(v.Node, "", "longitude", schema.FormatFloat(x))
 }
 
 // EntityName returns the entityName attribute.
@@ -1851,14 +1852,14 @@ func (v CxGeoLocation) SetEntityName(x string) error {
 	return schema.SetAttr(v.Node, "", "entityName", x)
 }
 
-// EntityType returns the entityType attribute.
+// EntityType returns the entityType attribute. Text outside the schema's type reads as absent.
 func (v CxGeoLocation) EntityType() (CxEntityType, bool) {
-	return schema.Enum[CxEntityType](v.Node, "", "entityType")
+	return schema.Restrict(rCxEntityType, v.Node, "", "entityType", schema.Enum[CxEntityType])
 }
 
 // SetEntityType sets the entityType attribute.
 func (v CxGeoLocation) SetEntityType(x CxEntityType) error {
-	return schema.SetAttr(v.Node, "", "entityType", string(x))
+	return rCxEntityType.Set(v.Node, "", "entityType", string(x))
 }
 
 // Address returns the first cx:address child, zero if there is none.
@@ -1980,14 +1981,14 @@ func (v CxGeoPolygon) SetPolygonId(x string) error {
 	return schema.SetAttr(v.Node, "", "polygonId", x)
 }
 
-// NumPoints returns the numPoints attribute.
+// NumPoints returns the numPoints attribute. Text outside the schema's type reads as absent.
 func (v CxGeoPolygon) NumPoints() (int64, bool) {
-	return schema.Int(v.Node, "", "numPoints")
+	return schema.Restrict(rXsdInteger, v.Node, "", "numPoints", schema.Int)
 }
 
 // SetNumPoints sets the numPoints attribute.
 func (v CxGeoPolygon) SetNumPoints(x int64) error {
-	return schema.SetInt(v.Node, "", "numPoints", x)
+	return rXsdInteger.Set(v.Node, "", "numPoints", strconv.FormatInt(x, 10))
 }
 
 // PcaRings returns the pcaRings attribute.
@@ -2103,44 +2104,44 @@ func (v CxGeoData) SetEntityId(x string) error {
 	return schema.SetAttr(v.Node, "", "entityId", x)
 }
 
-// East returns the east attribute.
+// East returns the east attribute. Text outside the schema's type reads as absent.
 func (v CxGeoData) East() (float64, bool) {
-	return schema.Float(v.Node, "", "east")
+	return schema.Restrict(rXsdDouble, v.Node, "", "east", schema.Float)
 }
 
 // SetEast sets the east attribute.
 func (v CxGeoData) SetEast(x float64) error {
-	return schema.SetFloat(v.Node, "", "east", x)
+	return rXsdDouble.Set(v.Node, "", "east", schema.FormatFloat(x))
 }
 
-// West returns the west attribute.
+// West returns the west attribute. Text outside the schema's type reads as absent.
 func (v CxGeoData) West() (float64, bool) {
-	return schema.Float(v.Node, "", "west")
+	return schema.Restrict(rXsdDouble, v.Node, "", "west", schema.Float)
 }
 
 // SetWest sets the west attribute.
 func (v CxGeoData) SetWest(x float64) error {
-	return schema.SetFloat(v.Node, "", "west", x)
+	return rXsdDouble.Set(v.Node, "", "west", schema.FormatFloat(x))
 }
 
-// North returns the north attribute.
+// North returns the north attribute. Text outside the schema's type reads as absent.
 func (v CxGeoData) North() (float64, bool) {
-	return schema.Float(v.Node, "", "north")
+	return schema.Restrict(rXsdDouble, v.Node, "", "north", schema.Float)
 }
 
 // SetNorth sets the north attribute.
 func (v CxGeoData) SetNorth(x float64) error {
-	return schema.SetFloat(v.Node, "", "north", x)
+	return rXsdDouble.Set(v.Node, "", "north", schema.FormatFloat(x))
 }
 
-// South returns the south attribute.
+// South returns the south attribute. Text outside the schema's type reads as absent.
 func (v CxGeoData) South() (float64, bool) {
-	return schema.Float(v.Node, "", "south")
+	return schema.Restrict(rXsdDouble, v.Node, "", "south", schema.Float)
 }
 
 // SetSouth sets the south attribute.
 func (v CxGeoData) SetSouth(x float64) error {
-	return schema.SetFloat(v.Node, "", "south", x)
+	return rXsdDouble.Set(v.Node, "", "south", schema.FormatFloat(x))
 }
 
 // GeoPolygons returns the first cx:geoPolygons child, zero if there is none.
@@ -2176,14 +2177,14 @@ var tCxGeoDataEntityQuery = schema.Type{Name: markup.Name{Space: NSCx, Local: "C
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxGeoDataEntityQuery struct{ Node markup.Node }
 
-// EntityType returns the entityType attribute.
+// EntityType returns the entityType attribute. Text outside the schema's type reads as absent.
 func (v CxGeoDataEntityQuery) EntityType() (CxEntityType, bool) {
-	return schema.Enum[CxEntityType](v.Node, "", "entityType")
+	return schema.Restrict(rCxEntityType, v.Node, "", "entityType", schema.Enum[CxEntityType])
 }
 
 // SetEntityType sets the entityType attribute.
 func (v CxGeoDataEntityQuery) SetEntityType(x CxEntityType) error {
-	return schema.SetAttr(v.Node, "", "entityType", string(x))
+	return rCxEntityType.Set(v.Node, "", "entityType", string(x))
 }
 
 // EntityId returns the entityId attribute.
@@ -2273,34 +2274,34 @@ var tCxGeoDataPointQuery = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxGeoDataPointQuery struct{ Node markup.Node }
 
-// EntityType returns the entityType attribute.
+// EntityType returns the entityType attribute. Text outside the schema's type reads as absent.
 func (v CxGeoDataPointQuery) EntityType() (CxEntityType, bool) {
-	return schema.Enum[CxEntityType](v.Node, "", "entityType")
+	return schema.Restrict(rCxEntityType, v.Node, "", "entityType", schema.Enum[CxEntityType])
 }
 
 // SetEntityType sets the entityType attribute.
 func (v CxGeoDataPointQuery) SetEntityType(x CxEntityType) error {
-	return schema.SetAttr(v.Node, "", "entityType", string(x))
+	return rCxEntityType.Set(v.Node, "", "entityType", string(x))
 }
 
-// Latitude returns the latitude attribute.
+// Latitude returns the latitude attribute. Text outside the schema's type reads as absent.
 func (v CxGeoDataPointQuery) Latitude() (float64, bool) {
-	return schema.Float(v.Node, "", "latitude")
+	return schema.Restrict(rXsdDouble, v.Node, "", "latitude", schema.Float)
 }
 
 // SetLatitude sets the latitude attribute.
 func (v CxGeoDataPointQuery) SetLatitude(x float64) error {
-	return schema.SetFloat(v.Node, "", "latitude", x)
+	return rXsdDouble.Set(v.Node, "", "latitude", schema.FormatFloat(x))
 }
 
-// Longitude returns the longitude attribute.
+// Longitude returns the longitude attribute. Text outside the schema's type reads as absent.
 func (v CxGeoDataPointQuery) Longitude() (float64, bool) {
-	return schema.Float(v.Node, "", "longitude")
+	return schema.Restrict(rXsdDouble, v.Node, "", "longitude", schema.Float)
 }
 
 // SetLongitude sets the longitude attribute.
 func (v CxGeoDataPointQuery) SetLongitude(x float64) error {
-	return schema.SetFloat(v.Node, "", "longitude", x)
+	return rXsdDouble.Set(v.Node, "", "longitude", schema.FormatFloat(x))
 }
 
 var tCxGeoDataPointToEntityQuery = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_GeoDataPointToEntityQuery"}, View: "CxGeoDataPointToEntityQuery",
@@ -2314,14 +2315,14 @@ var tCxGeoDataPointToEntityQuery = schema.Type{Name: markup.Name{Space: NSCx, Lo
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxGeoDataPointToEntityQuery struct{ Node markup.Node }
 
-// EntityType returns the entityType attribute.
+// EntityType returns the entityType attribute. Text outside the schema's type reads as absent.
 func (v CxGeoDataPointToEntityQuery) EntityType() (CxEntityType, bool) {
-	return schema.Enum[CxEntityType](v.Node, "", "entityType")
+	return schema.Restrict(rCxEntityType, v.Node, "", "entityType", schema.Enum[CxEntityType])
 }
 
 // SetEntityType sets the entityType attribute.
 func (v CxGeoDataPointToEntityQuery) SetEntityType(x CxEntityType) error {
-	return schema.SetAttr(v.Node, "", "entityType", string(x))
+	return rCxEntityType.Set(v.Node, "", "entityType", string(x))
 }
 
 // EntityId returns the entityId attribute.
@@ -2497,14 +2498,14 @@ func (v CxGeoHierarchyEntity) SetEntityId(x string) error {
 	return schema.SetAttr(v.Node, "", "entityId", x)
 }
 
-// EntityType returns the entityType attribute.
+// EntityType returns the entityType attribute. Text outside the schema's type reads as absent.
 func (v CxGeoHierarchyEntity) EntityType() (CxEntityType, bool) {
-	return schema.Enum[CxEntityType](v.Node, "", "entityType")
+	return schema.Restrict(rCxEntityType, v.Node, "", "entityType", schema.Enum[CxEntityType])
 }
 
 // SetEntityType sets the entityType attribute.
 func (v CxGeoHierarchyEntity) SetEntityType(x CxEntityType) error {
-	return schema.SetAttr(v.Node, "", "entityType", string(x))
+	return rCxEntityType.Set(v.Node, "", "entityType", string(x))
 }
 
 var tCxGeoChildEntities = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_GeoChildEntities"}, View: "CxGeoChildEntities",
@@ -2645,14 +2646,14 @@ func (v CxGeoEntity) SetEntityName(x string) error {
 	return schema.SetAttr(v.Node, "", "entityName", x)
 }
 
-// EntityType returns the entityType attribute.
+// EntityType returns the entityType attribute. Text outside the schema's type reads as absent.
 func (v CxGeoEntity) EntityType() (CxEntityType, bool) {
-	return schema.Enum[CxEntityType](v.Node, "", "entityType")
+	return schema.Restrict(rCxEntityType, v.Node, "", "entityType", schema.Enum[CxEntityType])
 }
 
 // SetEntityType sets the entityType attribute.
 func (v CxGeoEntity) SetEntityType(x CxEntityType) error {
-	return schema.SetAttr(v.Node, "", "entityType", string(x))
+	return rCxEntityType.Set(v.Node, "", "entityType", string(x))
 }
 
 var tCxGeoParentEntity = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_GeoParentEntity"}, View: "CxGeoParentEntity",
@@ -2906,24 +2907,24 @@ var tCxGeography = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Geograp
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxGeography struct{ Node markup.Node }
 
-// ProjectionType returns the projectionType attribute.
+// ProjectionType returns the projectionType attribute. Text outside the schema's type reads as absent.
 func (v CxGeography) ProjectionType() (CxGeoProjectionType, bool) {
-	return schema.Enum[CxGeoProjectionType](v.Node, "", "projectionType")
+	return schema.Restrict(rCxGeoProjectionType, v.Node, "", "projectionType", schema.Enum[CxGeoProjectionType])
 }
 
 // SetProjectionType sets the projectionType attribute.
 func (v CxGeography) SetProjectionType(x CxGeoProjectionType) error {
-	return schema.SetAttr(v.Node, "", "projectionType", string(x))
+	return rCxGeoProjectionType.Set(v.Node, "", "projectionType", string(x))
 }
 
-// ViewedRegionType returns the viewedRegionType attribute.
+// ViewedRegionType returns the viewedRegionType attribute. Text outside the schema's type reads as absent.
 func (v CxGeography) ViewedRegionType() (CxGeoMappingLevel, bool) {
-	return schema.Enum[CxGeoMappingLevel](v.Node, "", "viewedRegionType")
+	return schema.Restrict(rCxGeoMappingLevel, v.Node, "", "viewedRegionType", schema.Enum[CxGeoMappingLevel])
 }
 
 // SetViewedRegionType sets the viewedRegionType attribute.
 func (v CxGeography) SetViewedRegionType(x CxGeoMappingLevel) error {
-	return schema.SetAttr(v.Node, "", "viewedRegionType", string(x))
+	return rCxGeoMappingLevel.Set(v.Node, "", "viewedRegionType", string(x))
 }
 
 // CultureLanguage returns the cultureLanguage attribute.
@@ -2977,14 +2978,14 @@ var tCxStatistics = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Statis
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxStatistics struct{ Node markup.Node }
 
-// QuartileMethod returns the quartileMethod attribute.
+// QuartileMethod returns the quartileMethod attribute. Text outside the schema's type reads as absent.
 func (v CxStatistics) QuartileMethod() (CxQuartileMethod, bool) {
-	return schema.Enum[CxQuartileMethod](v.Node, "", "quartileMethod")
+	return schema.Restrict(rCxQuartileMethod, v.Node, "", "quartileMethod", schema.Enum[CxQuartileMethod])
 }
 
 // SetQuartileMethod sets the quartileMethod attribute.
 func (v CxStatistics) SetQuartileMethod(x CxQuartileMethod) error {
-	return schema.SetAttr(v.Node, "", "quartileMethod", string(x))
+	return rCxQuartileMethod.Set(v.Node, "", "quartileMethod", string(x))
 }
 
 var tCxSubtotalIndex = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_SubtotalIndex"}, View: "CxSubtotalIndex",
@@ -2997,14 +2998,14 @@ var tCxSubtotalIndex = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Sub
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxSubtotalIndex struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v CxSubtotalIndex) Val() (uint64, bool) {
-	return schema.Uint(v.Node, "", "val")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
 func (v CxSubtotalIndex) SetVal(x uint64) error {
-	return schema.SetUint(v.Node, "", "val", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
 var tCxSubtotals = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Subtotals"}, View: "CxSubtotals",
@@ -3170,14 +3171,14 @@ var tCxDataPoint = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_DataPoi
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxDataPoint struct{ Node markup.Node }
 
-// Idx returns the idx attribute.
+// Idx returns the idx attribute. Text outside the schema's type reads as absent.
 func (v CxDataPoint) Idx() (uint64, bool) {
-	return schema.Uint(v.Node, "", "idx")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "idx", schema.Uint)
 }
 
 // SetIdx sets the idx attribute.
 func (v CxDataPoint) SetIdx(x uint64) error {
-	return schema.SetUint(v.Node, "", "idx", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "idx", strconv.FormatUint(x, 10))
 }
 
 // SpPr returns the first cx:spPr child, zero if there is none.
@@ -3218,14 +3219,14 @@ var tCxNumberColorPosition = schema.Type{Name: markup.Name{Space: NSCx, Local: "
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxNumberColorPosition struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v CxNumberColorPosition) Val() (float64, bool) {
-	return schema.Float(v.Node, "", "val")
+	return schema.Restrict(rXsdDouble, v.Node, "", "val", schema.Float)
 }
 
 // SetVal sets the val attribute.
 func (v CxNumberColorPosition) SetVal(x float64) error {
-	return schema.SetFloat(v.Node, "", "val", x)
+	return rXsdDouble.Set(v.Node, "", "val", schema.FormatFloat(x))
 }
 
 var tCxPercentageColorPosition = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_PercentageColorPosition"}, View: "CxPercentageColorPosition",
@@ -3238,14 +3239,14 @@ var tCxPercentageColorPosition = schema.Type{Name: markup.Name{Space: NSCx, Loca
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxPercentageColorPosition struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v CxPercentageColorPosition) Val() (float64, bool) {
-	return schema.Float(v.Node, "", "val")
+	return schema.Restrict(rXsdDouble, v.Node, "", "val", schema.Float)
 }
 
 // SetVal sets the val attribute.
 func (v CxPercentageColorPosition) SetVal(x float64) error {
-	return schema.SetFloat(v.Node, "", "val", x)
+	return rXsdDouble.Set(v.Node, "", "val", schema.FormatFloat(x))
 }
 
 var tCxValueColorEndPosition = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_ValueColorEndPosition"}, View: "CxValueColorEndPosition",
@@ -3328,7 +3329,7 @@ func (v CxValueColorMiddlePosition) EnsurePercent() (CxPercentageColorPosition, 
 
 var tCxValueColorPositions = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_ValueColorPositions"}, View: "CxValueColorPositions",
 	Attributes: []schema.Attribute{
-		{Local: "count", Type: "cx:ST_ValueColorPositionCount", Default: "2"},
+		{Local: "count", Type: "cx:ST_ValueColorPositionCount", Default: "2", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSCx, Local: "min", TypeSpace: NSCx, TypeName: "CT_ValueColorEndPosition"},
@@ -3341,17 +3342,17 @@ var tCxValueColorPositions = schema.Type{Name: markup.Name{Space: NSCx, Local: "
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxValueColorPositions struct{ Node markup.Node }
 
-// Count returns the count attribute, or "2" and false when it is absent.
+// Count returns the count attribute, or "2" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxValueColorPositions) Count() (int64, bool) {
 	if _, ok := v.Node.Attr("", "count"); !ok {
 		return 2, false
 	}
-	return schema.Int(v.Node, "", "count")
+	return schema.Restrict(rCxValueColorPositionCount, v.Node, "", "count", schema.Int)
 }
 
 // SetCount sets the count attribute.
 func (v CxValueColorPositions) SetCount(x int64) error {
-	return schema.SetInt(v.Node, "", "count", x)
+	return rCxValueColorPositionCount.Set(v.Node, "", "count", strconv.FormatInt(x, 10))
 }
 
 // Min returns the first cx:min child, zero if there is none.
@@ -3399,34 +3400,34 @@ var tCxDataLabelVisibilities = schema.Type{Name: markup.Name{Space: NSCx, Local:
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxDataLabelVisibilities struct{ Node markup.Node }
 
-// SeriesName returns the seriesName attribute.
+// SeriesName returns the seriesName attribute. Text outside the schema's type reads as absent.
 func (v CxDataLabelVisibilities) SeriesName() (bool, bool) {
-	return schema.Bool(v.Node, "", "seriesName")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "seriesName", schema.Bool)
 }
 
 // SetSeriesName sets the seriesName attribute.
 func (v CxDataLabelVisibilities) SetSeriesName(x bool) error {
-	return schema.SetBool(v.Node, "", "seriesName", x)
+	return rXsdBoolean.SetBool(v.Node, "", "seriesName", x)
 }
 
-// CategoryName returns the categoryName attribute.
+// CategoryName returns the categoryName attribute. Text outside the schema's type reads as absent.
 func (v CxDataLabelVisibilities) CategoryName() (bool, bool) {
-	return schema.Bool(v.Node, "", "categoryName")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "categoryName", schema.Bool)
 }
 
 // SetCategoryName sets the categoryName attribute.
 func (v CxDataLabelVisibilities) SetCategoryName(x bool) error {
-	return schema.SetBool(v.Node, "", "categoryName", x)
+	return rXsdBoolean.SetBool(v.Node, "", "categoryName", x)
 }
 
-// Value returns the value attribute.
+// Value returns the value attribute. Text outside the schema's type reads as absent.
 func (v CxDataLabelVisibilities) Value() (bool, bool) {
-	return schema.Bool(v.Node, "", "value")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "value", schema.Bool)
 }
 
 // SetValue sets the value attribute.
 func (v CxDataLabelVisibilities) SetValue(x bool) error {
-	return schema.SetBool(v.Node, "", "value", x)
+	return rXsdBoolean.SetBool(v.Node, "", "value", x)
 }
 
 var tCxDataLabel = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_DataLabel"}, View: "CxDataLabel",
@@ -3448,24 +3449,24 @@ var tCxDataLabel = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_DataLab
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxDataLabel struct{ Node markup.Node }
 
-// Idx returns the idx attribute.
+// Idx returns the idx attribute. Text outside the schema's type reads as absent.
 func (v CxDataLabel) Idx() (uint64, bool) {
-	return schema.Uint(v.Node, "", "idx")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "idx", schema.Uint)
 }
 
 // SetIdx sets the idx attribute.
 func (v CxDataLabel) SetIdx(x uint64) error {
-	return schema.SetUint(v.Node, "", "idx", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "idx", strconv.FormatUint(x, 10))
 }
 
-// Pos returns the pos attribute.
+// Pos returns the pos attribute. Text outside the schema's type reads as absent.
 func (v CxDataLabel) Pos() (CxDataLabelPos, bool) {
-	return schema.Enum[CxDataLabelPos](v.Node, "", "pos")
+	return schema.Restrict(rCxDataLabelPos, v.Node, "", "pos", schema.Enum[CxDataLabelPos])
 }
 
 // SetPos sets the pos attribute.
 func (v CxDataLabel) SetPos(x CxDataLabelPos) error {
-	return schema.SetAttr(v.Node, "", "pos", string(x))
+	return rCxDataLabelPos.Set(v.Node, "", "pos", string(x))
 }
 
 // NumFmt returns the first cx:numFmt child, zero if there is none.
@@ -3544,14 +3545,14 @@ var tCxDataLabelHidden = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_D
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxDataLabelHidden struct{ Node markup.Node }
 
-// Idx returns the idx attribute.
+// Idx returns the idx attribute. Text outside the schema's type reads as absent.
 func (v CxDataLabelHidden) Idx() (uint64, bool) {
-	return schema.Uint(v.Node, "", "idx")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "idx", schema.Uint)
 }
 
 // SetIdx sets the idx attribute.
 func (v CxDataLabelHidden) SetIdx(x uint64) error {
-	return schema.SetUint(v.Node, "", "idx", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "idx", strconv.FormatUint(x, 10))
 }
 
 var tCxDataLabels = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_DataLabels"}, View: "CxDataLabels",
@@ -3574,14 +3575,14 @@ var tCxDataLabels = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_DataLa
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxDataLabels struct{ Node markup.Node }
 
-// Pos returns the pos attribute.
+// Pos returns the pos attribute. Text outside the schema's type reads as absent.
 func (v CxDataLabels) Pos() (CxDataLabelPos, bool) {
-	return schema.Enum[CxDataLabelPos](v.Node, "", "pos")
+	return schema.Restrict(rCxDataLabelPos, v.Node, "", "pos", schema.Enum[CxDataLabelPos])
 }
 
 // SetPos sets the pos attribute.
 func (v CxDataLabels) SetPos(x CxDataLabelPos) error {
-	return schema.SetAttr(v.Node, "", "pos", string(x))
+	return rCxDataLabelPos.Set(v.Node, "", "pos", string(x))
 }
 
 // NumFmt returns the first cx:numFmt child, zero if there is none.
@@ -3697,7 +3698,7 @@ func (v CxDataLabels) EnsureExtLst() (CxExtensionList, error) {
 var tCxSeries = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Series"}, View: "CxSeries",
 	Attributes: []schema.Attribute{
 		{Local: "layoutId", Type: "cx:ST_SeriesLayout", Required: true},
-		{Local: "hidden", Type: "xsd:boolean", Default: "0"},
+		{Local: "hidden", Type: "xsd:boolean", Default: "0", HasDefault: true},
 		{Local: "ownerIdx", Type: "xsd:unsignedInt"},
 		{Local: "uniqueId", Type: "xsd:string"},
 		{Local: "formatIdx", Type: "xsd:unsignedInt"},
@@ -3720,37 +3721,37 @@ var tCxSeries = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Series"}, 
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxSeries struct{ Node markup.Node }
 
-// LayoutId returns the layoutId attribute.
+// LayoutId returns the layoutId attribute. Text outside the schema's type reads as absent.
 func (v CxSeries) LayoutId() (CxSeriesLayout, bool) {
-	return schema.Enum[CxSeriesLayout](v.Node, "", "layoutId")
+	return schema.Restrict(rCxSeriesLayout, v.Node, "", "layoutId", schema.Enum[CxSeriesLayout])
 }
 
 // SetLayoutId sets the layoutId attribute.
 func (v CxSeries) SetLayoutId(x CxSeriesLayout) error {
-	return schema.SetAttr(v.Node, "", "layoutId", string(x))
+	return rCxSeriesLayout.Set(v.Node, "", "layoutId", string(x))
 }
 
-// Hidden returns the hidden attribute, or "0" and false when it is absent.
+// Hidden returns the hidden attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxSeries) Hidden() (bool, bool) {
 	if _, ok := v.Node.Attr("", "hidden"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "hidden")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "hidden", schema.Bool)
 }
 
 // SetHidden sets the hidden attribute.
 func (v CxSeries) SetHidden(x bool) error {
-	return schema.SetBool(v.Node, "", "hidden", x)
+	return rXsdBoolean.SetBool(v.Node, "", "hidden", x)
 }
 
-// OwnerIdx returns the ownerIdx attribute.
+// OwnerIdx returns the ownerIdx attribute. Text outside the schema's type reads as absent.
 func (v CxSeries) OwnerIdx() (uint64, bool) {
-	return schema.Uint(v.Node, "", "ownerIdx")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "ownerIdx", schema.Uint)
 }
 
 // SetOwnerIdx sets the ownerIdx attribute.
 func (v CxSeries) SetOwnerIdx(x uint64) error {
-	return schema.SetUint(v.Node, "", "ownerIdx", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "ownerIdx", strconv.FormatUint(x, 10))
 }
 
 // UniqueId returns the uniqueId attribute.
@@ -3763,14 +3764,14 @@ func (v CxSeries) SetUniqueId(x string) error {
 	return schema.SetAttr(v.Node, "", "uniqueId", x)
 }
 
-// FormatIdx returns the formatIdx attribute.
+// FormatIdx returns the formatIdx attribute. Text outside the schema's type reads as absent.
 func (v CxSeries) FormatIdx() (uint64, bool) {
-	return schema.Uint(v.Node, "", "formatIdx")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "formatIdx", schema.Uint)
 }
 
 // SetFormatIdx sets the formatIdx attribute.
 func (v CxSeries) SetFormatIdx(x uint64) error {
-	return schema.SetUint(v.Node, "", "formatIdx", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "formatIdx", strconv.FormatUint(x, 10))
 }
 
 // Tx returns the first cx:tx child, zero if there is none.
@@ -3873,25 +3874,25 @@ func (v CxSeries) EnsureLayoutPr() (CxSeriesLayoutProperties, error) {
 }
 
 // AxisId returns the first cx:axisId child, zero if there is none.
-func (v CxSeries) AxisId() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NSCx, "axisId")}
+func (v CxSeries) AxisId() schema.UintElement {
+	return schema.UintElement{Node: v.Node.Child(NSCx, "axisId")}
 }
 
 // EnsureAxisId returns the first cx:axisId child, inserting one if there is none.
-func (v CxSeries) EnsureAxisId() (schema.StringElement, error) {
+func (v CxSeries) EnsureAxisId() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tCxSeries, 8)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 // AddAxisId inserts a new cx:axisId child after those there are.
-func (v CxSeries) AddAxisId() (schema.StringElement, error) {
+func (v CxSeries) AddAxisId() (schema.UintElement, error) {
 	n, err := schema.Insert(v.Node, &tCxSeries, 8)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 // EachAxisId iterates over the cx:axisId children.
-func (v CxSeries) EachAxisId() iter.Seq[schema.StringElement] {
-	return schema.Views[schema.StringElement](v.Node, NSCx, "axisId")
+func (v CxSeries) EachAxisId() iter.Seq[schema.UintElement] {
+	return schema.Views[schema.UintElement](v.Node, NSCx, "axisId")
 }
 
 // ExtLst returns the first cx:extLst child, zero if there is none.
@@ -3907,9 +3908,9 @@ func (v CxSeries) EnsureExtLst() (CxExtensionList, error) {
 
 var tCxLegend = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Legend"}, View: "CxLegend",
 	Attributes: []schema.Attribute{
-		{Local: "pos", Type: "cx:ST_SidePos", Default: "r"},
-		{Local: "align", Type: "cx:ST_PosAlign", Default: "ctr"},
-		{Local: "overlay", Type: "xsd:boolean", Default: "0"},
+		{Local: "pos", Type: "cx:ST_SidePos", Default: "r", HasDefault: true},
+		{Local: "align", Type: "cx:ST_PosAlign", Default: "ctr", HasDefault: true},
+		{Local: "overlay", Type: "xsd:boolean", Default: "0", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSCx, Local: "spPr", TypeSpace: nsA, TypeName: "CT_ShapeProperties"},
@@ -3923,43 +3924,43 @@ var tCxLegend = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Legend"}, 
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxLegend struct{ Node markup.Node }
 
-// Pos returns the pos attribute, or "r" and false when it is absent.
+// Pos returns the pos attribute, or "r" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxLegend) Pos() (CxSidePos, bool) {
 	if _, ok := v.Node.Attr("", "pos"); !ok {
 		return CxSidePos("r"), false
 	}
-	return schema.Enum[CxSidePos](v.Node, "", "pos")
+	return schema.Restrict(rCxSidePos, v.Node, "", "pos", schema.Enum[CxSidePos])
 }
 
 // SetPos sets the pos attribute.
 func (v CxLegend) SetPos(x CxSidePos) error {
-	return schema.SetAttr(v.Node, "", "pos", string(x))
+	return rCxSidePos.Set(v.Node, "", "pos", string(x))
 }
 
-// Align returns the align attribute, or "ctr" and false when it is absent.
+// Align returns the align attribute, or "ctr" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxLegend) Align() (CxPosAlign, bool) {
 	if _, ok := v.Node.Attr("", "align"); !ok {
 		return CxPosAlign("ctr"), false
 	}
-	return schema.Enum[CxPosAlign](v.Node, "", "align")
+	return schema.Restrict(rCxPosAlign, v.Node, "", "align", schema.Enum[CxPosAlign])
 }
 
 // SetAlign sets the align attribute.
 func (v CxLegend) SetAlign(x CxPosAlign) error {
-	return schema.SetAttr(v.Node, "", "align", string(x))
+	return rCxPosAlign.Set(v.Node, "", "align", string(x))
 }
 
-// Overlay returns the overlay attribute, or "0" and false when it is absent.
+// Overlay returns the overlay attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxLegend) Overlay() (bool, bool) {
 	if _, ok := v.Node.Attr("", "overlay"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "overlay")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "overlay", schema.Bool)
 }
 
 // SetOverlay sets the overlay attribute.
 func (v CxLegend) SetOverlay(x bool) error {
-	return schema.SetBool(v.Node, "", "overlay", x)
+	return rXsdBoolean.SetBool(v.Node, "", "overlay", x)
 }
 
 // SpPr returns the first cx:spPr child, zero if there is none.
@@ -4234,14 +4235,14 @@ var tCxFormatOverride = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Fo
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxFormatOverride struct{ Node markup.Node }
 
-// Idx returns the idx attribute.
+// Idx returns the idx attribute. Text outside the schema's type reads as absent.
 func (v CxFormatOverride) Idx() (uint64, bool) {
-	return schema.Uint(v.Node, "", "idx")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "idx", schema.Uint)
 }
 
 // SetIdx sets the idx attribute.
 func (v CxFormatOverride) SetIdx(x uint64) error {
-	return schema.SetUint(v.Node, "", "idx", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "idx", strconv.FormatUint(x, 10))
 }
 
 // SpPr returns the first cx:spPr child, zero if there is none.
@@ -4300,9 +4301,9 @@ func (v CxFormatOverrides) EachFmtOvr() iter.Seq[CxFormatOverride] {
 
 var tCxHeaderFooter = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_HeaderFooter"}, View: "CxHeaderFooter",
 	Attributes: []schema.Attribute{
-		{Local: "alignWithMargins", Type: "xsd:boolean", Default: "true"},
-		{Local: "differentOddEven", Type: "xsd:boolean", Default: "false"},
-		{Local: "differentFirst", Type: "xsd:boolean", Default: "false"},
+		{Local: "alignWithMargins", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "differentOddEven", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "differentFirst", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSCx, Local: "oddHeader", TypeName: "xsd:string"},
@@ -4318,43 +4319,43 @@ var tCxHeaderFooter = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Head
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxHeaderFooter struct{ Node markup.Node }
 
-// AlignWithMargins returns the alignWithMargins attribute, or "true" and false when it is absent.
+// AlignWithMargins returns the alignWithMargins attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxHeaderFooter) AlignWithMargins() (bool, bool) {
 	if _, ok := v.Node.Attr("", "alignWithMargins"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "alignWithMargins")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "alignWithMargins", schema.Bool)
 }
 
 // SetAlignWithMargins sets the alignWithMargins attribute.
 func (v CxHeaderFooter) SetAlignWithMargins(x bool) error {
-	return schema.SetBool(v.Node, "", "alignWithMargins", x)
+	return rXsdBoolean.SetBool(v.Node, "", "alignWithMargins", x)
 }
 
-// DifferentOddEven returns the differentOddEven attribute, or "false" and false when it is absent.
+// DifferentOddEven returns the differentOddEven attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxHeaderFooter) DifferentOddEven() (bool, bool) {
 	if _, ok := v.Node.Attr("", "differentOddEven"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "differentOddEven")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "differentOddEven", schema.Bool)
 }
 
 // SetDifferentOddEven sets the differentOddEven attribute.
 func (v CxHeaderFooter) SetDifferentOddEven(x bool) error {
-	return schema.SetBool(v.Node, "", "differentOddEven", x)
+	return rXsdBoolean.SetBool(v.Node, "", "differentOddEven", x)
 }
 
-// DifferentFirst returns the differentFirst attribute, or "false" and false when it is absent.
+// DifferentFirst returns the differentFirst attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxHeaderFooter) DifferentFirst() (bool, bool) {
 	if _, ok := v.Node.Attr("", "differentFirst"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "differentFirst")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "differentFirst", schema.Bool)
 }
 
 // SetDifferentFirst sets the differentFirst attribute.
 func (v CxHeaderFooter) SetDifferentFirst(x bool) error {
-	return schema.SetBool(v.Node, "", "differentFirst", x)
+	return rXsdBoolean.SetBool(v.Node, "", "differentFirst", x)
 }
 
 // OddHeader returns the first cx:oddHeader child, zero if there is none.
@@ -4438,77 +4439,77 @@ var tCxPageMargins = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_PageM
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxPageMargins struct{ Node markup.Node }
 
-// L returns the l attribute.
+// L returns the l attribute. Text outside the schema's type reads as absent.
 func (v CxPageMargins) L() (float64, bool) {
-	return schema.Float(v.Node, "", "l")
+	return schema.Restrict(rXsdDouble, v.Node, "", "l", schema.Float)
 }
 
 // SetL sets the l attribute.
 func (v CxPageMargins) SetL(x float64) error {
-	return schema.SetFloat(v.Node, "", "l", x)
+	return rXsdDouble.Set(v.Node, "", "l", schema.FormatFloat(x))
 }
 
-// R returns the r attribute.
+// R returns the r attribute. Text outside the schema's type reads as absent.
 func (v CxPageMargins) R() (float64, bool) {
-	return schema.Float(v.Node, "", "r")
+	return schema.Restrict(rXsdDouble, v.Node, "", "r", schema.Float)
 }
 
 // SetR sets the r attribute.
 func (v CxPageMargins) SetR(x float64) error {
-	return schema.SetFloat(v.Node, "", "r", x)
+	return rXsdDouble.Set(v.Node, "", "r", schema.FormatFloat(x))
 }
 
-// T returns the t attribute.
+// T returns the t attribute. Text outside the schema's type reads as absent.
 func (v CxPageMargins) T() (float64, bool) {
-	return schema.Float(v.Node, "", "t")
+	return schema.Restrict(rXsdDouble, v.Node, "", "t", schema.Float)
 }
 
 // SetT sets the t attribute.
 func (v CxPageMargins) SetT(x float64) error {
-	return schema.SetFloat(v.Node, "", "t", x)
+	return rXsdDouble.Set(v.Node, "", "t", schema.FormatFloat(x))
 }
 
-// B returns the b attribute.
+// B returns the b attribute. Text outside the schema's type reads as absent.
 func (v CxPageMargins) B() (float64, bool) {
-	return schema.Float(v.Node, "", "b")
+	return schema.Restrict(rXsdDouble, v.Node, "", "b", schema.Float)
 }
 
 // SetB sets the b attribute.
 func (v CxPageMargins) SetB(x float64) error {
-	return schema.SetFloat(v.Node, "", "b", x)
+	return rXsdDouble.Set(v.Node, "", "b", schema.FormatFloat(x))
 }
 
-// Header returns the header attribute.
+// Header returns the header attribute. Text outside the schema's type reads as absent.
 func (v CxPageMargins) Header() (float64, bool) {
-	return schema.Float(v.Node, "", "header")
+	return schema.Restrict(rXsdDouble, v.Node, "", "header", schema.Float)
 }
 
 // SetHeader sets the header attribute.
 func (v CxPageMargins) SetHeader(x float64) error {
-	return schema.SetFloat(v.Node, "", "header", x)
+	return rXsdDouble.Set(v.Node, "", "header", schema.FormatFloat(x))
 }
 
-// Footer returns the footer attribute.
+// Footer returns the footer attribute. Text outside the schema's type reads as absent.
 func (v CxPageMargins) Footer() (float64, bool) {
-	return schema.Float(v.Node, "", "footer")
+	return schema.Restrict(rXsdDouble, v.Node, "", "footer", schema.Float)
 }
 
 // SetFooter sets the footer attribute.
 func (v CxPageMargins) SetFooter(x float64) error {
-	return schema.SetFloat(v.Node, "", "footer", x)
+	return rXsdDouble.Set(v.Node, "", "footer", schema.FormatFloat(x))
 }
 
 var tCxPageSetup = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_PageSetup"}, View: "CxPageSetup",
 	Attributes: []schema.Attribute{
-		{Local: "paperSize", Type: "xsd:unsignedInt", Default: "1"},
-		{Local: "firstPageNumber", Type: "xsd:unsignedInt", Default: "1"},
-		{Local: "orientation", Type: "cx:ST_PageOrientation", Default: "default"},
-		{Local: "blackAndWhite", Type: "xsd:boolean", Default: "false"},
-		{Local: "draft", Type: "xsd:boolean", Default: "false"},
-		{Local: "useFirstPageNumber", Type: "xsd:boolean", Default: "false"},
-		{Local: "horizontalDpi", Type: "xsd:int", Default: "600"},
-		{Local: "verticalDpi", Type: "xsd:int", Default: "600"},
-		{Local: "copies", Type: "xsd:unsignedInt", Default: "1"},
+		{Local: "paperSize", Type: "xsd:unsignedInt", Default: "1", HasDefault: true},
+		{Local: "firstPageNumber", Type: "xsd:unsignedInt", Default: "1", HasDefault: true},
+		{Local: "orientation", Type: "cx:ST_PageOrientation", Default: "default", HasDefault: true},
+		{Local: "blackAndWhite", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "draft", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "useFirstPageNumber", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "horizontalDpi", Type: "xsd:int", Default: "600", HasDefault: true},
+		{Local: "verticalDpi", Type: "xsd:int", Default: "600", HasDefault: true},
+		{Local: "copies", Type: "xsd:unsignedInt", Default: "1", HasDefault: true},
 	},
 }
 
@@ -4516,121 +4517,121 @@ var tCxPageSetup = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_PageSet
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxPageSetup struct{ Node markup.Node }
 
-// PaperSize returns the paperSize attribute, or "1" and false when it is absent.
+// PaperSize returns the paperSize attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxPageSetup) PaperSize() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "paperSize"); !ok {
 		return 1, false
 	}
-	return schema.Uint(v.Node, "", "paperSize")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "paperSize", schema.Uint)
 }
 
 // SetPaperSize sets the paperSize attribute.
 func (v CxPageSetup) SetPaperSize(x uint64) error {
-	return schema.SetUint(v.Node, "", "paperSize", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "paperSize", strconv.FormatUint(x, 10))
 }
 
-// FirstPageNumber returns the firstPageNumber attribute, or "1" and false when it is absent.
+// FirstPageNumber returns the firstPageNumber attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxPageSetup) FirstPageNumber() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "firstPageNumber"); !ok {
 		return 1, false
 	}
-	return schema.Uint(v.Node, "", "firstPageNumber")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "firstPageNumber", schema.Uint)
 }
 
 // SetFirstPageNumber sets the firstPageNumber attribute.
 func (v CxPageSetup) SetFirstPageNumber(x uint64) error {
-	return schema.SetUint(v.Node, "", "firstPageNumber", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "firstPageNumber", strconv.FormatUint(x, 10))
 }
 
-// Orientation returns the orientation attribute, or "default" and false when it is absent.
+// Orientation returns the orientation attribute, or "default" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxPageSetup) Orientation() (CxPageOrientation, bool) {
 	if _, ok := v.Node.Attr("", "orientation"); !ok {
 		return CxPageOrientation("default"), false
 	}
-	return schema.Enum[CxPageOrientation](v.Node, "", "orientation")
+	return schema.Restrict(rCxPageOrientation, v.Node, "", "orientation", schema.Enum[CxPageOrientation])
 }
 
 // SetOrientation sets the orientation attribute.
 func (v CxPageSetup) SetOrientation(x CxPageOrientation) error {
-	return schema.SetAttr(v.Node, "", "orientation", string(x))
+	return rCxPageOrientation.Set(v.Node, "", "orientation", string(x))
 }
 
-// BlackAndWhite returns the blackAndWhite attribute, or "false" and false when it is absent.
+// BlackAndWhite returns the blackAndWhite attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxPageSetup) BlackAndWhite() (bool, bool) {
 	if _, ok := v.Node.Attr("", "blackAndWhite"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "blackAndWhite")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "blackAndWhite", schema.Bool)
 }
 
 // SetBlackAndWhite sets the blackAndWhite attribute.
 func (v CxPageSetup) SetBlackAndWhite(x bool) error {
-	return schema.SetBool(v.Node, "", "blackAndWhite", x)
+	return rXsdBoolean.SetBool(v.Node, "", "blackAndWhite", x)
 }
 
-// Draft returns the draft attribute, or "false" and false when it is absent.
+// Draft returns the draft attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxPageSetup) Draft() (bool, bool) {
 	if _, ok := v.Node.Attr("", "draft"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "draft")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "draft", schema.Bool)
 }
 
 // SetDraft sets the draft attribute.
 func (v CxPageSetup) SetDraft(x bool) error {
-	return schema.SetBool(v.Node, "", "draft", x)
+	return rXsdBoolean.SetBool(v.Node, "", "draft", x)
 }
 
-// UseFirstPageNumber returns the useFirstPageNumber attribute, or "false" and false when it is absent.
+// UseFirstPageNumber returns the useFirstPageNumber attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxPageSetup) UseFirstPageNumber() (bool, bool) {
 	if _, ok := v.Node.Attr("", "useFirstPageNumber"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "useFirstPageNumber")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "useFirstPageNumber", schema.Bool)
 }
 
 // SetUseFirstPageNumber sets the useFirstPageNumber attribute.
 func (v CxPageSetup) SetUseFirstPageNumber(x bool) error {
-	return schema.SetBool(v.Node, "", "useFirstPageNumber", x)
+	return rXsdBoolean.SetBool(v.Node, "", "useFirstPageNumber", x)
 }
 
-// HorizontalDpi returns the horizontalDpi attribute, or "600" and false when it is absent.
+// HorizontalDpi returns the horizontalDpi attribute, or "600" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxPageSetup) HorizontalDpi() (int64, bool) {
 	if _, ok := v.Node.Attr("", "horizontalDpi"); !ok {
 		return 600, false
 	}
-	return schema.Int(v.Node, "", "horizontalDpi")
+	return schema.Restrict(rXsdInt, v.Node, "", "horizontalDpi", schema.Int)
 }
 
 // SetHorizontalDpi sets the horizontalDpi attribute.
 func (v CxPageSetup) SetHorizontalDpi(x int64) error {
-	return schema.SetInt(v.Node, "", "horizontalDpi", x)
+	return rXsdInt.Set(v.Node, "", "horizontalDpi", strconv.FormatInt(x, 10))
 }
 
-// VerticalDpi returns the verticalDpi attribute, or "600" and false when it is absent.
+// VerticalDpi returns the verticalDpi attribute, or "600" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxPageSetup) VerticalDpi() (int64, bool) {
 	if _, ok := v.Node.Attr("", "verticalDpi"); !ok {
 		return 600, false
 	}
-	return schema.Int(v.Node, "", "verticalDpi")
+	return schema.Restrict(rXsdInt, v.Node, "", "verticalDpi", schema.Int)
 }
 
 // SetVerticalDpi sets the verticalDpi attribute.
 func (v CxPageSetup) SetVerticalDpi(x int64) error {
-	return schema.SetInt(v.Node, "", "verticalDpi", x)
+	return rXsdInt.Set(v.Node, "", "verticalDpi", strconv.FormatInt(x, 10))
 }
 
-// Copies returns the copies attribute, or "1" and false when it is absent.
+// Copies returns the copies attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v CxPageSetup) Copies() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "copies"); !ok {
 		return 1, false
 	}
-	return schema.Uint(v.Node, "", "copies")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "copies", schema.Uint)
 }
 
 // SetCopies sets the copies attribute.
 func (v CxPageSetup) SetCopies(x uint64) error {
-	return schema.SetUint(v.Node, "", "copies", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "copies", strconv.FormatUint(x, 10))
 }
 
 var tCxPrintSettings = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_PrintSettings"}, View: "CxPrintSettings",
@@ -4680,9 +4681,9 @@ func (v CxPrintSettings) EnsurePageSetup() (CxPageSetup, error) {
 
 var tCxChartSpace = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_ChartSpace"}, View: "CxChartSpace",
 	Attributes: []schema.Attribute{
-		{Local: "version", Type: "xsd:string", Default: "0.0"},
-		{Local: "featureList", Type: "xsd:string"},
-		{Local: "fallbackImg", Type: "xsd:string"},
+		{Local: "version", Type: "xsd:string", Default: "0.0", HasDefault: true},
+		{Local: "featureList", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "fallbackImg", Type: "xsd:string", Default: "", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSCx, Local: "chartData", TypeSpace: NSCx, TypeName: "CT_ChartData"},
@@ -4713,8 +4714,11 @@ func (v CxChartSpace) SetVersion(x string) error {
 	return schema.SetAttr(v.Node, "", "version", x)
 }
 
-// FeatureList returns the featureList attribute.
+// FeatureList returns the featureList attribute, or "" and false when it is absent.
 func (v CxChartSpace) FeatureList() (string, bool) {
+	if _, ok := v.Node.Attr("", "featureList"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "featureList")
 }
 
@@ -4723,8 +4727,11 @@ func (v CxChartSpace) SetFeatureList(x string) error {
 	return schema.SetAttr(v.Node, "", "featureList", x)
 }
 
-// FallbackImg returns the fallbackImg attribute.
+// FallbackImg returns the fallbackImg attribute, or "" and false when it is absent.
 func (v CxChartSpace) FallbackImg() (string, bool) {
+	if _, ok := v.Node.Attr("", "fallbackImg"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "fallbackImg")
 }
 

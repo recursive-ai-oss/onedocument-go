@@ -12,6 +12,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/sml"
+	"strconv"
 )
 
 var tXltc2ThreadedComments2Ext = schema.Type{Name: markup.Name{Space: NSXltc2, Local: "CT_ThreadedComments2Ext"}, View: "Xltc2ThreadedComments2Ext",
@@ -26,14 +27,14 @@ var tXltc2ThreadedComments2Ext = schema.Type{Name: markup.Name{Space: NSXltc2, L
 type Xltc2ThreadedComments2Ext struct{ Node markup.Node }
 
 // Checksum returns the first xltc2:checksum child, zero if there is none.
-func (v Xltc2ThreadedComments2Ext) Checksum() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NSXltc2, "checksum")}
+func (v Xltc2ThreadedComments2Ext) Checksum() schema.UintElement {
+	return schema.UintElement{Node: v.Node.Child(NSXltc2, "checksum")}
 }
 
 // EnsureChecksum returns the first xltc2:checksum child, inserting one if there is none.
-func (v Xltc2ThreadedComments2Ext) EnsureChecksum() (schema.StringElement, error) {
+func (v Xltc2ThreadedComments2Ext) EnsureChecksum() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tXltc2ThreadedComments2Ext, 0)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 // Hyperlink returns the first xltc2:hyperlink child, zero if there is none.
@@ -73,24 +74,24 @@ var tXltc2CommentHyperlink = schema.Type{Name: markup.Name{Space: NSXltc2, Local
 // (a Microsoft extension, microsoft/MS-XLSX/30-spreadsheetml-2020-threadedcomments2.xsd).
 type Xltc2CommentHyperlink struct{ Node markup.Node }
 
-// StartIndex returns the startIndex attribute.
+// StartIndex returns the startIndex attribute. Text outside the schema's type reads as absent.
 func (v Xltc2CommentHyperlink) StartIndex() (uint64, bool) {
-	return schema.Uint(v.Node, "", "startIndex")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "startIndex", schema.Uint)
 }
 
 // SetStartIndex sets the startIndex attribute.
 func (v Xltc2CommentHyperlink) SetStartIndex(x uint64) error {
-	return schema.SetUint(v.Node, "", "startIndex", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "startIndex", strconv.FormatUint(x, 10))
 }
 
-// Length returns the length attribute.
+// Length returns the length attribute. Text outside the schema's type reads as absent.
 func (v Xltc2CommentHyperlink) Length() (uint64, bool) {
-	return schema.Uint(v.Node, "", "length")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "length", schema.Uint)
 }
 
 // SetLength sets the length attribute.
 func (v Xltc2CommentHyperlink) SetLength(x uint64) error {
-	return schema.SetUint(v.Node, "", "length", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "length", strconv.FormatUint(x, 10))
 }
 
 // Url returns the url attribute.

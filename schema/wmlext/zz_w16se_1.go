@@ -33,12 +33,12 @@ func (v W16seSymEx) SetFont(x string) error {
 	return schema.SetAttr(v.Node, NSW16se, "font", x)
 }
 
-// Char returns the w16se:char attribute.
+// Char returns the w16se:char attribute. Text outside the schema's type reads as absent.
 func (v W16seSymEx) Char() (string, bool) {
-	return v.Node.Attr(NSW16se, "char")
+	return schema.Restrict(rWLongHexNumber, v.Node, NSW16se, "char", markup.Node.Attr)
 }
 
 // SetChar sets the w16se:char attribute.
 func (v W16seSymEx) SetChar(x string) error {
-	return schema.SetAttr(v.Node, NSW16se, "char", x)
+	return rWLongHexNumber.Set(v.Node, NSW16se, "char", x)
 }

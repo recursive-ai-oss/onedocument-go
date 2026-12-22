@@ -14,6 +14,7 @@ import (
 	"recursiveai.org/go/onedocument/schema/dml"
 	"recursiveai.org/go/onedocument/schema/dmlext"
 	"recursiveai.org/go/onedocument/schema/pml"
+	"strconv"
 )
 
 var tP14LeftRightDirectionTransition = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_LeftRightDirectionTransition"}, View: "P14LeftRightDirectionTransition",
@@ -26,19 +27,19 @@ var tP14LeftRightDirectionTransition = schema.Type{Name: markup.Name{Space: NSP1
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14LeftRightDirectionTransition struct{ Node markup.Node }
 
-// Dir returns the dir attribute.
+// Dir returns the dir attribute. Text outside the schema's type reads as absent.
 func (v P14LeftRightDirectionTransition) Dir() (P14TransitionLeftRightDirectionType, bool) {
-	return schema.Enum[P14TransitionLeftRightDirectionType](v.Node, "", "dir")
+	return schema.Restrict(rP14TransitionLeftRightDirectionType, v.Node, "", "dir", schema.Enum[P14TransitionLeftRightDirectionType])
 }
 
 // SetDir sets the dir attribute.
 func (v P14LeftRightDirectionTransition) SetDir(x P14TransitionLeftRightDirectionType) error {
-	return schema.SetAttr(v.Node, "", "dir", string(x))
+	return rP14TransitionLeftRightDirectionType.Set(v.Node, "", "dir", string(x))
 }
 
 var tP14RippleTransition = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_RippleTransition"}, View: "P14RippleTransition",
 	Attributes: []schema.Attribute{
-		{Local: "dir", Type: "p14:ST_TransitionCornerAndCenterDirectionType", Default: "center"},
+		{Local: "dir", Type: "p14:ST_TransitionCornerAndCenterDirectionType", Default: "center", HasDefault: true},
 	},
 }
 
@@ -46,24 +47,24 @@ var tP14RippleTransition = schema.Type{Name: markup.Name{Space: NSP14, Local: "C
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14RippleTransition struct{ Node markup.Node }
 
-// Dir returns the dir attribute, or "center" and false when it is absent.
+// Dir returns the dir attribute, or "center" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P14RippleTransition) Dir() (string, bool) {
 	if _, ok := v.Node.Attr("", "dir"); !ok {
 		return "center", false
 	}
-	return v.Node.Attr("", "dir")
+	return schema.Restrict(rP14TransitionCornerAndCenterDirectionType, v.Node, "", "dir", markup.Node.Attr)
 }
 
 // SetDir sets the dir attribute.
 func (v P14RippleTransition) SetDir(x string) error {
-	return schema.SetAttr(v.Node, "", "dir", x)
+	return rP14TransitionCornerAndCenterDirectionType.Set(v.Node, "", "dir", x)
 }
 
 var tP14PrismTransition = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_PrismTransition"}, View: "P14PrismTransition",
 	Attributes: []schema.Attribute{
-		{Local: "dir", Type: "p:ST_TransitionSideDirectionType", Default: "l"},
-		{Local: "isContent", Type: "xsd:boolean", Default: "false"},
-		{Local: "isInverted", Type: "xsd:boolean", Default: "false"},
+		{Local: "dir", Type: "p:ST_TransitionSideDirectionType", Default: "l", HasDefault: true},
+		{Local: "isContent", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "isInverted", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -71,49 +72,49 @@ var tP14PrismTransition = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14PrismTransition struct{ Node markup.Node }
 
-// Dir returns the dir attribute, or "l" and false when it is absent.
+// Dir returns the dir attribute, or "l" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P14PrismTransition) Dir() (pml.TransitionSideDirectionType, bool) {
 	if _, ok := v.Node.Attr("", "dir"); !ok {
 		return pml.TransitionSideDirectionType("l"), false
 	}
-	return schema.Enum[pml.TransitionSideDirectionType](v.Node, "", "dir")
+	return schema.Restrict(rPTransitionSideDirectionType, v.Node, "", "dir", schema.Enum[pml.TransitionSideDirectionType])
 }
 
 // SetDir sets the dir attribute.
 func (v P14PrismTransition) SetDir(x pml.TransitionSideDirectionType) error {
-	return schema.SetAttr(v.Node, "", "dir", string(x))
+	return rPTransitionSideDirectionType.Set(v.Node, "", "dir", string(x))
 }
 
-// IsContent returns the isContent attribute, or "false" and false when it is absent.
+// IsContent returns the isContent attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P14PrismTransition) IsContent() (bool, bool) {
 	if _, ok := v.Node.Attr("", "isContent"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "isContent")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "isContent", schema.Bool)
 }
 
 // SetIsContent sets the isContent attribute.
 func (v P14PrismTransition) SetIsContent(x bool) error {
-	return schema.SetBool(v.Node, "", "isContent", x)
+	return rXsdBoolean.SetBool(v.Node, "", "isContent", x)
 }
 
-// IsInverted returns the isInverted attribute, or "false" and false when it is absent.
+// IsInverted returns the isInverted attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P14PrismTransition) IsInverted() (bool, bool) {
 	if _, ok := v.Node.Attr("", "isInverted"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "isInverted")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "isInverted", schema.Bool)
 }
 
 // SetIsInverted sets the isInverted attribute.
 func (v P14PrismTransition) SetIsInverted(x bool) error {
-	return schema.SetBool(v.Node, "", "isInverted", x)
+	return rXsdBoolean.SetBool(v.Node, "", "isInverted", x)
 }
 
 var tP14GlitterTransition = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_GlitterTransition"}, View: "P14GlitterTransition",
 	Attributes: []schema.Attribute{
-		{Local: "dir", Type: "p:ST_TransitionSideDirectionType", Default: "l"},
-		{Local: "pattern", Type: "p14:ST_TransitionPattern", Default: "diamond"},
+		{Local: "dir", Type: "p:ST_TransitionSideDirectionType", Default: "l", HasDefault: true},
+		{Local: "pattern", Type: "p14:ST_TransitionPattern", Default: "diamond", HasDefault: true},
 	},
 }
 
@@ -121,36 +122,36 @@ var tP14GlitterTransition = schema.Type{Name: markup.Name{Space: NSP14, Local: "
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14GlitterTransition struct{ Node markup.Node }
 
-// Dir returns the dir attribute, or "l" and false when it is absent.
+// Dir returns the dir attribute, or "l" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P14GlitterTransition) Dir() (pml.TransitionSideDirectionType, bool) {
 	if _, ok := v.Node.Attr("", "dir"); !ok {
 		return pml.TransitionSideDirectionType("l"), false
 	}
-	return schema.Enum[pml.TransitionSideDirectionType](v.Node, "", "dir")
+	return schema.Restrict(rPTransitionSideDirectionType, v.Node, "", "dir", schema.Enum[pml.TransitionSideDirectionType])
 }
 
 // SetDir sets the dir attribute.
 func (v P14GlitterTransition) SetDir(x pml.TransitionSideDirectionType) error {
-	return schema.SetAttr(v.Node, "", "dir", string(x))
+	return rPTransitionSideDirectionType.Set(v.Node, "", "dir", string(x))
 }
 
-// Pattern returns the pattern attribute, or "diamond" and false when it is absent.
+// Pattern returns the pattern attribute, or "diamond" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P14GlitterTransition) Pattern() (P14TransitionPattern, bool) {
 	if _, ok := v.Node.Attr("", "pattern"); !ok {
 		return P14TransitionPattern("diamond"), false
 	}
-	return schema.Enum[P14TransitionPattern](v.Node, "", "pattern")
+	return schema.Restrict(rP14TransitionPattern, v.Node, "", "pattern", schema.Enum[P14TransitionPattern])
 }
 
 // SetPattern sets the pattern attribute.
 func (v P14GlitterTransition) SetPattern(x P14TransitionPattern) error {
-	return schema.SetAttr(v.Node, "", "pattern", string(x))
+	return rP14TransitionPattern.Set(v.Node, "", "pattern", string(x))
 }
 
 var tP14FlyThroughTransition = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_FlyThroughTransition"}, View: "P14FlyThroughTransition",
 	Attributes: []schema.Attribute{
-		{Local: "dir", Type: "p:ST_TransitionInOutDirectionType", Default: "in"},
-		{Local: "hasBounce", Type: "xsd:boolean", Default: "false"},
+		{Local: "dir", Type: "p:ST_TransitionInOutDirectionType", Default: "in", HasDefault: true},
+		{Local: "hasBounce", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -158,36 +159,36 @@ var tP14FlyThroughTransition = schema.Type{Name: markup.Name{Space: NSP14, Local
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14FlyThroughTransition struct{ Node markup.Node }
 
-// Dir returns the dir attribute, or "in" and false when it is absent.
+// Dir returns the dir attribute, or "in" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P14FlyThroughTransition) Dir() (pml.TransitionInOutDirectionType, bool) {
 	if _, ok := v.Node.Attr("", "dir"); !ok {
 		return pml.TransitionInOutDirectionType("in"), false
 	}
-	return schema.Enum[pml.TransitionInOutDirectionType](v.Node, "", "dir")
+	return schema.Restrict(rPTransitionInOutDirectionType, v.Node, "", "dir", schema.Enum[pml.TransitionInOutDirectionType])
 }
 
 // SetDir sets the dir attribute.
 func (v P14FlyThroughTransition) SetDir(x pml.TransitionInOutDirectionType) error {
-	return schema.SetAttr(v.Node, "", "dir", string(x))
+	return rPTransitionInOutDirectionType.Set(v.Node, "", "dir", string(x))
 }
 
-// HasBounce returns the hasBounce attribute, or "false" and false when it is absent.
+// HasBounce returns the hasBounce attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P14FlyThroughTransition) HasBounce() (bool, bool) {
 	if _, ok := v.Node.Attr("", "hasBounce"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "hasBounce")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "hasBounce", schema.Bool)
 }
 
 // SetHasBounce sets the hasBounce attribute.
 func (v P14FlyThroughTransition) SetHasBounce(x bool) error {
-	return schema.SetBool(v.Node, "", "hasBounce", x)
+	return rXsdBoolean.SetBool(v.Node, "", "hasBounce", x)
 }
 
 var tP14ShredTransition = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_ShredTransition"}, View: "P14ShredTransition",
 	Attributes: []schema.Attribute{
-		{Local: "pattern", Type: "p14:ST_TransitionShredPattern", Default: "strip"},
-		{Local: "dir", Type: "p:ST_TransitionInOutDirectionType", Default: "in"},
+		{Local: "pattern", Type: "p14:ST_TransitionShredPattern", Default: "strip", HasDefault: true},
+		{Local: "dir", Type: "p:ST_TransitionInOutDirectionType", Default: "in", HasDefault: true},
 	},
 }
 
@@ -195,36 +196,36 @@ var tP14ShredTransition = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14ShredTransition struct{ Node markup.Node }
 
-// Pattern returns the pattern attribute, or "strip" and false when it is absent.
+// Pattern returns the pattern attribute, or "strip" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P14ShredTransition) Pattern() (P14TransitionShredPattern, bool) {
 	if _, ok := v.Node.Attr("", "pattern"); !ok {
 		return P14TransitionShredPattern("strip"), false
 	}
-	return schema.Enum[P14TransitionShredPattern](v.Node, "", "pattern")
+	return schema.Restrict(rP14TransitionShredPattern, v.Node, "", "pattern", schema.Enum[P14TransitionShredPattern])
 }
 
 // SetPattern sets the pattern attribute.
 func (v P14ShredTransition) SetPattern(x P14TransitionShredPattern) error {
-	return schema.SetAttr(v.Node, "", "pattern", string(x))
+	return rP14TransitionShredPattern.Set(v.Node, "", "pattern", string(x))
 }
 
-// Dir returns the dir attribute, or "in" and false when it is absent.
+// Dir returns the dir attribute, or "in" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P14ShredTransition) Dir() (pml.TransitionInOutDirectionType, bool) {
 	if _, ok := v.Node.Attr("", "dir"); !ok {
 		return pml.TransitionInOutDirectionType("in"), false
 	}
-	return schema.Enum[pml.TransitionInOutDirectionType](v.Node, "", "dir")
+	return schema.Restrict(rPTransitionInOutDirectionType, v.Node, "", "dir", schema.Enum[pml.TransitionInOutDirectionType])
 }
 
 // SetDir sets the dir attribute.
 func (v P14ShredTransition) SetDir(x pml.TransitionInOutDirectionType) error {
-	return schema.SetAttr(v.Node, "", "dir", string(x))
+	return rPTransitionInOutDirectionType.Set(v.Node, "", "dir", string(x))
 }
 
 var tP14RevealTransition = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_RevealTransition"}, View: "P14RevealTransition",
 	Attributes: []schema.Attribute{
-		{Local: "thruBlk", Type: "xsd:boolean", Default: "false"},
-		{Local: "dir", Type: "p14:ST_TransitionLeftRightDirectionType", Default: "l"},
+		{Local: "thruBlk", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "dir", Type: "p14:ST_TransitionLeftRightDirectionType", Default: "l", HasDefault: true},
 	},
 }
 
@@ -232,30 +233,30 @@ var tP14RevealTransition = schema.Type{Name: markup.Name{Space: NSP14, Local: "C
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14RevealTransition struct{ Node markup.Node }
 
-// ThruBlk returns the thruBlk attribute, or "false" and false when it is absent.
+// ThruBlk returns the thruBlk attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P14RevealTransition) ThruBlk() (bool, bool) {
 	if _, ok := v.Node.Attr("", "thruBlk"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "thruBlk")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "thruBlk", schema.Bool)
 }
 
 // SetThruBlk sets the thruBlk attribute.
 func (v P14RevealTransition) SetThruBlk(x bool) error {
-	return schema.SetBool(v.Node, "", "thruBlk", x)
+	return rXsdBoolean.SetBool(v.Node, "", "thruBlk", x)
 }
 
-// Dir returns the dir attribute, or "l" and false when it is absent.
+// Dir returns the dir attribute, or "l" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P14RevealTransition) Dir() (P14TransitionLeftRightDirectionType, bool) {
 	if _, ok := v.Node.Attr("", "dir"); !ok {
 		return P14TransitionLeftRightDirectionType("l"), false
 	}
-	return schema.Enum[P14TransitionLeftRightDirectionType](v.Node, "", "dir")
+	return schema.Restrict(rP14TransitionLeftRightDirectionType, v.Node, "", "dir", schema.Enum[P14TransitionLeftRightDirectionType])
 }
 
 // SetDir sets the dir attribute.
 func (v P14RevealTransition) SetDir(x P14TransitionLeftRightDirectionType) error {
-	return schema.SetAttr(v.Node, "", "dir", string(x))
+	return rP14TransitionLeftRightDirectionType.Set(v.Node, "", "dir", string(x))
 }
 
 var tP14MediaBookmarkTarget = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_MediaBookmarkTarget"}, View: "P14MediaBookmarkTarget",
@@ -269,14 +270,14 @@ var tP14MediaBookmarkTarget = schema.Type{Name: markup.Name{Space: NSP14, Local:
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14MediaBookmarkTarget struct{ Node markup.Node }
 
-// Spid returns the spid attribute.
+// Spid returns the spid attribute. Text outside the schema's type reads as absent.
 func (v P14MediaBookmarkTarget) Spid() (uint64, bool) {
-	return schema.Uint(v.Node, "", "spid")
+	return schema.Restrict(rADrawingElementId, v.Node, "", "spid", schema.Uint)
 }
 
 // SetSpid sets the spid attribute.
 func (v P14MediaBookmarkTarget) SetSpid(x uint64) error {
-	return schema.SetUint(v.Node, "", "spid", x)
+	return rADrawingElementId.Set(v.Node, "", "spid", strconv.FormatUint(x, 10))
 }
 
 // BmkName returns the bmkName attribute.
@@ -336,8 +337,8 @@ func (v P14ContentPartNonVisual) EnsureNvPr() (pml.ApplicationNonVisualDrawingPr
 
 var tP14MediaTrim = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_MediaTrim"}, View: "P14MediaTrim",
 	Attributes: []schema.Attribute{
-		{Local: "st", Type: "p14:ST_UniversalTimeOffset", Default: "0"},
-		{Local: "end", Type: "p14:ST_UniversalTimeOffset", Default: "0"},
+		{Local: "st", Type: "p14:ST_UniversalTimeOffset", Default: "0", HasDefault: true},
+		{Local: "end", Type: "p14:ST_UniversalTimeOffset", Default: "0", HasDefault: true},
 	},
 }
 
@@ -373,8 +374,8 @@ func (v P14MediaTrim) SetEnd(x string) error {
 
 var tP14MediaFade = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_MediaFade"}, View: "P14MediaFade",
 	Attributes: []schema.Attribute{
-		{Local: "in", Type: "p14:ST_UniversalTimeOffset", Default: "0"},
-		{Local: "out", Type: "p14:ST_UniversalTimeOffset", Default: "0"},
+		{Local: "in", Type: "p14:ST_UniversalTimeOffset", Default: "0", HasDefault: true},
+		{Local: "out", Type: "p14:ST_UniversalTimeOffset", Default: "0", HasDefault: true},
 	},
 }
 
@@ -473,8 +474,8 @@ func (v P14MediaBookmarkList) EachBmk() iter.Seq[P14MediaBookmark] {
 
 var tP14Media = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_Media"}, View: "P14Media",
 	Attributes: []schema.Attribute{
-		{Space: nsR, Local: "embed", Type: "r:ST_RelationshipId"},
-		{Space: nsR, Local: "link", Type: "r:ST_RelationshipId"},
+		{Space: nsR, Local: "embed", Type: "r:ST_RelationshipId", Default: "", HasDefault: true},
+		{Space: nsR, Local: "link", Type: "r:ST_RelationshipId", Default: "", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSP14, Local: "trim", TypeSpace: NSP14, TypeName: "CT_MediaTrim"},
@@ -488,8 +489,11 @@ var tP14Media = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_Media"}, 
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14Media struct{ Node markup.Node }
 
-// REmbed returns the r:embed attribute.
+// REmbed returns the r:embed attribute, or "" and false when it is absent.
 func (v P14Media) REmbed() (string, bool) {
+	if _, ok := v.Node.Attr(nsR, "embed"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(nsR, "embed")
 }
 
@@ -498,8 +502,11 @@ func (v P14Media) SetREmbed(x string) error {
 	return schema.SetAttr(v.Node, nsR, "embed", x)
 }
 
-// RLink returns the r:link attribute.
+// RLink returns the r:link attribute, or "" and false when it is absent.
 func (v P14Media) RLink() (string, bool) {
+	if _, ok := v.Node.Attr(nsR, "link"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(nsR, "link")
 }
 
@@ -562,14 +569,14 @@ var tP14SectionSlideIdListEntry = schema.Type{Name: markup.Name{Space: NSP14, Lo
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14SectionSlideIdListEntry struct{ Node markup.Node }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v P14SectionSlideIdListEntry) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rPSlideId, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v P14SectionSlideIdListEntry) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rPSlideId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 var tP14SectionSlideIdList = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_SectionSlideIdList"}, View: "P14SectionSlideIdList",
@@ -695,7 +702,7 @@ func (v P14SectionList) EachSection() iter.Seq[P14Section] {
 
 var tP14BrowseMode = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_BrowseMode"}, View: "P14BrowseMode",
 	Attributes: []schema.Attribute{
-		{Local: "showStatus", Type: "xsd:boolean", Default: "true"},
+		{Local: "showStatus", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 }
 
@@ -703,17 +710,17 @@ var tP14BrowseMode = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_Brow
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14BrowseMode struct{ Node markup.Node }
 
-// ShowStatus returns the showStatus attribute, or "true" and false when it is absent.
+// ShowStatus returns the showStatus attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P14BrowseMode) ShowStatus() (bool, bool) {
 	if _, ok := v.Node.Attr("", "showStatus"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "showStatus")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showStatus", schema.Bool)
 }
 
 // SetShowStatus sets the showStatus attribute.
 func (v P14BrowseMode) SetShowStatus(x bool) error {
-	return schema.SetBool(v.Node, "", "showStatus", x)
+	return rXsdBoolean.SetBool(v.Node, "", "showStatus", x)
 }
 
 var tP14DefaultImageDpi = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_DefaultImageDpi"}, View: "P14DefaultImageDpi",
@@ -726,14 +733,14 @@ var tP14DefaultImageDpi = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14DefaultImageDpi struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v P14DefaultImageDpi) Val() (uint64, bool) {
-	return schema.Uint(v.Node, "", "val")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
 func (v P14DefaultImageDpi) SetVal(x uint64) error {
-	return schema.SetUint(v.Node, "", "val", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
 var tP14DiscardImageEditData = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_DiscardImageEditData"}, View: "P14DiscardImageEditData",
@@ -746,14 +753,14 @@ var tP14DiscardImageEditData = schema.Type{Name: markup.Name{Space: NSP14, Local
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14DiscardImageEditData struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v P14DiscardImageEditData) Val() (bool, bool) {
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v P14DiscardImageEditData) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }
 
 var tP14ShowMediaControls = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_ShowMediaControls"}, View: "P14ShowMediaControls",
@@ -766,14 +773,14 @@ var tP14ShowMediaControls = schema.Type{Name: markup.Name{Space: NSP14, Local: "
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14ShowMediaControls struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v P14ShowMediaControls) Val() (bool, bool) {
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v P14ShowMediaControls) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }
 
 var tP14LaserTracePoint = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_LaserTracePoint"}, View: "P14LaserTracePoint",
@@ -798,24 +805,24 @@ func (v P14LaserTracePoint) SetT(x string) error {
 	return schema.SetAttr(v.Node, "", "t", x)
 }
 
-// X returns the x attribute.
+// X returns the x attribute. Text outside the schema's type reads as absent.
 func (v P14LaserTracePoint) X() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "x")
+	return schema.Restrict(rACoordinate, v.Node, "", "x", schema.Measure[schema.EMU])
 }
 
 // SetX sets the x attribute.
 func (v P14LaserTracePoint) SetX(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "x", x)
+	return rACoordinate.Set(v.Node, "", "x", strconv.FormatInt(int64(x), 10))
 }
 
-// Y returns the y attribute.
+// Y returns the y attribute. Text outside the schema's type reads as absent.
 func (v P14LaserTracePoint) Y() (schema.EMU, bool) {
-	return schema.Measure[schema.EMU](v.Node, "", "y")
+	return schema.Restrict(rACoordinate, v.Node, "", "y", schema.Measure[schema.EMU])
 }
 
 // SetY sets the y attribute.
 func (v P14LaserTracePoint) SetY(x schema.EMU) error {
-	return schema.SetMeasure(v.Node, "", "y", x)
+	return rACoordinate.Set(v.Node, "", "y", strconv.FormatInt(int64(x), 10))
 }
 
 var tP14LaserTrace = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_LaserTrace"}, View: "P14LaserTrace",
@@ -892,14 +899,14 @@ var tP14RandomId = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_Random
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14RandomId struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v P14RandomId) Val() (uint64, bool) {
-	return schema.Uint(v.Node, "", "val")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
 func (v P14RandomId) SetVal(x uint64) error {
-	return schema.SetUint(v.Node, "", "val", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
 var tP14TriggerEventRecord = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_TriggerEventRecord"}, View: "P14TriggerEventRecord",
@@ -914,14 +921,14 @@ var tP14TriggerEventRecord = schema.Type{Name: markup.Name{Space: NSP14, Local: 
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14TriggerEventRecord struct{ Node markup.Node }
 
-// Type returns the type attribute.
+// Type returns the type attribute. Text outside the schema's type reads as absent.
 func (v P14TriggerEventRecord) Type() (pml.TLTriggerEvent, bool) {
-	return schema.Enum[pml.TLTriggerEvent](v.Node, "", "type")
+	return schema.Restrict(rPTLTriggerEvent, v.Node, "", "type", schema.Enum[pml.TLTriggerEvent])
 }
 
 // SetType sets the type attribute.
 func (v P14TriggerEventRecord) SetType(x pml.TLTriggerEvent) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rPTLTriggerEvent.Set(v.Node, "", "type", string(x))
 }
 
 // Time returns the time attribute.
@@ -934,14 +941,14 @@ func (v P14TriggerEventRecord) SetTime(x string) error {
 	return schema.SetAttr(v.Node, "", "time", x)
 }
 
-// ObjId returns the objId attribute.
+// ObjId returns the objId attribute. Text outside the schema's type reads as absent.
 func (v P14TriggerEventRecord) ObjId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "objId")
+	return schema.Restrict(rADrawingElementId, v.Node, "", "objId", schema.Uint)
 }
 
 // SetObjId sets the objId attribute.
 func (v P14TriggerEventRecord) SetObjId(x uint64) error {
-	return schema.SetUint(v.Node, "", "objId", x)
+	return rADrawingElementId.Set(v.Node, "", "objId", strconv.FormatUint(x, 10))
 }
 
 var tP14NullEventRecord = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_NullEventRecord"}, View: "P14NullEventRecord",
@@ -965,14 +972,14 @@ func (v P14NullEventRecord) SetTime(x string) error {
 	return schema.SetAttr(v.Node, "", "time", x)
 }
 
-// ObjId returns the objId attribute.
+// ObjId returns the objId attribute. Text outside the schema's type reads as absent.
 func (v P14NullEventRecord) ObjId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "objId")
+	return schema.Restrict(rADrawingElementId, v.Node, "", "objId", schema.Uint)
 }
 
 // SetObjId sets the objId attribute.
 func (v P14NullEventRecord) SetObjId(x uint64) error {
-	return schema.SetUint(v.Node, "", "objId", x)
+	return rADrawingElementId.Set(v.Node, "", "objId", strconv.FormatUint(x, 10))
 }
 
 var tP14MediaPlaybackEventRecord = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_MediaPlaybackEventRecord"}, View: "P14MediaPlaybackEventRecord",
@@ -996,14 +1003,14 @@ func (v P14MediaPlaybackEventRecord) SetTime(x string) error {
 	return schema.SetAttr(v.Node, "", "time", x)
 }
 
-// ObjId returns the objId attribute.
+// ObjId returns the objId attribute. Text outside the schema's type reads as absent.
 func (v P14MediaPlaybackEventRecord) ObjId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "objId")
+	return schema.Restrict(rADrawingElementId, v.Node, "", "objId", schema.Uint)
 }
 
 // SetObjId sets the objId attribute.
 func (v P14MediaPlaybackEventRecord) SetObjId(x uint64) error {
-	return schema.SetUint(v.Node, "", "objId", x)
+	return rADrawingElementId.Set(v.Node, "", "objId", strconv.FormatUint(x, 10))
 }
 
 var tP14MediaSeekEventRecord = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_MediaSeekEventRecord"}, View: "P14MediaSeekEventRecord",
@@ -1028,14 +1035,14 @@ func (v P14MediaSeekEventRecord) SetTime(x string) error {
 	return schema.SetAttr(v.Node, "", "time", x)
 }
 
-// ObjId returns the objId attribute.
+// ObjId returns the objId attribute. Text outside the schema's type reads as absent.
 func (v P14MediaSeekEventRecord) ObjId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "objId")
+	return schema.Restrict(rADrawingElementId, v.Node, "", "objId", schema.Uint)
 }
 
 // SetObjId sets the objId attribute.
 func (v P14MediaSeekEventRecord) SetObjId(x uint64) error {
-	return schema.SetUint(v.Node, "", "objId", x)
+	return rADrawingElementId.Set(v.Node, "", "objId", strconv.FormatUint(x, 10))
 }
 
 // Seek returns the seek attribute.
@@ -1241,32 +1248,32 @@ func (v P14Attributes) SetDur(x string) error {
 	return schema.SetAttr(v.Node, NSP14, "dur", x)
 }
 
-// PresetBounceEnd returns the p14:presetBounceEnd attribute.
-func (v P14Attributes) PresetBounceEnd() (schema.NumberOrPercent, bool) {
-	return schema.NumberOrPercentAttr(v.Node, NSP14, "presetBounceEnd")
+// PresetBounceEnd returns the p14:presetBounceEnd attribute. Text outside the schema's type reads as absent.
+func (v P14Attributes) PresetBounceEnd() (schema.Percent, bool) {
+	return schema.Restrict(rSPositiveFixedPercentage, v.Node, NSP14, "presetBounceEnd", schema.PercentAttr)
 }
 
 // SetPresetBounceEnd sets the p14:presetBounceEnd attribute.
-func (v P14Attributes) SetPresetBounceEnd(x schema.NumberOrPercent) error {
-	return schema.SetNumberOrPercent(v.Node, NSP14, "presetBounceEnd", x)
+func (v P14Attributes) SetPresetBounceEnd(x schema.Percent) error {
+	return rSPositiveFixedPercentage.SetPercent(v.Node, NSP14, "presetBounceEnd", x)
 }
 
-// BounceEnd returns the p14:bounceEnd attribute.
-func (v P14Attributes) BounceEnd() (schema.NumberOrPercent, bool) {
-	return schema.NumberOrPercentAttr(v.Node, NSP14, "bounceEnd")
+// BounceEnd returns the p14:bounceEnd attribute. Text outside the schema's type reads as absent.
+func (v P14Attributes) BounceEnd() (schema.Percent, bool) {
+	return schema.Restrict(rSPositiveFixedPercentage, v.Node, NSP14, "bounceEnd", schema.PercentAttr)
 }
 
 // SetBounceEnd sets the p14:bounceEnd attribute.
-func (v P14Attributes) SetBounceEnd(x schema.NumberOrPercent) error {
-	return schema.SetNumberOrPercent(v.Node, NSP14, "bounceEnd", x)
+func (v P14Attributes) SetBounceEnd(x schema.Percent) error {
+	return rSPositiveFixedPercentage.SetPercent(v.Node, NSP14, "bounceEnd", x)
 }
 
-// BwMode returns the p14:bwMode attribute.
+// BwMode returns the p14:bwMode attribute. Text outside the schema's type reads as absent.
 func (v P14Attributes) BwMode() (dml.BlackWhiteMode, bool) {
-	return schema.Enum[dml.BlackWhiteMode](v.Node, NSP14, "bwMode")
+	return schema.Restrict(rABlackWhiteMode, v.Node, NSP14, "bwMode", schema.Enum[dml.BlackWhiteMode])
 }
 
 // SetBwMode sets the p14:bwMode attribute.
 func (v P14Attributes) SetBwMode(x dml.BlackWhiteMode) error {
-	return schema.SetAttr(v.Node, NSP14, "bwMode", string(x))
+	return rABlackWhiteMode.Set(v.Node, NSP14, "bwMode", string(x))
 }

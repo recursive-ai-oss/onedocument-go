@@ -12,6 +12,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/sml"
+	"strconv"
 )
 
 var tXltcPersonList = schema.Type{Name: markup.Name{Space: NSXltc, Local: "CT_PersonList"}, View: "XltcPersonList",
@@ -239,14 +240,14 @@ func (v XltcThreadedComment) SetParentId(x string) error {
 	return schema.SetAttr(v.Node, "", "parentId", x)
 }
 
-// Done returns the done attribute.
+// Done returns the done attribute. Text outside the schema's type reads as absent.
 func (v XltcThreadedComment) Done() (bool, bool) {
-	return schema.Bool(v.Node, "", "done")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "done", schema.Bool)
 }
 
 // SetDone sets the done attribute.
 func (v XltcThreadedComment) SetDone(x bool) error {
-	return schema.SetBool(v.Node, "", "done", x)
+	return rXsdBoolean.SetBool(v.Node, "", "done", x)
 }
 
 // Text returns the first xltc:text child, zero if there is none.
@@ -347,22 +348,22 @@ func (v XltcMention) SetMentionId(x string) error {
 	return schema.SetAttr(v.Node, "", "mentionId", x)
 }
 
-// StartIndex returns the startIndex attribute.
+// StartIndex returns the startIndex attribute. Text outside the schema's type reads as absent.
 func (v XltcMention) StartIndex() (uint64, bool) {
-	return schema.Uint(v.Node, "", "startIndex")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "startIndex", schema.Uint)
 }
 
 // SetStartIndex sets the startIndex attribute.
 func (v XltcMention) SetStartIndex(x uint64) error {
-	return schema.SetUint(v.Node, "", "startIndex", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "startIndex", strconv.FormatUint(x, 10))
 }
 
-// Length returns the length attribute.
+// Length returns the length attribute. Text outside the schema's type reads as absent.
 func (v XltcMention) Length() (uint64, bool) {
-	return schema.Uint(v.Node, "", "length")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "length", schema.Uint)
 }
 
 // SetLength sets the length attribute.
 func (v XltcMention) SetLength(x uint64) error {
-	return schema.SetUint(v.Node, "", "length", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "length", strconv.FormatUint(x, 10))
 }

@@ -10,14 +10,15 @@ package smlext
 import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tXrRevisionPtr = schema.Type{Name: markup.Name{Space: NSXr, Local: "CT_RevisionPtr"}, View: "XrRevisionPtr",
 	Attributes: []schema.Attribute{
 		{Local: "revIDLastSave", Type: "xr:ST_Xrevid", Required: true},
 		{Local: "documentId", Type: "x:ST_Xstring", Required: true},
-		{Space: NSXr6, Local: "coauthVersionLast", Type: "xsd:unsignedInt", Default: "0"},
-		{Space: NSXr6, Local: "coauthVersionMax", Type: "xsd:unsignedInt", Default: "0"},
+		{Space: NSXr6, Local: "coauthVersionLast", Type: "xsd:unsignedInt", Default: "0", HasDefault: true},
+		{Space: NSXr6, Local: "coauthVersionMax", Type: "xsd:unsignedInt", Default: "0", HasDefault: true},
 		{Space: NSXr10, Local: "uidLastSave", Type: "x:ST_Guid"},
 	},
 }
@@ -26,14 +27,14 @@ var tXrRevisionPtr = schema.Type{Name: markup.Name{Space: NSXr, Local: "CT_Revis
 // (a Microsoft extension, microsoft/MS-XLSX/15-spreadsheetml-2014-revision.xsd).
 type XrRevisionPtr struct{ Node markup.Node }
 
-// RevIDLastSave returns the revIDLastSave attribute.
+// RevIDLastSave returns the revIDLastSave attribute. Text outside the schema's type reads as absent.
 func (v XrRevisionPtr) RevIDLastSave() (uint64, bool) {
-	return schema.Uint(v.Node, "", "revIDLastSave")
+	return schema.Restrict(rXrXrevid, v.Node, "", "revIDLastSave", schema.Uint)
 }
 
 // SetRevIDLastSave sets the revIDLastSave attribute.
 func (v XrRevisionPtr) SetRevIDLastSave(x uint64) error {
-	return schema.SetUint(v.Node, "", "revIDLastSave", x)
+	return rXrXrevid.Set(v.Node, "", "revIDLastSave", strconv.FormatUint(x, 10))
 }
 
 // DocumentId returns the documentId attribute.
@@ -46,30 +47,30 @@ func (v XrRevisionPtr) SetDocumentId(x string) error {
 	return schema.SetAttr(v.Node, "", "documentId", x)
 }
 
-// Xr6CoauthVersionLast returns the xr6:coauthVersionLast attribute, or "0" and false when it is absent.
+// Xr6CoauthVersionLast returns the xr6:coauthVersionLast attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v XrRevisionPtr) Xr6CoauthVersionLast() (uint64, bool) {
 	if _, ok := v.Node.Attr(NSXr6, "coauthVersionLast"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, NSXr6, "coauthVersionLast")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, NSXr6, "coauthVersionLast", schema.Uint)
 }
 
 // SetXr6CoauthVersionLast sets the xr6:coauthVersionLast attribute.
 func (v XrRevisionPtr) SetXr6CoauthVersionLast(x uint64) error {
-	return schema.SetUint(v.Node, NSXr6, "coauthVersionLast", x)
+	return rXsdUnsignedInt.Set(v.Node, NSXr6, "coauthVersionLast", strconv.FormatUint(x, 10))
 }
 
-// Xr6CoauthVersionMax returns the xr6:coauthVersionMax attribute, or "0" and false when it is absent.
+// Xr6CoauthVersionMax returns the xr6:coauthVersionMax attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v XrRevisionPtr) Xr6CoauthVersionMax() (uint64, bool) {
 	if _, ok := v.Node.Attr(NSXr6, "coauthVersionMax"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, NSXr6, "coauthVersionMax")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, NSXr6, "coauthVersionMax", schema.Uint)
 }
 
 // SetXr6CoauthVersionMax sets the xr6:coauthVersionMax attribute.
 func (v XrRevisionPtr) SetXr6CoauthVersionMax(x uint64) error {
-	return schema.SetUint(v.Node, NSXr6, "coauthVersionMax", x)
+	return rXsdUnsignedInt.Set(v.Node, NSXr6, "coauthVersionMax", strconv.FormatUint(x, 10))
 }
 
 // Xr10UidLastSave returns the xr10:uidLastSave attribute.

@@ -16,8 +16,8 @@ import (
 
 var tAnchorClientData = schema.Type{Name: markup.Name{Space: NS, Local: "CT_AnchorClientData"}, View: "AnchorClientData",
 	Attributes: []schema.Attribute{
-		{Local: "fLocksWithSheet", Type: "xsd:boolean", Default: "true"},
-		{Local: "fPrintsWithSheet", Type: "xsd:boolean", Default: "true"},
+		{Local: "fLocksWithSheet", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "fPrintsWithSheet", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 }
 
@@ -25,30 +25,30 @@ var tAnchorClientData = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Anch
 // (ECMA-376 Part 1, transitional/dml-spreadsheetDrawing.xsd).
 type AnchorClientData struct{ Node markup.Node }
 
-// FLocksWithSheet returns the fLocksWithSheet attribute, or "true" and false when it is absent.
+// FLocksWithSheet returns the fLocksWithSheet attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v AnchorClientData) FLocksWithSheet() (bool, bool) {
 	if _, ok := v.Node.Attr("", "fLocksWithSheet"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "fLocksWithSheet")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "fLocksWithSheet", schema.Bool)
 }
 
 // SetFLocksWithSheet sets the fLocksWithSheet attribute.
 func (v AnchorClientData) SetFLocksWithSheet(x bool) error {
-	return schema.SetBool(v.Node, "", "fLocksWithSheet", x)
+	return rXsdBoolean.SetBool(v.Node, "", "fLocksWithSheet", x)
 }
 
-// FPrintsWithSheet returns the fPrintsWithSheet attribute, or "true" and false when it is absent.
+// FPrintsWithSheet returns the fPrintsWithSheet attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v AnchorClientData) FPrintsWithSheet() (bool, bool) {
 	if _, ok := v.Node.Attr("", "fPrintsWithSheet"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "fPrintsWithSheet")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "fPrintsWithSheet", schema.Bool)
 }
 
 // SetFPrintsWithSheet sets the fPrintsWithSheet attribute.
 func (v AnchorClientData) SetFPrintsWithSheet(x bool) error {
-	return schema.SetBool(v.Node, "", "fPrintsWithSheet", x)
+	return rXsdBoolean.SetBool(v.Node, "", "fPrintsWithSheet", x)
 }
 
 var tShapeNonVisual = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ShapeNonVisual"}, View: "ShapeNonVisual",
@@ -88,8 +88,8 @@ var tShape = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Shape"}, View: 
 	Attributes: []schema.Attribute{
 		{Local: "macro", Type: "xsd:string"},
 		{Local: "textlink", Type: "xsd:string"},
-		{Local: "fLocksText", Type: "xsd:boolean", Default: "true"},
-		{Local: "fPublished", Type: "xsd:boolean", Default: "false"},
+		{Local: "fLocksText", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "fPublished", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "nvSpPr", TypeSpace: NS, TypeName: "CT_ShapeNonVisual"},
@@ -123,30 +123,30 @@ func (v Shape) SetTextlink(x string) error {
 	return schema.SetAttr(v.Node, "", "textlink", x)
 }
 
-// FLocksText returns the fLocksText attribute, or "true" and false when it is absent.
+// FLocksText returns the fLocksText attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Shape) FLocksText() (bool, bool) {
 	if _, ok := v.Node.Attr("", "fLocksText"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "fLocksText")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "fLocksText", schema.Bool)
 }
 
 // SetFLocksText sets the fLocksText attribute.
 func (v Shape) SetFLocksText(x bool) error {
-	return schema.SetBool(v.Node, "", "fLocksText", x)
+	return rXsdBoolean.SetBool(v.Node, "", "fLocksText", x)
 }
 
-// FPublished returns the fPublished attribute, or "false" and false when it is absent.
+// FPublished returns the fPublished attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Shape) FPublished() (bool, bool) {
 	if _, ok := v.Node.Attr("", "fPublished"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "fPublished")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "fPublished", schema.Bool)
 }
 
 // SetFPublished sets the fPublished attribute.
 func (v Shape) SetFPublished(x bool) error {
-	return schema.SetBool(v.Node, "", "fPublished", x)
+	return rXsdBoolean.SetBool(v.Node, "", "fPublished", x)
 }
 
 // NvSpPr returns the first xdr:nvSpPr child, zero if there is none.
@@ -229,7 +229,7 @@ func (v ConnectorNonVisual) EnsureCNvCxnSpPr() (dml.NonVisualConnectorProperties
 var tConnector = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Connector"}, View: "Connector",
 	Attributes: []schema.Attribute{
 		{Local: "macro", Type: "xsd:string"},
-		{Local: "fPublished", Type: "xsd:boolean", Default: "false"},
+		{Local: "fPublished", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "nvCxnSpPr", TypeSpace: NS, TypeName: "CT_ConnectorNonVisual"},
@@ -252,17 +252,17 @@ func (v Connector) SetMacro(x string) error {
 	return schema.SetAttr(v.Node, "", "macro", x)
 }
 
-// FPublished returns the fPublished attribute, or "false" and false when it is absent.
+// FPublished returns the fPublished attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Connector) FPublished() (bool, bool) {
 	if _, ok := v.Node.Attr("", "fPublished"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "fPublished")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "fPublished", schema.Bool)
 }
 
 // SetFPublished sets the fPublished attribute.
 func (v Connector) SetFPublished(x bool) error {
-	return schema.SetBool(v.Node, "", "fPublished", x)
+	return rXsdBoolean.SetBool(v.Node, "", "fPublished", x)
 }
 
 // NvCxnSpPr returns the first xdr:nvCxnSpPr child, zero if there is none.
@@ -333,8 +333,8 @@ func (v PictureNonVisual) EnsureCNvPicPr() (dml.NonVisualPictureProperties, erro
 
 var tPicture = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Picture"}, View: "Picture",
 	Attributes: []schema.Attribute{
-		{Local: "macro", Type: "xsd:string"},
-		{Local: "fPublished", Type: "xsd:boolean", Default: "false"},
+		{Local: "macro", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "fPublished", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "nvPicPr", TypeSpace: NS, TypeName: "CT_PictureNonVisual"},
@@ -348,8 +348,11 @@ var tPicture = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Picture"}, Vi
 // (ECMA-376 Part 1, transitional/dml-spreadsheetDrawing.xsd).
 type Picture struct{ Node markup.Node }
 
-// Macro returns the macro attribute.
+// Macro returns the macro attribute, or "" and false when it is absent.
 func (v Picture) Macro() (string, bool) {
+	if _, ok := v.Node.Attr("", "macro"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "macro")
 }
 
@@ -358,17 +361,17 @@ func (v Picture) SetMacro(x string) error {
 	return schema.SetAttr(v.Node, "", "macro", x)
 }
 
-// FPublished returns the fPublished attribute, or "false" and false when it is absent.
+// FPublished returns the fPublished attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Picture) FPublished() (bool, bool) {
 	if _, ok := v.Node.Attr("", "fPublished"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "fPublished")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "fPublished", schema.Bool)
 }
 
 // SetFPublished sets the fPublished attribute.
 func (v Picture) SetFPublished(x bool) error {
-	return schema.SetBool(v.Node, "", "fPublished", x)
+	return rXsdBoolean.SetBool(v.Node, "", "fPublished", x)
 }
 
 // NvPicPr returns the first xdr:nvPicPr child, zero if there is none.
@@ -451,7 +454,7 @@ func (v GraphicalObjectFrameNonVisual) EnsureCNvGraphicFramePr() (dml.NonVisualG
 var tGraphicalObjectFrame = schema.Type{Name: markup.Name{Space: NS, Local: "CT_GraphicalObjectFrame"}, View: "GraphicalObjectFrame",
 	Attributes: []schema.Attribute{
 		{Local: "macro", Type: "xsd:string"},
-		{Local: "fPublished", Type: "xsd:boolean", Default: "false"},
+		{Local: "fPublished", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "nvGraphicFramePr", TypeSpace: NS, TypeName: "CT_GraphicalObjectFrameNonVisual"},
@@ -474,17 +477,17 @@ func (v GraphicalObjectFrame) SetMacro(x string) error {
 	return schema.SetAttr(v.Node, "", "macro", x)
 }
 
-// FPublished returns the fPublished attribute, or "false" and false when it is absent.
+// FPublished returns the fPublished attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v GraphicalObjectFrame) FPublished() (bool, bool) {
 	if _, ok := v.Node.Attr("", "fPublished"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "fPublished")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "fPublished", schema.Bool)
 }
 
 // SetFPublished sets the fPublished attribute.
 func (v GraphicalObjectFrame) SetFPublished(x bool) error {
-	return schema.SetBool(v.Node, "", "fPublished", x)
+	return rXsdBoolean.SetBool(v.Node, "", "fPublished", x)
 }
 
 // NvGraphicFramePr returns the first xdr:nvGraphicFramePr child, zero if there is none.
@@ -746,14 +749,14 @@ func (v Marker) EnsureCol() (schema.IntElement, error) {
 }
 
 // ColOff returns the first xdr:colOff child, zero if there is none.
-func (v Marker) ColOff() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NS, "colOff")}
+func (v Marker) ColOff() schema.MeasureElement[schema.EMU] {
+	return schema.MeasureElement[schema.EMU]{Node: v.Node.Child(NS, "colOff")}
 }
 
 // EnsureColOff returns the first xdr:colOff child, inserting one if there is none.
-func (v Marker) EnsureColOff() (schema.StringElement, error) {
+func (v Marker) EnsureColOff() (schema.MeasureElement[schema.EMU], error) {
 	n, err := schema.Ensure(v.Node, &tMarker, 1)
-	return schema.StringElement{Node: n}, err
+	return schema.MeasureElement[schema.EMU]{Node: n}, err
 }
 
 // Row returns the first xdr:row child, zero if there is none.
@@ -768,19 +771,19 @@ func (v Marker) EnsureRow() (schema.IntElement, error) {
 }
 
 // RowOff returns the first xdr:rowOff child, zero if there is none.
-func (v Marker) RowOff() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NS, "rowOff")}
+func (v Marker) RowOff() schema.MeasureElement[schema.EMU] {
+	return schema.MeasureElement[schema.EMU]{Node: v.Node.Child(NS, "rowOff")}
 }
 
 // EnsureRowOff returns the first xdr:rowOff child, inserting one if there is none.
-func (v Marker) EnsureRowOff() (schema.StringElement, error) {
+func (v Marker) EnsureRowOff() (schema.MeasureElement[schema.EMU], error) {
 	n, err := schema.Ensure(v.Node, &tMarker, 3)
-	return schema.StringElement{Node: n}, err
+	return schema.MeasureElement[schema.EMU]{Node: n}, err
 }
 
 var tTwoCellAnchor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TwoCellAnchor"}, View: "TwoCellAnchor",
 	Attributes: []schema.Attribute{
-		{Local: "editAs", Type: "xdr:ST_EditAs", Default: "twoCell"},
+		{Local: "editAs", Type: "xdr:ST_EditAs", Default: "twoCell", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NS, Local: "from", TypeSpace: NS, TypeName: "CT_Marker"},
@@ -799,17 +802,17 @@ var tTwoCellAnchor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TwoCell
 // (ECMA-376 Part 1, transitional/dml-spreadsheetDrawing.xsd).
 type TwoCellAnchor struct{ Node markup.Node }
 
-// EditAs returns the editAs attribute, or "twoCell" and false when it is absent.
+// EditAs returns the editAs attribute, or "twoCell" and false when it is absent. Text outside the schema's type reads as absent.
 func (v TwoCellAnchor) EditAs() (EditAs, bool) {
 	if _, ok := v.Node.Attr("", "editAs"); !ok {
 		return EditAs("twoCell"), false
 	}
-	return schema.Enum[EditAs](v.Node, "", "editAs")
+	return schema.Restrict(rXdrEditAs, v.Node, "", "editAs", schema.Enum[EditAs])
 }
 
 // SetEditAs sets the editAs attribute.
 func (v TwoCellAnchor) SetEditAs(x EditAs) error {
-	return schema.SetAttr(v.Node, "", "editAs", string(x))
+	return rXdrEditAs.Set(v.Node, "", "editAs", string(x))
 }
 
 // From returns the first xdr:from child, zero if there is none.

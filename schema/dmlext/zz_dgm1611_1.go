@@ -12,6 +12,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/dml"
+	"strconv"
 )
 
 var tDgm1611DiagramAutoBullet = schema.Type{Name: markup.Name{Space: NSDgm1611, Local: "CT_DiagramAutoBullet"}, View: "Dgm1611DiagramAutoBullet",
@@ -41,14 +42,14 @@ func (v Dgm1611DiagramAutoBullet) SetPrefix(x string) error {
 	return schema.SetAttr(v.Node, "", "prefix", x)
 }
 
-// LeadZeros returns the leadZeros attribute.
+// LeadZeros returns the leadZeros attribute. Text outside the schema's type reads as absent.
 func (v Dgm1611DiagramAutoBullet) LeadZeros() (bool, bool) {
-	return schema.Bool(v.Node, "", "leadZeros")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "leadZeros", schema.Bool)
 }
 
 // SetLeadZeros sets the leadZeros attribute.
 func (v Dgm1611DiagramAutoBullet) SetLeadZeros(x bool) error {
-	return schema.SetBool(v.Node, "", "leadZeros", x)
+	return rXsdBoolean.SetBool(v.Node, "", "leadZeros", x)
 }
 
 // BuNone returns the first a:buNone child, zero if there is none.
@@ -109,24 +110,24 @@ var tDgm1611NumberDiagramInfo = schema.Type{Name: markup.Name{Space: NSDgm1611, 
 // (a Microsoft extension, microsoft/MS-ODRAWXML/26-drawing-2016-11-diagram.xsd).
 type Dgm1611NumberDiagramInfo struct{ Node markup.Node }
 
-// Lvl returns the lvl attribute.
+// Lvl returns the lvl attribute. Text outside the schema's type reads as absent.
 func (v Dgm1611NumberDiagramInfo) Lvl() (uint64, bool) {
-	return schema.Uint(v.Node, "", "lvl")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "lvl", schema.Uint)
 }
 
 // SetLvl sets the lvl attribute.
 func (v Dgm1611NumberDiagramInfo) SetLvl(x uint64) error {
-	return schema.SetUint(v.Node, "", "lvl", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "lvl", strconv.FormatUint(x, 10))
 }
 
-// PtType returns the ptType attribute.
+// PtType returns the ptType attribute. Text outside the schema's type reads as absent.
 func (v Dgm1611NumberDiagramInfo) PtType() (Dgm1611STorageType, bool) {
-	return schema.Enum[Dgm1611STorageType](v.Node, "", "ptType")
+	return schema.Restrict(rDgm1611STorageType, v.Node, "", "ptType", schema.Enum[Dgm1611STorageType])
 }
 
 // SetPtType sets the ptType attribute.
 func (v Dgm1611NumberDiagramInfo) SetPtType(x Dgm1611STorageType) error {
-	return schema.SetAttr(v.Node, "", "ptType", string(x))
+	return rDgm1611STorageType.Set(v.Node, "", "ptType", string(x))
 }
 
 // BuPr returns the first dgm1611:buPr child, zero if there is none.

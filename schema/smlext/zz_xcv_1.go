@@ -10,6 +10,7 @@ package smlext
 import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tXcvWorkbookCompatibilityVersionExt = schema.Type{Name: markup.Name{Space: NSXcv, Local: "CT_WorkbookCompatibilityVersionExt"}, View: "XcvWorkbookCompatibilityVersionExt",
@@ -35,7 +36,7 @@ func (v XcvWorkbookCompatibilityVersionExt) EnsureVersion() (XcvVersion, error) 
 
 var tXcvVersion = schema.Type{Name: markup.Name{Space: NSXcv, Local: "CT_Version"}, View: "XcvVersion",
 	Attributes: []schema.Attribute{
-		{Local: "warnBelowVersion", Type: "xsd:unsignedInt", Default: "0"},
+		{Local: "warnBelowVersion", Type: "xsd:unsignedInt", Default: "0", HasDefault: true},
 		{Local: "setVersion", Type: "xsd:unsignedInt"},
 	},
 }
@@ -44,25 +45,25 @@ var tXcvVersion = schema.Type{Name: markup.Name{Space: NSXcv, Local: "CT_Version
 // (a Microsoft extension, microsoft/MS-XLSX/42-spreadsheetml-2024-workbookcompatibilityversion.xsd).
 type XcvVersion struct{ Node markup.Node }
 
-// WarnBelowVersion returns the warnBelowVersion attribute, or "0" and false when it is absent.
+// WarnBelowVersion returns the warnBelowVersion attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v XcvVersion) WarnBelowVersion() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "warnBelowVersion"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, "", "warnBelowVersion")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "warnBelowVersion", schema.Uint)
 }
 
 // SetWarnBelowVersion sets the warnBelowVersion attribute.
 func (v XcvVersion) SetWarnBelowVersion(x uint64) error {
-	return schema.SetUint(v.Node, "", "warnBelowVersion", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "warnBelowVersion", strconv.FormatUint(x, 10))
 }
 
-// SetVersion returns the setVersion attribute.
+// SetVersion returns the setVersion attribute. Text outside the schema's type reads as absent.
 func (v XcvVersion) SetVersion() (uint64, bool) {
-	return schema.Uint(v.Node, "", "setVersion")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "setVersion", schema.Uint)
 }
 
 // SetSetVersion sets the setVersion attribute.
 func (v XcvVersion) SetSetVersion(x uint64) error {
-	return schema.SetUint(v.Node, "", "setVersion", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "setVersion", strconv.FormatUint(x, 10))
 }

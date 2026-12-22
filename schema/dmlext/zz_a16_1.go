@@ -10,6 +10,7 @@ package dmlext
 import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tA16CreationId = schema.Type{Name: markup.Name{Space: NSA16, Local: "CT_CreationId"}, View: "A16CreationId",
@@ -93,12 +94,12 @@ var tA16Identifier = schema.Type{Name: markup.Name{Space: NSA16, Local: "CT_Iden
 // (a Microsoft extension, microsoft/MS-ODRAWXML/23-drawing-2014-main.xsd).
 type A16Identifier struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v A16Identifier) Val() (uint64, bool) {
-	return schema.Uint(v.Node, "", "val")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
 func (v A16Identifier) SetVal(x uint64) error {
-	return schema.SetUint(v.Node, "", "val", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }

@@ -17,12 +17,12 @@ import (
 var tPsuzSummaryZoomObject = schema.Type{Name: markup.Name{Space: NSPsuz, Local: "CT_SummaryZoomObject"}, View: "PsuzSummaryZoomObject",
 	Attributes: []schema.Attribute{
 		{Local: "sectionId", Type: "s:ST_Guid", Required: true},
-		{Local: "title", Type: "xsd:string"},
-		{Local: "descr", Type: "xsd:string"},
-		{Local: "offsetFactorX", Type: "a:ST_Percentage", Default: "0"},
-		{Local: "offsetFactorY", Type: "a:ST_Percentage", Default: "0"},
-		{Local: "scaleFactorX", Type: "a:ST_Percentage", Default: "100000"},
-		{Local: "scaleFactorY", Type: "a:ST_Percentage", Default: "100000"},
+		{Local: "title", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "descr", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "offsetFactorX", Type: "a:ST_Percentage", Default: "0", HasDefault: true},
+		{Local: "offsetFactorY", Type: "a:ST_Percentage", Default: "0", HasDefault: true},
+		{Local: "scaleFactorX", Type: "a:ST_Percentage", Default: "100000", HasDefault: true},
+		{Local: "scaleFactorY", Type: "a:ST_Percentage", Default: "100000", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSPsuz, Local: "zmPr", TypeSpace: NSP166, TypeName: "CT_ZoomObjectProperties"},
@@ -44,8 +44,11 @@ func (v PsuzSummaryZoomObject) SetSectionId(x string) error {
 	return schema.SetAttr(v.Node, "", "sectionId", x)
 }
 
-// Title returns the title attribute.
+// Title returns the title attribute, or "" and false when it is absent.
 func (v PsuzSummaryZoomObject) Title() (string, bool) {
+	if _, ok := v.Node.Attr("", "title"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "title")
 }
 
@@ -54,8 +57,11 @@ func (v PsuzSummaryZoomObject) SetTitle(x string) error {
 	return schema.SetAttr(v.Node, "", "title", x)
 }
 
-// Descr returns the descr attribute.
+// Descr returns the descr attribute, or "" and false when it is absent.
 func (v PsuzSummaryZoomObject) Descr() (string, bool) {
+	if _, ok := v.Node.Attr("", "descr"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "descr")
 }
 
@@ -64,56 +70,56 @@ func (v PsuzSummaryZoomObject) SetDescr(x string) error {
 	return schema.SetAttr(v.Node, "", "descr", x)
 }
 
-// OffsetFactorX returns the offsetFactorX attribute, or "0" and false when it is absent.
+// OffsetFactorX returns the offsetFactorX attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PsuzSummaryZoomObject) OffsetFactorX() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "offsetFactorX"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "offsetFactorX")
+	return schema.Restrict(rAPercentage, v.Node, "", "offsetFactorX", schema.PercentAttr)
 }
 
 // SetOffsetFactorX sets the offsetFactorX attribute.
 func (v PsuzSummaryZoomObject) SetOffsetFactorX(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "offsetFactorX", x)
+	return rAPercentage.SetPercent(v.Node, "", "offsetFactorX", x)
 }
 
-// OffsetFactorY returns the offsetFactorY attribute, or "0" and false when it is absent.
+// OffsetFactorY returns the offsetFactorY attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PsuzSummaryZoomObject) OffsetFactorY() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "offsetFactorY"); !ok {
 		return schema.Percent(0), false
 	}
-	return schema.PercentAttr(v.Node, "", "offsetFactorY")
+	return schema.Restrict(rAPercentage, v.Node, "", "offsetFactorY", schema.PercentAttr)
 }
 
 // SetOffsetFactorY sets the offsetFactorY attribute.
 func (v PsuzSummaryZoomObject) SetOffsetFactorY(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "offsetFactorY", x)
+	return rAPercentage.SetPercent(v.Node, "", "offsetFactorY", x)
 }
 
-// ScaleFactorX returns the scaleFactorX attribute, or "100000" and false when it is absent.
+// ScaleFactorX returns the scaleFactorX attribute, or "100000" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PsuzSummaryZoomObject) ScaleFactorX() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "scaleFactorX"); !ok {
 		return schema.Percent(100000), false
 	}
-	return schema.PercentAttr(v.Node, "", "scaleFactorX")
+	return schema.Restrict(rAPercentage, v.Node, "", "scaleFactorX", schema.PercentAttr)
 }
 
 // SetScaleFactorX sets the scaleFactorX attribute.
 func (v PsuzSummaryZoomObject) SetScaleFactorX(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "scaleFactorX", x)
+	return rAPercentage.SetPercent(v.Node, "", "scaleFactorX", x)
 }
 
-// ScaleFactorY returns the scaleFactorY attribute, or "100000" and false when it is absent.
+// ScaleFactorY returns the scaleFactorY attribute, or "100000" and false when it is absent. Text outside the schema's type reads as absent.
 func (v PsuzSummaryZoomObject) ScaleFactorY() (schema.Percent, bool) {
 	if _, ok := v.Node.Attr("", "scaleFactorY"); !ok {
 		return schema.Percent(100000), false
 	}
-	return schema.PercentAttr(v.Node, "", "scaleFactorY")
+	return schema.Restrict(rAPercentage, v.Node, "", "scaleFactorY", schema.PercentAttr)
 }
 
 // SetScaleFactorY sets the scaleFactorY attribute.
 func (v PsuzSummaryZoomObject) SetScaleFactorY(x schema.Percent) error {
-	return schema.SetPercent(v.Node, "", "scaleFactorY", x)
+	return rAPercentage.SetPercent(v.Node, "", "scaleFactorY", x)
 }
 
 // ZmPr returns the first psuz:zmPr child, zero if there is none.

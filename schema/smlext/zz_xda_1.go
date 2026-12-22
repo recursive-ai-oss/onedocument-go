@@ -27,24 +27,24 @@ var tXdaDynamicArrayProperties = schema.Type{Name: markup.Name{Space: NSXda, Loc
 // (a Microsoft extension, microsoft/MS-XLSX/25-spreadsheetml-2017-dynamicarray.xsd).
 type XdaDynamicArrayProperties struct{ Node markup.Node }
 
-// FDynamic returns the fDynamic attribute.
+// FDynamic returns the fDynamic attribute. Text outside the schema's type reads as absent.
 func (v XdaDynamicArrayProperties) FDynamic() (bool, bool) {
-	return schema.Bool(v.Node, "", "fDynamic")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "fDynamic", schema.Bool)
 }
 
 // SetFDynamic sets the fDynamic attribute.
 func (v XdaDynamicArrayProperties) SetFDynamic(x bool) error {
-	return schema.SetBool(v.Node, "", "fDynamic", x)
+	return rXsdBoolean.SetBool(v.Node, "", "fDynamic", x)
 }
 
-// FCollapsed returns the fCollapsed attribute.
+// FCollapsed returns the fCollapsed attribute. Text outside the schema's type reads as absent.
 func (v XdaDynamicArrayProperties) FCollapsed() (bool, bool) {
-	return schema.Bool(v.Node, "", "fCollapsed")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "fCollapsed", schema.Bool)
 }
 
 // SetFCollapsed sets the fCollapsed attribute.
 func (v XdaDynamicArrayProperties) SetFCollapsed(x bool) error {
-	return schema.SetBool(v.Node, "", "fCollapsed", x)
+	return rXsdBoolean.SetBool(v.Node, "", "fCollapsed", x)
 }
 
 // ExtLst returns the first xda:extLst child, zero if there is none.

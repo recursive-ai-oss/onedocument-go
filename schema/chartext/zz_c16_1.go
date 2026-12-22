@@ -47,14 +47,14 @@ var tC16ChartDataPointUniqueIDMapEntry = schema.Type{Name: markup.Name{Space: NS
 type C16ChartDataPointUniqueIDMapEntry struct{ Node markup.Node }
 
 // Ptidx returns the first c16:ptidx child, zero if there is none.
-func (v C16ChartDataPointUniqueIDMapEntry) Ptidx() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NSC16, "ptidx")}
+func (v C16ChartDataPointUniqueIDMapEntry) Ptidx() schema.UintElement {
+	return schema.UintElement{Node: v.Node.Child(NSC16, "ptidx")}
 }
 
 // EnsurePtidx returns the first c16:ptidx child, inserting one if there is none.
-func (v C16ChartDataPointUniqueIDMapEntry) EnsurePtidx() (schema.StringElement, error) {
+func (v C16ChartDataPointUniqueIDMapEntry) EnsurePtidx() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tC16ChartDataPointUniqueIDMapEntry, 0)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 // UniqueID returns the first c16:uniqueID child, zero if there is none.
@@ -102,7 +102,7 @@ func (v C16ChartDataPointUniqueIDMap) EachPtentry() iter.Seq[C16ChartDataPointUn
 
 var tC16BooleanFalse = schema.Type{Name: markup.Name{Space: NSC16, Local: "CT_BooleanFalse"}, View: "C16BooleanFalse",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "xsd:boolean", Default: "false"},
+		{Local: "val", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -110,17 +110,17 @@ var tC16BooleanFalse = schema.Type{Name: markup.Name{Space: NSC16, Local: "CT_Bo
 // (a Microsoft extension, microsoft/MS-ODRAWXML/20-drawing-2014-chart.xsd).
 type C16BooleanFalse struct{ Node markup.Node }
 
-// Val returns the val attribute, or "false" and false when it is absent.
+// Val returns the val attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v C16BooleanFalse) Val() (bool, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v C16BooleanFalse) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }
 
 var tC16CategoryFilterException = schema.Type{Name: markup.Name{Space: NSC16, Local: "CT_CategoryFilterException"}, View: "C16CategoryFilterException",
@@ -321,14 +321,14 @@ var tC16LiteralDataChart = schema.Type{Name: markup.Name{Space: NSC16, Local: "C
 // (a Microsoft extension, microsoft/MS-ODRAWXML/20-drawing-2014-chart.xsd).
 type C16LiteralDataChart struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v C16LiteralDataChart) Val() (bool, bool) {
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v C16LiteralDataChart) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }
 
 var tC16PivotOptions16 = schema.Type{Name: markup.Name{Space: NSC16, Local: "CT_PivotOptions16"}, View: "C16PivotOptions16",

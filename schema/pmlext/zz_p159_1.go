@@ -22,12 +22,12 @@ var tP159MorphTransition = schema.Type{Name: markup.Name{Space: NSP159, Local: "
 // (a Microsoft extension, microsoft/MS-PPTX/04-powerpoint-2015-09-main.xsd).
 type P159MorphTransition struct{ Node markup.Node }
 
-// Option returns the option attribute.
+// Option returns the option attribute. Text outside the schema's type reads as absent.
 func (v P159MorphTransition) Option() (P159TransitionMorphOption, bool) {
-	return schema.Enum[P159TransitionMorphOption](v.Node, "", "option")
+	return schema.Restrict(rP159TransitionMorphOption, v.Node, "", "option", schema.Enum[P159TransitionMorphOption])
 }
 
 // SetOption sets the option attribute.
 func (v P159MorphTransition) SetOption(x P159TransitionMorphOption) error {
-	return schema.SetAttr(v.Node, "", "option", string(x))
+	return rP159TransitionMorphOption.Set(v.Node, "", "option", string(x))
 }

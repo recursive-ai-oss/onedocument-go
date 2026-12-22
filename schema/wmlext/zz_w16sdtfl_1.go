@@ -22,12 +22,12 @@ var tW16sdtflAttributes = schema.Type{Name: markup.Name{Space: NSW16sdtfl, Local
 // (a Microsoft extension, microsoft/MS-DOCX/09-word-2024-wordml-sdtformatlock.xsd).
 type W16sdtflAttributes struct{ Node markup.Node }
 
-// FormattingAllowed returns the w16sdtfl:formattingAllowed attribute.
-func (v W16sdtflAttributes) FormattingAllowed() (string, bool) {
-	return v.Node.Attr(NSW16sdtfl, "formattingAllowed")
+// FormattingAllowed returns the w16sdtfl:formattingAllowed attribute. Text outside the schema's type reads as absent.
+func (v W16sdtflAttributes) FormattingAllowed() (bool, bool) {
+	return schema.Restrict(rWOnOff, v.Node, NSW16sdtfl, "formattingAllowed", schema.Bool)
 }
 
 // SetFormattingAllowed sets the w16sdtfl:formattingAllowed attribute.
-func (v W16sdtflAttributes) SetFormattingAllowed(x string) error {
-	return schema.SetAttr(v.Node, NSW16sdtfl, "formattingAllowed", x)
+func (v W16sdtflAttributes) SetFormattingAllowed(x bool) error {
+	return rWOnOff.SetBool(v.Node, NSW16sdtfl, "formattingAllowed", x)
 }

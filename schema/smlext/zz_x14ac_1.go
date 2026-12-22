@@ -23,22 +23,22 @@ var tX14acAttributes = schema.Type{Name: markup.Name{Space: NSX14ac, Local: "Att
 // (a Microsoft extension, microsoft/MS-XLSX/05-spreadsheetml-2009-9-ac.xsd).
 type X14acAttributes struct{ Node markup.Node }
 
-// DyDescent returns the x14ac:dyDescent attribute.
+// DyDescent returns the x14ac:dyDescent attribute. Text outside the schema's type reads as absent.
 func (v X14acAttributes) DyDescent() (float64, bool) {
-	return schema.Float(v.Node, NSX14ac, "dyDescent")
+	return schema.Restrict(rXsdDouble, v.Node, NSX14ac, "dyDescent", schema.Float)
 }
 
 // SetDyDescent sets the x14ac:dyDescent attribute.
 func (v X14acAttributes) SetDyDescent(x float64) error {
-	return schema.SetFloat(v.Node, NSX14ac, "dyDescent", x)
+	return rXsdDouble.Set(v.Node, NSX14ac, "dyDescent", schema.FormatFloat(x))
 }
 
-// KnownFonts returns the x14ac:knownFonts attribute.
+// KnownFonts returns the x14ac:knownFonts attribute. Text outside the schema's type reads as absent.
 func (v X14acAttributes) KnownFonts() (bool, bool) {
-	return schema.Bool(v.Node, NSX14ac, "knownFonts")
+	return schema.Restrict(rXsdBoolean, v.Node, NSX14ac, "knownFonts", schema.Bool)
 }
 
 // SetKnownFonts sets the x14ac:knownFonts attribute.
 func (v X14acAttributes) SetKnownFonts(x bool) error {
-	return schema.SetBool(v.Node, NSX14ac, "knownFonts", x)
+	return rXsdBoolean.SetBool(v.Node, NSX14ac, "knownFonts", x)
 }

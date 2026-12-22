@@ -14,7 +14,7 @@ import (
 
 var tDgm14Boolean = schema.Type{Name: markup.Name{Space: NSDgm14, Local: "CT_Boolean"}, View: "Dgm14Boolean",
 	Attributes: []schema.Attribute{
-		{Local: "val", Type: "xsd:boolean", Default: "false"},
+		{Local: "val", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -22,15 +22,15 @@ var tDgm14Boolean = schema.Type{Name: markup.Name{Space: NSDgm14, Local: "CT_Boo
 // (a Microsoft extension, microsoft/MS-ODRAWXML/16-drawing-2010-diagram.xsd).
 type Dgm14Boolean struct{ Node markup.Node }
 
-// Val returns the val attribute, or "false" and false when it is absent.
+// Val returns the val attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Dgm14Boolean) Val() (bool, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v Dgm14Boolean) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }

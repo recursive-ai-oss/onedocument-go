@@ -16,7 +16,7 @@ var tWoeOEmbed = schema.Type{Name: markup.Name{Space: NSWoe, Local: "CT_OEmbed"}
 	Attributes: []schema.Attribute{
 		{Local: "oEmbedUrl", Type: "xsd:string", Required: true},
 		{Local: "mediaType", Type: "xsd:string", Required: true},
-		{Local: "picLocksAutoForOEmbed", Type: "xsd:boolean", Default: "false"},
+		{Local: "picLocksAutoForOEmbed", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -44,15 +44,15 @@ func (v WoeOEmbed) SetMediaType(x string) error {
 	return schema.SetAttr(v.Node, "", "mediaType", x)
 }
 
-// PicLocksAutoForOEmbed returns the picLocksAutoForOEmbed attribute, or "false" and false when it is absent.
+// PicLocksAutoForOEmbed returns the picLocksAutoForOEmbed attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v WoeOEmbed) PicLocksAutoForOEmbed() (bool, bool) {
 	if _, ok := v.Node.Attr("", "picLocksAutoForOEmbed"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "picLocksAutoForOEmbed")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "picLocksAutoForOEmbed", schema.Bool)
 }
 
 // SetPicLocksAutoForOEmbed sets the picLocksAutoForOEmbed attribute.
 func (v WoeOEmbed) SetPicLocksAutoForOEmbed(x bool) error {
-	return schema.SetBool(v.Node, "", "picLocksAutoForOEmbed", x)
+	return rXsdBoolean.SetBool(v.Node, "", "picLocksAutoForOEmbed", x)
 }

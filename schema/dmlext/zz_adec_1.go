@@ -22,12 +22,12 @@ var tAdecDecorative = schema.Type{Name: markup.Name{Space: NSAdec, Local: "CT_De
 // (a Microsoft extension, microsoft/MS-ODRAWXML/32-drawing-2017-decorative.xsd).
 type AdecDecorative struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v AdecDecorative) Val() (bool, bool) {
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v AdecDecorative) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }

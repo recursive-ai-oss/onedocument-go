@@ -22,12 +22,12 @@ var tP1510DesignElement = schema.Type{Name: markup.Name{Space: NSP1510, Local: "
 // (a Microsoft extension, microsoft/MS-PPTX/06-powerpoint-2015-main.xsd).
 type P1510DesignElement struct{ Node markup.Node }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v P1510DesignElement) Val() (bool, bool) {
-	return schema.Bool(v.Node, "", "val")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "val", schema.Bool)
 }
 
 // SetVal sets the val attribute.
 func (v P1510DesignElement) SetVal(x bool) error {
-	return schema.SetBool(v.Node, "", "val", x)
+	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }

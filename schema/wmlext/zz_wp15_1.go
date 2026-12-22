@@ -10,13 +10,14 @@ package wmlext
 import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tWp15WebVideoPr = schema.Type{Name: markup.Name{Space: NSWp15, Local: "CT_WebVideoPr"}, View: "Wp15WebVideoPr",
 	Attributes: []schema.Attribute{
-		{Local: "embeddedHtml", Type: "xsd:string"},
-		{Local: "h", Type: "xsd:unsignedInt", Default: "0"},
-		{Local: "w", Type: "xsd:unsignedInt", Default: "0"},
+		{Local: "embeddedHtml", Type: "xsd:string", Default: "", HasDefault: true},
+		{Local: "h", Type: "xsd:unsignedInt", Default: "0", HasDefault: true},
+		{Local: "w", Type: "xsd:unsignedInt", Default: "0", HasDefault: true},
 	},
 }
 
@@ -24,8 +25,11 @@ var tWp15WebVideoPr = schema.Type{Name: markup.Name{Space: NSWp15, Local: "CT_We
 // (a Microsoft extension, microsoft/MS-ODRAWXML/18-word-2012-wordprocessingdrawing.xsd).
 type Wp15WebVideoPr struct{ Node markup.Node }
 
-// EmbeddedHtml returns the embeddedHtml attribute.
+// EmbeddedHtml returns the embeddedHtml attribute, or "" and false when it is absent.
 func (v Wp15WebVideoPr) EmbeddedHtml() (string, bool) {
+	if _, ok := v.Node.Attr("", "embeddedHtml"); !ok {
+		return "", false
+	}
 	return v.Node.Attr("", "embeddedHtml")
 }
 
@@ -34,28 +38,28 @@ func (v Wp15WebVideoPr) SetEmbeddedHtml(x string) error {
 	return schema.SetAttr(v.Node, "", "embeddedHtml", x)
 }
 
-// H returns the h attribute, or "0" and false when it is absent.
+// H returns the h attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Wp15WebVideoPr) H() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "h"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, "", "h")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "h", schema.Uint)
 }
 
 // SetH sets the h attribute.
 func (v Wp15WebVideoPr) SetH(x uint64) error {
-	return schema.SetUint(v.Node, "", "h", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "h", strconv.FormatUint(x, 10))
 }
 
-// W returns the w attribute, or "0" and false when it is absent.
+// W returns the w attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Wp15WebVideoPr) W() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "w"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, "", "w")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "w", schema.Uint)
 }
 
 // SetW sets the w attribute.
 func (v Wp15WebVideoPr) SetW(x uint64) error {
-	return schema.SetUint(v.Node, "", "w", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "w", strconv.FormatUint(x, 10))
 }

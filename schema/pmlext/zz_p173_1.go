@@ -18,8 +18,8 @@ var tP173Track = schema.Type{Name: markup.Name{Space: NSP173, Local: "CT_Track"}
 		{Local: "id", Type: "s:ST_Guid", Required: true},
 		{Local: "label", Type: "xsd:string", Required: true},
 		{Local: "lang", Type: "a:ST_TextLanguageID"},
-		{Space: nsR, Local: "embed", Type: "r:ST_RelationshipId"},
-		{Space: nsR, Local: "link", Type: "r:ST_RelationshipId"},
+		{Space: nsR, Local: "embed", Type: "r:ST_RelationshipId", Default: "", HasDefault: true},
+		{Space: nsR, Local: "link", Type: "r:ST_RelationshipId", Default: "", HasDefault: true},
 	},
 }
 
@@ -57,8 +57,11 @@ func (v P173Track) SetLang(x string) error {
 	return schema.SetAttr(v.Node, "", "lang", x)
 }
 
-// REmbed returns the r:embed attribute.
+// REmbed returns the r:embed attribute, or "" and false when it is absent.
 func (v P173Track) REmbed() (string, bool) {
+	if _, ok := v.Node.Attr(nsR, "embed"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(nsR, "embed")
 }
 
@@ -67,8 +70,11 @@ func (v P173Track) SetREmbed(x string) error {
 	return schema.SetAttr(v.Node, nsR, "embed", x)
 }
 
-// RLink returns the r:link attribute.
+// RLink returns the r:link attribute, or "" and false when it is absent.
 func (v P173Track) RLink() (string, bool) {
+	if _, ok := v.Node.Attr(nsR, "link"); !ok {
+		return "", false
+	}
 	return v.Node.Attr(nsR, "link")
 }
 
@@ -122,14 +128,14 @@ var tP173TracksInfo = schema.Type{Name: markup.Name{Space: NSP173, Local: "CT_Tr
 // (a Microsoft extension, microsoft/MS-PPTX/12-powerpoint-2017-3-main.xsd).
 type P173TracksInfo struct{ Node markup.Node }
 
-// DisplayLoc returns the displayLoc attribute.
+// DisplayLoc returns the displayLoc attribute. Text outside the schema's type reads as absent.
 func (v P173TracksInfo) DisplayLoc() (P173DisplayLocation, bool) {
-	return schema.Enum[P173DisplayLocation](v.Node, "", "displayLoc")
+	return schema.Restrict(rP173DisplayLocation, v.Node, "", "displayLoc", schema.Enum[P173DisplayLocation])
 }
 
 // SetDisplayLoc sets the displayLoc attribute.
 func (v P173TracksInfo) SetDisplayLoc(x P173DisplayLocation) error {
-	return schema.SetAttr(v.Node, "", "displayLoc", string(x))
+	return rP173DisplayLocation.Set(v.Node, "", "displayLoc", string(x))
 }
 
 // TrackLst returns the first p173:trackLst child, zero if there is none.

@@ -16,10 +16,10 @@ import (
 var tP166ZoomObjectProperties = schema.Type{Name: markup.Name{Space: NSP166, Local: "CT_ZoomObjectProperties"}, View: "P166ZoomObjectProperties",
 	Attributes: []schema.Attribute{
 		{Local: "id", Type: "s:ST_Guid", Required: true},
-		{Local: "returnToParent", Type: "xsd:boolean", Default: "true"},
-		{Local: "imageType", Type: "p166:ST_ZoomObjectImageType", Default: "preview"},
+		{Local: "returnToParent", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "imageType", Type: "p166:ST_ZoomObjectImageType", Default: "preview", HasDefault: true},
 		{Local: "transitionDur", Type: "p14:ST_UniversalTimeOffset"},
-		{Local: "showBg", Type: "xsd:boolean", Default: "true"},
+		{Local: "showBg", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSP166, Local: "blipFill", TypeSpace: nsA, TypeName: "CT_BlipFillProperties"},
@@ -41,30 +41,30 @@ func (v P166ZoomObjectProperties) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 
-// ReturnToParent returns the returnToParent attribute, or "true" and false when it is absent.
+// ReturnToParent returns the returnToParent attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P166ZoomObjectProperties) ReturnToParent() (bool, bool) {
 	if _, ok := v.Node.Attr("", "returnToParent"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "returnToParent")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "returnToParent", schema.Bool)
 }
 
 // SetReturnToParent sets the returnToParent attribute.
 func (v P166ZoomObjectProperties) SetReturnToParent(x bool) error {
-	return schema.SetBool(v.Node, "", "returnToParent", x)
+	return rXsdBoolean.SetBool(v.Node, "", "returnToParent", x)
 }
 
-// ImageType returns the imageType attribute, or "preview" and false when it is absent.
+// ImageType returns the imageType attribute, or "preview" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P166ZoomObjectProperties) ImageType() (P166ZoomObjectImageType, bool) {
 	if _, ok := v.Node.Attr("", "imageType"); !ok {
 		return P166ZoomObjectImageType("preview"), false
 	}
-	return schema.Enum[P166ZoomObjectImageType](v.Node, "", "imageType")
+	return schema.Restrict(rP166ZoomObjectImageType, v.Node, "", "imageType", schema.Enum[P166ZoomObjectImageType])
 }
 
 // SetImageType sets the imageType attribute.
 func (v P166ZoomObjectProperties) SetImageType(x P166ZoomObjectImageType) error {
-	return schema.SetAttr(v.Node, "", "imageType", string(x))
+	return rP166ZoomObjectImageType.Set(v.Node, "", "imageType", string(x))
 }
 
 // TransitionDur returns the transitionDur attribute.
@@ -77,17 +77,17 @@ func (v P166ZoomObjectProperties) SetTransitionDur(x string) error {
 	return schema.SetAttr(v.Node, "", "transitionDur", x)
 }
 
-// ShowBg returns the showBg attribute, or "true" and false when it is absent.
+// ShowBg returns the showBg attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v P166ZoomObjectProperties) ShowBg() (bool, bool) {
 	if _, ok := v.Node.Attr("", "showBg"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "showBg")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showBg", schema.Bool)
 }
 
 // SetShowBg sets the showBg attribute.
 func (v P166ZoomObjectProperties) SetShowBg(x bool) error {
-	return schema.SetBool(v.Node, "", "showBg", x)
+	return rXsdBoolean.SetBool(v.Node, "", "showBg", x)
 }
 
 // BlipFill returns the first p166:blipFill child, zero if there is none.

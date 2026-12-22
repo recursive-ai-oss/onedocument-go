@@ -92,58 +92,58 @@ var tExcelClientData = schema.Type{Name: markup.Name{Space: NSExcel, Local: "CT_
 // (ECMA-376 Part 4, transitional/vml-spreadsheetDrawing.xsd).
 type ExcelClientData struct{ Node markup.Node }
 
-// ObjectType returns the ObjectType attribute.
+// ObjectType returns the ObjectType attribute. Text outside the schema's type reads as absent.
 func (v ExcelClientData) ObjectType() (ExcelObjectType, bool) {
-	return schema.Enum[ExcelObjectType](v.Node, "", "ObjectType")
+	return schema.Restrict(rXObjectType, v.Node, "", "ObjectType", schema.Enum[ExcelObjectType])
 }
 
 // SetObjectType sets the ObjectType attribute.
 func (v ExcelClientData) SetObjectType(x ExcelObjectType) error {
-	return schema.SetAttr(v.Node, "", "ObjectType", string(x))
+	return rXObjectType.Set(v.Node, "", "ObjectType", string(x))
 }
 
 // MoveWithCells returns the first x:MoveWithCells child, zero if there is none.
-func (v ExcelClientData) MoveWithCells() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "MoveWithCells")}
+func (v ExcelClientData) MoveWithCells() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "MoveWithCells")}
 }
 
 // EnsureMoveWithCells returns the first x:MoveWithCells child, inserting one if there is none.
-func (v ExcelClientData) EnsureMoveWithCells() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureMoveWithCells() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 0)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddMoveWithCells inserts a new x:MoveWithCells child after those there are.
-func (v ExcelClientData) AddMoveWithCells() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddMoveWithCells() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 0)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachMoveWithCells iterates over the x:MoveWithCells children.
-func (v ExcelClientData) EachMoveWithCells() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "MoveWithCells")
+func (v ExcelClientData) EachMoveWithCells() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "MoveWithCells")
 }
 
 // SizeWithCells returns the first x:SizeWithCells child, zero if there is none.
-func (v ExcelClientData) SizeWithCells() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "SizeWithCells")}
+func (v ExcelClientData) SizeWithCells() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "SizeWithCells")}
 }
 
 // EnsureSizeWithCells returns the first x:SizeWithCells child, inserting one if there is none.
-func (v ExcelClientData) EnsureSizeWithCells() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureSizeWithCells() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 1)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddSizeWithCells inserts a new x:SizeWithCells child after those there are.
-func (v ExcelClientData) AddSizeWithCells() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddSizeWithCells() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 1)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachSizeWithCells iterates over the x:SizeWithCells children.
-func (v ExcelClientData) EachSizeWithCells() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "SizeWithCells")
+func (v ExcelClientData) EachSizeWithCells() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "SizeWithCells")
 }
 
 // Anchor returns the first x:Anchor child, zero if there is none.
@@ -169,157 +169,157 @@ func (v ExcelClientData) EachAnchor() iter.Seq[schema.StringElement] {
 }
 
 // Locked returns the first x:Locked child, zero if there is none.
-func (v ExcelClientData) Locked() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "Locked")}
+func (v ExcelClientData) Locked() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "Locked")}
 }
 
 // EnsureLocked returns the first x:Locked child, inserting one if there is none.
-func (v ExcelClientData) EnsureLocked() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureLocked() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 3)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddLocked inserts a new x:Locked child after those there are.
-func (v ExcelClientData) AddLocked() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddLocked() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 3)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachLocked iterates over the x:Locked children.
-func (v ExcelClientData) EachLocked() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "Locked")
+func (v ExcelClientData) EachLocked() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "Locked")
 }
 
 // DefaultSize returns the first x:DefaultSize child, zero if there is none.
-func (v ExcelClientData) DefaultSize() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "DefaultSize")}
+func (v ExcelClientData) DefaultSize() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "DefaultSize")}
 }
 
 // EnsureDefaultSize returns the first x:DefaultSize child, inserting one if there is none.
-func (v ExcelClientData) EnsureDefaultSize() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureDefaultSize() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 4)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddDefaultSize inserts a new x:DefaultSize child after those there are.
-func (v ExcelClientData) AddDefaultSize() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddDefaultSize() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 4)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachDefaultSize iterates over the x:DefaultSize children.
-func (v ExcelClientData) EachDefaultSize() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "DefaultSize")
+func (v ExcelClientData) EachDefaultSize() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "DefaultSize")
 }
 
 // PrintObject returns the first x:PrintObject child, zero if there is none.
-func (v ExcelClientData) PrintObject() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "PrintObject")}
+func (v ExcelClientData) PrintObject() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "PrintObject")}
 }
 
 // EnsurePrintObject returns the first x:PrintObject child, inserting one if there is none.
-func (v ExcelClientData) EnsurePrintObject() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsurePrintObject() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 5)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddPrintObject inserts a new x:PrintObject child after those there are.
-func (v ExcelClientData) AddPrintObject() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddPrintObject() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 5)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachPrintObject iterates over the x:PrintObject children.
-func (v ExcelClientData) EachPrintObject() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "PrintObject")
+func (v ExcelClientData) EachPrintObject() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "PrintObject")
 }
 
 // Disabled returns the first x:Disabled child, zero if there is none.
-func (v ExcelClientData) Disabled() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "Disabled")}
+func (v ExcelClientData) Disabled() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "Disabled")}
 }
 
 // EnsureDisabled returns the first x:Disabled child, inserting one if there is none.
-func (v ExcelClientData) EnsureDisabled() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureDisabled() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 6)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddDisabled inserts a new x:Disabled child after those there are.
-func (v ExcelClientData) AddDisabled() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddDisabled() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 6)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachDisabled iterates over the x:Disabled children.
-func (v ExcelClientData) EachDisabled() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "Disabled")
+func (v ExcelClientData) EachDisabled() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "Disabled")
 }
 
 // AutoFill returns the first x:AutoFill child, zero if there is none.
-func (v ExcelClientData) AutoFill() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "AutoFill")}
+func (v ExcelClientData) AutoFill() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "AutoFill")}
 }
 
 // EnsureAutoFill returns the first x:AutoFill child, inserting one if there is none.
-func (v ExcelClientData) EnsureAutoFill() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureAutoFill() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 7)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddAutoFill inserts a new x:AutoFill child after those there are.
-func (v ExcelClientData) AddAutoFill() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddAutoFill() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 7)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachAutoFill iterates over the x:AutoFill children.
-func (v ExcelClientData) EachAutoFill() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "AutoFill")
+func (v ExcelClientData) EachAutoFill() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "AutoFill")
 }
 
 // AutoLine returns the first x:AutoLine child, zero if there is none.
-func (v ExcelClientData) AutoLine() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "AutoLine")}
+func (v ExcelClientData) AutoLine() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "AutoLine")}
 }
 
 // EnsureAutoLine returns the first x:AutoLine child, inserting one if there is none.
-func (v ExcelClientData) EnsureAutoLine() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureAutoLine() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 8)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddAutoLine inserts a new x:AutoLine child after those there are.
-func (v ExcelClientData) AddAutoLine() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddAutoLine() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 8)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachAutoLine iterates over the x:AutoLine children.
-func (v ExcelClientData) EachAutoLine() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "AutoLine")
+func (v ExcelClientData) EachAutoLine() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "AutoLine")
 }
 
 // AutoPict returns the first x:AutoPict child, zero if there is none.
-func (v ExcelClientData) AutoPict() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "AutoPict")}
+func (v ExcelClientData) AutoPict() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "AutoPict")}
 }
 
 // EnsureAutoPict returns the first x:AutoPict child, inserting one if there is none.
-func (v ExcelClientData) EnsureAutoPict() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureAutoPict() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 9)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddAutoPict inserts a new x:AutoPict child after those there are.
-func (v ExcelClientData) AddAutoPict() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddAutoPict() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 9)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachAutoPict iterates over the x:AutoPict children.
-func (v ExcelClientData) EachAutoPict() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "AutoPict")
+func (v ExcelClientData) EachAutoPict() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "AutoPict")
 }
 
 // FmlaMacro returns the first x:FmlaMacro child, zero if there is none.
@@ -389,157 +389,157 @@ func (v ExcelClientData) EachTextVAlign() iter.Seq[schema.StringElement] {
 }
 
 // LockText returns the first x:LockText child, zero if there is none.
-func (v ExcelClientData) LockText() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "LockText")}
+func (v ExcelClientData) LockText() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "LockText")}
 }
 
 // EnsureLockText returns the first x:LockText child, inserting one if there is none.
-func (v ExcelClientData) EnsureLockText() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureLockText() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 13)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddLockText inserts a new x:LockText child after those there are.
-func (v ExcelClientData) AddLockText() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddLockText() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 13)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachLockText iterates over the x:LockText children.
-func (v ExcelClientData) EachLockText() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "LockText")
+func (v ExcelClientData) EachLockText() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "LockText")
 }
 
 // JustLastX returns the first x:JustLastX child, zero if there is none.
-func (v ExcelClientData) JustLastX() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "JustLastX")}
+func (v ExcelClientData) JustLastX() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "JustLastX")}
 }
 
 // EnsureJustLastX returns the first x:JustLastX child, inserting one if there is none.
-func (v ExcelClientData) EnsureJustLastX() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureJustLastX() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 14)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddJustLastX inserts a new x:JustLastX child after those there are.
-func (v ExcelClientData) AddJustLastX() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddJustLastX() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 14)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachJustLastX iterates over the x:JustLastX children.
-func (v ExcelClientData) EachJustLastX() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "JustLastX")
+func (v ExcelClientData) EachJustLastX() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "JustLastX")
 }
 
 // SecretEdit returns the first x:SecretEdit child, zero if there is none.
-func (v ExcelClientData) SecretEdit() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "SecretEdit")}
+func (v ExcelClientData) SecretEdit() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "SecretEdit")}
 }
 
 // EnsureSecretEdit returns the first x:SecretEdit child, inserting one if there is none.
-func (v ExcelClientData) EnsureSecretEdit() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureSecretEdit() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 15)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddSecretEdit inserts a new x:SecretEdit child after those there are.
-func (v ExcelClientData) AddSecretEdit() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddSecretEdit() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 15)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachSecretEdit iterates over the x:SecretEdit children.
-func (v ExcelClientData) EachSecretEdit() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "SecretEdit")
+func (v ExcelClientData) EachSecretEdit() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "SecretEdit")
 }
 
 // Default returns the first x:Default child, zero if there is none.
-func (v ExcelClientData) Default() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "Default")}
+func (v ExcelClientData) Default() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "Default")}
 }
 
 // EnsureDefault returns the first x:Default child, inserting one if there is none.
-func (v ExcelClientData) EnsureDefault() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureDefault() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 16)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddDefault inserts a new x:Default child after those there are.
-func (v ExcelClientData) AddDefault() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddDefault() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 16)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachDefault iterates over the x:Default children.
-func (v ExcelClientData) EachDefault() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "Default")
+func (v ExcelClientData) EachDefault() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "Default")
 }
 
 // Help returns the first x:Help child, zero if there is none.
-func (v ExcelClientData) Help() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "Help")}
+func (v ExcelClientData) Help() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "Help")}
 }
 
 // EnsureHelp returns the first x:Help child, inserting one if there is none.
-func (v ExcelClientData) EnsureHelp() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureHelp() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 17)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddHelp inserts a new x:Help child after those there are.
-func (v ExcelClientData) AddHelp() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddHelp() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 17)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachHelp iterates over the x:Help children.
-func (v ExcelClientData) EachHelp() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "Help")
+func (v ExcelClientData) EachHelp() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "Help")
 }
 
 // Cancel returns the first x:Cancel child, zero if there is none.
-func (v ExcelClientData) Cancel() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "Cancel")}
+func (v ExcelClientData) Cancel() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "Cancel")}
 }
 
 // EnsureCancel returns the first x:Cancel child, inserting one if there is none.
-func (v ExcelClientData) EnsureCancel() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureCancel() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 18)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddCancel inserts a new x:Cancel child after those there are.
-func (v ExcelClientData) AddCancel() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddCancel() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 18)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachCancel iterates over the x:Cancel children.
-func (v ExcelClientData) EachCancel() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "Cancel")
+func (v ExcelClientData) EachCancel() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "Cancel")
 }
 
 // Dismiss returns the first x:Dismiss child, zero if there is none.
-func (v ExcelClientData) Dismiss() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "Dismiss")}
+func (v ExcelClientData) Dismiss() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "Dismiss")}
 }
 
 // EnsureDismiss returns the first x:Dismiss child, inserting one if there is none.
-func (v ExcelClientData) EnsureDismiss() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureDismiss() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 19)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddDismiss inserts a new x:Dismiss child after those there are.
-func (v ExcelClientData) AddDismiss() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddDismiss() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 19)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachDismiss iterates over the x:Dismiss children.
-func (v ExcelClientData) EachDismiss() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "Dismiss")
+func (v ExcelClientData) EachDismiss() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "Dismiss")
 }
 
 // Accel returns the first x:Accel child, zero if there is none.
@@ -631,69 +631,69 @@ func (v ExcelClientData) EachColumn() iter.Seq[schema.IntElement] {
 }
 
 // Visible returns the first x:Visible child, zero if there is none.
-func (v ExcelClientData) Visible() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "Visible")}
+func (v ExcelClientData) Visible() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "Visible")}
 }
 
 // EnsureVisible returns the first x:Visible child, inserting one if there is none.
-func (v ExcelClientData) EnsureVisible() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureVisible() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 24)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddVisible inserts a new x:Visible child after those there are.
-func (v ExcelClientData) AddVisible() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddVisible() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 24)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachVisible iterates over the x:Visible children.
-func (v ExcelClientData) EachVisible() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "Visible")
+func (v ExcelClientData) EachVisible() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "Visible")
 }
 
 // RowHidden returns the first x:RowHidden child, zero if there is none.
-func (v ExcelClientData) RowHidden() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "RowHidden")}
+func (v ExcelClientData) RowHidden() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "RowHidden")}
 }
 
 // EnsureRowHidden returns the first x:RowHidden child, inserting one if there is none.
-func (v ExcelClientData) EnsureRowHidden() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureRowHidden() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 25)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddRowHidden inserts a new x:RowHidden child after those there are.
-func (v ExcelClientData) AddRowHidden() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddRowHidden() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 25)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachRowHidden iterates over the x:RowHidden children.
-func (v ExcelClientData) EachRowHidden() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "RowHidden")
+func (v ExcelClientData) EachRowHidden() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "RowHidden")
 }
 
 // ColHidden returns the first x:ColHidden child, zero if there is none.
-func (v ExcelClientData) ColHidden() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "ColHidden")}
+func (v ExcelClientData) ColHidden() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "ColHidden")}
 }
 
 // EnsureColHidden returns the first x:ColHidden child, inserting one if there is none.
-func (v ExcelClientData) EnsureColHidden() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureColHidden() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 26)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddColHidden inserts a new x:ColHidden child after those there are.
-func (v ExcelClientData) AddColHidden() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddColHidden() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 26)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachColHidden iterates over the x:ColHidden children.
-func (v ExcelClientData) EachColHidden() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "ColHidden")
+func (v ExcelClientData) EachColHidden() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "ColHidden")
 }
 
 // VTEdit returns the first x:VTEdit child, zero if there is none.
@@ -719,69 +719,69 @@ func (v ExcelClientData) EachVTEdit() iter.Seq[schema.IntElement] {
 }
 
 // MultiLine returns the first x:MultiLine child, zero if there is none.
-func (v ExcelClientData) MultiLine() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "MultiLine")}
+func (v ExcelClientData) MultiLine() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "MultiLine")}
 }
 
 // EnsureMultiLine returns the first x:MultiLine child, inserting one if there is none.
-func (v ExcelClientData) EnsureMultiLine() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureMultiLine() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 28)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddMultiLine inserts a new x:MultiLine child after those there are.
-func (v ExcelClientData) AddMultiLine() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddMultiLine() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 28)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachMultiLine iterates over the x:MultiLine children.
-func (v ExcelClientData) EachMultiLine() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "MultiLine")
+func (v ExcelClientData) EachMultiLine() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "MultiLine")
 }
 
 // VScroll returns the first x:VScroll child, zero if there is none.
-func (v ExcelClientData) VScroll() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "VScroll")}
+func (v ExcelClientData) VScroll() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "VScroll")}
 }
 
 // EnsureVScroll returns the first x:VScroll child, inserting one if there is none.
-func (v ExcelClientData) EnsureVScroll() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureVScroll() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 29)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddVScroll inserts a new x:VScroll child after those there are.
-func (v ExcelClientData) AddVScroll() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddVScroll() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 29)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachVScroll iterates over the x:VScroll children.
-func (v ExcelClientData) EachVScroll() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "VScroll")
+func (v ExcelClientData) EachVScroll() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "VScroll")
 }
 
 // ValidIds returns the first x:ValidIds child, zero if there is none.
-func (v ExcelClientData) ValidIds() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "ValidIds")}
+func (v ExcelClientData) ValidIds() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "ValidIds")}
 }
 
 // EnsureValidIds returns the first x:ValidIds child, inserting one if there is none.
-func (v ExcelClientData) EnsureValidIds() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureValidIds() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 30)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddValidIds inserts a new x:ValidIds child after those there are.
-func (v ExcelClientData) AddValidIds() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddValidIds() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 30)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachValidIds iterates over the x:ValidIds children.
-func (v ExcelClientData) EachValidIds() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "ValidIds")
+func (v ExcelClientData) EachValidIds() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "ValidIds")
 }
 
 // FmlaRange returns the first x:FmlaRange child, zero if there is none.
@@ -851,25 +851,25 @@ func (v ExcelClientData) EachSel() iter.Seq[schema.IntElement] {
 }
 
 // NoThreeD2 returns the first x:NoThreeD2 child, zero if there is none.
-func (v ExcelClientData) NoThreeD2() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "NoThreeD2")}
+func (v ExcelClientData) NoThreeD2() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "NoThreeD2")}
 }
 
 // EnsureNoThreeD2 returns the first x:NoThreeD2 child, inserting one if there is none.
-func (v ExcelClientData) EnsureNoThreeD2() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureNoThreeD2() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 34)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddNoThreeD2 inserts a new x:NoThreeD2 child after those there are.
-func (v ExcelClientData) AddNoThreeD2() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddNoThreeD2() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 34)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachNoThreeD2 iterates over the x:NoThreeD2 children.
-func (v ExcelClientData) EachNoThreeD2() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "NoThreeD2")
+func (v ExcelClientData) EachNoThreeD2() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "NoThreeD2")
 }
 
 // SelType returns the first x:SelType child, zero if there is none.
@@ -983,25 +983,25 @@ func (v ExcelClientData) EachDropStyle() iter.Seq[schema.StringElement] {
 }
 
 // Colored returns the first x:Colored child, zero if there is none.
-func (v ExcelClientData) Colored() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "Colored")}
+func (v ExcelClientData) Colored() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "Colored")}
 }
 
 // EnsureColored returns the first x:Colored child, inserting one if there is none.
-func (v ExcelClientData) EnsureColored() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureColored() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 40)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddColored inserts a new x:Colored child after those there are.
-func (v ExcelClientData) AddColored() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddColored() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 40)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachColored iterates over the x:Colored children.
-func (v ExcelClientData) EachColored() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "Colored")
+func (v ExcelClientData) EachColored() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "Colored")
 }
 
 // DropLines returns the first x:DropLines child, zero if there is none.
@@ -1093,47 +1093,47 @@ func (v ExcelClientData) EachFmlaPict() iter.Seq[schema.StringElement] {
 }
 
 // NoThreeD returns the first x:NoThreeD child, zero if there is none.
-func (v ExcelClientData) NoThreeD() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "NoThreeD")}
+func (v ExcelClientData) NoThreeD() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "NoThreeD")}
 }
 
 // EnsureNoThreeD returns the first x:NoThreeD child, inserting one if there is none.
-func (v ExcelClientData) EnsureNoThreeD() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureNoThreeD() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 45)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddNoThreeD inserts a new x:NoThreeD child after those there are.
-func (v ExcelClientData) AddNoThreeD() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddNoThreeD() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 45)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachNoThreeD iterates over the x:NoThreeD children.
-func (v ExcelClientData) EachNoThreeD() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "NoThreeD")
+func (v ExcelClientData) EachNoThreeD() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "NoThreeD")
 }
 
 // FirstButton returns the first x:FirstButton child, zero if there is none.
-func (v ExcelClientData) FirstButton() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "FirstButton")}
+func (v ExcelClientData) FirstButton() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "FirstButton")}
 }
 
 // EnsureFirstButton returns the first x:FirstButton child, inserting one if there is none.
-func (v ExcelClientData) EnsureFirstButton() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureFirstButton() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 46)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddFirstButton inserts a new x:FirstButton child after those there are.
-func (v ExcelClientData) AddFirstButton() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddFirstButton() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 46)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachFirstButton iterates over the x:FirstButton children.
-func (v ExcelClientData) EachFirstButton() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "FirstButton")
+func (v ExcelClientData) EachFirstButton() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "FirstButton")
 }
 
 // FmlaGroup returns the first x:FmlaGroup child, zero if there is none.
@@ -1269,25 +1269,25 @@ func (v ExcelClientData) EachPage() iter.Seq[schema.IntElement] {
 }
 
 // Horiz returns the first x:Horiz child, zero if there is none.
-func (v ExcelClientData) Horiz() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "Horiz")}
+func (v ExcelClientData) Horiz() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "Horiz")}
 }
 
 // EnsureHoriz returns the first x:Horiz child, inserting one if there is none.
-func (v ExcelClientData) EnsureHoriz() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureHoriz() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 53)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddHoriz inserts a new x:Horiz child after those there are.
-func (v ExcelClientData) AddHoriz() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddHoriz() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 53)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachHoriz iterates over the x:Horiz children.
-func (v ExcelClientData) EachHoriz() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "Horiz")
+func (v ExcelClientData) EachHoriz() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "Horiz")
 }
 
 // Dx returns the first x:Dx child, zero if there is none.
@@ -1313,25 +1313,25 @@ func (v ExcelClientData) EachDx() iter.Seq[schema.IntElement] {
 }
 
 // MapOCX returns the first x:MapOCX child, zero if there is none.
-func (v ExcelClientData) MapOCX() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "MapOCX")}
+func (v ExcelClientData) MapOCX() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "MapOCX")}
 }
 
 // EnsureMapOCX returns the first x:MapOCX child, inserting one if there is none.
-func (v ExcelClientData) EnsureMapOCX() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureMapOCX() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 55)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddMapOCX inserts a new x:MapOCX child after those there are.
-func (v ExcelClientData) AddMapOCX() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddMapOCX() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 55)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachMapOCX iterates over the x:MapOCX children.
-func (v ExcelClientData) EachMapOCX() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "MapOCX")
+func (v ExcelClientData) EachMapOCX() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "MapOCX")
 }
 
 // CF returns the first x:CF child, zero if there is none.
@@ -1357,113 +1357,113 @@ func (v ExcelClientData) EachCF() iter.Seq[schema.StringElement] {
 }
 
 // Camera returns the first x:Camera child, zero if there is none.
-func (v ExcelClientData) Camera() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "Camera")}
+func (v ExcelClientData) Camera() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "Camera")}
 }
 
 // EnsureCamera returns the first x:Camera child, inserting one if there is none.
-func (v ExcelClientData) EnsureCamera() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureCamera() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 57)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddCamera inserts a new x:Camera child after those there are.
-func (v ExcelClientData) AddCamera() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddCamera() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 57)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachCamera iterates over the x:Camera children.
-func (v ExcelClientData) EachCamera() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "Camera")
+func (v ExcelClientData) EachCamera() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "Camera")
 }
 
 // RecalcAlways returns the first x:RecalcAlways child, zero if there is none.
-func (v ExcelClientData) RecalcAlways() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "RecalcAlways")}
+func (v ExcelClientData) RecalcAlways() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "RecalcAlways")}
 }
 
 // EnsureRecalcAlways returns the first x:RecalcAlways child, inserting one if there is none.
-func (v ExcelClientData) EnsureRecalcAlways() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureRecalcAlways() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 58)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddRecalcAlways inserts a new x:RecalcAlways child after those there are.
-func (v ExcelClientData) AddRecalcAlways() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddRecalcAlways() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 58)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachRecalcAlways iterates over the x:RecalcAlways children.
-func (v ExcelClientData) EachRecalcAlways() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "RecalcAlways")
+func (v ExcelClientData) EachRecalcAlways() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "RecalcAlways")
 }
 
 // AutoScale returns the first x:AutoScale child, zero if there is none.
-func (v ExcelClientData) AutoScale() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "AutoScale")}
+func (v ExcelClientData) AutoScale() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "AutoScale")}
 }
 
 // EnsureAutoScale returns the first x:AutoScale child, inserting one if there is none.
-func (v ExcelClientData) EnsureAutoScale() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureAutoScale() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 59)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddAutoScale inserts a new x:AutoScale child after those there are.
-func (v ExcelClientData) AddAutoScale() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddAutoScale() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 59)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachAutoScale iterates over the x:AutoScale children.
-func (v ExcelClientData) EachAutoScale() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "AutoScale")
+func (v ExcelClientData) EachAutoScale() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "AutoScale")
 }
 
 // DDE returns the first x:DDE child, zero if there is none.
-func (v ExcelClientData) DDE() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "DDE")}
+func (v ExcelClientData) DDE() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "DDE")}
 }
 
 // EnsureDDE returns the first x:DDE child, inserting one if there is none.
-func (v ExcelClientData) EnsureDDE() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureDDE() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 60)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddDDE inserts a new x:DDE child after those there are.
-func (v ExcelClientData) AddDDE() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddDDE() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 60)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachDDE iterates over the x:DDE children.
-func (v ExcelClientData) EachDDE() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "DDE")
+func (v ExcelClientData) EachDDE() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "DDE")
 }
 
 // UIObj returns the first x:UIObj child, zero if there is none.
-func (v ExcelClientData) UIObj() schema.EnumElement[schema.TrueFalseBlank] {
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: v.Node.Child(NSExcel, "UIObj")}
+func (v ExcelClientData) UIObj() schema.BoolElement {
+	return schema.BoolElement{Node: v.Node.Child(NSExcel, "UIObj")}
 }
 
 // EnsureUIObj returns the first x:UIObj child, inserting one if there is none.
-func (v ExcelClientData) EnsureUIObj() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) EnsureUIObj() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 61)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // AddUIObj inserts a new x:UIObj child after those there are.
-func (v ExcelClientData) AddUIObj() (schema.EnumElement[schema.TrueFalseBlank], error) {
+func (v ExcelClientData) AddUIObj() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 61)
-	return schema.EnumElement[schema.TrueFalseBlank]{Node: n}, err
+	return schema.BoolElement{Node: n}, err
 }
 
 // EachUIObj iterates over the x:UIObj children.
-func (v ExcelClientData) EachUIObj() iter.Seq[schema.EnumElement[schema.TrueFalseBlank]] {
-	return schema.Views[schema.EnumElement[schema.TrueFalseBlank]](v.Node, NSExcel, "UIObj")
+func (v ExcelClientData) EachUIObj() iter.Seq[schema.BoolElement] {
+	return schema.Views[schema.BoolElement](v.Node, NSExcel, "UIObj")
 }
 
 // ScriptText returns the first x:ScriptText child, zero if there is none.
@@ -1511,47 +1511,47 @@ func (v ExcelClientData) EachScriptExtended() iter.Seq[schema.StringElement] {
 }
 
 // ScriptLanguage returns the first x:ScriptLanguage child, zero if there is none.
-func (v ExcelClientData) ScriptLanguage() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NSExcel, "ScriptLanguage")}
+func (v ExcelClientData) ScriptLanguage() schema.UintElement {
+	return schema.UintElement{Node: v.Node.Child(NSExcel, "ScriptLanguage")}
 }
 
 // EnsureScriptLanguage returns the first x:ScriptLanguage child, inserting one if there is none.
-func (v ExcelClientData) EnsureScriptLanguage() (schema.StringElement, error) {
+func (v ExcelClientData) EnsureScriptLanguage() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 64)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 // AddScriptLanguage inserts a new x:ScriptLanguage child after those there are.
-func (v ExcelClientData) AddScriptLanguage() (schema.StringElement, error) {
+func (v ExcelClientData) AddScriptLanguage() (schema.UintElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 64)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 // EachScriptLanguage iterates over the x:ScriptLanguage children.
-func (v ExcelClientData) EachScriptLanguage() iter.Seq[schema.StringElement] {
-	return schema.Views[schema.StringElement](v.Node, NSExcel, "ScriptLanguage")
+func (v ExcelClientData) EachScriptLanguage() iter.Seq[schema.UintElement] {
+	return schema.Views[schema.UintElement](v.Node, NSExcel, "ScriptLanguage")
 }
 
 // ScriptLocation returns the first x:ScriptLocation child, zero if there is none.
-func (v ExcelClientData) ScriptLocation() schema.StringElement {
-	return schema.StringElement{Node: v.Node.Child(NSExcel, "ScriptLocation")}
+func (v ExcelClientData) ScriptLocation() schema.UintElement {
+	return schema.UintElement{Node: v.Node.Child(NSExcel, "ScriptLocation")}
 }
 
 // EnsureScriptLocation returns the first x:ScriptLocation child, inserting one if there is none.
-func (v ExcelClientData) EnsureScriptLocation() (schema.StringElement, error) {
+func (v ExcelClientData) EnsureScriptLocation() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 65)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 // AddScriptLocation inserts a new x:ScriptLocation child after those there are.
-func (v ExcelClientData) AddScriptLocation() (schema.StringElement, error) {
+func (v ExcelClientData) AddScriptLocation() (schema.UintElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 65)
-	return schema.StringElement{Node: n}, err
+	return schema.UintElement{Node: n}, err
 }
 
 // EachScriptLocation iterates over the x:ScriptLocation children.
-func (v ExcelClientData) EachScriptLocation() iter.Seq[schema.StringElement] {
-	return schema.Views[schema.StringElement](v.Node, NSExcel, "ScriptLocation")
+func (v ExcelClientData) EachScriptLocation() iter.Seq[schema.UintElement] {
+	return schema.Views[schema.UintElement](v.Node, NSExcel, "ScriptLocation")
 }
 
 // FmlaTxbx returns the first x:FmlaTxbx child, zero if there is none.

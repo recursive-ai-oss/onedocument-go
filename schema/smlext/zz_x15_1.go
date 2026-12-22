@@ -12,15 +12,16 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/sml"
+	"strconv"
 )
 
 var tX15TableSlicerCache = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_TableSlicerCache"}, View: "X15TableSlicerCache",
 	Attributes: []schema.Attribute{
 		{Local: "tableId", Type: "xsd:unsignedInt", Required: true},
 		{Local: "column", Type: "xsd:unsignedInt", Required: true},
-		{Local: "sortOrder", Type: "x14:ST_TabularSlicerCacheSortOrder", Default: "ascending"},
-		{Local: "customListSort", Type: "xsd:boolean", Default: "true"},
-		{Local: "crossFilter", Type: "x14:ST_SlicerCacheCrossFilter", Default: "showItemsWithDataAtTop"},
+		{Local: "sortOrder", Type: "x14:ST_TabularSlicerCacheSortOrder", Default: "ascending", HasDefault: true},
+		{Local: "customListSort", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "crossFilter", Type: "x14:ST_SlicerCacheCrossFilter", Default: "showItemsWithDataAtTop", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSX15, Local: "extLst", TypeSpace: nsX, TypeName: "CT_ExtensionList"},
@@ -31,63 +32,63 @@ var tX15TableSlicerCache = schema.Type{Name: markup.Name{Space: NSX15, Local: "C
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15TableSlicerCache struct{ Node markup.Node }
 
-// TableId returns the tableId attribute.
+// TableId returns the tableId attribute. Text outside the schema's type reads as absent.
 func (v X15TableSlicerCache) TableId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "tableId")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "tableId", schema.Uint)
 }
 
 // SetTableId sets the tableId attribute.
 func (v X15TableSlicerCache) SetTableId(x uint64) error {
-	return schema.SetUint(v.Node, "", "tableId", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "tableId", strconv.FormatUint(x, 10))
 }
 
-// Column returns the column attribute.
+// Column returns the column attribute. Text outside the schema's type reads as absent.
 func (v X15TableSlicerCache) Column() (uint64, bool) {
-	return schema.Uint(v.Node, "", "column")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "column", schema.Uint)
 }
 
 // SetColumn sets the column attribute.
 func (v X15TableSlicerCache) SetColumn(x uint64) error {
-	return schema.SetUint(v.Node, "", "column", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "column", strconv.FormatUint(x, 10))
 }
 
-// SortOrder returns the sortOrder attribute, or "ascending" and false when it is absent.
+// SortOrder returns the sortOrder attribute, or "ascending" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15TableSlicerCache) SortOrder() (X14TabularSlicerCacheSortOrder, bool) {
 	if _, ok := v.Node.Attr("", "sortOrder"); !ok {
 		return X14TabularSlicerCacheSortOrder("ascending"), false
 	}
-	return schema.Enum[X14TabularSlicerCacheSortOrder](v.Node, "", "sortOrder")
+	return schema.Restrict(rX14TabularSlicerCacheSortOrder, v.Node, "", "sortOrder", schema.Enum[X14TabularSlicerCacheSortOrder])
 }
 
 // SetSortOrder sets the sortOrder attribute.
 func (v X15TableSlicerCache) SetSortOrder(x X14TabularSlicerCacheSortOrder) error {
-	return schema.SetAttr(v.Node, "", "sortOrder", string(x))
+	return rX14TabularSlicerCacheSortOrder.Set(v.Node, "", "sortOrder", string(x))
 }
 
-// CustomListSort returns the customListSort attribute, or "true" and false when it is absent.
+// CustomListSort returns the customListSort attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15TableSlicerCache) CustomListSort() (bool, bool) {
 	if _, ok := v.Node.Attr("", "customListSort"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "customListSort")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "customListSort", schema.Bool)
 }
 
 // SetCustomListSort sets the customListSort attribute.
 func (v X15TableSlicerCache) SetCustomListSort(x bool) error {
-	return schema.SetBool(v.Node, "", "customListSort", x)
+	return rXsdBoolean.SetBool(v.Node, "", "customListSort", x)
 }
 
-// CrossFilter returns the crossFilter attribute, or "showItemsWithDataAtTop" and false when it is absent.
+// CrossFilter returns the crossFilter attribute, or "showItemsWithDataAtTop" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15TableSlicerCache) CrossFilter() (X14SlicerCacheCrossFilter, bool) {
 	if _, ok := v.Node.Attr("", "crossFilter"); !ok {
 		return X14SlicerCacheCrossFilter("showItemsWithDataAtTop"), false
 	}
-	return schema.Enum[X14SlicerCacheCrossFilter](v.Node, "", "crossFilter")
+	return schema.Restrict(rX14SlicerCacheCrossFilter, v.Node, "", "crossFilter", schema.Enum[X14SlicerCacheCrossFilter])
 }
 
 // SetCrossFilter sets the crossFilter attribute.
 func (v X15TableSlicerCache) SetCrossFilter(x X14SlicerCacheCrossFilter) error {
-	return schema.SetAttr(v.Node, "", "crossFilter", string(x))
+	return rX14SlicerCacheCrossFilter.Set(v.Node, "", "crossFilter", string(x))
 }
 
 // ExtLst returns the first x15:extLst child, zero if there is none.
@@ -103,7 +104,7 @@ func (v X15TableSlicerCache) EnsureExtLst() (sml.ExtensionList, error) {
 
 var tX15SlicerCacheHideNoData = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_SlicerCacheHideNoData"}, View: "X15SlicerCacheHideNoData",
 	Attributes: []schema.Attribute{
-		{Local: "count", Type: "xsd:unsignedInt", Default: "0"},
+		{Local: "count", Type: "xsd:unsignedInt", Default: "0", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSX15, Local: "slicerCacheOlapLevelName", TypeSpace: NSX15, TypeName: "CT_SlicerCacheOlapLevelName", Many: true},
@@ -114,17 +115,17 @@ var tX15SlicerCacheHideNoData = schema.Type{Name: markup.Name{Space: NSX15, Loca
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15SlicerCacheHideNoData struct{ Node markup.Node }
 
-// Count returns the count attribute, or "0" and false when it is absent.
+// Count returns the count attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15SlicerCacheHideNoData) Count() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "count"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, "", "count")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
 func (v X15SlicerCacheHideNoData) SetCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "count", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
 // SlicerCacheOlapLevelName returns the first x15:slicerCacheOlapLevelName child, zero if there is none.
@@ -170,14 +171,14 @@ func (v X15SlicerCacheOlapLevelName) SetUniqueName(x string) error {
 	return schema.SetAttr(v.Node, "", "uniqueName", x)
 }
 
-// Count returns the count attribute.
+// Count returns the count attribute. Text outside the schema's type reads as absent.
 func (v X15SlicerCacheOlapLevelName) Count() (uint64, bool) {
-	return schema.Uint(v.Node, "", "count")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
 func (v X15SlicerCacheOlapLevelName) SetCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "count", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
 var tX15PivotTableReferences = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_PivotTableReferences"}, View: "X15PivotTableReferences",
@@ -234,9 +235,9 @@ func (v X15PivotTableReference) SetRID(x string) error {
 
 var tX15QueryTable = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_QueryTable"}, View: "X15QueryTable",
 	Attributes: []schema.Attribute{
-		{Local: "clipped", Type: "xsd:boolean", Default: "false"},
+		{Local: "clipped", Type: "xsd:boolean", Default: "false", HasDefault: true},
 		{Local: "sourceDataName", Type: "xsd:string"},
-		{Local: "drillThrough", Type: "xsd:boolean", Default: "false"},
+		{Local: "drillThrough", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -244,17 +245,17 @@ var tX15QueryTable = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_Quer
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15QueryTable struct{ Node markup.Node }
 
-// Clipped returns the clipped attribute, or "false" and false when it is absent.
+// Clipped returns the clipped attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15QueryTable) Clipped() (bool, bool) {
 	if _, ok := v.Node.Attr("", "clipped"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "clipped")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "clipped", schema.Bool)
 }
 
 // SetClipped sets the clipped attribute.
 func (v X15QueryTable) SetClipped(x bool) error {
-	return schema.SetBool(v.Node, "", "clipped", x)
+	return rXsdBoolean.SetBool(v.Node, "", "clipped", x)
 }
 
 // SourceDataName returns the sourceDataName attribute.
@@ -267,17 +268,17 @@ func (v X15QueryTable) SetSourceDataName(x string) error {
 	return schema.SetAttr(v.Node, "", "sourceDataName", x)
 }
 
-// DrillThrough returns the drillThrough attribute, or "false" and false when it is absent.
+// DrillThrough returns the drillThrough attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15QueryTable) DrillThrough() (bool, bool) {
 	if _, ok := v.Node.Attr("", "drillThrough"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "drillThrough")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "drillThrough", schema.Bool)
 }
 
 // SetDrillThrough sets the drillThrough attribute.
 func (v X15QueryTable) SetDrillThrough(x bool) error {
-	return schema.SetBool(v.Node, "", "drillThrough", x)
+	return rXsdBoolean.SetBool(v.Node, "", "drillThrough", x)
 }
 
 var tX15WebExtensions = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_WebExtensions"}, View: "X15WebExtensions",
@@ -452,7 +453,7 @@ func (v X15TimelineRef) SetRID(x string) error {
 
 var tX15WorkbookPr = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_WorkbookPr"}, View: "X15WorkbookPr",
 	Attributes: []schema.Attribute{
-		{Local: "chartTrackingRefBase", Type: "xsd:boolean", Default: "false"},
+		{Local: "chartTrackingRefBase", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -460,17 +461,17 @@ var tX15WorkbookPr = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_Work
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15WorkbookPr struct{ Node markup.Node }
 
-// ChartTrackingRefBase returns the chartTrackingRefBase attribute, or "false" and false when it is absent.
+// ChartTrackingRefBase returns the chartTrackingRefBase attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15WorkbookPr) ChartTrackingRefBase() (bool, bool) {
 	if _, ok := v.Node.Attr("", "chartTrackingRefBase"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "chartTrackingRefBase")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "chartTrackingRefBase", schema.Bool)
 }
 
 // SetChartTrackingRefBase sets the chartTrackingRefBase attribute.
 func (v X15WorkbookPr) SetChartTrackingRefBase(x bool) error {
-	return schema.SetBool(v.Node, "", "chartTrackingRefBase", x)
+	return rXsdBoolean.SetBool(v.Node, "", "chartTrackingRefBase", x)
 }
 
 var tX15TimelineStyles = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_TimelineStyles"}, View: "X15TimelineStyles",
@@ -595,29 +596,29 @@ var tX15TimelineStyleElement = schema.Type{Name: markup.Name{Space: NSX15, Local
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15TimelineStyleElement struct{ Node markup.Node }
 
-// Type returns the type attribute.
+// Type returns the type attribute. Text outside the schema's type reads as absent.
 func (v X15TimelineStyleElement) Type() (X15TimelineStyleType, bool) {
-	return schema.Enum[X15TimelineStyleType](v.Node, "", "type")
+	return schema.Restrict(rX15TimelineStyleType, v.Node, "", "type", schema.Enum[X15TimelineStyleType])
 }
 
 // SetType sets the type attribute.
 func (v X15TimelineStyleElement) SetType(x X15TimelineStyleType) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rX15TimelineStyleType.Set(v.Node, "", "type", string(x))
 }
 
-// DxfId returns the dxfId attribute.
+// DxfId returns the dxfId attribute. Text outside the schema's type reads as absent.
 func (v X15TimelineStyleElement) DxfId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "dxfId")
+	return schema.Restrict(rXDxfId, v.Node, "", "dxfId", schema.Uint)
 }
 
 // SetDxfId sets the dxfId attribute.
 func (v X15TimelineStyleElement) SetDxfId(x uint64) error {
-	return schema.SetUint(v.Node, "", "dxfId", x)
+	return rXDxfId.Set(v.Node, "", "dxfId", strconv.FormatUint(x, 10))
 }
 
 var tX15ModelTextPr = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_ModelTextPr"}, View: "X15ModelTextPr",
 	Attributes: []schema.Attribute{
-		{Local: "headers", Type: "xsd:boolean", Default: "false"},
+		{Local: "headers", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -625,17 +626,17 @@ var tX15ModelTextPr = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_Mod
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15ModelTextPr struct{ Node markup.Node }
 
-// Headers returns the headers attribute, or "false" and false when it is absent.
+// Headers returns the headers attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15ModelTextPr) Headers() (bool, bool) {
 	if _, ok := v.Node.Attr("", "headers"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "headers")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "headers", schema.Bool)
 }
 
 // SetHeaders sets the headers attribute.
 func (v X15ModelTextPr) SetHeaders(x bool) error {
-	return schema.SetBool(v.Node, "", "headers", x)
+	return rXsdBoolean.SetBool(v.Node, "", "headers", x)
 }
 
 var tX15RangePr = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_RangePr"}, View: "X15RangePr",
@@ -813,10 +814,10 @@ func (v X15DataFeedPr) EnsureDbTables() (X15DbTables, error) {
 var tX15Connection = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_Connection"}, View: "X15Connection",
 	Attributes: []schema.Attribute{
 		{Local: "id", Type: "x:ST_Xstring", Required: true},
-		{Local: "model", Type: "xsd:boolean", Default: "false"},
-		{Local: "excludeFromRefreshAll", Type: "xsd:boolean", Default: "false"},
-		{Local: "autoDelete", Type: "xsd:boolean", Default: "false"},
-		{Local: "usedByAddin", Type: "xsd:boolean", Default: "false"},
+		{Local: "model", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "excludeFromRefreshAll", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "autoDelete", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "usedByAddin", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSX15, Local: "textPr", TypeSpace: nsX, TypeName: "CT_TextPr"},
@@ -841,56 +842,56 @@ func (v X15Connection) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 
-// Model returns the model attribute, or "false" and false when it is absent.
+// Model returns the model attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15Connection) Model() (bool, bool) {
 	if _, ok := v.Node.Attr("", "model"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "model")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "model", schema.Bool)
 }
 
 // SetModel sets the model attribute.
 func (v X15Connection) SetModel(x bool) error {
-	return schema.SetBool(v.Node, "", "model", x)
+	return rXsdBoolean.SetBool(v.Node, "", "model", x)
 }
 
-// ExcludeFromRefreshAll returns the excludeFromRefreshAll attribute, or "false" and false when it is absent.
+// ExcludeFromRefreshAll returns the excludeFromRefreshAll attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15Connection) ExcludeFromRefreshAll() (bool, bool) {
 	if _, ok := v.Node.Attr("", "excludeFromRefreshAll"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "excludeFromRefreshAll")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "excludeFromRefreshAll", schema.Bool)
 }
 
 // SetExcludeFromRefreshAll sets the excludeFromRefreshAll attribute.
 func (v X15Connection) SetExcludeFromRefreshAll(x bool) error {
-	return schema.SetBool(v.Node, "", "excludeFromRefreshAll", x)
+	return rXsdBoolean.SetBool(v.Node, "", "excludeFromRefreshAll", x)
 }
 
-// AutoDelete returns the autoDelete attribute, or "false" and false when it is absent.
+// AutoDelete returns the autoDelete attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15Connection) AutoDelete() (bool, bool) {
 	if _, ok := v.Node.Attr("", "autoDelete"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "autoDelete")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "autoDelete", schema.Bool)
 }
 
 // SetAutoDelete sets the autoDelete attribute.
 func (v X15Connection) SetAutoDelete(x bool) error {
-	return schema.SetBool(v.Node, "", "autoDelete", x)
+	return rXsdBoolean.SetBool(v.Node, "", "autoDelete", x)
 }
 
-// UsedByAddin returns the usedByAddin attribute, or "false" and false when it is absent.
+// UsedByAddin returns the usedByAddin attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15Connection) UsedByAddin() (bool, bool) {
 	if _, ok := v.Node.Attr("", "usedByAddin"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "usedByAddin")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "usedByAddin", schema.Bool)
 }
 
 // SetUsedByAddin sets the usedByAddin attribute.
 func (v X15Connection) SetUsedByAddin(x bool) error {
-	return schema.SetBool(v.Node, "", "usedByAddin", x)
+	return rXsdBoolean.SetBool(v.Node, "", "usedByAddin", x)
 }
 
 // TextPr returns the first x15:textPr child, zero if there is none.
@@ -972,8 +973,8 @@ func (v X15CalculatedMemberExt) EnsureCalculatedMember() (X15CalculatedMember, e
 var tX15CalculatedMember = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_CalculatedMember"}, View: "X15CalculatedMember",
 	Attributes: []schema.Attribute{
 		{Local: "measureGroup", Type: "x:ST_Xstring"},
-		{Local: "numberFormat", Type: "x15:ST_CalcMemNumberFormat", Default: "default"},
-		{Local: "measure", Type: "xsd:boolean", Default: "false"},
+		{Local: "numberFormat", Type: "x15:ST_CalcMemNumberFormat", Default: "default", HasDefault: true},
+		{Local: "measure", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -991,36 +992,36 @@ func (v X15CalculatedMember) SetMeasureGroup(x string) error {
 	return schema.SetAttr(v.Node, "", "measureGroup", x)
 }
 
-// NumberFormat returns the numberFormat attribute, or "default" and false when it is absent.
+// NumberFormat returns the numberFormat attribute, or "default" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15CalculatedMember) NumberFormat() (X15CalcMemNumberFormat, bool) {
 	if _, ok := v.Node.Attr("", "numberFormat"); !ok {
 		return X15CalcMemNumberFormat("default"), false
 	}
-	return schema.Enum[X15CalcMemNumberFormat](v.Node, "", "numberFormat")
+	return schema.Restrict(rX15CalcMemNumberFormat, v.Node, "", "numberFormat", schema.Enum[X15CalcMemNumberFormat])
 }
 
 // SetNumberFormat sets the numberFormat attribute.
 func (v X15CalculatedMember) SetNumberFormat(x X15CalcMemNumberFormat) error {
-	return schema.SetAttr(v.Node, "", "numberFormat", string(x))
+	return rX15CalcMemNumberFormat.Set(v.Node, "", "numberFormat", string(x))
 }
 
-// Measure returns the measure attribute, or "false" and false when it is absent.
+// Measure returns the measure attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15CalculatedMember) Measure() (bool, bool) {
 	if _, ok := v.Node.Attr("", "measure"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "measure")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "measure", schema.Bool)
 }
 
 // SetMeasure sets the measure attribute.
 func (v X15CalculatedMember) SetMeasure(x bool) error {
-	return schema.SetBool(v.Node, "", "measure", x)
+	return rXsdBoolean.SetBool(v.Node, "", "measure", x)
 }
 
 var tX15PivotTableUISettings = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_PivotTableUISettings"}, View: "X15PivotTableUISettings",
 	Attributes: []schema.Attribute{
 		{Local: "sourceDataName", Type: "xsd:string"},
-		{Local: "relNeededHidden", Type: "xsd:boolean", Default: "false"},
+		{Local: "relNeededHidden", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSX15, Local: "activeTabTopLevelEntity", TypeSpace: NSX15, TypeName: "CT_FieldListActiveTabTopLevelEntity", Many: true},
@@ -1042,17 +1043,17 @@ func (v X15PivotTableUISettings) SetSourceDataName(x string) error {
 	return schema.SetAttr(v.Node, "", "sourceDataName", x)
 }
 
-// RelNeededHidden returns the relNeededHidden attribute, or "false" and false when it is absent.
+// RelNeededHidden returns the relNeededHidden attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15PivotTableUISettings) RelNeededHidden() (bool, bool) {
 	if _, ok := v.Node.Attr("", "relNeededHidden"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "relNeededHidden")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "relNeededHidden", schema.Bool)
 }
 
 // SetRelNeededHidden sets the relNeededHidden attribute.
 func (v X15PivotTableUISettings) SetRelNeededHidden(x bool) error {
-	return schema.SetBool(v.Node, "", "relNeededHidden", x)
+	return rXsdBoolean.SetBool(v.Node, "", "relNeededHidden", x)
 }
 
 // ActiveTabTopLevelEntity returns the first x15:activeTabTopLevelEntity child, zero if there is none.
@@ -1091,7 +1092,7 @@ func (v X15PivotTableUISettings) EnsureExtLst() (sml.ExtensionList, error) {
 var tX15FieldListActiveTabTopLevelEntity = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_FieldListActiveTabTopLevelEntity"}, View: "X15FieldListActiveTabTopLevelEntity",
 	Attributes: []schema.Attribute{
 		{Local: "name", Type: "xsd:string", Required: true},
-		{Local: "type", Type: "xsd:unsignedInt", Default: "0"},
+		{Local: "type", Type: "xsd:unsignedInt", Default: "0", HasDefault: true},
 	},
 }
 
@@ -1109,17 +1110,17 @@ func (v X15FieldListActiveTabTopLevelEntity) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// Type returns the type attribute, or "0" and false when it is absent.
+// Type returns the type attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15FieldListActiveTabTopLevelEntity) Type() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "type"); !ok {
 		return 0, false
 	}
-	return schema.Uint(v.Node, "", "type")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "type", schema.Uint)
 }
 
 // SetType sets the type attribute.
 func (v X15FieldListActiveTabTopLevelEntity) SetType(x uint64) error {
-	return schema.SetUint(v.Node, "", "type", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "type", strconv.FormatUint(x, 10))
 }
 
 var tX15PivotFilter = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_PivotFilter"}, View: "X15PivotFilter",
@@ -1132,14 +1133,14 @@ var tX15PivotFilter = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_Piv
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15PivotFilter struct{ Node markup.Node }
 
-// UseWholeDay returns the useWholeDay attribute.
+// UseWholeDay returns the useWholeDay attribute. Text outside the schema's type reads as absent.
 func (v X15PivotFilter) UseWholeDay() (bool, bool) {
-	return schema.Bool(v.Node, "", "useWholeDay")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "useWholeDay", schema.Bool)
 }
 
 // SetUseWholeDay sets the useWholeDay attribute.
 func (v X15PivotFilter) SetUseWholeDay(x bool) error {
-	return schema.SetBool(v.Node, "", "useWholeDay", x)
+	return rXsdBoolean.SetBool(v.Node, "", "useWholeDay", x)
 }
 
 var tX15CachedUniqueNames = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_CachedUniqueNames"}, View: "X15CachedUniqueNames",
@@ -1185,14 +1186,14 @@ var tX15CachedUniqueName = schema.Type{Name: markup.Name{Space: NSX15, Local: "C
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15CachedUniqueName struct{ Node markup.Node }
 
-// Index returns the index attribute.
+// Index returns the index attribute. Text outside the schema's type reads as absent.
 func (v X15CachedUniqueName) Index() (uint64, bool) {
-	return schema.Uint(v.Node, "", "index")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "index", schema.Uint)
 }
 
 // SetIndex sets the index attribute.
 func (v X15CachedUniqueName) SetIndex(x uint64) error {
-	return schema.SetUint(v.Node, "", "index", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "index", strconv.FormatUint(x, 10))
 }
 
 // Name returns the name attribute.
@@ -1215,19 +1216,19 @@ var tX15CacheHierarchy = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15CacheHierarchy struct{ Node markup.Node }
 
-// AggregatedColumn returns the aggregatedColumn attribute.
+// AggregatedColumn returns the aggregatedColumn attribute. Text outside the schema's type reads as absent.
 func (v X15CacheHierarchy) AggregatedColumn() (int64, bool) {
-	return schema.Int(v.Node, "", "aggregatedColumn")
+	return schema.Restrict(rXsdInt, v.Node, "", "aggregatedColumn", schema.Int)
 }
 
 // SetAggregatedColumn sets the aggregatedColumn attribute.
 func (v X15CacheHierarchy) SetAggregatedColumn(x int64) error {
-	return schema.SetInt(v.Node, "", "aggregatedColumn", x)
+	return rXsdInt.Set(v.Node, "", "aggregatedColumn", strconv.FormatInt(x, 10))
 }
 
 var tX15TimelinePivotCacheDefinition = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_TimelinePivotCacheDefinition"}, View: "X15TimelinePivotCacheDefinition",
 	Attributes: []schema.Attribute{
-		{Local: "timelineData", Type: "xsd:boolean", Default: "false"},
+		{Local: "timelineData", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -1235,17 +1236,17 @@ var tX15TimelinePivotCacheDefinition = schema.Type{Name: markup.Name{Space: NSX1
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15TimelinePivotCacheDefinition struct{ Node markup.Node }
 
-// TimelineData returns the timelineData attribute, or "false" and false when it is absent.
+// TimelineData returns the timelineData attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15TimelinePivotCacheDefinition) TimelineData() (bool, bool) {
 	if _, ok := v.Node.Attr("", "timelineData"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "timelineData")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "timelineData", schema.Bool)
 }
 
 // SetTimelineData sets the timelineData attribute.
 func (v X15TimelinePivotCacheDefinition) SetTimelineData(x bool) error {
-	return schema.SetBool(v.Node, "", "timelineData", x)
+	return rXsdBoolean.SetBool(v.Node, "", "timelineData", x)
 }
 
 var tX15PivotCacheIdVersion = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_PivotCacheIdVersion"}, View: "X15PivotCacheIdVersion",
@@ -1259,24 +1260,24 @@ var tX15PivotCacheIdVersion = schema.Type{Name: markup.Name{Space: NSX15, Local:
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15PivotCacheIdVersion struct{ Node markup.Node }
 
-// CacheIdSupportedVersion returns the cacheIdSupportedVersion attribute.
+// CacheIdSupportedVersion returns the cacheIdSupportedVersion attribute. Text outside the schema's type reads as absent.
 func (v X15PivotCacheIdVersion) CacheIdSupportedVersion() (uint64, bool) {
-	return schema.Uint(v.Node, "", "cacheIdSupportedVersion")
+	return schema.Restrict(rXsdUnsignedByte, v.Node, "", "cacheIdSupportedVersion", schema.Uint)
 }
 
 // SetCacheIdSupportedVersion sets the cacheIdSupportedVersion attribute.
 func (v X15PivotCacheIdVersion) SetCacheIdSupportedVersion(x uint64) error {
-	return schema.SetUint(v.Node, "", "cacheIdSupportedVersion", x)
+	return rXsdUnsignedByte.Set(v.Node, "", "cacheIdSupportedVersion", strconv.FormatUint(x, 10))
 }
 
-// CacheIdCreatedVersion returns the cacheIdCreatedVersion attribute.
+// CacheIdCreatedVersion returns the cacheIdCreatedVersion attribute. Text outside the schema's type reads as absent.
 func (v X15PivotCacheIdVersion) CacheIdCreatedVersion() (uint64, bool) {
-	return schema.Uint(v.Node, "", "cacheIdCreatedVersion")
+	return schema.Restrict(rXsdUnsignedByte, v.Node, "", "cacheIdCreatedVersion", schema.Uint)
 }
 
 // SetCacheIdCreatedVersion sets the cacheIdCreatedVersion attribute.
 func (v X15PivotCacheIdVersion) SetCacheIdCreatedVersion(x uint64) error {
-	return schema.SetUint(v.Node, "", "cacheIdCreatedVersion", x)
+	return rXsdUnsignedByte.Set(v.Node, "", "cacheIdCreatedVersion", strconv.FormatUint(x, 10))
 }
 
 var tX15ModelTable = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_ModelTable"}, View: "X15ModelTable",
@@ -1440,7 +1441,7 @@ func (v X15ModelRelationships) EachModelRelationship() iter.Seq[X15ModelRelation
 
 var tX15DataModel = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_DataModel"}, View: "X15DataModel",
 	Attributes: []schema.Attribute{
-		{Local: "minVersionLoad", Type: "xsd:unsignedByte", Default: "5"},
+		{Local: "minVersionLoad", Type: "xsd:unsignedByte", Default: "5", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSX15, Local: "modelTables", TypeSpace: NSX15, TypeName: "CT_ModelTables"},
@@ -1453,17 +1454,17 @@ var tX15DataModel = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_DataM
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15DataModel struct{ Node markup.Node }
 
-// MinVersionLoad returns the minVersionLoad attribute, or "5" and false when it is absent.
+// MinVersionLoad returns the minVersionLoad attribute, or "5" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15DataModel) MinVersionLoad() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "minVersionLoad"); !ok {
 		return 5, false
 	}
-	return schema.Uint(v.Node, "", "minVersionLoad")
+	return schema.Restrict(rXsdUnsignedByte, v.Node, "", "minVersionLoad", schema.Uint)
 }
 
 // SetMinVersionLoad sets the minVersionLoad attribute.
 func (v X15DataModel) SetMinVersionLoad(x uint64) error {
-	return schema.SetUint(v.Node, "", "minVersionLoad", x)
+	return rXsdUnsignedByte.Set(v.Node, "", "minVersionLoad", strconv.FormatUint(x, 10))
 }
 
 // ModelTables returns the first x15:modelTables child, zero if there is none.
@@ -1514,34 +1515,34 @@ var tX15PivotTableData = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15PivotTableData struct{ Node markup.Node }
 
-// RowCount returns the rowCount attribute.
+// RowCount returns the rowCount attribute. Text outside the schema's type reads as absent.
 func (v X15PivotTableData) RowCount() (uint64, bool) {
-	return schema.Uint(v.Node, "", "rowCount")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "rowCount", schema.Uint)
 }
 
 // SetRowCount sets the rowCount attribute.
 func (v X15PivotTableData) SetRowCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "rowCount", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "rowCount", strconv.FormatUint(x, 10))
 }
 
-// ColumnCount returns the columnCount attribute.
+// ColumnCount returns the columnCount attribute. Text outside the schema's type reads as absent.
 func (v X15PivotTableData) ColumnCount() (uint64, bool) {
-	return schema.Uint(v.Node, "", "columnCount")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "columnCount", schema.Uint)
 }
 
 // SetColumnCount sets the columnCount attribute.
 func (v X15PivotTableData) SetColumnCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "columnCount", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "columnCount", strconv.FormatUint(x, 10))
 }
 
-// CacheId returns the cacheId attribute.
+// CacheId returns the cacheId attribute. Text outside the schema's type reads as absent.
 func (v X15PivotTableData) CacheId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "cacheId")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "cacheId", schema.Uint)
 }
 
 // SetCacheId sets the cacheId attribute.
 func (v X15PivotTableData) SetCacheId(x uint64) error {
-	return schema.SetUint(v.Node, "", "cacheId", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "cacheId", strconv.FormatUint(x, 10))
 }
 
 // PivotRow returns the first x15:pivotRow child, zero if there is none.
@@ -1580,24 +1581,24 @@ var tX15PivotRow = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_PivotR
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15PivotRow struct{ Node markup.Node }
 
-// R returns the r attribute.
+// R returns the r attribute. Text outside the schema's type reads as absent.
 func (v X15PivotRow) R() (uint64, bool) {
-	return schema.Uint(v.Node, "", "r")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "r", schema.Uint)
 }
 
 // SetR sets the r attribute.
 func (v X15PivotRow) SetR(x uint64) error {
-	return schema.SetUint(v.Node, "", "r", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "r", strconv.FormatUint(x, 10))
 }
 
-// Count returns the count attribute.
+// Count returns the count attribute. Text outside the schema's type reads as absent.
 func (v X15PivotRow) Count() (uint64, bool) {
-	return schema.Uint(v.Node, "", "count")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
 func (v X15PivotRow) SetCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "count", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
 // C returns the first x15:c child, zero if there is none.
@@ -1625,7 +1626,7 @@ func (v X15PivotRow) EachC() iter.Seq[X15PivotValueCell] {
 var tX15PivotValueCell = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_PivotValueCell"}, View: "X15PivotValueCell",
 	Attributes: []schema.Attribute{
 		{Local: "i", Type: "xsd:unsignedInt"},
-		{Local: "t", Type: "x15:ST_SXVCellType", Default: "n"},
+		{Local: "t", Type: "x15:ST_SXVCellType", Default: "n", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSX15, Local: "v"},
@@ -1637,27 +1638,27 @@ var tX15PivotValueCell = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15PivotValueCell struct{ Node markup.Node }
 
-// I returns the i attribute.
+// I returns the i attribute. Text outside the schema's type reads as absent.
 func (v X15PivotValueCell) I() (uint64, bool) {
-	return schema.Uint(v.Node, "", "i")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "i", schema.Uint)
 }
 
 // SetI sets the i attribute.
 func (v X15PivotValueCell) SetI(x uint64) error {
-	return schema.SetUint(v.Node, "", "i", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "i", strconv.FormatUint(x, 10))
 }
 
-// T returns the t attribute, or "n" and false when it is absent.
+// T returns the t attribute, or "n" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15PivotValueCell) T() (X15SXVCellType, bool) {
 	if _, ok := v.Node.Attr("", "t"); !ok {
 		return X15SXVCellType("n"), false
 	}
-	return schema.Enum[X15SXVCellType](v.Node, "", "t")
+	return schema.Restrict(rX15SXVCellType, v.Node, "", "t", schema.Enum[X15SXVCellType])
 }
 
 // SetT sets the t attribute.
 func (v X15PivotValueCell) SetT(x X15SXVCellType) error {
-	return schema.SetAttr(v.Node, "", "t", string(x))
+	return rX15SXVCellType.Set(v.Node, "", "t", string(x))
 }
 
 // V returns the first x15:v child, zero if there is none.
@@ -1687,10 +1688,10 @@ var tX15PivotValueCellExtra = schema.Type{Name: markup.Name{Space: NSX15, Local:
 		{Local: "in", Type: "xsd:unsignedInt"},
 		{Local: "bc", Type: "x:ST_UnsignedIntHex"},
 		{Local: "fc", Type: "x:ST_UnsignedIntHex"},
-		{Local: "i", Type: "xsd:boolean", Default: "false"},
-		{Local: "un", Type: "xsd:boolean", Default: "false"},
-		{Local: "st", Type: "xsd:boolean", Default: "false"},
-		{Local: "b", Type: "xsd:boolean", Default: "false"},
+		{Local: "i", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "un", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "st", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "b", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -1698,86 +1699,86 @@ var tX15PivotValueCellExtra = schema.Type{Name: markup.Name{Space: NSX15, Local:
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15PivotValueCellExtra struct{ Node markup.Node }
 
-// In returns the in attribute.
+// In returns the in attribute. Text outside the schema's type reads as absent.
 func (v X15PivotValueCellExtra) In() (uint64, bool) {
-	return schema.Uint(v.Node, "", "in")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "in", schema.Uint)
 }
 
 // SetIn sets the in attribute.
 func (v X15PivotValueCellExtra) SetIn(x uint64) error {
-	return schema.SetUint(v.Node, "", "in", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "in", strconv.FormatUint(x, 10))
 }
 
-// Bc returns the bc attribute.
+// Bc returns the bc attribute. Text outside the schema's type reads as absent.
 func (v X15PivotValueCellExtra) Bc() (string, bool) {
-	return v.Node.Attr("", "bc")
+	return schema.Restrict(rXUnsignedIntHex, v.Node, "", "bc", markup.Node.Attr)
 }
 
 // SetBc sets the bc attribute.
 func (v X15PivotValueCellExtra) SetBc(x string) error {
-	return schema.SetAttr(v.Node, "", "bc", x)
+	return rXUnsignedIntHex.Set(v.Node, "", "bc", x)
 }
 
-// Fc returns the fc attribute.
+// Fc returns the fc attribute. Text outside the schema's type reads as absent.
 func (v X15PivotValueCellExtra) Fc() (string, bool) {
-	return v.Node.Attr("", "fc")
+	return schema.Restrict(rXUnsignedIntHex, v.Node, "", "fc", markup.Node.Attr)
 }
 
 // SetFc sets the fc attribute.
 func (v X15PivotValueCellExtra) SetFc(x string) error {
-	return schema.SetAttr(v.Node, "", "fc", x)
+	return rXUnsignedIntHex.Set(v.Node, "", "fc", x)
 }
 
-// I returns the i attribute, or "false" and false when it is absent.
+// I returns the i attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15PivotValueCellExtra) I() (bool, bool) {
 	if _, ok := v.Node.Attr("", "i"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "i")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "i", schema.Bool)
 }
 
 // SetI sets the i attribute.
 func (v X15PivotValueCellExtra) SetI(x bool) error {
-	return schema.SetBool(v.Node, "", "i", x)
+	return rXsdBoolean.SetBool(v.Node, "", "i", x)
 }
 
-// Un returns the un attribute, or "false" and false when it is absent.
+// Un returns the un attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15PivotValueCellExtra) Un() (bool, bool) {
 	if _, ok := v.Node.Attr("", "un"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "un")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "un", schema.Bool)
 }
 
 // SetUn sets the un attribute.
 func (v X15PivotValueCellExtra) SetUn(x bool) error {
-	return schema.SetBool(v.Node, "", "un", x)
+	return rXsdBoolean.SetBool(v.Node, "", "un", x)
 }
 
-// St returns the st attribute, or "false" and false when it is absent.
+// St returns the st attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15PivotValueCellExtra) St() (bool, bool) {
 	if _, ok := v.Node.Attr("", "st"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "st")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "st", schema.Bool)
 }
 
 // SetSt sets the st attribute.
 func (v X15PivotValueCellExtra) SetSt(x bool) error {
-	return schema.SetBool(v.Node, "", "st", x)
+	return rXsdBoolean.SetBool(v.Node, "", "st", x)
 }
 
-// B returns the b attribute, or "false" and false when it is absent.
+// B returns the b attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15PivotValueCellExtra) B() (bool, bool) {
 	if _, ok := v.Node.Attr("", "b"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "b")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "b", schema.Bool)
 }
 
 // SetB sets the b attribute.
 func (v X15PivotValueCellExtra) SetB(x bool) error {
-	return schema.SetBool(v.Node, "", "b", x)
+	return rXsdBoolean.SetBool(v.Node, "", "b", x)
 }
 
 var tX15PivotTableServerFormats = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_PivotTableServerFormats"}, View: "X15PivotTableServerFormats",
@@ -1793,14 +1794,14 @@ var tX15PivotTableServerFormats = schema.Type{Name: markup.Name{Space: NSX15, Lo
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15PivotTableServerFormats struct{ Node markup.Node }
 
-// Count returns the count attribute.
+// Count returns the count attribute. Text outside the schema's type reads as absent.
 func (v X15PivotTableServerFormats) Count() (uint64, bool) {
-	return schema.Uint(v.Node, "", "count")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
 func (v X15PivotTableServerFormats) SetCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "count", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
 // ServerFormat returns the first x15:serverFormat child, zero if there is none.
@@ -1827,7 +1828,7 @@ func (v X15PivotTableServerFormats) EachServerFormat() iter.Seq[sml.ServerFormat
 
 var tX15DataField = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_DataField"}, View: "X15DataField",
 	Attributes: []schema.Attribute{
-		{Local: "isCountDistinct", Type: "xsd:boolean", Default: "false"},
+		{Local: "isCountDistinct", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 }
 
@@ -1835,17 +1836,17 @@ var tX15DataField = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_DataF
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15DataField struct{ Node markup.Node }
 
-// IsCountDistinct returns the isCountDistinct attribute, or "false" and false when it is absent.
+// IsCountDistinct returns the isCountDistinct attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15DataField) IsCountDistinct() (bool, bool) {
 	if _, ok := v.Node.Attr("", "isCountDistinct"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "isCountDistinct")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "isCountDistinct", schema.Bool)
 }
 
 // SetIsCountDistinct sets the isCountDistinct attribute.
 func (v X15DataField) SetIsCountDistinct(x bool) error {
-	return schema.SetBool(v.Node, "", "isCountDistinct", x)
+	return rXsdBoolean.SetBool(v.Node, "", "isCountDistinct", x)
 }
 
 var tX15Survey = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_Survey"}, View: "X15Survey",
@@ -1868,14 +1869,14 @@ var tX15Survey = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_Survey"}
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15Survey struct{ Node markup.Node }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v X15Survey) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v X15Survey) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // Guid returns the guid attribute.
@@ -2014,7 +2015,7 @@ var tX15SurveyQuestion = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_
 		{Local: "type", Type: "x15:ST_QuestionType"},
 		{Local: "format", Type: "x15:ST_QuestionFormat"},
 		{Local: "helpText", Type: "x:ST_Xstring"},
-		{Local: "required", Type: "xsd:boolean", Default: "false"},
+		{Local: "required", Type: "xsd:boolean", Default: "false", HasDefault: true},
 		{Local: "defaultValue", Type: "x:ST_Xstring"},
 		{Local: "decimalPlaces", Type: "xsd:unsignedInt"},
 		{Local: "rowSource", Type: "x:ST_Xstring"},
@@ -2029,14 +2030,14 @@ var tX15SurveyQuestion = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15SurveyQuestion struct{ Node markup.Node }
 
-// Binding returns the binding attribute.
+// Binding returns the binding attribute. Text outside the schema's type reads as absent.
 func (v X15SurveyQuestion) Binding() (uint64, bool) {
-	return schema.Uint(v.Node, "", "binding")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "binding", schema.Uint)
 }
 
 // SetBinding sets the binding attribute.
 func (v X15SurveyQuestion) SetBinding(x uint64) error {
-	return schema.SetUint(v.Node, "", "binding", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "binding", strconv.FormatUint(x, 10))
 }
 
 // Text returns the text attribute.
@@ -2049,24 +2050,24 @@ func (v X15SurveyQuestion) SetText(x string) error {
 	return schema.SetAttr(v.Node, "", "text", x)
 }
 
-// Type returns the type attribute.
+// Type returns the type attribute. Text outside the schema's type reads as absent.
 func (v X15SurveyQuestion) Type() (X15QuestionType, bool) {
-	return schema.Enum[X15QuestionType](v.Node, "", "type")
+	return schema.Restrict(rX15QuestionType, v.Node, "", "type", schema.Enum[X15QuestionType])
 }
 
 // SetType sets the type attribute.
 func (v X15SurveyQuestion) SetType(x X15QuestionType) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rX15QuestionType.Set(v.Node, "", "type", string(x))
 }
 
-// Format returns the format attribute.
+// Format returns the format attribute. Text outside the schema's type reads as absent.
 func (v X15SurveyQuestion) Format() (X15QuestionFormat, bool) {
-	return schema.Enum[X15QuestionFormat](v.Node, "", "format")
+	return schema.Restrict(rX15QuestionFormat, v.Node, "", "format", schema.Enum[X15QuestionFormat])
 }
 
 // SetFormat sets the format attribute.
 func (v X15SurveyQuestion) SetFormat(x X15QuestionFormat) error {
-	return schema.SetAttr(v.Node, "", "format", string(x))
+	return rX15QuestionFormat.Set(v.Node, "", "format", string(x))
 }
 
 // HelpText returns the helpText attribute.
@@ -2079,17 +2080,17 @@ func (v X15SurveyQuestion) SetHelpText(x string) error {
 	return schema.SetAttr(v.Node, "", "helpText", x)
 }
 
-// Required returns the required attribute, or "false" and false when it is absent.
+// Required returns the required attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15SurveyQuestion) Required() (bool, bool) {
 	if _, ok := v.Node.Attr("", "required"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "required")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "required", schema.Bool)
 }
 
 // SetRequired sets the required attribute.
 func (v X15SurveyQuestion) SetRequired(x bool) error {
-	return schema.SetBool(v.Node, "", "required", x)
+	return rXsdBoolean.SetBool(v.Node, "", "required", x)
 }
 
 // DefaultValue returns the defaultValue attribute.
@@ -2102,14 +2103,14 @@ func (v X15SurveyQuestion) SetDefaultValue(x string) error {
 	return schema.SetAttr(v.Node, "", "defaultValue", x)
 }
 
-// DecimalPlaces returns the decimalPlaces attribute.
+// DecimalPlaces returns the decimalPlaces attribute. Text outside the schema's type reads as absent.
 func (v X15SurveyQuestion) DecimalPlaces() (uint64, bool) {
-	return schema.Uint(v.Node, "", "decimalPlaces")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "decimalPlaces", schema.Uint)
 }
 
 // SetDecimalPlaces sets the decimalPlaces attribute.
 func (v X15SurveyQuestion) SetDecimalPlaces(x uint64) error {
-	return schema.SetUint(v.Node, "", "decimalPlaces", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "decimalPlaces", strconv.FormatUint(x, 10))
 }
 
 // RowSource returns the rowSource attribute.
@@ -2174,74 +2175,74 @@ func (v X15SurveyElementPr) SetCssClass(x string) error {
 	return schema.SetAttr(v.Node, "", "cssClass", x)
 }
 
-// Bottom returns the bottom attribute.
+// Bottom returns the bottom attribute. Text outside the schema's type reads as absent.
 func (v X15SurveyElementPr) Bottom() (int64, bool) {
-	return schema.Int(v.Node, "", "bottom")
+	return schema.Restrict(rXsdInt, v.Node, "", "bottom", schema.Int)
 }
 
 // SetBottom sets the bottom attribute.
 func (v X15SurveyElementPr) SetBottom(x int64) error {
-	return schema.SetInt(v.Node, "", "bottom", x)
+	return rXsdInt.Set(v.Node, "", "bottom", strconv.FormatInt(x, 10))
 }
 
-// Top returns the top attribute.
+// Top returns the top attribute. Text outside the schema's type reads as absent.
 func (v X15SurveyElementPr) Top() (int64, bool) {
-	return schema.Int(v.Node, "", "top")
+	return schema.Restrict(rXsdInt, v.Node, "", "top", schema.Int)
 }
 
 // SetTop sets the top attribute.
 func (v X15SurveyElementPr) SetTop(x int64) error {
-	return schema.SetInt(v.Node, "", "top", x)
+	return rXsdInt.Set(v.Node, "", "top", strconv.FormatInt(x, 10))
 }
 
-// Left returns the left attribute.
+// Left returns the left attribute. Text outside the schema's type reads as absent.
 func (v X15SurveyElementPr) Left() (int64, bool) {
-	return schema.Int(v.Node, "", "left")
+	return schema.Restrict(rXsdInt, v.Node, "", "left", schema.Int)
 }
 
 // SetLeft sets the left attribute.
 func (v X15SurveyElementPr) SetLeft(x int64) error {
-	return schema.SetInt(v.Node, "", "left", x)
+	return rXsdInt.Set(v.Node, "", "left", strconv.FormatInt(x, 10))
 }
 
-// Right returns the right attribute.
+// Right returns the right attribute. Text outside the schema's type reads as absent.
 func (v X15SurveyElementPr) Right() (int64, bool) {
-	return schema.Int(v.Node, "", "right")
+	return schema.Restrict(rXsdInt, v.Node, "", "right", schema.Int)
 }
 
 // SetRight sets the right attribute.
 func (v X15SurveyElementPr) SetRight(x int64) error {
-	return schema.SetInt(v.Node, "", "right", x)
+	return rXsdInt.Set(v.Node, "", "right", strconv.FormatInt(x, 10))
 }
 
-// Width returns the width attribute.
+// Width returns the width attribute. Text outside the schema's type reads as absent.
 func (v X15SurveyElementPr) Width() (uint64, bool) {
-	return schema.Uint(v.Node, "", "width")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "width", schema.Uint)
 }
 
 // SetWidth sets the width attribute.
 func (v X15SurveyElementPr) SetWidth(x uint64) error {
-	return schema.SetUint(v.Node, "", "width", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "width", strconv.FormatUint(x, 10))
 }
 
-// Height returns the height attribute.
+// Height returns the height attribute. Text outside the schema's type reads as absent.
 func (v X15SurveyElementPr) Height() (uint64, bool) {
-	return schema.Uint(v.Node, "", "height")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "height", schema.Uint)
 }
 
 // SetHeight sets the height attribute.
 func (v X15SurveyElementPr) SetHeight(x uint64) error {
-	return schema.SetUint(v.Node, "", "height", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "height", strconv.FormatUint(x, 10))
 }
 
-// Position returns the position attribute.
+// Position returns the position attribute. Text outside the schema's type reads as absent.
 func (v X15SurveyElementPr) Position() (X15SurveyPosition, bool) {
-	return schema.Enum[X15SurveyPosition](v.Node, "", "position")
+	return schema.Restrict(rX15SurveyPosition, v.Node, "", "position", schema.Enum[X15SurveyPosition])
 }
 
 // SetPosition sets the position attribute.
 func (v X15SurveyElementPr) SetPosition(x X15SurveyPosition) error {
-	return schema.SetAttr(v.Node, "", "position", string(x))
+	return rX15SurveyPosition.Set(v.Node, "", "position", string(x))
 }
 
 // ExtLst returns the first x15:extLst child, zero if there is none.
@@ -2293,10 +2294,10 @@ var tX15Timeline = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_Timeli
 		{Space: NSXr10, Local: "uid", Type: "x:ST_Guid"},
 		{Local: "cache", Type: "x:ST_Xstring", Required: true},
 		{Local: "caption", Type: "x:ST_Xstring"},
-		{Local: "showHeader", Type: "xsd:boolean", Default: "true"},
-		{Local: "showSelectionLabel", Type: "xsd:boolean", Default: "true"},
-		{Local: "showTimeLevel", Type: "xsd:boolean", Default: "true"},
-		{Local: "showHorizontalScrollbar", Type: "xsd:boolean", Default: "true"},
+		{Local: "showHeader", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "showSelectionLabel", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "showTimeLevel", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "showHorizontalScrollbar", Type: "xsd:boolean", Default: "true", HasDefault: true},
 		{Local: "level", Type: "xsd:unsignedInt", Required: true},
 		{Local: "selectionLevel", Type: "xsd:unsignedInt", Required: true},
 		{Local: "scrollPosition", Type: "xsd:dateTime"},
@@ -2351,76 +2352,76 @@ func (v X15Timeline) SetCaption(x string) error {
 	return schema.SetAttr(v.Node, "", "caption", x)
 }
 
-// ShowHeader returns the showHeader attribute, or "true" and false when it is absent.
+// ShowHeader returns the showHeader attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15Timeline) ShowHeader() (bool, bool) {
 	if _, ok := v.Node.Attr("", "showHeader"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "showHeader")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showHeader", schema.Bool)
 }
 
 // SetShowHeader sets the showHeader attribute.
 func (v X15Timeline) SetShowHeader(x bool) error {
-	return schema.SetBool(v.Node, "", "showHeader", x)
+	return rXsdBoolean.SetBool(v.Node, "", "showHeader", x)
 }
 
-// ShowSelectionLabel returns the showSelectionLabel attribute, or "true" and false when it is absent.
+// ShowSelectionLabel returns the showSelectionLabel attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15Timeline) ShowSelectionLabel() (bool, bool) {
 	if _, ok := v.Node.Attr("", "showSelectionLabel"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "showSelectionLabel")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showSelectionLabel", schema.Bool)
 }
 
 // SetShowSelectionLabel sets the showSelectionLabel attribute.
 func (v X15Timeline) SetShowSelectionLabel(x bool) error {
-	return schema.SetBool(v.Node, "", "showSelectionLabel", x)
+	return rXsdBoolean.SetBool(v.Node, "", "showSelectionLabel", x)
 }
 
-// ShowTimeLevel returns the showTimeLevel attribute, or "true" and false when it is absent.
+// ShowTimeLevel returns the showTimeLevel attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15Timeline) ShowTimeLevel() (bool, bool) {
 	if _, ok := v.Node.Attr("", "showTimeLevel"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "showTimeLevel")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showTimeLevel", schema.Bool)
 }
 
 // SetShowTimeLevel sets the showTimeLevel attribute.
 func (v X15Timeline) SetShowTimeLevel(x bool) error {
-	return schema.SetBool(v.Node, "", "showTimeLevel", x)
+	return rXsdBoolean.SetBool(v.Node, "", "showTimeLevel", x)
 }
 
-// ShowHorizontalScrollbar returns the showHorizontalScrollbar attribute, or "true" and false when it is absent.
+// ShowHorizontalScrollbar returns the showHorizontalScrollbar attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15Timeline) ShowHorizontalScrollbar() (bool, bool) {
 	if _, ok := v.Node.Attr("", "showHorizontalScrollbar"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "showHorizontalScrollbar")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "showHorizontalScrollbar", schema.Bool)
 }
 
 // SetShowHorizontalScrollbar sets the showHorizontalScrollbar attribute.
 func (v X15Timeline) SetShowHorizontalScrollbar(x bool) error {
-	return schema.SetBool(v.Node, "", "showHorizontalScrollbar", x)
+	return rXsdBoolean.SetBool(v.Node, "", "showHorizontalScrollbar", x)
 }
 
-// Level returns the level attribute.
+// Level returns the level attribute. Text outside the schema's type reads as absent.
 func (v X15Timeline) Level() (uint64, bool) {
-	return schema.Uint(v.Node, "", "level")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "level", schema.Uint)
 }
 
 // SetLevel sets the level attribute.
 func (v X15Timeline) SetLevel(x uint64) error {
-	return schema.SetUint(v.Node, "", "level", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "level", strconv.FormatUint(x, 10))
 }
 
-// SelectionLevel returns the selectionLevel attribute.
+// SelectionLevel returns the selectionLevel attribute. Text outside the schema's type reads as absent.
 func (v X15Timeline) SelectionLevel() (uint64, bool) {
-	return schema.Uint(v.Node, "", "selectionLevel")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "selectionLevel", schema.Uint)
 }
 
 // SetSelectionLevel sets the selectionLevel attribute.
 func (v X15Timeline) SetSelectionLevel(x uint64) error {
-	return schema.SetUint(v.Node, "", "selectionLevel", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "selectionLevel", strconv.FormatUint(x, 10))
 }
 
 // ScrollPosition returns the scrollPosition attribute.
@@ -2589,14 +2590,14 @@ var tX15TimelineCachePivotTable = schema.Type{Name: markup.Name{Space: NSX15, Lo
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15TimelineCachePivotTable struct{ Node markup.Node }
 
-// TabId returns the tabId attribute.
+// TabId returns the tabId attribute. Text outside the schema's type reads as absent.
 func (v X15TimelineCachePivotTable) TabId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "tabId")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "tabId", schema.Uint)
 }
 
 // SetTabId sets the tabId attribute.
 func (v X15TimelineCachePivotTable) SetTabId(x uint64) error {
-	return schema.SetUint(v.Node, "", "tabId", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "tabId", strconv.FormatUint(x, 10))
 }
 
 // Name returns the name attribute.
@@ -2642,7 +2643,7 @@ func (v X15TimelineRange) SetEndDate(x string) error {
 
 var tX15TimelineState = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_TimelineState"}, View: "X15TimelineState",
 	Attributes: []schema.Attribute{
-		{Local: "singleRangeFilterState", Type: "xsd:boolean", Default: "true"},
+		{Local: "singleRangeFilterState", Type: "xsd:boolean", Default: "true", HasDefault: true},
 		{Local: "minimalRefreshVersion", Type: "xsd:unsignedInt", Required: true},
 		{Local: "lastRefreshVersion", Type: "xsd:unsignedInt", Required: true},
 		{Local: "pivotCacheId", Type: "xsd:unsignedInt", Required: true},
@@ -2659,57 +2660,57 @@ var tX15TimelineState = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_T
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15TimelineState struct{ Node markup.Node }
 
-// SingleRangeFilterState returns the singleRangeFilterState attribute, or "true" and false when it is absent.
+// SingleRangeFilterState returns the singleRangeFilterState attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15TimelineState) SingleRangeFilterState() (bool, bool) {
 	if _, ok := v.Node.Attr("", "singleRangeFilterState"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "singleRangeFilterState")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "singleRangeFilterState", schema.Bool)
 }
 
 // SetSingleRangeFilterState sets the singleRangeFilterState attribute.
 func (v X15TimelineState) SetSingleRangeFilterState(x bool) error {
-	return schema.SetBool(v.Node, "", "singleRangeFilterState", x)
+	return rXsdBoolean.SetBool(v.Node, "", "singleRangeFilterState", x)
 }
 
-// MinimalRefreshVersion returns the minimalRefreshVersion attribute.
+// MinimalRefreshVersion returns the minimalRefreshVersion attribute. Text outside the schema's type reads as absent.
 func (v X15TimelineState) MinimalRefreshVersion() (uint64, bool) {
-	return schema.Uint(v.Node, "", "minimalRefreshVersion")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "minimalRefreshVersion", schema.Uint)
 }
 
 // SetMinimalRefreshVersion sets the minimalRefreshVersion attribute.
 func (v X15TimelineState) SetMinimalRefreshVersion(x uint64) error {
-	return schema.SetUint(v.Node, "", "minimalRefreshVersion", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "minimalRefreshVersion", strconv.FormatUint(x, 10))
 }
 
-// LastRefreshVersion returns the lastRefreshVersion attribute.
+// LastRefreshVersion returns the lastRefreshVersion attribute. Text outside the schema's type reads as absent.
 func (v X15TimelineState) LastRefreshVersion() (uint64, bool) {
-	return schema.Uint(v.Node, "", "lastRefreshVersion")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "lastRefreshVersion", schema.Uint)
 }
 
 // SetLastRefreshVersion sets the lastRefreshVersion attribute.
 func (v X15TimelineState) SetLastRefreshVersion(x uint64) error {
-	return schema.SetUint(v.Node, "", "lastRefreshVersion", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "lastRefreshVersion", strconv.FormatUint(x, 10))
 }
 
-// PivotCacheId returns the pivotCacheId attribute.
+// PivotCacheId returns the pivotCacheId attribute. Text outside the schema's type reads as absent.
 func (v X15TimelineState) PivotCacheId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "pivotCacheId")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "pivotCacheId", schema.Uint)
 }
 
 // SetPivotCacheId sets the pivotCacheId attribute.
 func (v X15TimelineState) SetPivotCacheId(x uint64) error {
-	return schema.SetUint(v.Node, "", "pivotCacheId", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "pivotCacheId", strconv.FormatUint(x, 10))
 }
 
-// FilterType returns the filterType attribute.
+// FilterType returns the filterType attribute. Text outside the schema's type reads as absent.
 func (v X15TimelineState) FilterType() (sml.PivotFilterType, bool) {
-	return schema.Enum[sml.PivotFilterType](v.Node, "", "filterType")
+	return schema.Restrict(rXPivotFilterType, v.Node, "", "filterType", schema.Enum[sml.PivotFilterType])
 }
 
 // SetFilterType sets the filterType attribute.
 func (v X15TimelineState) SetFilterType(x sml.PivotFilterType) error {
-	return schema.SetAttr(v.Node, "", "filterType", string(x))
+	return rXPivotFilterType.Set(v.Node, "", "filterType", string(x))
 }
 
 // Selection returns the first x15:selection child, zero if there is none.
@@ -2747,7 +2748,7 @@ func (v X15TimelineState) EnsureExtLst() (sml.ExtensionList, error) {
 
 var tX15TimelinePivotFilter = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_TimelinePivotFilter"}, View: "X15TimelinePivotFilter",
 	Attributes: []schema.Attribute{
-		{Local: "useWholeDay", Type: "xsd:boolean", Default: "false"},
+		{Local: "useWholeDay", Type: "xsd:boolean", Default: "false", HasDefault: true},
 		{Local: "fld", Type: "xsd:unsignedInt", Required: true},
 		{Local: "id", Type: "xsd:unsignedInt", Required: true},
 		{Local: "name", Type: "x:ST_Xstring"},
@@ -2762,37 +2763,37 @@ var tX15TimelinePivotFilter = schema.Type{Name: markup.Name{Space: NSX15, Local:
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15TimelinePivotFilter struct{ Node markup.Node }
 
-// UseWholeDay returns the useWholeDay attribute, or "false" and false when it is absent.
+// UseWholeDay returns the useWholeDay attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v X15TimelinePivotFilter) UseWholeDay() (bool, bool) {
 	if _, ok := v.Node.Attr("", "useWholeDay"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "useWholeDay")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "useWholeDay", schema.Bool)
 }
 
 // SetUseWholeDay sets the useWholeDay attribute.
 func (v X15TimelinePivotFilter) SetUseWholeDay(x bool) error {
-	return schema.SetBool(v.Node, "", "useWholeDay", x)
+	return rXsdBoolean.SetBool(v.Node, "", "useWholeDay", x)
 }
 
-// Fld returns the fld attribute.
+// Fld returns the fld attribute. Text outside the schema's type reads as absent.
 func (v X15TimelinePivotFilter) Fld() (uint64, bool) {
-	return schema.Uint(v.Node, "", "fld")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "fld", schema.Uint)
 }
 
 // SetFld sets the fld attribute.
 func (v X15TimelinePivotFilter) SetFld(x uint64) error {
-	return schema.SetUint(v.Node, "", "fld", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "fld", strconv.FormatUint(x, 10))
 }
 
-// ID returns the id attribute.
+// ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v X15TimelinePivotFilter) ID() (uint64, bool) {
-	return schema.Uint(v.Node, "", "id")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v X15TimelinePivotFilter) SetID(x uint64) error {
-	return schema.SetUint(v.Node, "", "id", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // Name returns the name attribute.

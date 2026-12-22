@@ -10,6 +10,7 @@ package smlext
 import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
+	"strconv"
 )
 
 var tXr6Attributes = schema.Type{Name: markup.Name{Space: NSXr6, Local: "Attributes"}, View: "Xr6Attributes",
@@ -34,22 +35,22 @@ func (v Xr6Attributes) SetUid(x string) error {
 	return schema.SetAttr(v.Node, NSXr6, "uid", x)
 }
 
-// CoauthVersionLast returns the xr6:coauthVersionLast attribute.
+// CoauthVersionLast returns the xr6:coauthVersionLast attribute. Text outside the schema's type reads as absent.
 func (v Xr6Attributes) CoauthVersionLast() (uint64, bool) {
-	return schema.Uint(v.Node, NSXr6, "coauthVersionLast")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, NSXr6, "coauthVersionLast", schema.Uint)
 }
 
 // SetCoauthVersionLast sets the xr6:coauthVersionLast attribute.
 func (v Xr6Attributes) SetCoauthVersionLast(x uint64) error {
-	return schema.SetUint(v.Node, NSXr6, "coauthVersionLast", x)
+	return rXsdUnsignedInt.Set(v.Node, NSXr6, "coauthVersionLast", strconv.FormatUint(x, 10))
 }
 
-// CoauthVersionMax returns the xr6:coauthVersionMax attribute.
+// CoauthVersionMax returns the xr6:coauthVersionMax attribute. Text outside the schema's type reads as absent.
 func (v Xr6Attributes) CoauthVersionMax() (uint64, bool) {
-	return schema.Uint(v.Node, NSXr6, "coauthVersionMax")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, NSXr6, "coauthVersionMax", schema.Uint)
 }
 
 // SetCoauthVersionMax sets the xr6:coauthVersionMax attribute.
 func (v Xr6Attributes) SetCoauthVersionMax(x uint64) error {
-	return schema.SetUint(v.Node, NSXr6, "coauthVersionMax", x)
+	return rXsdUnsignedInt.Set(v.Node, NSXr6, "coauthVersionMax", strconv.FormatUint(x, 10))
 }

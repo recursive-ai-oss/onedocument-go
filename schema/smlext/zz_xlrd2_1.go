@@ -12,6 +12,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/schema"
 	"recursiveai.org/go/onedocument/schema/sml"
+	"strconv"
 )
 
 var tXlrd2RichFilterColumn = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_RichFilterColumn"}, View: "Xlrd2RichFilterColumn",
@@ -183,29 +184,29 @@ func (v Xlrd2RichFilter) SetVal(x string) error {
 	return schema.SetAttr(v.Node, "", "val", x)
 }
 
-// Blank returns the blank attribute.
+// Blank returns the blank attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichFilter) Blank() (bool, bool) {
-	return schema.Bool(v.Node, "", "blank")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "blank", schema.Bool)
 }
 
 // SetBlank sets the blank attribute.
 func (v Xlrd2RichFilter) SetBlank(x bool) error {
-	return schema.SetBool(v.Node, "", "blank", x)
+	return rXsdBoolean.SetBool(v.Node, "", "blank", x)
 }
 
-// Nodata returns the nodata attribute.
+// Nodata returns the nodata attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichFilter) Nodata() (bool, bool) {
-	return schema.Bool(v.Node, "", "nodata")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "nodata", schema.Bool)
 }
 
 // SetNodata sets the nodata attribute.
 func (v Xlrd2RichFilter) SetNodata(x bool) error {
-	return schema.SetBool(v.Node, "", "nodata", x)
+	return rXsdBoolean.SetBool(v.Node, "", "nodata", x)
 }
 
 var tXlrd2CustomRichFilters = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_CustomRichFilters"}, View: "Xlrd2CustomRichFilters",
 	Attributes: []schema.Attribute{
-		{Local: "and", Type: "xsd:boolean", Default: "false"},
+		{Local: "and", Type: "xsd:boolean", Default: "false", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSXlrd2, Local: "customFilter", TypeSpace: NSXlrd2, TypeName: "CT_CustomRichFilter", Many: true},
@@ -217,17 +218,17 @@ var tXlrd2CustomRichFilters = schema.Type{Name: markup.Name{Space: NSXlrd2, Loca
 // (a Microsoft extension, microsoft/MS-XLSX/20-spreadsheetml-2017-richdata2.xsd).
 type Xlrd2CustomRichFilters struct{ Node markup.Node }
 
-// And returns the and attribute, or "false" and false when it is absent.
+// And returns the and attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Xlrd2CustomRichFilters) And() (bool, bool) {
 	if _, ok := v.Node.Attr("", "and"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "and")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "and", schema.Bool)
 }
 
 // SetAnd sets the and attribute.
 func (v Xlrd2CustomRichFilters) SetAnd(x bool) error {
-	return schema.SetBool(v.Node, "", "and", x)
+	return rXsdBoolean.SetBool(v.Node, "", "and", x)
 }
 
 // CustomFilter returns the first xlrd2:customFilter child, zero if there is none.
@@ -276,7 +277,7 @@ func (v Xlrd2CustomRichFilters) EachExtLst() iter.Seq[sml.ExtensionList] {
 
 var tXlrd2CustomRichFilter = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_CustomRichFilter"}, View: "Xlrd2CustomRichFilter",
 	Attributes: []schema.Attribute{
-		{Local: "operator", Type: "x:ST_FilterOperator", Default: "equal"},
+		{Local: "operator", Type: "x:ST_FilterOperator", Default: "equal", HasDefault: true},
 		{Local: "val", Type: "s:ST_Xstring"},
 		{Local: "key", Type: "xlrd2:ST_RichFilterKey"},
 	},
@@ -286,17 +287,17 @@ var tXlrd2CustomRichFilter = schema.Type{Name: markup.Name{Space: NSXlrd2, Local
 // (a Microsoft extension, microsoft/MS-XLSX/20-spreadsheetml-2017-richdata2.xsd).
 type Xlrd2CustomRichFilter struct{ Node markup.Node }
 
-// Operator returns the operator attribute, or "equal" and false when it is absent.
+// Operator returns the operator attribute, or "equal" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Xlrd2CustomRichFilter) Operator() (sml.FilterOperator, bool) {
 	if _, ok := v.Node.Attr("", "operator"); !ok {
 		return sml.FilterOperator("equal"), false
 	}
-	return schema.Enum[sml.FilterOperator](v.Node, "", "operator")
+	return schema.Restrict(rXFilterOperator, v.Node, "", "operator", schema.Enum[sml.FilterOperator])
 }
 
 // SetOperator sets the operator attribute.
 func (v Xlrd2CustomRichFilter) SetOperator(x sml.FilterOperator) error {
-	return schema.SetAttr(v.Node, "", "operator", string(x))
+	return rXFilterOperator.Set(v.Node, "", "operator", string(x))
 }
 
 // Val returns the val attribute.
@@ -321,8 +322,8 @@ func (v Xlrd2CustomRichFilter) SetKey(x string) error {
 
 var tXlrd2RichTop10 = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_RichTop10"}, View: "Xlrd2RichTop10",
 	Attributes: []schema.Attribute{
-		{Local: "top", Type: "xsd:boolean", Default: "true"},
-		{Local: "percent", Type: "xsd:boolean", Default: "false"},
+		{Local: "top", Type: "xsd:boolean", Default: "true", HasDefault: true},
+		{Local: "percent", Type: "xsd:boolean", Default: "false", HasDefault: true},
 		{Local: "val", Type: "xsd:double", Required: true},
 		{Local: "filterVal", Type: "xsd:double"},
 		{Local: "key", Type: "xlrd2:ST_RichFilterKey"},
@@ -333,50 +334,50 @@ var tXlrd2RichTop10 = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_R
 // (a Microsoft extension, microsoft/MS-XLSX/20-spreadsheetml-2017-richdata2.xsd).
 type Xlrd2RichTop10 struct{ Node markup.Node }
 
-// Top returns the top attribute, or "true" and false when it is absent.
+// Top returns the top attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Xlrd2RichTop10) Top() (bool, bool) {
 	if _, ok := v.Node.Attr("", "top"); !ok {
 		return true, false
 	}
-	return schema.Bool(v.Node, "", "top")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "top", schema.Bool)
 }
 
 // SetTop sets the top attribute.
 func (v Xlrd2RichTop10) SetTop(x bool) error {
-	return schema.SetBool(v.Node, "", "top", x)
+	return rXsdBoolean.SetBool(v.Node, "", "top", x)
 }
 
-// Percent returns the percent attribute, or "false" and false when it is absent.
+// Percent returns the percent attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Xlrd2RichTop10) Percent() (bool, bool) {
 	if _, ok := v.Node.Attr("", "percent"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "percent")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "percent", schema.Bool)
 }
 
 // SetPercent sets the percent attribute.
 func (v Xlrd2RichTop10) SetPercent(x bool) error {
-	return schema.SetBool(v.Node, "", "percent", x)
+	return rXsdBoolean.SetBool(v.Node, "", "percent", x)
 }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichTop10) Val() (float64, bool) {
-	return schema.Float(v.Node, "", "val")
+	return schema.Restrict(rXsdDouble, v.Node, "", "val", schema.Float)
 }
 
 // SetVal sets the val attribute.
 func (v Xlrd2RichTop10) SetVal(x float64) error {
-	return schema.SetFloat(v.Node, "", "val", x)
+	return rXsdDouble.Set(v.Node, "", "val", schema.FormatFloat(x))
 }
 
-// FilterVal returns the filterVal attribute.
+// FilterVal returns the filterVal attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichTop10) FilterVal() (float64, bool) {
-	return schema.Float(v.Node, "", "filterVal")
+	return schema.Restrict(rXsdDouble, v.Node, "", "filterVal", schema.Float)
 }
 
 // SetFilterVal sets the filterVal attribute.
 func (v Xlrd2RichTop10) SetFilterVal(x float64) error {
-	return schema.SetFloat(v.Node, "", "filterVal", x)
+	return rXsdDouble.Set(v.Node, "", "filterVal", schema.FormatFloat(x))
 }
 
 // Key returns the key attribute.
@@ -404,24 +405,24 @@ var tXlrd2DynamicRichFilter = schema.Type{Name: markup.Name{Space: NSXlrd2, Loca
 // (a Microsoft extension, microsoft/MS-XLSX/20-spreadsheetml-2017-richdata2.xsd).
 type Xlrd2DynamicRichFilter struct{ Node markup.Node }
 
-// Type returns the type attribute.
+// Type returns the type attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2DynamicRichFilter) Type() (sml.DynamicFilterType, bool) {
-	return schema.Enum[sml.DynamicFilterType](v.Node, "", "type")
+	return schema.Restrict(rXDynamicFilterType, v.Node, "", "type", schema.Enum[sml.DynamicFilterType])
 }
 
 // SetType sets the type attribute.
 func (v Xlrd2DynamicRichFilter) SetType(x sml.DynamicFilterType) error {
-	return schema.SetAttr(v.Node, "", "type", string(x))
+	return rXDynamicFilterType.Set(v.Node, "", "type", string(x))
 }
 
-// Val returns the val attribute.
+// Val returns the val attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2DynamicRichFilter) Val() (float64, bool) {
-	return schema.Float(v.Node, "", "val")
+	return schema.Restrict(rXsdDouble, v.Node, "", "val", schema.Float)
 }
 
 // SetVal sets the val attribute.
 func (v Xlrd2DynamicRichFilter) SetVal(x float64) error {
-	return schema.SetFloat(v.Node, "", "val", x)
+	return rXsdDouble.Set(v.Node, "", "val", schema.FormatFloat(x))
 }
 
 // ValIso returns the valIso attribute.
@@ -434,14 +435,14 @@ func (v Xlrd2DynamicRichFilter) SetValIso(x string) error {
 	return schema.SetAttr(v.Node, "", "valIso", x)
 }
 
-// MaxVal returns the maxVal attribute.
+// MaxVal returns the maxVal attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2DynamicRichFilter) MaxVal() (float64, bool) {
-	return schema.Float(v.Node, "", "maxVal")
+	return schema.Restrict(rXsdDouble, v.Node, "", "maxVal", schema.Float)
 }
 
 // SetMaxVal sets the maxVal attribute.
 func (v Xlrd2DynamicRichFilter) SetMaxVal(x float64) error {
-	return schema.SetFloat(v.Node, "", "maxVal", x)
+	return rXsdDouble.Set(v.Node, "", "maxVal", schema.FormatFloat(x))
 }
 
 // MaxValIso returns the maxValIso attribute.
@@ -481,74 +482,74 @@ var tXlrd2RichDateGroupItem = schema.Type{Name: markup.Name{Space: NSXlrd2, Loca
 // (a Microsoft extension, microsoft/MS-XLSX/20-spreadsheetml-2017-richdata2.xsd).
 type Xlrd2RichDateGroupItem struct{ Node markup.Node }
 
-// Year returns the year attribute.
+// Year returns the year attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichDateGroupItem) Year() (uint64, bool) {
-	return schema.Uint(v.Node, "", "year")
+	return schema.Restrict(rXsdUnsignedShort, v.Node, "", "year", schema.Uint)
 }
 
 // SetYear sets the year attribute.
 func (v Xlrd2RichDateGroupItem) SetYear(x uint64) error {
-	return schema.SetUint(v.Node, "", "year", x)
+	return rXsdUnsignedShort.Set(v.Node, "", "year", strconv.FormatUint(x, 10))
 }
 
-// Month returns the month attribute.
+// Month returns the month attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichDateGroupItem) Month() (uint64, bool) {
-	return schema.Uint(v.Node, "", "month")
+	return schema.Restrict(rXsdUnsignedShort, v.Node, "", "month", schema.Uint)
 }
 
 // SetMonth sets the month attribute.
 func (v Xlrd2RichDateGroupItem) SetMonth(x uint64) error {
-	return schema.SetUint(v.Node, "", "month", x)
+	return rXsdUnsignedShort.Set(v.Node, "", "month", strconv.FormatUint(x, 10))
 }
 
-// Day returns the day attribute.
+// Day returns the day attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichDateGroupItem) Day() (uint64, bool) {
-	return schema.Uint(v.Node, "", "day")
+	return schema.Restrict(rXsdUnsignedShort, v.Node, "", "day", schema.Uint)
 }
 
 // SetDay sets the day attribute.
 func (v Xlrd2RichDateGroupItem) SetDay(x uint64) error {
-	return schema.SetUint(v.Node, "", "day", x)
+	return rXsdUnsignedShort.Set(v.Node, "", "day", strconv.FormatUint(x, 10))
 }
 
-// Hour returns the hour attribute.
+// Hour returns the hour attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichDateGroupItem) Hour() (uint64, bool) {
-	return schema.Uint(v.Node, "", "hour")
+	return schema.Restrict(rXsdUnsignedShort, v.Node, "", "hour", schema.Uint)
 }
 
 // SetHour sets the hour attribute.
 func (v Xlrd2RichDateGroupItem) SetHour(x uint64) error {
-	return schema.SetUint(v.Node, "", "hour", x)
+	return rXsdUnsignedShort.Set(v.Node, "", "hour", strconv.FormatUint(x, 10))
 }
 
-// Minute returns the minute attribute.
+// Minute returns the minute attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichDateGroupItem) Minute() (uint64, bool) {
-	return schema.Uint(v.Node, "", "minute")
+	return schema.Restrict(rXsdUnsignedShort, v.Node, "", "minute", schema.Uint)
 }
 
 // SetMinute sets the minute attribute.
 func (v Xlrd2RichDateGroupItem) SetMinute(x uint64) error {
-	return schema.SetUint(v.Node, "", "minute", x)
+	return rXsdUnsignedShort.Set(v.Node, "", "minute", strconv.FormatUint(x, 10))
 }
 
-// Second returns the second attribute.
+// Second returns the second attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichDateGroupItem) Second() (uint64, bool) {
-	return schema.Uint(v.Node, "", "second")
+	return schema.Restrict(rXsdUnsignedShort, v.Node, "", "second", schema.Uint)
 }
 
 // SetSecond sets the second attribute.
 func (v Xlrd2RichDateGroupItem) SetSecond(x uint64) error {
-	return schema.SetUint(v.Node, "", "second", x)
+	return rXsdUnsignedShort.Set(v.Node, "", "second", strconv.FormatUint(x, 10))
 }
 
-// DateTimeGrouping returns the dateTimeGrouping attribute.
+// DateTimeGrouping returns the dateTimeGrouping attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichDateGroupItem) DateTimeGrouping() (sml.DateTimeGrouping, bool) {
-	return schema.Enum[sml.DateTimeGrouping](v.Node, "", "dateTimeGrouping")
+	return schema.Restrict(rXDateTimeGrouping, v.Node, "", "dateTimeGrouping", schema.Enum[sml.DateTimeGrouping])
 }
 
 // SetDateTimeGrouping sets the dateTimeGrouping attribute.
 func (v Xlrd2RichDateGroupItem) SetDateTimeGrouping(x sml.DateTimeGrouping) error {
-	return schema.SetAttr(v.Node, "", "dateTimeGrouping", string(x))
+	return rXDateTimeGrouping.Set(v.Node, "", "dateTimeGrouping", string(x))
 }
 
 // Key returns the key attribute.
@@ -563,12 +564,12 @@ func (v Xlrd2RichDateGroupItem) SetKey(x string) error {
 
 var tXlrd2RichSortCondition = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_RichSortCondition"}, View: "Xlrd2RichSortCondition",
 	Attributes: []schema.Attribute{
-		{Local: "descending", Type: "xsd:boolean", Default: "false"},
-		{Local: "sortBy", Type: "x:ST_SortBy", Default: "value"},
+		{Local: "descending", Type: "xsd:boolean", Default: "false", HasDefault: true},
+		{Local: "sortBy", Type: "x:ST_SortBy", Default: "value", HasDefault: true},
 		{Local: "ref", Type: "x:ST_Ref", Required: true},
 		{Local: "customList", Type: "x:ST_Xstring"},
 		{Local: "dxfId", Type: "x:ST_DxfId"},
-		{Local: "iconSet", Type: "x14:ST_IconSetType", Default: "3Arrows"},
+		{Local: "iconSet", Type: "x14:ST_IconSetType", Default: "3Arrows", HasDefault: true},
 		{Local: "iconId", Type: "xsd:unsignedInt"},
 		{Local: "richSortKey", Type: "x:ST_Xstring"},
 	},
@@ -578,30 +579,30 @@ var tXlrd2RichSortCondition = schema.Type{Name: markup.Name{Space: NSXlrd2, Loca
 // (a Microsoft extension, microsoft/MS-XLSX/20-spreadsheetml-2017-richdata2.xsd).
 type Xlrd2RichSortCondition struct{ Node markup.Node }
 
-// Descending returns the descending attribute, or "false" and false when it is absent.
+// Descending returns the descending attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Xlrd2RichSortCondition) Descending() (bool, bool) {
 	if _, ok := v.Node.Attr("", "descending"); !ok {
 		return false, false
 	}
-	return schema.Bool(v.Node, "", "descending")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "descending", schema.Bool)
 }
 
 // SetDescending sets the descending attribute.
 func (v Xlrd2RichSortCondition) SetDescending(x bool) error {
-	return schema.SetBool(v.Node, "", "descending", x)
+	return rXsdBoolean.SetBool(v.Node, "", "descending", x)
 }
 
-// SortBy returns the sortBy attribute, or "value" and false when it is absent.
+// SortBy returns the sortBy attribute, or "value" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Xlrd2RichSortCondition) SortBy() (sml.SortBy, bool) {
 	if _, ok := v.Node.Attr("", "sortBy"); !ok {
 		return sml.SortBy("value"), false
 	}
-	return schema.Enum[sml.SortBy](v.Node, "", "sortBy")
+	return schema.Restrict(rXSortBy, v.Node, "", "sortBy", schema.Enum[sml.SortBy])
 }
 
 // SetSortBy sets the sortBy attribute.
 func (v Xlrd2RichSortCondition) SetSortBy(x sml.SortBy) error {
-	return schema.SetAttr(v.Node, "", "sortBy", string(x))
+	return rXSortBy.Set(v.Node, "", "sortBy", string(x))
 }
 
 // Ref returns the ref attribute.
@@ -624,37 +625,37 @@ func (v Xlrd2RichSortCondition) SetCustomList(x string) error {
 	return schema.SetAttr(v.Node, "", "customList", x)
 }
 
-// DxfId returns the dxfId attribute.
+// DxfId returns the dxfId attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichSortCondition) DxfId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "dxfId")
+	return schema.Restrict(rXDxfId, v.Node, "", "dxfId", schema.Uint)
 }
 
 // SetDxfId sets the dxfId attribute.
 func (v Xlrd2RichSortCondition) SetDxfId(x uint64) error {
-	return schema.SetUint(v.Node, "", "dxfId", x)
+	return rXDxfId.Set(v.Node, "", "dxfId", strconv.FormatUint(x, 10))
 }
 
-// IconSet returns the iconSet attribute, or "3Arrows" and false when it is absent.
+// IconSet returns the iconSet attribute, or "3Arrows" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Xlrd2RichSortCondition) IconSet() (X14IconSetType, bool) {
 	if _, ok := v.Node.Attr("", "iconSet"); !ok {
 		return X14IconSetType("3Arrows"), false
 	}
-	return schema.Enum[X14IconSetType](v.Node, "", "iconSet")
+	return schema.Restrict(rX14IconSetType, v.Node, "", "iconSet", schema.Enum[X14IconSetType])
 }
 
 // SetIconSet sets the iconSet attribute.
 func (v Xlrd2RichSortCondition) SetIconSet(x X14IconSetType) error {
-	return schema.SetAttr(v.Node, "", "iconSet", string(x))
+	return rX14IconSetType.Set(v.Node, "", "iconSet", string(x))
 }
 
-// IconId returns the iconId attribute.
+// IconId returns the iconId attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichSortCondition) IconId() (uint64, bool) {
-	return schema.Uint(v.Node, "", "iconId")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "iconId", schema.Uint)
 }
 
 // SetIconId sets the iconId attribute.
 func (v Xlrd2RichSortCondition) SetIconId(x uint64) error {
-	return schema.SetUint(v.Node, "", "iconId", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "iconId", strconv.FormatUint(x, 10))
 }
 
 // RichSortKey returns the richSortKey attribute.
@@ -714,14 +715,14 @@ var tXlrd2SupportingPropertyBagData = schema.Type{Name: markup.Name{Space: NSXlr
 // (a Microsoft extension, microsoft/MS-XLSX/20-spreadsheetml-2017-richdata2.xsd).
 type Xlrd2SupportingPropertyBagData struct{ Node markup.Node }
 
-// Count returns the count attribute.
+// Count returns the count attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2SupportingPropertyBagData) Count() (uint64, bool) {
-	return schema.Uint(v.Node, "", "count")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
 func (v Xlrd2SupportingPropertyBagData) SetCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "count", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
 // Spb returns the first xlrd2:spb child, zero if there is none.
@@ -770,14 +771,14 @@ var tXlrd2SupportingPropertyBag = schema.Type{Name: markup.Name{Space: NSXlrd2, 
 // (a Microsoft extension, microsoft/MS-XLSX/20-spreadsheetml-2017-richdata2.xsd).
 type Xlrd2SupportingPropertyBag struct{ Node markup.Node }
 
-// S returns the s attribute.
+// S returns the s attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2SupportingPropertyBag) S() (uint64, bool) {
-	return schema.Uint(v.Node, "", "s")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "s", schema.Uint)
 }
 
 // SetS sets the s attribute.
 func (v Xlrd2SupportingPropertyBag) SetS(x uint64) error {
-	return schema.SetUint(v.Node, "", "s", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "s", strconv.FormatUint(x, 10))
 }
 
 // V returns the first xlrd2:v child, zero if there is none.
@@ -834,14 +835,14 @@ var tXlrd2SupportingPropertyBagStructures = schema.Type{Name: markup.Name{Space:
 // (a Microsoft extension, microsoft/MS-XLSX/20-spreadsheetml-2017-richdata2.xsd).
 type Xlrd2SupportingPropertyBagStructures struct{ Node markup.Node }
 
-// Count returns the count attribute.
+// Count returns the count attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2SupportingPropertyBagStructures) Count() (uint64, bool) {
-	return schema.Uint(v.Node, "", "count")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
 func (v Xlrd2SupportingPropertyBagStructures) SetCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "count", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
 // S returns the first xlrd2:s child, zero if there is none.
@@ -912,7 +913,7 @@ func (v Xlrd2SupportingPropertyBagStructure) EachK() iter.Seq[Xlrd2SupportingPro
 var tXlrd2SupportingPropertyBagKey = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_SupportingPropertyBagKey"}, View: "Xlrd2SupportingPropertyBagKey",
 	Attributes: []schema.Attribute{
 		{Local: "n", Type: "x:ST_Xstring", Required: true},
-		{Local: "t", Type: "xlrd2:ST_SupportingPropertyBagValueType", Default: "d"},
+		{Local: "t", Type: "xlrd2:ST_SupportingPropertyBagValueType", Default: "d", HasDefault: true},
 	},
 }
 
@@ -930,17 +931,17 @@ func (v Xlrd2SupportingPropertyBagKey) SetN(x string) error {
 	return schema.SetAttr(v.Node, "", "n", x)
 }
 
-// T returns the t attribute, or "d" and false when it is absent.
+// T returns the t attribute, or "d" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Xlrd2SupportingPropertyBagKey) T() (Xlrd2SupportingPropertyBagValueType, bool) {
 	if _, ok := v.Node.Attr("", "t"); !ok {
 		return Xlrd2SupportingPropertyBagValueType("d"), false
 	}
-	return schema.Enum[Xlrd2SupportingPropertyBagValueType](v.Node, "", "t")
+	return schema.Restrict(rXlrd2SupportingPropertyBagValueType, v.Node, "", "t", schema.Enum[Xlrd2SupportingPropertyBagValueType])
 }
 
 // SetT sets the t attribute.
 func (v Xlrd2SupportingPropertyBagKey) SetT(x Xlrd2SupportingPropertyBagValueType) error {
-	return schema.SetAttr(v.Node, "", "t", string(x))
+	return rXlrd2SupportingPropertyBagValueType.Set(v.Node, "", "t", string(x))
 }
 
 var tXlrd2SupportingPropertyBagArrayData = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_SupportingPropertyBagArrayData"}, View: "Xlrd2SupportingPropertyBagArrayData",
@@ -957,14 +958,14 @@ var tXlrd2SupportingPropertyBagArrayData = schema.Type{Name: markup.Name{Space: 
 // (a Microsoft extension, microsoft/MS-XLSX/20-spreadsheetml-2017-richdata2.xsd).
 type Xlrd2SupportingPropertyBagArrayData struct{ Node markup.Node }
 
-// Count returns the count attribute.
+// Count returns the count attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2SupportingPropertyBagArrayData) Count() (uint64, bool) {
-	return schema.Uint(v.Node, "", "count")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
 func (v Xlrd2SupportingPropertyBagArrayData) SetCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "count", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
 // A returns the first xlrd2:a child, zero if there is none.
@@ -1013,14 +1014,14 @@ var tXlrd2SupportingPropertyBagArray = schema.Type{Name: markup.Name{Space: NSXl
 // (a Microsoft extension, microsoft/MS-XLSX/20-spreadsheetml-2017-richdata2.xsd).
 type Xlrd2SupportingPropertyBagArray struct{ Node markup.Node }
 
-// Count returns the count attribute.
+// Count returns the count attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2SupportingPropertyBagArray) Count() (uint64, bool) {
-	return schema.Uint(v.Node, "", "count")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
 func (v Xlrd2SupportingPropertyBagArray) SetCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "count", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
 // V returns the first xlrd2:v child, zero if there is none.
@@ -1047,7 +1048,7 @@ func (v Xlrd2SupportingPropertyBagArray) EachV() iter.Seq[Xlrd2SupportingPropert
 
 var tXlrd2SupportingPropertyBagArrayValue = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_SupportingPropertyBagArrayValue"}, View: "Xlrd2SupportingPropertyBagArrayValue",
 	Attributes: []schema.Attribute{
-		{Local: "t", Type: "xlrd2:ST_SupportingPropertyBagArrayValueType", Default: "d"},
+		{Local: "t", Type: "xlrd2:ST_SupportingPropertyBagArrayValueType", Default: "d", HasDefault: true},
 	},
 	Text: "x:ST_Xstring",
 }
@@ -1066,17 +1067,17 @@ func (v Xlrd2SupportingPropertyBagArrayValue) SetValue(x string) error {
 	return schema.SetText(v.Node, x)
 }
 
-// T returns the t attribute, or "d" and false when it is absent.
+// T returns the t attribute, or "d" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Xlrd2SupportingPropertyBagArrayValue) T() (Xlrd2SupportingPropertyBagArrayValueType, bool) {
 	if _, ok := v.Node.Attr("", "t"); !ok {
 		return Xlrd2SupportingPropertyBagArrayValueType("d"), false
 	}
-	return schema.Enum[Xlrd2SupportingPropertyBagArrayValueType](v.Node, "", "t")
+	return schema.Restrict(rXlrd2SupportingPropertyBagArrayValueType, v.Node, "", "t", schema.Enum[Xlrd2SupportingPropertyBagArrayValueType])
 }
 
 // SetT sets the t attribute.
 func (v Xlrd2SupportingPropertyBagArrayValue) SetT(x Xlrd2SupportingPropertyBagArrayValueType) error {
-	return schema.SetAttr(v.Node, "", "t", string(x))
+	return rXlrd2SupportingPropertyBagArrayValueType.Set(v.Node, "", "t", string(x))
 }
 
 var tXlrd2ArrayData = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_ArrayData"}, View: "Xlrd2ArrayData",
@@ -1093,14 +1094,14 @@ var tXlrd2ArrayData = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_A
 // (a Microsoft extension, microsoft/MS-XLSX/20-spreadsheetml-2017-richdata2.xsd).
 type Xlrd2ArrayData struct{ Node markup.Node }
 
-// Count returns the count attribute.
+// Count returns the count attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2ArrayData) Count() (uint64, bool) {
-	return schema.Uint(v.Node, "", "count")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
 func (v Xlrd2ArrayData) SetCount(x uint64) error {
-	return schema.SetUint(v.Node, "", "count", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
 // A returns the first xlrd2:a child, zero if there is none.
@@ -1139,7 +1140,7 @@ func (v Xlrd2ArrayData) EnsureExtLst() (sml.ExtensionList, error) {
 var tXlrd2Array = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_Array"}, View: "Xlrd2Array",
 	Attributes: []schema.Attribute{
 		{Local: "r", Type: "xsd:unsignedInt", Required: true},
-		{Local: "c", Type: "xsd:unsignedInt", Default: "1"},
+		{Local: "c", Type: "xsd:unsignedInt", Default: "1", HasDefault: true},
 	},
 	Children: []schema.Element{
 		{Space: NSXlrd2, Local: "v", TypeSpace: NSXlrd2, TypeName: "CT_ArrayValue", Many: true},
@@ -1150,27 +1151,27 @@ var tXlrd2Array = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_Array
 // (a Microsoft extension, microsoft/MS-XLSX/20-spreadsheetml-2017-richdata2.xsd).
 type Xlrd2Array struct{ Node markup.Node }
 
-// R returns the r attribute.
+// R returns the r attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2Array) R() (uint64, bool) {
-	return schema.Uint(v.Node, "", "r")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "r", schema.Uint)
 }
 
 // SetR sets the r attribute.
 func (v Xlrd2Array) SetR(x uint64) error {
-	return schema.SetUint(v.Node, "", "r", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "r", strconv.FormatUint(x, 10))
 }
 
-// C returns the c attribute, or "1" and false when it is absent.
+// C returns the c attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Xlrd2Array) C() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "c"); !ok {
 		return 1, false
 	}
-	return schema.Uint(v.Node, "", "c")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "c", schema.Uint)
 }
 
 // SetC sets the c attribute.
 func (v Xlrd2Array) SetC(x uint64) error {
-	return schema.SetUint(v.Node, "", "c", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "c", strconv.FormatUint(x, 10))
 }
 
 // V returns the first xlrd2:v child, zero if there is none.
@@ -1197,7 +1198,7 @@ func (v Xlrd2Array) EachV() iter.Seq[Xlrd2ArrayValue] {
 
 var tXlrd2ArrayValue = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_ArrayValue"}, View: "Xlrd2ArrayValue",
 	Attributes: []schema.Attribute{
-		{Local: "t", Type: "xlrd2:ST_ArrayValueType", Default: "d"},
+		{Local: "t", Type: "xlrd2:ST_ArrayValueType", Default: "d", HasDefault: true},
 	},
 	Text: "x:ST_Xstring",
 }
@@ -1216,17 +1217,17 @@ func (v Xlrd2ArrayValue) SetValue(x string) error {
 	return schema.SetText(v.Node, x)
 }
 
-// T returns the t attribute, or "d" and false when it is absent.
+// T returns the t attribute, or "d" and false when it is absent. Text outside the schema's type reads as absent.
 func (v Xlrd2ArrayValue) T() (Xlrd2ArrayValueType, bool) {
 	if _, ok := v.Node.Attr("", "t"); !ok {
 		return Xlrd2ArrayValueType("d"), false
 	}
-	return schema.Enum[Xlrd2ArrayValueType](v.Node, "", "t")
+	return schema.Restrict(rXlrd2ArrayValueType, v.Node, "", "t", schema.Enum[Xlrd2ArrayValueType])
 }
 
 // SetT sets the t attribute.
 func (v Xlrd2ArrayValue) SetT(x Xlrd2ArrayValueType) error {
-	return schema.SetAttr(v.Node, "", "t", string(x))
+	return rXlrd2ArrayValueType.Set(v.Node, "", "t", string(x))
 }
 
 var tXlrd2RichStylesheet = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_RichStylesheet"}, View: "Xlrd2RichStylesheet",
@@ -1339,14 +1340,14 @@ func (v Xlrd2RichFormatProperty) SetN(x string) error {
 	return schema.SetAttr(v.Node, "", "n", x)
 }
 
-// T returns the t attribute.
+// T returns the t attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichFormatProperty) T() (Xlrd2RichFormatPropertyType, bool) {
-	return schema.Enum[Xlrd2RichFormatPropertyType](v.Node, "", "t")
+	return schema.Restrict(rXlrd2RichFormatPropertyType, v.Node, "", "t", schema.Enum[Xlrd2RichFormatPropertyType])
 }
 
 // SetT sets the t attribute.
 func (v Xlrd2RichFormatProperty) SetT(x Xlrd2RichFormatPropertyType) error {
-	return schema.SetAttr(v.Node, "", "t", string(x))
+	return rXlrd2RichFormatPropertyType.Set(v.Node, "", "t", string(x))
 }
 
 var tXlrd2RichStyles = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_RichStyles"}, View: "Xlrd2RichStyles",
@@ -1394,14 +1395,14 @@ var tXlrd2RichStyle = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_R
 // (a Microsoft extension, microsoft/MS-XLSX/20-spreadsheetml-2017-richdata2.xsd).
 type Xlrd2RichStyle struct{ Node markup.Node }
 
-// Dxfid returns the dxfid attribute.
+// Dxfid returns the dxfid attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichStyle) Dxfid() (uint64, bool) {
-	return schema.Uint(v.Node, "", "dxfid")
+	return schema.Restrict(rXDxfId, v.Node, "", "dxfid", schema.Uint)
 }
 
 // SetDxfid sets the dxfid attribute.
 func (v Xlrd2RichStyle) SetDxfid(x uint64) error {
-	return schema.SetUint(v.Node, "", "dxfid", x)
+	return rXDxfId.Set(v.Node, "", "dxfid", strconv.FormatUint(x, 10))
 }
 
 // Rpv returns the first xlrd2:rpv child, zero if there is none.
@@ -1447,14 +1448,14 @@ func (v Xlrd2RichStylePropertyValue) SetValue(x string) error {
 	return schema.SetText(v.Node, x)
 }
 
-// I returns the i attribute.
+// I returns the i attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichStylePropertyValue) I() (uint64, bool) {
-	return schema.Uint(v.Node, "", "i")
+	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "i", schema.Uint)
 }
 
 // SetI sets the i attribute.
 func (v Xlrd2RichStylePropertyValue) SetI(x uint64) error {
-	return schema.SetUint(v.Node, "", "i", x)
+	return rXsdUnsignedInt.Set(v.Node, "", "i", strconv.FormatUint(x, 10))
 }
 
 var tXlrd2RichValueTypesInfo = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_RichValueTypesInfo"}, View: "Xlrd2RichValueTypesInfo",
@@ -1711,12 +1712,12 @@ func (v Xlrd2RichValueTypeReservedKeyFlag) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// Value returns the value attribute.
+// Value returns the value attribute. Text outside the schema's type reads as absent.
 func (v Xlrd2RichValueTypeReservedKeyFlag) Value() (bool, bool) {
-	return schema.Bool(v.Node, "", "value")
+	return schema.Restrict(rXsdBoolean, v.Node, "", "value", schema.Bool)
 }
 
 // SetValue sets the value attribute.
 func (v Xlrd2RichValueTypeReservedKeyFlag) SetValue(x bool) error {
-	return schema.SetBool(v.Node, "", "value", x)
+	return rXsdBoolean.SetBool(v.Node, "", "value", x)
 }
