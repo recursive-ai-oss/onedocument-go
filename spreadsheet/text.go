@@ -2,12 +2,16 @@ package spreadsheet
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"io"
 	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/numfmt"
+	"recursiveai.org/go/onedocument/opc"
+	"recursiveai.org/go/onedocument/textops"
 )
 
 // DisplayText returns the value as Excel shows it in a column of the default
@@ -36,9 +40,9 @@ func (c Cell) DisplayText() string {
 func (c Cell) String() string { return c.DisplayText() }
 
 // ExtractText returns the text of the workbook; see [Workbook.WriteText].
-func (w *Workbook) ExtractText() (string, error) {
+func (w *Workbook) ExtractText(opts ...textops.ExtractOption) (string, error) {
 	var b strings.Builder
-	err := w.WriteText(&b)
+	err := w.WriteText(&b, opts...)
 	return b.String(), err
 }
 
@@ -46,13 +50,14 @@ func (w *Workbook) ExtractText() (string, error) {
 // each row that holds any, the cells separated by tabs. Numbers, booleans and
 // errors are not text and are left out; a sheet that cannot be read is skipped
 // and listed by [Workbook.Defects].
-func (w *Workbook) WriteText(out io.Writer) error {
-	return w.WriteTextContext(context.Background(), out)
+func (w *Workbook) WriteText(out io.Writer, opts ...textops.ExtractOption) error {
+	return w.WriteTextContext(context.Background(), out, opts...)
 }
 
 // WriteTextContext is [Workbook.WriteText], abandoned between rows when ctx
-// is done, with the context's error. out is not closed.
-func (w *Workbook) WriteTextContext(ctx context.Context, out io.Writer) error {
+// is done, with the context's error. out is not closed. No extraction option
+// applies to a workbook's cells.
+func (w *Workbook) WriteTextContext(ctx context.Context, out io.Writer, _ ...textops.ExtractOption) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -95,4 +100,65 @@ func (w *Workbook) WriteTextContext(ctx context.Context, out io.Writer) error {
 		}
 	}
 	return b.Flush()
+}
+
+// NormalizedText lists the text cells of the worksheets in tab and row order,
+// each as a paragraph in a table. The offset is that of the cell's start tag, or
+// zero for a cell that was not read from the part.
+func (w *Workbook) NormalizedText(ctx context.Context) ([]textops.Paragraph, error) {
+	var out []textops.Paragraph
+	for _, s := range w.sheets {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if s.kind != Worksheet {
+			continue
+		}
+		if err := s.Load(); err != nil {
+			w.defect("xlsx.sheet-unreadable", diag.Dropped, "", err.Error())
+			continue
+		}
+		offsets, err := cellOffsets(s.part)
+		if err != nil {
+			return nil, err
+		}
+		for i := range s.data.rows {
+			r := &s.data.rows[i]
+			for j := range r.cells {
+				x := &r.cells[j]
+				if x.kind != kShared && x.kind != kStr && x.kind != kInline {
+					continue
+				}
+				ref := Ref{int(r.num), int(x.col)}
+				if text := (Cell{s, ref}).str(x).text; text != "" {
+					out = append(out, textops.Paragraph{Text: text, Part: s.part.Name(), Offset: offsets[ref.String()], InTable: true})
+				}
+			}
+		}
+	}
+	return out, nil
+}
+
+// cellOffsets finds where the cells of a stored sheet part start.
+func cellOffsets(p *opc.Part) (map[string]int64, error) {
+	data, err := p.Data()
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]int64{}
+	r := markup.NewReader(bytes.NewReader(data))
+	for {
+		ev, err := r.Next()
+		if err == io.EOF {
+			return out, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if ev == markup.StartElement && r.Is(nsMain, "c") {
+			if ref, ok := r.Attr("", "r"); ok {
+				out[string(ref)] = r.Offset()
+			}
+		}
+	}
 }

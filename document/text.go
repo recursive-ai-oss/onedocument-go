@@ -1,17 +1,21 @@
 package document
 
 import (
+	"context"
 	"io"
 	"strings"
 
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
+	"recursiveai.org/go/onedocument/textops"
 )
 
 // extractor turns content into plain text.
 type extractor struct {
 	d       *Document
 	noBoxes bool
+	opts    textops.ExtractOptions
+	ctx     context.Context
 	// fields holds, for every complex field that is open, whether its
 	// instruction is being read.
 	fields []bool
@@ -28,7 +32,7 @@ func (x *extractor) inCode() bool {
 
 // paragraph writes the text of a paragraph, without a line end.
 func (x *extractor) paragraph(b *strings.Builder, p Paragraph) {
-	p.walkInline(func(r Run, math markup.Node) bool {
+	x.inline(p, func(r Run, math markup.Node) bool {
 		if !math.IsZero() {
 			for n := range math.Descendants() {
 				if n.Is(nsM, "t") && !x.inCode() {
@@ -37,7 +41,7 @@ func (x *extractor) paragraph(b *strings.Builder, p Paragraph) {
 			}
 			return true
 		}
-		for it := range r.Items() {
+		for it := range r.items(x.opts.Deleted) {
 			switch it.Kind {
 			case FieldBeginItem:
 				x.fields = append(x.fields, true)
@@ -77,8 +81,9 @@ func (x *extractor) blocks(b *strings.Builder, c container) {
 	for block := range c.Blocks() {
 		switch v := block.(type) {
 		case Paragraph:
+			x.label(b, v)
 			x.paragraph(b, v)
-			if !joined(v) {
+			if x.opts.Deleted || !joined(v) {
 				b.WriteByte('\n')
 			}
 			x.boxes(b, v)
@@ -103,8 +108,9 @@ func (x *extractor) blocks(b *strings.Builder, c container) {
 // cell writes a cell's paragraphs, those of tables inside it included.
 func (x *extractor) cell(b *strings.Builder, c container) {
 	for p := range c.Paragraphs() {
+		x.label(b, p)
 		x.paragraph(b, p)
-		if !joined(p) {
+		if x.opts.Deleted || !joined(p) {
 			b.WriteByte('\n')
 		}
 		x.boxes(b, p)
@@ -157,18 +163,46 @@ func (x *extractor) drawingText(p *opc.Part, chart bool) string {
 	return b.String()
 }
 
+// label writes the list label of a paragraph, when asked to.
+func (x *extractor) label(b *strings.Builder, p Paragraph) {
+	if !x.opts.ListLabels {
+		return
+	}
+	if l, ok := p.ListLabel(); ok && l.Text != "" {
+		b.WriteString(l.Text)
+		switch l.Suffix {
+		case "space":
+			b.WriteByte(' ')
+		case "nothing":
+		default:
+			b.WriteByte('\t')
+		}
+	}
+}
+
 // WriteText writes the text of the document to w: the body, the text of its
 // diagrams and charts, the headers, footers, footnotes, endnotes and comments,
 // with a blank line between parts. Every paragraph is a line and every table row
 // a line with its cells separated by tabs. A text box follows the paragraph that
-// holds it. Fields give their results, and deleted text is left out. List labels
-// are not included; see [Paragraph.ListLabel].
-func (d *Document) WriteText(w io.Writer) error {
+// holds it. Fields give their results. By default deleted text and list labels
+// are left out; see the options in [textops].
+func (d *Document) WriteText(w io.Writer, opts ...textops.ExtractOption) error {
+	return d.WriteTextContext(context.Background(), w, opts...)
+}
+
+// WriteTextContext is [Document.WriteText], abandoned between stories when ctx
+// is done, with the context's error.
+func (d *Document) WriteTextContext(ctx context.Context, w io.Writer, opts ...textops.ExtractOption) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	d.missingParts()
 	stories, err := d.Stories()
 	if err != nil {
 		return err
 	}
-	x := &extractor{d: d}
+	o := textops.NewExtractOptions(opts...)
+	x := &extractor{d: d, opts: o, ctx: ctx}
 	var written bool
 	var last *opc.Part
 	emit := func(part *opc.Part, text string) error {
@@ -200,6 +234,9 @@ func (d *Document) WriteText(w io.Writer) error {
 	}
 	done := false
 	for _, s := range stories {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		// Text boxes are written after their host paragraph.
 		if s.kind == TextBoxStory {
 			continue
@@ -209,6 +246,9 @@ func (d *Document) WriteText(w io.Writer) error {
 			if err := drawings(); err != nil {
 				return err
 			}
+		}
+		if skipped(s.kind, o) {
+			continue
 		}
 		var b strings.Builder
 		x.fields = nil
@@ -223,9 +263,85 @@ func (d *Document) WriteText(w io.Writer) error {
 	return nil
 }
 
+func skipped(k StoryKind, o textops.ExtractOptions) bool {
+	switch k {
+	case HeaderStory, FooterStory:
+		return o.SkipHeadersFooters
+	case FootnoteStory, EndnoteStory:
+		return o.SkipNotes
+	case CommentStory:
+		return o.SkipComments
+	}
+	return false
+}
+
 // ExtractText returns the text [Document.WriteText] writes.
-func (d *Document) ExtractText() (string, error) {
+func (d *Document) ExtractText(opts ...textops.ExtractOption) (string, error) {
 	var b strings.Builder
-	err := d.WriteText(&b)
+	err := d.WriteText(&b, opts...)
 	return b.String(), err
+}
+
+// NormalizedText lists the non-empty paragraphs of every story in the order of
+// [Document.Stories], each with the place it was read from. A story that stands
+// in a text box is listed as one.
+func (d *Document) NormalizedText(ctx context.Context) ([]textops.Paragraph, error) {
+	stories, err := d.Stories()
+	if err != nil {
+		return nil, err
+	}
+	var out []textops.Paragraph
+	for _, s := range stories {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		for p := range s.Paragraphs() {
+			text := p.Text()
+			if text == "" {
+				continue
+			}
+			inTable := false
+			for a := p.node.Parent(); !a.IsZero() && !inTable; a = a.Parent() {
+				inTable = isW(a, "tc")
+			}
+			out = append(out, textops.Paragraph{Text: text, Part: p.part.Name(), Offset: p.node.Offset(),
+				InTable: inTable, InTextBox: s.kind == TextBoxStory})
+		}
+	}
+	return out, nil
+}
+
+// inline visits the runs and equations of a paragraph, the deleted and
+// moved-from ones too when they are asked for.
+func (x *extractor) inline(p Paragraph, visit func(r Run, math markup.Node) bool) {
+	if !x.opts.Deleted {
+		p.walkInline(visit)
+		return
+	}
+	for n := range p.node.Descendants() {
+		if !inParagraph(n, p.node) {
+			continue
+		}
+		if isW(n, "r") && !isW(n.Parent(), "rPr") {
+			visit(Run{p, n}, markup.Node{})
+		} else if n.Is(nsM, "oMath") {
+			visit(Run{}, n)
+		}
+	}
+}
+
+// missingParts records the stories whose part is not in the package.
+func (d *Document) missingParts() {
+	rels, err := d.main.Relationships()
+	if err != nil {
+		return
+	}
+	for rel := range rels.All() {
+		switch strings.TrimPrefix(markup.Canonical(rel.Type), relBase) {
+		case "header", "footer", "footnotes", "endnotes", "comments":
+			if !rel.External && rels.Part(rel) == nil {
+				d.once("docx.part-missing", d.main.Name(), "the part "+rel.Target+" is not in the package")
+			}
+		}
+	}
 }

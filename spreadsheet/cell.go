@@ -132,7 +132,7 @@ func (c Cell) str(x *cell) pooled {
 		ss := c.s.wb.strings()
 		if x.bits >= uint64(len(ss.items)) {
 			c.s.badString.Do(func() {
-				c.s.defect("xlsx.shared-string-missing", diag.Dropped, "a cell names a shared string that is not there", c.ref)
+				c.s.defect("xlsx.shared-string-out-of-range", diag.Dropped, "a cell names a shared string that is not there", c.ref)
 			})
 		}
 		return ss.get(x.bits)

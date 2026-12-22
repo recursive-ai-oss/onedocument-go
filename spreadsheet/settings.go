@@ -14,6 +14,7 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/markup"
+	"recursiveai.org/go/onedocument/officecrypt"
 )
 
 // View is how a sheet is shown on screen.
@@ -418,13 +419,17 @@ func (s *Sheet) HasPassword() bool {
 
 // Protect protects the sheet against editing, with a password if it is not
 // "". This keeps a user from changing cells by mistake; it does not encrypt.
-func (s *Sheet) Protect(password string, p Protection) error {
+// By default the password is hashed with SHA-512 and 100,000 iterations;
+// options of [officecrypt.NewPasswordHash] change that and draw a new salt.
+func (s *Sheet) Protect(password string, p Protection, opts ...officecrypt.Option) error {
 	if err := s.Load(); err != nil {
 		return err
 	}
 	e := el("sheetProtection")
 	if password != "" {
-		hashAttrs(e, "", password, s.name)
+		if err := protectionHash(e, "", password, s.name, opts); err != nil {
+			return err
+		}
 	}
 	e.set("sheet", "1")
 	for _, a := range protectionAttrs {

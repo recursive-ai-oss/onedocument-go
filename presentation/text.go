@@ -10,6 +10,7 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/markup"
+	"recursiveai.org/go/onedocument/textops"
 )
 
 // textBuffer collects the text of shapes, a paragraph on a line.
@@ -75,9 +76,9 @@ func (b *textBuffer) paragraph(p drawing.Paragraph) {
 
 // ExtractText returns the text of the slides and their notes, as
 // [Presentation.WriteText] writes it.
-func (p *Presentation) ExtractText() (string, error) {
+func (p *Presentation) ExtractText(opts ...textops.ExtractOption) (string, error) {
 	var b strings.Builder
-	err := p.WriteText(&b)
+	err := p.WriteText(&b, opts...)
 	return b.String(), err
 }
 
@@ -90,13 +91,15 @@ func (p *Presentation) ExtractText() (string, error) {
 //
 // A slide or notes page that cannot be read is skipped and listed by
 // [Presentation.Defects]; one that exceeds a limit is an error.
-func (p *Presentation) WriteText(w io.Writer) error {
-	return p.WriteTextContext(context.Background(), w)
+func (p *Presentation) WriteText(w io.Writer, opts ...textops.ExtractOption) error {
+	return p.WriteTextContext(context.Background(), w, opts...)
 }
 
 // WriteTextContext is [Presentation.WriteText], abandoned between slides when
-// ctx is done, with the error of ctx. w stays open.
-func (p *Presentation) WriteTextContext(ctx context.Context, w io.Writer) error {
+// ctx is done, with the error of ctx. w stays open. Of the extraction options
+// only [textops.WithoutNotes] applies.
+func (p *Presentation) WriteTextContext(ctx context.Context, w io.Writer, opts ...textops.ExtractOption) error {
+	o := textops.NewExtractOptions(opts...)
 	written := false
 	emit := func(b *textBuffer) error {
 		if len(b.text) == 0 {
@@ -138,7 +141,7 @@ func (p *Presentation) WriteTextContext(ctx context.Context, w io.Writer) error 
 		if err := surfaceText(s); err != nil {
 			return err
 		}
-		if n := s.Notes(); n != nil {
+		if n := s.Notes(); n != nil && !o.SkipNotes {
 			if err := surfaceText(n); err != nil {
 				return err
 			}
@@ -232,4 +235,22 @@ func (p *Presentation) setBodyText(body markup.Node, text string) error {
 		}
 	}
 	return nil
+}
+
+// NormalizedText lists the non-empty paragraphs of the slides in order, each
+// slide followed by its speaker notes. Slide numbers are left out.
+func (p *Presentation) NormalizedText(ctx context.Context) ([]textops.Paragraph, error) {
+	var out []textops.Paragraph
+	for _, sp := range p.searched([]Part{SlidePart, NotesPart}) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		t := paragraphText(sp.node)
+		if t.text == "" || sp.fallback {
+			continue
+		}
+		out = append(out, textops.Paragraph{Text: strings.ReplaceAll(t.text, "\v", "\n"), Part: sp.part, Offset: sp.node.Offset(),
+			InTable: sp.inTable, InTextBox: !sp.inTable})
+	}
+	return out, nil
 }

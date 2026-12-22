@@ -1,6 +1,7 @@
 package document
 
 import (
+	"crypto"
 	"encoding/base64"
 	"io"
 	"strings"
@@ -44,6 +45,10 @@ type ProtectOptions struct {
 	Formatting bool
 	// Random supplies the salt of the password; nil is crypto/rand.Reader.
 	Random io.Reader
+	// Hash and SpinCount choose how the password is hashed; zero values are
+	// SHA-512 and 100,000 iterations.
+	Hash      crypto.Hash
+	SpinCount int
 }
 
 func (d *Document) settingsRoot() markup.Node { return d.secondary("settings", "settings") }
@@ -85,7 +90,7 @@ func (d *Document) Protect(edit string, opts ProtectOptions) error {
 	if opts.Formatting {
 		a = append(a, "formatting", "1")
 	}
-	return d.setProtected("documentProtection", a, opts.Password, opts.Random)
+	return d.setProtected("documentProtection", a, opts.Password, opts.Random, officecrypt.WithHash(opts.Hash), officecrypt.WithSpinCount(opts.SpinCount))
 }
 
 // Unprotect removes the editing restriction.
@@ -102,7 +107,7 @@ func (d *Document) WriteProtection() (WriteProtection, bool) {
 
 // SetWriteProtection asks applications to open the document read only: by
 // recommendation, unless a password is given to write it.
-func (d *Document) SetWriteProtection(recommended bool, password string, random io.Reader) error {
+func (d *Document) SetWriteProtection(recommended bool, password string, random io.Reader, opts ...officecrypt.Option) error {
 	var a []string
 	if recommended {
 		a = []string{"recommended", "1"}
@@ -110,7 +115,7 @@ func (d *Document) SetWriteProtection(recommended bool, password string, random 
 	if !recommended && password == "" {
 		return d.removeSetting("writeProtection")
 	}
-	return d.setProtected("writeProtection", a, password, random)
+	return d.setProtected("writeProtection", a, password, random, opts...)
 }
 
 func (d *Document) removeSetting(local string) error {
@@ -126,9 +131,8 @@ func (d *Document) removeSetting(local string) error {
 
 // setProtected writes a protection element with the hash of the password, in
 // the attributes Word writes for the conformance class of the document.
-func (d *Document) setProtected(local string, a []string, password string, random io.Reader) error {
+func (d *Document) setProtected(local string, a []string, password string, random io.Reader, opts ...officecrypt.Option) error {
 	if password != "" {
-		var opts []officecrypt.Option
 		if random != nil {
 			opts = append(opts, officecrypt.WithRandom(random))
 		}
