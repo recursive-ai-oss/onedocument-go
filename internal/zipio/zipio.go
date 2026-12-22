@@ -5,24 +5,21 @@
 // The layout of a ZIP file is described in PKWARE's APPNOTE.TXT.
 package zipio
 
-// Raw copies and reproducible headers need the DOS date and time fields and the
-// 32-bit sizes of zip.FileHeader, which are deprecated for ordinary writing.
-//lint:file-ignore SA1019 see above
-
 import (
-	"archive/zip"
 	"bytes"
-	"compress/flate"
 	"encoding/binary"
 	"errors"
 	"hash"
 	"hash/crc32"
 	"io"
 	"slices"
-	"sync"
 	"unicode/utf8"
 
+	"recursiveai.org/go/onearchive/flate"
+	"recursiveai.org/go/onearchive/zip"
+
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/limits"
 )
 
 // Compression methods (APPNOTE 4.4.5).
@@ -38,6 +35,7 @@ const (
 
 	version20 = 20       // the version needed to extract Deflate (APPNOTE 4.4.3.2)
 	dosEpoch  = 1<<5 | 1 // 1980-01-01, the date used when none is given
+	deflation = 6        // the compression level of what is written
 
 	ratioFloor = 32 << 20 // the expansion ratio is not judged below this size
 )
@@ -61,8 +59,9 @@ type Header struct {
 // Entry is one entry of an archive that is being read.
 type Entry struct {
 	Header
-	raw func() (io.Reader, error)
-	lim diag.Limits
+	z    *zip.Entry // nil for an entry found by scanning
+	data []byte     // the stored bytes of such an entry
+	lim  diag.Limits
 }
 
 // Reader reads an archive. Its entries may be read concurrently.
@@ -109,6 +108,18 @@ func wrap(err error, name string) error {
 	if errors.As(err, &le) || errors.As(err, &de) {
 		return err
 	}
+	var ze *zip.LimitError
+	if errors.As(err, &ze) {
+		if ze.Entry != "" {
+			name = ze.Entry
+		}
+		return limit(limitName(ze.Limit), ze.Max, name)
+	}
+	if errors.Is(err, zip.ErrUnsupported) {
+		e := diag.NewError(diag.ErrUnsupported, "unsupported.feature", diag.Location{Part: name}, "the zip container uses an unsupported feature")
+		e.Err = err
+		return e
+	}
 	e := diag.NewError(diag.ErrFormat, "packaging.damaged", diag.Location{Part: name}, "the zip container is damaged")
 	e.Err = err
 	return e
@@ -118,21 +129,38 @@ func limit(name string, max int64, entry string) error {
 	return &diag.LimitError{Limit: name, Max: max, Location: diag.Location{Part: entry}}
 }
 
+// limitName is the field of diag.Limits behind a limit of the zip reader.
+func limitName(name string) string {
+	switch name {
+	case "MaxEntries", "MaxDirectorySize":
+		return "MaxParts"
+	case "MaxEntrySize":
+		return "MaxPartSize"
+	}
+	return name
+}
+
 // NewReader reads the directory of an archive. When the directory cannot be
 // used the local file headers are scanned instead, and what that found wrong is
 // returned by Damage.
 func NewReader(r io.ReaderAt, size int64, lim diag.Limits) (*Reader, error) {
 	lim = lim.WithDefaults()
 	src := source{r}
-	if err := countEntries(src, size, lim.MaxParts); err != nil {
-		return nil, wrap(err, "")
-	}
-	out := &Reader{}
-	zr, err := zip.NewReader(src, size)
-	if err != nil && !(zr != nil && errors.Is(err, zip.ErrInsecurePath)) {
+	zr, err := zip.NewReader(src, size,
+		// Every limit is set here: a zero field would mean the zip package's
+		// own default.
+		zip.WithLimits(zip.Limits{
+			MaxEntries: int64(lim.MaxParts), MaxTotalSize: lim.MaxTotalSize,
+			MaxExpansionRatio: lim.MaxExpansionRatio,
+			MaxNameLength:     zip.Unlimited, MaxNameDepth: zip.Unlimited,
+		}),
+		// Room for long names and extra fields in every record.
+		zip.WithMaxDirectorySize(max(128<<20, int64(min(lim.MaxParts, 1<<40))*512)))
+	if err != nil {
 		var io_ *ioError
-		if errors.As(err, &io_) {
-			return nil, io_.err
+		var ze *zip.LimitError
+		if errors.As(err, &io_) || errors.As(err, &ze) {
+			return nil, wrap(err, "")
 		}
 		out, rerr := recoverEntries(src, size, lim)
 		var le *diag.LimitError
@@ -144,19 +172,21 @@ func NewReader(r io.ReaderAt, size int64, lim diag.Limits) (*Reader, error) {
 		}
 		return out, out.check(size, lim)
 	}
-	out.comment = zr.Comment
-	out.entries = make([]*Entry, len(zr.File))
-	for i, f := range zr.File {
-		out.entries[i] = &Entry{
-			Header: Header{
-				Name: f.Name, Comment: f.Comment, Extra: f.Extra, Method: f.Method, Flags: f.Flags,
-				CRC32: f.CRC32, CompressedSize: f.CompressedSize64, Size: f.UncompressedSize64,
-				VersionNeeded: f.ReaderVersion, CreatorVersion: f.CreatorVersion,
-				DOSDate: f.ModifiedDate, DOSTime: f.ModifiedTime, ExternalAttrs: f.ExternalAttrs,
-			},
-			raw: f.OpenRaw,
-			lim: lim,
+	out := &Reader{comment: string(zr.RawComment())}
+	for f, err := range zr.Entries() {
+		if err != nil {
+			return nil, wrap(err, "")
 		}
+		out.entries = append(out.entries, &Entry{
+			Header: Header{
+				Name: string(f.RawName), Comment: string(f.RawComment), Extra: f.Extra, Method: uint16(f.Method), Flags: f.Flags,
+				CRC32: f.CRC32, CompressedSize: uint64(f.CompressedSize), Size: uint64(f.Size),
+				VersionNeeded: f.ReaderVersion, CreatorVersion: f.CreatorVersion,
+				DOSDate: f.DOSDate, DOSTime: f.DOSTime, ExternalAttrs: f.ExternalAttrs,
+			},
+			z:   f,
+			lim: lim,
+		})
 	}
 	return out, out.check(size, lim)
 }
@@ -185,108 +215,71 @@ func (r *Reader) check(size int64, lim diag.Limits) error {
 	return nil
 }
 
-// countEntries walks the central directory before anything is allocated for it,
-// so that an archive with too many entries is refused cheaply.
-func countEntries(r io.ReaderAt, size int64, maxParts int) error {
-	const headerLen, endLen, locatorLen = 46, 22, 20
-	if size/headerLen <= int64(maxParts) {
-		return nil // too small to hold more
-	}
-	tail := make([]byte, min(size, endLen+0xFFFF))
-	if _, err := r.ReadAt(tail, size-int64(len(tail))); err != nil && err != io.EOF {
-		return err
-	}
-	i := len(tail) - endLen
-	for ; i >= 0; i-- {
-		if string(tail[i:i+4]) == "PK\x05\x06" {
-			break
-		}
-	}
-	if i < 0 {
-		return nil // no directory: opening fails and recovery counts for itself
-	}
-	end := size - int64(len(tail)) + int64(i)
-	dirSize := int64(binary.LittleEndian.Uint32(tail[i+12:]))
-	if end >= locatorLen { // ZIP64 (APPNOTE 4.3.14, 4.3.15)
-		var loc [locatorLen]byte
-		if _, err := r.ReadAt(loc[:], end-locatorLen); err == nil && string(loc[:4]) == "PK\x06\x07" {
-			var rec [56]byte
-			off := int64(binary.LittleEndian.Uint64(loc[8:]))
-			if off >= 0 && off <= size-56 {
-				if _, err := r.ReadAt(rec[:], off); err == nil && string(rec[:4]) == "PK\x06\x06" {
-					end, dirSize = off, int64(binary.LittleEndian.Uint64(rec[40:]))
-				}
-			}
-		}
-	}
-	if dirSize < 0 || dirSize > end {
-		return nil
-	}
-	pos := end - dirSize
-	var h [headerLen]byte
-	for n := 0; pos <= size-headerLen; n++ {
-		if _, err := r.ReadAt(h[:], pos); err != nil && err != io.EOF {
-			return err
-		}
-		if string(h[:4]) != "PK\x01\x02" {
-			break
-		}
-		if n >= maxParts {
-			return limit("MaxParts", int64(maxParts), "")
-		}
-		le := binary.LittleEndian
-		pos += headerLen + int64(le.Uint16(h[28:])) + int64(le.Uint16(h[30:])) + int64(le.Uint16(h[32:]))
-	}
-	return nil
-}
-
 // OpenRaw returns the entry's stored, still compressed, bytes.
 func (e *Entry) OpenRaw() (io.Reader, error) {
-	r, err := e.raw()
+	if e.z == nil {
+		return bytes.NewReader(e.data), nil
+	}
+	r, err := e.z.OpenRaw()
 	if err != nil {
 		return nil, wrap(err, e.Name)
 	}
 	return r, nil
 }
 
-var inflaters sync.Pool // of io.ReadCloser implementing flate.Resetter
+// supported refuses what a package may not use (ECMA-376 Part 2, Annex B).
+func (e *Entry) supported() error {
+	switch {
+	case e.Flags&flagEncrypted != 0:
+		return diag.NewError(diag.ErrUnsupported, "unsupported.feature", diag.Location{Part: e.Name}, "encrypted zip entries are not supported")
+	case e.Method != Store && e.Method != Deflate:
+		return diag.NewError(diag.ErrUnsupported, "unsupported.feature", diag.Location{Part: e.Name}, "unsupported zip compression method")
+	}
+	return nil
+}
 
 // Open returns a reader of the entry's content. It never yields more than
 // Size bytes, and fails at the end if the size or CRC-32 does not match.
 func (e *Entry) Open() (io.ReadCloser, error) {
-	if e.Flags&flagEncrypted != 0 {
-		return nil, diag.NewError(diag.ErrUnsupported, "unsupported.feature", diag.Location{Part: e.Name}, "encrypted zip entries are not supported")
-	}
-	raw, err := e.OpenRaw()
-	if err != nil {
+	if err := e.supported(); err != nil {
 		return nil, err
 	}
-	c := &checked{e: e, r: raw, sum: crc32.NewIEEE()}
-	switch e.Method {
-	case Store:
-	case Deflate:
-		if f, ok := inflaters.Get().(io.ReadCloser); ok {
-			if err := f.(flate.Resetter).Reset(raw, nil); err != nil {
-				return nil, wrap(err, e.Name)
-			}
-			c.inflater = f
-		} else {
-			c.inflater = flate.NewReader(raw)
+	if e.z != nil {
+		r, err := e.z.Open()
+		if err != nil {
+			return nil, wrap(err, e.Name)
 		}
-		c.r = c.inflater
-	default:
-		return nil, diag.NewError(diag.ErrUnsupported, "unsupported.feature", diag.Location{Part: e.Name}, "unsupported zip compression method")
+		return &reading{r, e.Name}, nil
 	}
-	return c, nil
+	c := &checked{e: e, r: bytes.NewReader(e.data), sum: crc32.NewIEEE()}
+	if e.Method == Deflate {
+		// The declared size bounds what is read.
+		c.r = flate.NewReader(c.r, flate.WithLimits(flate.Limits{MaxTotalSize: flate.Unlimited, MaxExpansionRatio: flate.Unlimited}))
+	}
+	return io.NopCloser(c), nil
 }
 
+// reading gives the errors of an entry's reader the module's types.
+type reading struct {
+	io.ReadCloser
+	name string
+}
+
+func (r *reading) Read(p []byte) (int, error) {
+	n, err := r.ReadCloser.Read(p)
+	if err != nil && err != io.EOF {
+		err = wrap(err, r.name)
+	}
+	return n, err
+}
+
+// checked holds an entry found by scanning to its size and CRC-32.
 type checked struct {
-	e        *Entry
-	r        io.Reader
-	inflater io.ReadCloser
-	sum      hash.Hash32
-	n        uint64
-	err      error
+	e   *Entry
+	r   io.Reader
+	sum hash.Hash32
+	n   uint64
+	err error
 }
 
 func (c *checked) Read(p []byte) (int, error) {
@@ -311,83 +304,68 @@ func (c *checked) Read(p []byte) (int, error) {
 	return n, err
 }
 
-func (c *checked) Close() error {
-	if c.inflater != nil {
-		inflaters.Put(c.inflater)
-		c.inflater = nil
-		c.err = errors.New("zipio: read after close")
-	}
-	return nil
-}
-
 // ReadAll returns the whole content of the entry, which must not exceed the
 // MaxPartSize limit.
 func (e *Entry) ReadAll() ([]byte, error) {
 	if e.Size > uint64(e.lim.MaxPartSize) {
 		return nil, limit("MaxPartSize", e.lim.MaxPartSize, e.Name)
 	}
+	if err := e.supported(); err != nil {
+		return nil, err
+	}
+	if e.z != nil {
+		data, err := e.z.Append(nil)
+		if err != nil {
+			return nil, wrap(err, e.Name)
+		}
+		if data == nil {
+			data = []byte{}
+		}
+		return data, nil
+	}
 	r, err := e.Open()
 	if err != nil {
 		return nil, err
 	}
 	defer r.Close()
-	// A size that the compressed data makes implausible is not allocated up
-	// front: the buffer grows as the content really arrives.
-	want := int(e.Size)
-	if want > 16<<20 && uint64(want)/20 > e.CompressedSize {
-		want = 16 << 20
-	}
-	buf := make([]byte, 0, want+1) // room to see the end without growing
-	for {
-		if len(buf) == cap(buf) {
-			buf = slices.Grow(buf, len(buf)/2+512)
-		}
-		n, err := r.Read(buf[len(buf):cap(buf)])
-		buf = buf[:len(buf)+n]
-		if err == io.EOF {
-			return buf, nil
-		}
-		if err != nil {
-			return nil, err
-		}
-	}
+	return limits.ReadAll(r, e.lim, diag.Location{Part: e.Name})
 }
 
-// Writer writes an archive. Entries appear in the order they are added.
+// Writer writes an archive to a stream. Its output depends only on the calls
+// made.
 type Writer struct{ zw *zip.Writer }
 
-// NewWriter returns a Writer on w.
-func NewWriter(w io.Writer) *Writer { return &Writer{zw: zip.NewWriter(w)} }
-
-// SetComment sets the archive comment.
-func (w *Writer) SetComment(c string) error {
-	if c == "" {
-		return nil
-	}
-	return w.zw.SetComment(c)
+// NewWriter returns a Writer to w. The entries are written without seeking.
+func NewWriter(w io.Writer) *Writer {
+	return &Writer{zip.NewWriter(struct{ io.Writer }{w}, zip.WithDataDescriptors(zip.DescriptorAlways))}
 }
 
-// Close writes the central directory. It does not close the underlying writer.
+// SetComment sets the archive comment.
+func (w *Writer) SetComment(c string) error { return w.zw.SetComment(c) }
+
+// Close writes the directory. It does not close the underlying writer.
 func (w *Writer) Close() error { return w.zw.Close() }
 
-func (h *Header) fill() zip.FileHeader {
-	f := zip.FileHeader{
-		Name: h.Name, Comment: h.Comment, Extra: slices.Clone(h.Extra), Method: h.Method, Flags: h.Flags,
-		CRC32: h.CRC32, CompressedSize64: h.CompressedSize, UncompressedSize64: h.Size,
-		CompressedSize: uint32(min(h.CompressedSize, 0xFFFFFFFF)), UncompressedSize: uint32(min(h.Size, 0xFFFFFFFF)),
+// fill completes a header the way every entry is written.
+func (h Header) fill() zip.Header {
+	f := zip.Header{
+		Name: h.Name, RawName: []byte(h.Name), Comment: h.Comment, RawComment: []byte(h.Comment),
+		Extra: h.Extra, Method: zip.Method(h.Method), Flags: h.Flags,
+		CRC32: h.CRC32, CompressedSize: int64(h.CompressedSize), Size: int64(h.Size),
+		DOSDate: h.DOSDate, DOSTime: h.DOSTime, ExternalAttrs: h.ExternalAttrs,
 		ReaderVersion: h.VersionNeeded, CreatorVersion: h.CreatorVersion,
-		ModifiedDate: h.DOSDate, ModifiedTime: h.DOSTime, ExternalAttrs: h.ExternalAttrs,
 	}
 	if f.ReaderVersion == 0 {
 		f.ReaderVersion = version20
 	}
+	// A zero creator version would be replaced by a Unix one with a file mode.
 	if f.CreatorVersion == 0 {
 		f.CreatorVersion = version20
 	}
-	if f.ModifiedDate == 0 {
-		f.ModifiedDate = dosEpoch
+	if f.DOSDate == 0 {
+		f.DOSDate = dosEpoch
 	}
-	if nonASCII(f.Name+f.Comment) && utf8.ValidString(f.Name) && utf8.ValidString(f.Comment) {
+	if nonASCII(h.Name+h.Comment) && utf8.ValidString(h.Name) && utf8.ValidString(h.Comment) {
 		f.Flags |= flagUTF8
 	}
 	return f
@@ -402,88 +380,99 @@ func nonASCII(s string) bool {
 	return false
 }
 
-var deflaters sync.Pool // of *flate.Writer
-
 // Add writes a whole entry with its sizes and CRC-32 in the local header, so
 // without a data descriptor. h gives the name, method and optional metadata;
 // the sizes and CRC-32 are computed.
 func (w *Writer) Add(h Header, data []byte) error {
-	h.CRC32, h.CompressedSize = 0, 0
-	f := h.fill()
-	f.Flags &^= flagDescriptor
 	packed := data
 	switch h.Method {
 	case Store:
 	case Deflate:
-		var buf bytes.Buffer
-		fw, _ := deflaters.Get().(*flate.Writer)
-		if fw == nil {
-			fw, _ = flate.NewWriter(&buf, flate.DefaultCompression)
-		} else {
-			fw.Reset(&buf)
-		}
-		if _, err := fw.Write(data); err != nil {
+		var err error
+		if packed, err = flate.Compress(nil, data, deflation); err != nil {
 			return err
 		}
-		if err := fw.Close(); err != nil {
-			return err
-		}
-		fw.Reset(io.Discard)
-		deflaters.Put(fw)
-		packed = buf.Bytes()
 	default:
 		return diag.NewError(diag.ErrUnsupported, "unsupported.feature", diag.Location{Part: h.Name}, "unsupported zip compression method")
 	}
-	f.CRC32 = crc32.ChecksumIEEE(data)
-	f.UncompressedSize64, f.CompressedSize64 = uint64(len(data)), uint64(len(packed))
-	f.UncompressedSize = uint32(min(f.UncompressedSize64, 0xFFFFFFFF))
-	f.CompressedSize = uint32(min(f.CompressedSize64, 0xFFFFFFFF))
+	h.CRC32 = crc32.ChecksumIEEE(data)
+	h.Size, h.CompressedSize = uint64(len(data)), uint64(len(packed))
+	h.Flags &^= flagDescriptor
+	return w.raw(h, bytes.NewReader(packed))
+}
+
+// raw writes an entry from its stored bytes.
+func (w *Writer) raw(h Header, stored io.Reader) error {
+	h.Extra = dropZip64Extra(slices.Clone(h.Extra))
+	f := h.fill()
 	dst, err := w.zw.CreateRaw(&f)
 	if err != nil {
 		return err
 	}
-	_, err = dst.Write(packed)
+	if _, err := io.Copy(dst, stored); err != nil {
+		return copyError(err, h.Name)
+	}
+	return dst.Close()
+}
+
+// copyError tells damage in the archive being copied from a failure to read or
+// write, which is passed on as it is.
+func copyError(err error, name string) error {
+	if errors.Is(err, zip.ErrFormat) || errors.Is(err, zip.ErrLimit) {
+		return wrap(err, name)
+	}
+	var io_ *ioError
+	if errors.As(err, &io_) {
+		return io_.err
+	}
 	return err
 }
 
 // Create starts an entry whose content is streamed, so its sizes follow it in a
 // data descriptor and the version needed is 2.0. The content ends at Close,
-// which must be called before the next entry is added.
+// which must be called before the next entry is added. A streamed entry is
+// dated 1980-01-01.
 func (w *Writer) Create(h Header) (io.WriteCloser, error) {
 	h.CRC32, h.CompressedSize, h.Size = 0, 0, 0
-	f := h.fill()
-	dst, err := w.zw.CreateHeader(&f)
-	if err != nil {
-		return nil, err
+	if !utf8.ValidString(h.Name) || !utf8.ValidString(h.Comment) {
+		// Only Add can write a name that is not UTF-8 as it is stored.
+		return &buffered{w: w, h: h}, nil
 	}
-	return nopCloser{dst}, nil
+	f := h.fill()
+	f.RawName, f.RawComment = nil, nil
+	return w.zw.Create(&f)
 }
 
-type nopCloser struct{ io.Writer }
+type buffered struct {
+	bytes.Buffer
+	w *Writer
+	h Header
+}
 
-func (nopCloser) Close() error { return nil }
+func (b *buffered) Close() error { return b.w.Add(b.h, b.Bytes()) }
 
 // Copy writes an entry of another archive with its compressed bytes unchanged.
+// Name, times and attributes are kept; the sizes are in the local header, so no
+// data descriptor follows.
 func (w *Writer) Copy(e *Entry) error {
-	raw, err := e.OpenRaw()
+	// An OpenDocument mimetype entry must need version 2.0 or applications
+	// refuse the file, so an older one is written again.
+	if e.z != nil && (e.Name != "mimetype" || e.VersionNeeded >= version20) {
+		if err := w.zw.Copy(e.z); err != nil {
+			return copyError(err, e.Name)
+		}
+		return nil
+	}
+	stored, err := e.OpenRaw()
 	if err != nil {
 		return err
 	}
-	f := e.Header.fill()
-	f.Flags = e.Flags
-	f.Extra = dropZip64Extra(f.Extra)
-	dst, err := w.zw.CreateRaw(&f)
-	if err != nil {
-		return err
+	h := e.Header
+	h.Flags &^= flagDescriptor
+	if h.Name == "mimetype" {
+		h.VersionNeeded = max(h.VersionNeeded, version20)
 	}
-	n, err := io.Copy(dst, raw)
-	if err != nil {
-		return wrap(err, e.Name)
-	}
-	if uint64(n) != e.CompressedSize {
-		return wrap(io.ErrUnexpectedEOF, e.Name)
-	}
-	return nil
+	return w.raw(h, stored)
 }
 
 // dropZip64Extra removes the ZIP64 field (APPNOTE 4.5.3), which the writer adds

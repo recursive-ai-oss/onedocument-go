@@ -1,3 +1,8 @@
 module recursiveai.org/go/onedocument
 
 go 1.24
+
+require recursiveai.org/go/onearchive v0.0.0-20261222083709-30b8d9e345a4
+
+// Not yet published under its own path.
+replace recursiveai.org/go/onearchive => github.com/recursive-ai-oss/onearchive-go v0.0.0-20261222083709-30b8d9e345a4

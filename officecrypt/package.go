@@ -6,6 +6,7 @@ import (
 	"crypto/hmac"
 	"errors"
 	"io"
+	"slices"
 	"strconv"
 	"sync"
 
@@ -28,9 +29,14 @@ var ErrNotEncrypted error = diag.NewError(diag.ErrInvalid, "encryption.not-encry
 // held twice in memory. ReadAt and Size may be used by several goroutines.
 type Package struct {
 	*io.SectionReader
-	dec  *segmented
-	info Info
+	dec     *segmented
+	info    Info
+	defects []diag.Defect
 }
+
+// Defects returns what had to be repaired to read the compound file around the
+// package; it is empty for a sound one.
+func (p *Package) Defects() []diag.Defect { return slices.Clone(p.defects) }
 
 // Info says how the file was encrypted.
 func (p *Package) Info() Info { return p.info }
@@ -307,7 +313,7 @@ func OpenContext(ctx context.Context, r io.ReaderAt, size int64, password string
 				Message: "the encrypted package fails its integrity check and was read anyway", Location: diag.Location{Part: streamPackage}})
 		}
 	}
-	return &Package{SectionReader: io.NewSectionReader(dec, 0, dec.size), dec: dec, info: enc.info()}, nil
+	return &Package{SectionReader: io.NewSectionReader(dec, 0, dec.size), dec: dec, info: enc.info(), defects: f.Defects()}, nil
 }
 
 // Decrypt is [Open] for a file held in memory, returning the whole package.
@@ -339,8 +345,9 @@ func checkNewPassword(password string) error {
 
 // Encrypt writes the Office Open XML package of the given size in src to w as a
 // password-protected file: agile encryption with AES-256 and SHA-512, unless
-// the options say otherwise. It reads src once and writes w once, holding
-// neither in memory. It does not look at what src holds.
+// the options say otherwise. It writes w once, and reads src once, or twice
+// for agile encryption, whose integrity value precedes the package; neither is
+// held in memory. It does not look at what src holds.
 //
 // [WithScheme], [WithKeyBits], [WithHash], [WithSpinCount] and [WithRandom]
 // apply. A password has 1 to 255 UTF-16 code units; a longer or empty one is
@@ -369,11 +376,10 @@ func EncryptContext(ctx context.Context, w io.Writer, src io.ReaderAt, size int6
 		return invalid("negative size")
 	}
 	var (
-		seal          func(int64, []byte)
-		info          func() ([]byte, error)
-		infoLen       int
-		name          string // of the cipher, in the transform
-		packageWriter = func(w io.Writer) io.Writer { return w }
+		seal  func(int64, []byte)
+		agile func(*sealedPackage) ([]byte, error) // the descriptor, which covers the package
+		info  []byte
+		name  string // of the cipher, in the transform
 	)
 	switch c.scheme {
 	case Unencrypted, Agile:
@@ -385,11 +391,12 @@ func EncryptContext(ctx context.Context, w io.Writer, src io.ReaderAt, size int6
 		if err != nil {
 			return err
 		}
-		mac := hmac.New(a.data.hash.New, hmacKey)
-		packageWriter = func(w io.Writer) io.Writer { return io.MultiWriter(w, mac) }
 		seal = a.segments(b, false)
-		infoLen = len(a.encryptionInfo())
-		info = func() ([]byte, error) {
+		agile = func(p *sealedPackage) ([]byte, error) {
+			mac := hmac.New(a.data.hash.New, hmacKey)
+			if _, err := io.Copy(mac, io.NewSectionReader(p, 0, p.Size())); err != nil {
+				return nil, err
+			}
 			if err := a.seal(key, hmacKey, mac.Sum(nil)); err != nil {
 				return nil, err
 			}
@@ -401,52 +408,84 @@ func EncryptContext(ctx context.Context, w io.Writer, src io.ReaderAt, size int6
 			return err
 		}
 		seal = func(_ int64, p []byte) { ecb(b, p, false) }
-		infoLen = len(header)
-		info = func() ([]byte, error) { return header, nil }
+		info = header
 		name = "AES" + strconv.Itoa(int(le.Uint32(header[28:])))
 	default:
 		return invalid("a package is encrypted with agile or standard encryption")
 	}
 
-	body := func(out io.Writer) error {
-		out = packageWriter(out)
-		if _, err := out.Write(le.AppendUint64(nil, uint64(size))); err != nil {
+	body := &sealedPackage{ctx: ctx, src: src, size: size, seal: seal, segment: -1}
+	if agile != nil {
+		// The descriptor precedes the package in the file and holds its
+		// integrity value, so the package is encrypted once to compute that and
+		// again as it is written.
+		var err error
+		if info, err = agile(body); err != nil {
 			return err
 		}
-		buf := make([]byte, segmentLen)
-		for i := int64(0); i*segmentLen < size; i++ {
-			if err := done(ctx); err != nil {
-				return err
-			}
-			n := min(segmentLen, size-i*segmentLen)
-			if got, err := src.ReadAt(buf[:n], i*segmentLen); int64(got) < n {
-				if err == nil || err == io.EOF {
-					err = io.ErrUnexpectedEOF
-				}
-				return err
-			}
-			sealed := roundUp(n, 16)
-			clear(buf[n:sealed])
-			seal(i, buf[:sealed])
-			if _, err := out.Write(buf[:sealed]); err != nil {
-				return err
-			}
-		}
-		return nil
 	}
-	// EncryptedPackage is listed before EncryptionInfo, whose integrity values
-	// depend on it.
 	items := append(dataSpaces(name),
-		cfbio.Item{Path: streamPackage, Size: 8 + roundUp(size, 16), Content: body},
-		cfbio.Item{Path: streamInfo, Size: int64(infoLen), Content: func(w io.Writer) error {
-			b, err := info()
-			if err == nil {
-				_, err = w.Write(b)
-			}
-			return err
-		}},
+		cfbio.Item{Path: streamPackage, Size: body.Size(), Content: body},
+		cfbio.Bytes(streamInfo, info),
 	)
 	return cfbio.Write(w, items)
+}
+
+// sealedPackage is the EncryptedPackage stream (2.3.4.4): the length of the
+// package and its encrypted segments, each encrypted as it is read.
+type sealedPackage struct {
+	ctx     context.Context
+	src     io.ReaderAt
+	size    int64
+	seal    func(int64, []byte)
+	segment int64 // the one held in buf, or -1
+	n       int64 // its sealed length
+	buf     [segmentLen]byte
+}
+
+func (p *sealedPackage) Size() int64 { return 8 + roundUp(p.size, 16) }
+
+func (p *sealedPackage) ReadAt(b []byte, off int64) (int, error) {
+	done := 0
+	for done < len(b) {
+		at := off + int64(done)
+		switch {
+		case at >= p.Size():
+			return done, io.EOF
+		case at < 8:
+			var head [8]byte
+			le.PutUint64(head[:], uint64(p.size))
+			done += copy(b[done:], head[at:])
+		default:
+			if err := p.load((at - 8) / segmentLen); err != nil {
+				return done, err
+			}
+			done += copy(b[done:], p.buf[(at-8)%segmentLen:p.n])
+		}
+	}
+	return done, nil
+}
+
+func (p *sealedPackage) load(i int64) error {
+	if i == p.segment {
+		return nil
+	}
+	if err := done(p.ctx); err != nil {
+		return err
+	}
+	p.segment = -1
+	n := min(segmentLen, p.size-i*segmentLen)
+	if got, err := p.src.ReadAt(p.buf[:n], i*segmentLen); int64(got) < n {
+		if err == nil || err == io.EOF {
+			err = io.ErrUnexpectedEOF
+		}
+		return err
+	}
+	p.n = roundUp(n, 16)
+	clear(p.buf[n:p.n])
+	p.seal(i, p.buf[:p.n])
+	p.segment = i
+	return nil
 }
 
 // lpp4 is the padded, length-prefixed string of the data spaces structures

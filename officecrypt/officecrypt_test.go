@@ -428,3 +428,31 @@ func TestODFModes(t *testing.T) {
 		t.Error("tampered:", err)
 	}
 }
+
+// A compound file with a damaged header is still opened, and says what was
+// wrong with it.
+func TestDamagedContainer(t *testing.T) {
+	want := pattern(10_000)
+	file, err := officecrypt.EncryptBytes(want, "pw", officecrypt.WithSpinCount(1000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	open := func(file []byte) *officecrypt.Package {
+		p, err := officecrypt.Open(bytes.NewReader(file), int64(len(file)), "pw")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	if d := open(file).Defects(); len(d) != 0 {
+		t.Error("a sound file:", d)
+	}
+	file[28] = 0 // the byte order mark ([MS-CFB] 2.2)
+	p := open(file)
+	if got, err := p.Bytes(); err != nil || !bytes.Equal(got, want) {
+		t.Error("content differs:", err)
+	}
+	if d := p.Defects(); len(d) == 0 || d[0].Code != "packaging.compound-damaged" {
+		t.Error("defects:", d)
+	}
+}

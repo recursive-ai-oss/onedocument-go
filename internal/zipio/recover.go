@@ -2,11 +2,12 @@ package zipio
 
 import (
 	"bytes"
-	"compress/flate"
 	"encoding/binary"
 	"errors"
 	"hash/crc32"
 	"io"
+
+	"recursiveai.org/go/onearchive/flate"
 
 	"recursiveai.org/go/onedocument/diag"
 )
@@ -72,8 +73,11 @@ func recoverEntries(r io.ReaderAt, size int64, lim diag.Limits) (*Reader, error)
 			src := bytes.NewReader(body)
 			sum := crc32.NewIEEE()
 			room := min(lim.MaxPartSize, lim.MaxTotalSize-produced, budget*int64(lim.MaxExpansionRatio))
-			n, err := io.Copy(sum, io.LimitReader(flate.NewReader(src), room+1))
-			used := int64(len(body) - src.Len())
+			// The stream ends before the input does, and room bounds it here.
+			z := flate.NewReader(src, flate.WithTrailingData(),
+				flate.WithLimits(flate.Limits{MaxTotalSize: flate.Unlimited, MaxExpansionRatio: flate.Unlimited}))
+			n, err := io.Copy(sum, io.LimitReader(z, room+1))
+			used := z.InputOffset()
 			budget -= used
 			if n > room && room < budget*int64(lim.MaxExpansionRatio) {
 				return nil, limit("MaxTotalSize", lim.MaxTotalSize, e.Name)
@@ -107,9 +111,7 @@ func recoverEntries(r io.ReaderAt, size int64, lim diag.Limits) (*Reader, error)
 		if len(out.entries) >= lim.MaxParts {
 			return nil, limit("MaxParts", int64(lim.MaxParts), "")
 		}
-		content := body[:end:end]
-		out.entries = append(out.entries, &Entry{Header: e, lim: lim,
-			raw: func() (io.Reader, error) { return bytes.NewReader(content), nil }})
+		out.entries = append(out.entries, &Entry{Header: e, data: body[:end:end], lim: lim})
 		pos += start + end
 	}
 	if len(out.entries) == 0 {

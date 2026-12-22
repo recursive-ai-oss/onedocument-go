@@ -44,6 +44,10 @@ func compound(names ...string) []byte {
 	b := make([]byte, 3*512)
 	copy(b, "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1")
 	le.PutUint16(b[26:], 3)
+	le.PutUint16(b[28:], 0xFFFE)     // byte order
+	le.PutUint16(b[32:], 6)          // mini sectors of 64 bytes
+	le.PutUint32(b[56:], 4096)       // the mini stream cutoff
+	le.PutUint32(b[60:], 0xFFFFFFFE) // no mini FAT
 	le.PutUint16(b[30:], 9)
 	le.PutUint32(b[44:], 1)          // one FAT sector
 	le.PutUint32(b[48:], 1)          // the directory is sector 1

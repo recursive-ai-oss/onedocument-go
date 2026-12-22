@@ -43,10 +43,10 @@ func sample() (map[string][]byte, []Item) {
 	return files, items
 }
 
-func build(t testing.TB, items []Item, shift uint) []byte {
+func build(t testing.TB, items []Item) []byte {
 	t.Helper()
 	var b bytes.Buffer
-	if err := write(&b, items, shift); err != nil {
+	if err := Write(&b, items); err != nil {
 		t.Fatal(err)
 	}
 	return b.Bytes()
@@ -57,52 +57,46 @@ func open(b []byte, lim diag.Limits) (*Reader, error) {
 }
 
 func TestRoundTrip(t *testing.T) {
-	for _, shift := range []uint{9, 12} {
-		files, items := sample()
-		data := build(t, items, shift)
-		if !bytes.Equal(data, build(t, items, shift)) {
-			t.Error("output is not deterministic")
+	files, items := sample()
+	data := build(t, items)
+	if !bytes.Equal(data, build(t, items)) {
+		t.Error("output is not deterministic")
+	}
+	f, err := open(data, diag.Limits{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range files {
+		got, err := f.ReadFile(name)
+		if err != nil || !bytes.Equal(got, want) {
+			t.Errorf("%q: %d bytes, %v; want %d", name, len(got), err, len(want))
 		}
-		if len(data)%(1<<shift) != 0 {
-			t.Error("length is not a whole number of sectors")
-		}
-		f, err := open(data, diag.Limits{})
-		if err != nil {
-			t.Fatal(err)
-		}
-		for name, want := range files {
-			got, err := f.ReadFile(name)
-			if err != nil || !bytes.Equal(got, want) {
-				t.Errorf("shift %d, %q: %d bytes, %v; want %d", shift, name, len(got), err, len(want))
-			}
-		}
-		s, err := f.Open("WORKBOOK")
-		if err != nil {
-			t.Fatal(err)
-		}
-		part := make([]byte, 9000)
-		if _, err := s.ReadAt(part, 511); err != nil || !bytes.Equal(part, files["Workbook"][511:9511]) {
-			t.Error("random access differs", err)
-		}
-		if n, err := s.ReadAt(part, s.Size()-1); n != 1 || err != io.EOF {
-			t.Error("read at the end:", n, err)
-		}
-		if e, ok := f.Stat("a"); !ok || !e.Storage || e.CLSID != [16]byte{1, 2, 3} {
-			t.Error("storage a:", e, ok)
-		}
-		if got := len(f.List("many")); got != 40 {
-			t.Error("children of many:", got)
-		}
-		if _, err := f.Open("a/b"); !errors.Is(err, fs.ErrNotExist) {
-			t.Error("opening a storage:", err)
-		}
+	}
+	s, err := f.Open("WORKBOOK")
+	if err != nil {
+		t.Fatal(err)
+	}
+	part := make([]byte, 9000)
+	if _, err := s.ReadAt(part, 511); err != nil || !bytes.Equal(part, files["Workbook"][511:9511]) {
+		t.Error("random access differs", err)
+	}
+	if n, err := s.ReadAt(part, s.Size()-1); n != 1 || err != io.EOF {
+		t.Error("read at the end:", n, err)
+	}
+	if e, ok := f.Stat("a"); !ok || !e.Storage || e.CLSID != [16]byte{1, 2, 3} {
+		t.Error("storage a:", e, ok)
+	}
+	if got := len(f.List("many")); got != 40 {
+		t.Error("children of many:", got)
+	}
+	if _, err := f.Open("a/b"); !errors.Is(err, fs.ErrNotExist) {
+		t.Error("opening a storage:", err)
 	}
 }
 
-// A file whose table needs more sectors than the header lists uses the DIFAT.
 func TestDIFAT(t *testing.T) {
 	want := pattern(8<<20, 9)
-	f, err := open(build(t, []Item{Bytes("Big", want), Bytes("Small", []byte("x"))}, 9), diag.Limits{})
+	f, err := open(build(t, []Item{Bytes("Big", want), Bytes("Small", []byte("x"))}), diag.Limits{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +108,7 @@ func TestDIFAT(t *testing.T) {
 
 func TestDamage(t *testing.T) {
 	files, items := sample()
-	data := build(t, items, 9)
+	data := build(t, items)
 	read := func(b []byte, lim diag.Limits) error {
 		f, err := open(b, lim)
 		if err != nil {
@@ -127,19 +121,23 @@ func TestDamage(t *testing.T) {
 		}
 		return nil
 	}
-	for _, n := range []int{0, 100, 512, 1024, len(data) / 2, len(data) - 1024} {
+	for _, n := range []int{0, 100, 512} {
 		if err := read(data[:n], diag.Limits{}); !errors.Is(err, diag.ErrFormat) {
 			t.Errorf("cut to %d bytes: %v", n, err)
 		}
 	}
-
-	// The second sector of the Workbook chain points back to the first.
-	f, _ := open(data, diag.Limits{})
-	nd, _ := f.find("Workbook")
-	looped := bytes.Clone(data)
-	le.PutUint32(looped[512+4*(nd.start+1):], nd.start)
-	if err := read(looped, diag.Limits{}); !errors.Is(err, diag.ErrFormat) {
-		t.Error("looping chain:", err)
+	if f, err := open(data, diag.Limits{}); err != nil || len(f.Defects()) != 0 {
+		t.Error("a sound file:", err, f.Defects())
+	}
+	// A header field that is wrong is read past and reported.
+	bad := bytes.Clone(data)
+	bad[28] = 0 // the byte order mark
+	if f, err := open(bad, diag.Limits{}); err != nil {
+		t.Error("recovery:", err)
+	} else if d := f.Defects(); len(d) == 0 || d[0].Code != "packaging.compound-damaged" {
+		t.Error("defects:", d)
+	} else if b, err := f.ReadFile("Workbook"); err != nil || !bytes.Equal(b, files["Workbook"]) {
+		t.Error("recovered stream differs:", err)
 	}
 
 	var le2 *diag.LimitError
@@ -157,9 +155,8 @@ func TestWriteErrors(t *testing.T) {
 		"reserved":        {Bytes("a:b", nil)},
 		"twice":           {Bytes("a", nil), Bytes("A", nil)},
 		"stream as dir":   {Bytes("a", nil), Bytes("a/b", nil)},
-		"short":           {{Path: "a", Size: 2, Content: func(io.Writer) error { return nil }}},
-		"long":            {{Path: "a", Size: 1, Content: Bytes("a", []byte("ab")).Content}},
-		"too large":       {{Path: "a", Size: 1 << 31}},
+		"short":           {{Path: "a", Size: 2, Content: bytes.NewReader([]byte("a"))}},
+		"too large":       {{Path: "a", Size: 1<<31 + 1, Content: bytes.NewReader(nil)}},
 		"missing content": {{Path: "a", Size: 1}},
 	} {
 		if err := Write(io.Discard, items); err == nil {
@@ -171,11 +168,7 @@ func TestWriteErrors(t *testing.T) {
 func FuzzReader(f *testing.F) {
 	_, items := sample()
 	items[1] = Bytes("Workbook", pattern(5000, 2))
-	for _, shift := range []uint{9, 12} {
-		var b bytes.Buffer
-		write(&b, items, shift)
-		f.Add(b.Bytes())
-	}
+	f.Add(build(f, items))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		r, err := open(data, diag.Limits{MaxParts: 200})
 		if err != nil {

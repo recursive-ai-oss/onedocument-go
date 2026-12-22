@@ -428,7 +428,8 @@ func TestLyingSize(t *testing.T) {
 	data := sample(t)
 	// The central directory entry of word/document.xml: its uncompressed size
 	// is 22 bytes before the name.
-	i := bytes.LastIndex(data, []byte("word/document.xml")) - 46
+	cd := bytes.Index(data, []byte("PK\x01\x02"))
+	i := cd + bytes.Index(data[cd:], []byte("word/document.xml")) - 46
 	data[i+24], data[i+25] = 5, 0
 	p := open(t, data)
 	if _, err := p.Part("/word/document.xml").Data(); !errors.Is(err, diag.ErrFormat) {
