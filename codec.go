@@ -10,6 +10,7 @@ import (
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/odf/odt"
+	"recursiveai.org/go/onedocument/pptbin"
 	"recursiveai.org/go/onedocument/presentation"
 	"recursiveai.org/go/onedocument/rtf/rtfdoc"
 	"recursiveai.org/go/onedocument/spreadsheet"
@@ -45,6 +46,8 @@ var codecs = map[format.Format]codec{
 	format.POTX: slideCodec(format.POTX), format.POTM: slideCodec(format.POTM),
 	format.PPSX: slideCodec(format.PPSX), format.PPSM: slideCodec(format.PPSM),
 	format.PPAM: slideCodec(format.PPAM), format.FlatPPTX: slideCodec(format.FlatPPTX),
+
+	format.PPT: {open: openPPT},
 
 	format.CSV: delimitedCodec(','), format.TSV: delimitedCodec('\t'),
 	format.Text: {save: saveText},
@@ -85,6 +88,18 @@ func openDOC(f *File, r io.ReaderAt, size int64) error {
 	d, losses, err := docbin.Read(r, size, opts...)
 	if err == nil {
 		f.model, f.losses = d, losses
+	}
+	return err
+}
+
+func openPPT(f *File, r io.ReaderAt, size int64) error {
+	opts := []pptbin.Option{pptbin.WithLimits(f.lim)}
+	if f.password != "" {
+		opts = append(opts, pptbin.WithPassword(f.password))
+	}
+	p, losses, err := pptbin.Read(r, size, opts...)
+	if err == nil {
+		f.model, f.losses = p, losses
 	}
 	return err
 }
