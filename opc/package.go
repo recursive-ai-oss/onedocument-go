@@ -236,6 +236,7 @@ func (p *Package) readZip(zr *zipio.Reader) error {
 		it := &item{kind: otherItem, name: "/" + e.Name, entry: e}
 		p.items = append(p.items, it)
 		name := normalize("/" + e.Name)
+		p.checkEscapes("/"+e.Name, name)
 		switch {
 		case isPiece(name):
 			p.defect("packaging.interleaved-part", diag.Dropped, name, "pieces of interleaved parts are not assembled")
@@ -261,6 +262,14 @@ func (p *Package) readZip(zr *zipio.Reader) error {
 		return err
 	}
 	return p.readContentTypes(data)
+}
+
+// checkEscapes reports a stored name that was read by decoding escapes it
+// should not have had.
+func (p *Package) checkEscapes(stored, name string) {
+	if encodedUnreserved(stored) {
+		p.defect("packaging.invalid-part-name", diag.Repaired, name, "the name percent-encodes unreserved characters")
+	}
 }
 
 // place files a stored item as a part or a relationships part.
@@ -305,15 +314,19 @@ func (p *Package) Parts() iter.Seq[*Part] {
 }
 
 // Add creates a part. The name is absolute, such as "/word/styles.xml", and
-// must not be in use. data is retained.
+// must not be in use; it may not percent-encode unreserved characters. data is
+// retained.
 func (p *Package) Add(name, contentType string, data []byte) (*Part, error) {
+	// The name as given is checked too: reading repairs escapes that a new
+	// part may not have.
+	given := name
 	name = normalize(name)
 	_, isRels := relationshipsOwner(name)
 	bad := func(msg string) (*Part, error) {
 		return nil, diag.NewError(diag.ErrInvalid, "packaging.invalid-part", diag.Location{Part: name}, msg)
 	}
 	switch {
-	case !ValidName(name) || isRels || key(name) == key(contentTypesName) || isPiece(name):
+	case encodedUnreserved(given), !ValidName(name) || isRels || key(name) == key(contentTypesName) || isPiece(name):
 		return bad("not a name a part can have")
 	case p.parts[key(name)] != nil:
 		return bad("the part already exists")
