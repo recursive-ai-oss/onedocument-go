@@ -291,6 +291,36 @@ func TestTargetsAboveTheRootStopThere(t *testing.T) {
 	}
 }
 
+func TestEncodedPartNames(t *testing.T) {
+	// ECMA-376 Part 2, 6.2.2.2.
+	names := []string{"/word/%41.xml", "/word/%7e.xml", "/word/a%2Fb.xml", "/word/a%5Cb.xml", "/word%2Fa.xml"}
+	for _, name := range names {
+		if _, err := opc.New().Add(name, "application/xml", nil); !errors.Is(err, diag.ErrInvalid) || opc.ValidName(name) {
+			t.Errorf("%s was accepted: %v", name, err)
+		}
+	}
+	if _, err := opc.New().Add("/word/a%20b.xml", "application/xml", nil); err != nil {
+		t.Errorf("an encoded space: %v", err)
+	}
+
+	// A file that has such a name is still read, and the repair reported.
+	override := strings.Replace(types, "/word/document.xml", "/word/%64ocument.xml", 1)
+	for what, data := range map[string][]byte{
+		"zip item": build(t, entry{name: "[Content_Types].xml", data: types}, entry{name: "word/%64ocument.xml", data: document}),
+		"override": build(t, entry{name: "[Content_Types].xml", data: override}, entry{name: "word/document.xml", data: document}),
+		"flat part": []byte(`<p:package xmlns:p="http://schemas.microsoft.com/office/2006/xmlPackage">` +
+			`<p:part p:name="/word/%64ocument.xml" p:contentType="` + docType + `"><p:xmlData><a/></p:xmlData></p:part></p:package>`),
+	} {
+		p := open(t, data)
+		if part := p.Part("/word/document.xml"); part == nil || part.ContentType() != docType {
+			t.Errorf("%s: the part was not read", what)
+		}
+		if got := codes(p); !slices.Equal(got, []string{"packaging.invalid-part-name"}) {
+			t.Errorf("%s: defects = %v", what, got)
+		}
+	}
+}
+
 func TestStrict(t *testing.T) {
 	strict := strings.Replace(rootRels, relDoc, "http://purl.oclc.org/ooxml/officeDocument/relationships/officeDocument", 1)
 	p := open(t, build(t, entry{name: "[Content_Types].xml", data: types}, entry{name: "_rels/.rels", data: strict},

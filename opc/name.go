@@ -56,6 +56,17 @@ func unreserved(c int) bool {
 	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '.' || c == '_' || c == '~'
 }
 
+// encodedUnreserved reports whether name percent-encodes an unreserved
+// character, which a part name may not (ECMA-376 Part 2, 6.2.2.2).
+func encodedUnreserved(name string) bool {
+	for i := range len(name) {
+		if unreserved(escaped(name, i)) {
+			return true
+		}
+	}
+	return false
+}
+
 // normalize decodes the percent-escapes a part name should not have: those of
 // unreserved characters and of non-ASCII text (ECMA-376 Part 2, 6.2.2.2 and
 // 7.3.5).
@@ -104,7 +115,8 @@ func itemName(name string) string {
 	return string(b)
 }
 
-// ValidName reports whether name can name a part (ECMA-376 Part 2, 6.2.2).
+// ValidName reports whether name can name a part (ECMA-376 Part 2, 6.2.2). A
+// percent-encoded unreserved character, slash or backslash is not allowed.
 func ValidName(name string) bool {
 	if len(name) < 2 || name[0] != '/' || len(name) > 0xFFFF || !utf8.ValidString(name) {
 		return false
@@ -118,7 +130,7 @@ func ValidName(name string) bool {
 			case c < 0x20 || c == 0x7F || c == '\\' || c == '?' || c == '#' || c == '[' || c == ']':
 				return false
 			case c == '%':
-				if e := escaped(segment, i); e < 0 || e == '/' || e == '\\' {
+				if e := escaped(segment, i); e < 0 || e == '/' || e == '\\' || unreserved(e) {
 					return false
 				}
 			}

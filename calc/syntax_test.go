@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/diag"
 )
 
 // dump writes the structure of a tree without source positions.
@@ -193,7 +194,7 @@ func TestSyntaxErrors(t *testing.T) {
 	} {
 		_, err := calc.Parse(in)
 		var e *calc.SyntaxError
-		if !errors.As(err, &e) || !errors.Is(err, calc.ErrSyntax) {
+		if !errors.As(err, &e) || !errors.Is(err, calc.ErrSyntax) || !errors.Is(err, diag.ErrInvalid) || errors.Is(err, diag.ErrLimit) {
 			t.Errorf("%q: %v", in, err)
 			continue
 		}
@@ -309,7 +310,7 @@ func TestParseLimits(t *testing.T) {
 	} {
 		_, err := calc.Parse(text)
 		var limit *calc.LimitError
-		if !errors.As(err, &limit) || !errors.Is(err, calc.ErrLimit) {
+		if !errors.As(err, &limit) || !errors.Is(err, calc.ErrLimit) || !errors.Is(err, diag.ErrLimit) || errors.Is(err, diag.ErrInvalid) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
