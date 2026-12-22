@@ -1,0 +1,302 @@
+// Package markup reads and edits XML without losing any of it.
+//
+// [Parse] builds a tree of [Node] values over the bytes of a part. The tree
+// holds positions, not copies: names, attributes and text are read from the
+// part when they are asked for. Editing rewrites only what changes, so unknown
+// elements and attributes, namespace prefixes, white space, comments,
+// mc:AlternateContent and extension lists come out exactly as they went in.
+//
+// [Reader] reads a large part front to back in bounded memory, and [Writer]
+// produces one the same way.
+//
+// Parsing is strict XML 1.0 with namespaces, in UTF-8 or UTF-16. Document type
+// declarations are refused. Errors are [diag.Error] or [diag.LimitError].
+package markup
+
+import (
+	"bytes"
+	"io"
+
+	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/limits"
+	"recursiveai.org/go/onedocument/internal/xmltok"
+)
+
+type config struct {
+	part string
+	lim  diag.Limits
+}
+
+// Option configures [Parse] and [NewReader].
+type Option interface{ apply(*config) }
+
+type option func(*config)
+
+func (o option) apply(c *config) { o(c) }
+
+// WithLimits sets the resource limits; the default is the zero [diag.Limits].
+func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
+
+// WithPart names the part being read, for the locations of errors.
+func WithPart(name string) Option { return option(func(c *config) { c.part = name }) }
+
+func newConfig(opts []Option) config {
+	var c config
+	for _, o := range opts {
+		o.apply(&c)
+	}
+	c.lim = c.lim.WithDefaults()
+	return c
+}
+
+// Kind is the kind of a [Node].
+type Kind uint8
+
+// The node kinds. The zero Kind is that of the zero Node.
+const (
+	DocumentNode Kind = iota + 1
+	ElementNode
+	TextNode
+	CDATANode
+	CommentNode
+	ProcInstNode
+	DeclarationNode // the XML declaration
+)
+
+const (
+	flagDirty = 1 << iota // not a single run of source bytes any more
+	flagEmpty             // written as an empty-element tag in the source
+	flagDecls             // declares namespaces
+)
+
+// node is one entry of the node table. Offsets are into bufs[buf].
+type node struct {
+	parent, first, last, next, prev uint32
+	buf                             uint32
+	start, tagEnd, closeStart, end  uint32
+	ns                              uint32 // index into uris
+	nameLen                         uint16
+	kind                            Kind
+	flags                           uint8
+}
+
+type uri struct{ written, canonical string }
+
+type binding struct {
+	prefix string
+	ns     uint32
+}
+
+// Document is a parsed XML document. It may be read by several goroutines at
+// once, but not while one of them edits it.
+type Document struct {
+	source   []byte // the input as given
+	encoding xmltok.Encoding
+	bom      int // length of the byte order mark in source
+	bufs     [][]byte
+	nodes    []node // nodes[0] is unused, nodes[1] is the document node
+	uris     []uri  // uris[0] is "no namespace"
+	uriIndex map[string]uint32
+	decls    map[uint32][]binding
+	tags     map[uint32][]byte // rewritten start tags, without ">" or "/>"
+	part     string
+	lim      diag.Limits
+	modified bool
+}
+
+// Parse reads an XML document. The data is retained and must not be changed
+// while the Document is in use.
+func Parse(data []byte, opts ...Option) (*Document, error) {
+	c := newConfig(opts)
+	if int64(len(data)) > c.lim.MaxPartSize || uint64(len(data)) >= 1<<31 {
+		return nil, limits.Exceeded("MaxPartSize", c.lim.MaxPartSize, diag.Location{Part: c.part})
+	}
+	enc, bom := xmltok.Detect(data)
+	text := data[bom:]
+	switch enc {
+	case xmltok.UTF32:
+		return nil, diag.NewError(diag.ErrFormat, "xml.unsupported-encoding", diag.At(c.part, 0), "UTF-32 is not read")
+	case xmltok.UTF16LE, xmltok.UTF16BE:
+		u, bad, ok := xmltok.DecodeUTF16(text, enc)
+		if !ok {
+			return nil, diag.NewError(diag.ErrFormat, "xml.invalid-encoding", diag.At(c.part, int64(bom+bad)), "the bytes are not valid UTF-16")
+		}
+		text = u
+	}
+	d := &Document{source: data, encoding: enc, bom: bom, bufs: [][]byte{text}, part: c.part, lim: c.lim,
+		uris: []uri{{}}, uriIndex: map[string]uint32{"": 0}}
+	d.nodes = make([]node, 2, min(len(text)/24+8, 1<<16))
+	d.nodes[1] = node{kind: DocumentNode, end: uint32(len(text))}
+	dec := d.decoder(c.lim.MaxXMLDepth)
+	dec.Reset(text, true)
+	if err := d.build(dec, 0, 1); err != nil {
+		return nil, d.sourceOffset(err)
+	}
+	return d, nil
+}
+
+// sourceOffset turns the offset of an error from the decoded text into one in
+// the input.
+func (d *Document) sourceOffset(err error) error {
+	var loc *diag.Location
+	switch e := err.(type) {
+	case *diag.Error:
+		loc = &e.Defect.Location
+	case *diag.LimitError:
+		loc = &e.Location
+	}
+	if loc != nil && loc.HasOffset {
+		if d.encoding == xmltok.UTF8 {
+			loc.Offset += int64(d.bom)
+		} else {
+			loc.Offset = int64(d.bom + xmltok.OffsetUTF16(d.bufs[0], int(loc.Offset)))
+		}
+	}
+	return err
+}
+
+func (d *Document) decoder(maxDepth int) *xmltok.Decoder {
+	return &xmltok.Decoder{Part: d.part, MaxDepth: maxDepth, MaxAttrs: d.lim.MaxXMLAttributes,
+		MaxName: d.lim.MaxXMLNameLength, Canon: Canonical}
+}
+
+func (d *Document) uri(b xmltok.Binding) uint32 {
+	i, ok := d.uriIndex[b.URI]
+	if !ok {
+		i = uint32(len(d.uris))
+		d.uris = append(d.uris, uri{written: b.URI, canonical: b.Canon})
+		d.uriIndex[b.URI] = i
+	}
+	return i
+}
+
+// build appends the nodes of the decoder's input as children of parent. With
+// parent 0 the nodes are left unattached, linked as siblings, for insertion.
+func (d *Document) build(dec *xmltok.Decoder, buf, parent uint32) error {
+	cur, lastTop := parent, uint32(0)
+	add := func(n node) (uint32, error) {
+		if len(d.nodes)-2 >= d.lim.MaxXMLNodes {
+			return 0, &diag.LimitError{Limit: "MaxXMLNodes", Max: int64(d.lim.MaxXMLNodes), Location: diag.At(d.part, int64(n.start))}
+		}
+		i := uint32(len(d.nodes))
+		n.parent, n.buf = cur, buf
+		prev := lastTop
+		if cur != 0 {
+			prev = d.nodes[cur].last
+		}
+		n.prev = prev
+		d.nodes = append(d.nodes, n)
+		if prev != 0 {
+			d.nodes[prev].next = i
+		}
+		if cur == 0 {
+			lastTop = i
+		} else {
+			if d.nodes[cur].first == 0 {
+				d.nodes[cur].first = i
+			}
+			d.nodes[cur].last = i
+		}
+		return i, nil
+	}
+	for {
+		t, err := dec.Next()
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		n := node{start: uint32(t.Start), tagEnd: uint32(t.End), end: uint32(t.End)}
+		switch t.Kind {
+		case xmltok.EndTag:
+			e := &d.nodes[cur]
+			e.closeStart, e.end = uint32(t.Start), uint32(t.End)
+			cur = e.parent
+			continue
+		case xmltok.StartTag:
+			n.kind, n.nameLen = ElementNode, uint16(t.NameEnd-t.NameStart)
+			name := dec.Bytes()[t.NameStart:t.NameEnd]
+			b, _ := dec.Lookup(name[:t.Prefix])
+			n.ns = d.uri(b)
+			declared := dec.Declared()
+			if len(declared) > 0 {
+				n.flags |= flagDecls
+			}
+			if t.SelfClosing {
+				n.flags |= flagEmpty
+				n.closeStart = n.end
+			}
+			i, err := add(n)
+			if err != nil {
+				return err
+			}
+			if len(declared) > 0 {
+				list := make([]binding, len(declared))
+				for k, b := range declared {
+					list[k] = binding{b.Prefix, d.uri(b)}
+				}
+				if d.decls == nil {
+					d.decls = map[uint32][]binding{}
+				}
+				d.decls[i] = list
+			}
+			if !t.SelfClosing {
+				cur = i
+			}
+			continue
+		case xmltok.Text:
+			n.kind = TextNode
+		case xmltok.CDATA:
+			n.kind = CDATANode
+		case xmltok.Comment:
+			n.kind = CommentNode
+		case xmltok.PI:
+			n.kind, n.nameLen = ProcInstNode, uint16(t.NameEnd-t.NameStart)
+		case xmltok.XMLDecl:
+			n.kind = DeclarationNode
+		}
+		if _, err := add(n); err != nil {
+			return err
+		}
+	}
+}
+
+// Root returns the document element.
+func (d *Document) Root() Node { return d.Node().FirstElement() }
+
+// Node returns the document node, whose children are the root element and
+// whatever surrounds it.
+func (d *Document) Node() Node {
+	if d == nil {
+		return Node{}
+	}
+	return Node{d, 1}
+}
+
+// Modified reports whether the document has been edited.
+func (d *Document) Modified() bool { return d.modified }
+
+// Bytes returns the document. An unedited document returns the input itself,
+// which must not be modified. An edited one is returned in the encoding and
+// with the byte order mark of the input.
+func (d *Document) Bytes() []byte {
+	if !d.modified {
+		return d.source
+	}
+	text := Node{d, 1}.AppendTo(nil)
+	switch d.encoding {
+	case xmltok.UTF16LE, xmltok.UTF16BE:
+		return xmltok.EncodeUTF16(bytes.Clone(d.source[:d.bom]), text, d.encoding)
+	}
+	if d.bom > 0 {
+		return append(bytes.Clone(d.source[:d.bom]), text...)
+	}
+	return text
+}
+
+// WriteTo writes [Document.Bytes] to w.
+func (d *Document) WriteTo(w io.Writer) (int64, error) {
+	n, err := w.Write(d.Bytes())
+	return int64(n), err
+}
