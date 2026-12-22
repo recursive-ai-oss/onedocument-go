@@ -8,7 +8,9 @@ stage: the package container, the XML layer and format detection are in place.
 | `opc` | Open Packaging Conventions packages, zip and Flat OPC, rewritten without disturbing what was not changed |
 | `markup` | Lossless XML editing, streaming reading and writing, Markup Compatibility |
 | `format` | Tells what a file is from its content |
-| `diag` | Error categories, located defects and resource limits |
+| `diag` | Error categories, located defects, loss reports and resource limits |
+| `drawing` | DrawingML themes, colours, shape properties and text, read, edited and resolved |
+| `docprops` | Core, extended and custom document properties |
 
 The module depends on the standard library only. Not affiliated with Microsoft.
 
