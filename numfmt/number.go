@@ -188,7 +188,7 @@ func (w *writer) number(s *section, abs float64, sign bool) {
 			}
 		case tokPoint:
 			// Without integer placeholders the integer digits go here.
-			if s.ints == 0 && s.hasDigits {
+			if s.ints == 0 && (s.hasDigits || s.textInt) {
 				w.place(&d, '#', 0, 1, false, sep)
 			}
 			w.dst = append(w.dst, w.sep.Decimal...)

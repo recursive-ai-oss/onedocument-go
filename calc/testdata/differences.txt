@@ -255,41 +255,6 @@ statistical st12720
 statistical st12722
 statistical st12735
 
-# Excel's TEXT shows letters that are no format code, as in "abc", as they
-# stand. The number format parser refuses them.
-text te2820
-text te2821
-text te2826
-text te2827
-text te2838
-text te2839
-text te2850
-text te2851
-text te2862
-text te2863
-text te2868
-text te2869
-text te2898
-text te2899
-text te2904
-text te2905
-text te2910
-text te2911
-
-# Excel's TEXT drops the comma of "1,234.5", a format of literal digits with
-# no placeholder; the number format package keeps it.
-text te2825
-text te2831
-text te2837
-text te2843
-text te2849
-text te2855
-text te2861
-text te2867
-text te2903
-text te2909
-text te2915
-
 # DETECTLANGUAGE asks an online service. Nothing is fetched here, so the
 # answer is that of Excel without a connection.
 text te3448

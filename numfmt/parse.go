@@ -186,6 +186,7 @@ type section struct {
 	hasDigits bool
 
 	ints, decs, exps, nums, dens int  // placeholders in each role
+	textInt                      bool // the integer digits show among digits written as text
 	shownDecs                    int  // decimal places up to the last 0 placeholder
 	scale                        int  // power of ten from % and scaling commas
 	group                        bool // thousands separators
@@ -223,11 +224,18 @@ func MustParse(code string) *Format {
 	return f
 }
 
-// Parse parses a number-format code as it is stored in a workbook, or as the
-// TEXT function takes it. An empty code is General. A code Excel would refuse
+// Parse parses a number-format code as it is stored in a workbook. An empty code is General. A code Excel would refuse
 // returns an [*Error] matching [ErrSyntax]; a code longer than
 // [MaxCodeLength] one matching [ErrLimit].
-func Parse(code string) (*Format, error) {
+func Parse(code string) (*Format, error) { return parse(code, false) }
+
+// ParseText parses a code as the TEXT function reads it, which is more
+// lenient than a workbook: a letter that is no format code stands for itself,
+// so that 0 under "abc" is "a43c", b being the Buddhist year. Everything else
+// is as for [Parse].
+func ParseText(code string) (*Format, error) { return parse(code, true) }
+
+func parse(code string, lenient bool) (*Format, error) {
 	if len(code) > MaxCodeLength {
 		return nil, &Error{Code: code, Offset: MaxCodeLength, Problem: TooLong}
 	}
@@ -235,7 +243,7 @@ func Parse(code string) (*Format, error) {
 	if code == "" {
 		code = "General"
 	}
-	p := parser{code: code}
+	p := parser{code: code, lenient: lenient}
 	for {
 		start := p.pos
 		s, more, err := p.section()
@@ -282,8 +290,9 @@ func Parse(code string) (*Format, error) {
 }
 
 type parser struct {
-	code string
-	pos  int
+	code    string
+	pos     int
+	lenient bool // letters that are no code are literal
 }
 
 func (p *parser) fail(off int, what Problem) error {
@@ -438,7 +447,12 @@ func (p *parser) section() (s section, more bool, err error) {
 				case 'b':
 					kind = tokBuddhist
 				default:
-					return s, false, p.fail(off, UnexpectedCharacter)
+					if !p.lenient {
+						return s, false, p.fail(off, UnexpectedCharacter)
+					}
+					addLit(off, p.code[off:off+n])
+					p.pos = off + n
+					continue
 				}
 				if n > limit {
 					return s, false, p.fail(off, InvalidDateCode)
@@ -821,8 +835,15 @@ func (p *parser) analyseNumber(s *section) error {
 				earlierInt = true
 			}
 		}
+		// Among digits written as text and no placeholder, Excel drops the
+		// comma: 0 under "1,234.5" is "1234.5".
+		betweenNumbers := !s.hasDigits && i > 0 && s.toks[i-1].kind == tokNumber
 		for k := i; k < j; k++ {
 			switch {
+			case betweenNumbers:
+				// It still groups the value, which is shown before the point.
+				s.group, s.textInt = true, true
+				s.toks[k] = token{kind: tokLit}
 			case earlierInt && laterInt:
 				s.group = true
 				s.toks[k] = token{kind: tokLit}

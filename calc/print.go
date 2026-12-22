@@ -14,6 +14,8 @@ type formatConfig struct {
 	r1c1   bool
 	origin Cell
 	stored bool
+	asRead bool
+	sep    Separators
 }
 
 type formatOption func(*formatConfig)
@@ -26,23 +28,53 @@ func (o formatOption) applyFormat(c *formatConfig) { o(c) }
 // ANCHORARRAY, and @ in a structured reference as [#This Row].
 func Stored() FormatOption { return formatOption(func(c *formatConfig) { c.stored = true }) }
 
+// AsRead keeps the text's own spelling: a formula as [Parse] returned it,
+// asked for in the notation it was read in, prints what was read, without the
+// '=' and the space around it. A tree built or changed since, as by
+// [Formula.Shift] or [Formula.Adjust], and another notation are written as
+// without this option. A formula read in the template dialect has no spelling
+// kept.
+func AsRead() FormatOption { return formatOption(func(c *formatConfig) { c.asRead = true }) }
+
 // Format writes the formula without a leading '='. The default is the form a
 // user reads, in A1 notation; see [Stored] and [R1C1]. Spaces and the
-// spelling of numbers are normalised, parentheses are kept, and the result
-// parses back to an equivalent formula.
+// spelling of numbers and names are normalised unless [AsRead] is given,
+// parentheses are kept, and the result parses back to an equivalent formula.
 func (f *Formula) Format(opts ...FormatOption) string {
-	p := printer{}
+	p := printer{cfg: formatConfig{sep: enSeparators}}
 	for _, o := range opts {
 		o.applyFormat(&p.cfg)
 	}
-	if f.Array {
-		p.b.WriteString("{=")
+	text, ok := f.asRead(p.cfg)
+	if !ok {
 		p.print(f.Root, 0)
-		p.b.WriteByte('}')
-	} else {
-		p.print(f.Root, 0)
+		text = p.b.String()
 	}
-	return p.b.String()
+	if f.Array {
+		return "{=" + text + "}"
+	}
+	return text
+}
+
+// asRead returns the text f was parsed from when it also is f in the form cfg
+// asks for.
+func (f *Formula) asRead(cfg formatConfig) (string, bool) {
+	s := f.read
+	if !cfg.asRead || s == nil || s.root != f.Root || s.r1c1 != cfg.r1c1 || s.r1c1 && s.origin != cfg.origin || s.sep != cfg.sep {
+		return "", false
+	}
+	if cfg.stored == s.stored {
+		return s.text, true
+	}
+	if !cfg.stored {
+		return "", false
+	}
+	// Text without prefixes serves as the stored form when none are needed.
+	stored, shown := printer{cfg: cfg}, printer{cfg: cfg}
+	shown.cfg.stored = false
+	stored.print(f.Root, 0)
+	shown.print(f.Root, 0)
+	return s.text, stored.b.String() == shown.b.String()
 }
 
 // String is Format without options.
@@ -130,9 +162,9 @@ func (p *printer) print(n Node, min int) {
 		for i, e := range n.Elems {
 			if i > 0 {
 				if i%max(n.Cols, 1) == 0 {
-					p.b.WriteByte(';')
+					p.b.WriteByte(p.cfg.sep.Row)
 				} else {
-					p.b.WriteByte(',')
+					p.b.WriteByte(p.cfg.sep.Column)
 				}
 			}
 			p.print(e, 0)
@@ -155,7 +187,11 @@ func (p *printer) print(n Node, min int) {
 		p.unary(n)
 	case *BinaryNode:
 		p.print(n.X, prec)
-		p.b.WriteString(n.Op.String())
+		if n.Op == OpUnion {
+			p.b.WriteByte(p.cfg.sep.List)
+		} else {
+			p.b.WriteString(n.Op.String())
+		}
 		p.print(n.Y, prec+1)
 	case *CallNode:
 		p.call(n)
@@ -209,7 +245,7 @@ func (p *printer) args(args []Node) {
 	p.b.WriteByte('(')
 	for i, a := range args {
 		if i > 0 {
-			p.b.WriteByte(',')
+			p.b.WriteByte(p.cfg.sep.List)
 		}
 		p.print(a, precCompare)
 	}
@@ -248,7 +284,7 @@ func (p *printer) call(n *CallNode) {
 	p.b.WriteByte('(')
 	for i, a := range n.Args {
 		if i > 0 {
-			p.b.WriteByte(',')
+			p.b.WriteByte(p.cfg.sep.List)
 		}
 		// LET: name, value, ..., result. LAMBDA: parameters, then the body.
 		declares := i < len(n.Args)-1 && (upper == "LAMBDA" || i%2 == 0)
@@ -312,11 +348,14 @@ func (p *printer) number(v float64) {
 	if digits > 1 {
 		digits-- // the decimal point
 	}
-	if v != 0 && (exp >= 21 || digits-1-exp > 19) {
-		p.b.WriteString(sci)
-		return
+	text := sci
+	if v == 0 || exp < 21 && digits-1-exp <= 19 {
+		text = strconv.FormatFloat(v, 'f', -1, 64)
 	}
-	p.b.WriteString(strconv.FormatFloat(v, 'f', -1, 64))
+	if d := p.cfg.sep.Decimal; d != '.' {
+		text = strings.Replace(text, ".", string(rune(d)), 1)
+	}
+	p.b.WriteString(text)
 }
 
 // needsQuotes reports whether a sheet or workbook name must be written in
@@ -503,13 +542,13 @@ func (p *printer) table(n *TableNode) {
 	default:
 		for i, name := range names {
 			if i > 0 {
-				p.b.WriteByte(',')
+				p.b.WriteByte(p.cfg.sep.List)
 			}
 			p.b.WriteString("[" + name + "]")
 		}
 		if n.First != "" {
 			if len(names) > 0 {
-				p.b.WriteByte(',')
+				p.b.WriteByte(p.cfg.sep.List)
 			}
 			columns()
 		}

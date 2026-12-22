@@ -136,7 +136,7 @@ func textFormat(c *Call, args []Value) Value {
 		}
 		return TextValue("")
 	}
-	format, err := numfmt.Parse(code)
+	format, err := numfmt.ParseText(code)
 	if err != nil {
 		return ErrorValue(ErrorValueError)
 	}

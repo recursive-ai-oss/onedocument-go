@@ -29,6 +29,17 @@ type Formula struct {
 	// Array marks a legacy array formula, written {=...}, which is entered
 	// over a fixed block of cells.
 	Array bool
+	// read is how the text was written, for [AsRead]; nil for a tree built or rewritten by a program.
+	read *spelling
+}
+
+type spelling struct {
+	root   Node   // the tree the text gave
+	text   string // the expression, without '=' or {=}
+	r1c1   bool
+	origin Cell
+	sep    Separators
+	stored bool // the text holds the prefixes files use
 }
 
 // NumberLit is a number written in the formula.

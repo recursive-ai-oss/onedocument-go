@@ -326,3 +326,26 @@ func TestNoAllocations(t *testing.T) {
 		}
 	}
 }
+
+func TestParseText(t *testing.T) {
+	for _, c := range []struct {
+		code string
+		v    float64
+		want string
+	}{
+		{"abc", 0, "a43c"},
+		{"1,234.5", 0, "1234.5"},
+		{"1,234.5", 1, "12341.5"},
+	} {
+		f, err := ParseText(c.code)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := f.FormatNumber(c.v, Options{}); got != c.want {
+			t.Errorf("%v under %q = %q, want %q", c.v, c.code, got, c.want)
+		}
+	}
+	if _, err := Parse("abc"); err == nil {
+		t.Error("Parse accepts abc")
+	}
+}

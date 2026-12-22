@@ -31,11 +31,31 @@ func (c *category) Error() string { return c.text }
 
 func (c *category) Unwrap() error { return c.module }
 
+// Problem names what is wrong with a formula's text.
+type Problem string
+
+// The problems [Parse] reports.
+const (
+	UnexpectedEnd         Problem = "unexpected-end"         // the text stops in the middle
+	UnexpectedCharacter   Problem = "unexpected-character"   // a character that cannot stand there
+	UnbalancedParenthesis Problem = "unbalanced-parenthesis" // a '(' without its ')'
+	UnbalancedBrace       Problem = "unbalanced-brace"       // a '{' without its '}'
+	UnbalancedBracket     Problem = "unbalanced-bracket"     // a '[' without its ']'
+	UnterminatedString    Problem = "unterminated-string"    // text or a sheet name without its closing quote
+	BadErrorLiteral       Problem = "bad-error-literal"      // '#' that starts no error value
+	BadNumber             Problem = "bad-number"             // a number cut short or out of range
+	BadReference          Problem = "bad-reference"          // a reference or structured reference that is not one
+	ArrayRagged           Problem = "array-ragged"           // array rows of different lengths
+	BadArrayElement       Problem = "bad-array-element"      // something other than a constant in an array
+	NestedArray           Problem = "nested-array"           // an array inside an array
+)
+
 // SyntaxError locates a mistake in formula text.
 type SyntaxError struct {
 	// Offset and Length give the offending bytes of the text.
 	Offset, Length int
 	Msg            string
+	Problem        Problem
 }
 
 // Error implements error.
@@ -67,13 +87,14 @@ const (
 	DefaultMaxLength = 65536
 	// DefaultMaxDepth is the deepest nesting of parentheses, function calls
 	// and prefix operators accepted. Excel allows 64 nested functions.
-	DefaultMaxDepth = 512
+	DefaultMaxDepth = 192
 )
 
 // ParseOption changes how [Parse] reads text.
 type ParseOption interface{ applyParse(*parseConfig) }
 
 type parseConfig struct {
+	sep       Separators
 	r1c1      bool
 	origin    Cell
 	template  bool
@@ -102,6 +123,35 @@ type Notation interface {
 	FormatOption
 }
 
+// Separators are the punctuation of formula text under another language's
+// settings, such as ';' between arguments where ',' marks the decimals. A zero
+// field keeps the en-US character: '.' for decimals, ',' between arguments
+// (and for the union operator and in structured references), ',' between the
+// columns of an array and ';' between its rows. Function names are not
+// translated. It is an option of both [Parse] and [Formula.Format].
+type Separators struct{ Decimal, List, Column, Row byte }
+
+var enSeparators = Separators{'.', ',', ',', ';'}
+
+func (s Separators) orDefault() Separators {
+	if s.Decimal == 0 {
+		s.Decimal = enSeparators.Decimal
+	}
+	if s.List == 0 {
+		s.List = enSeparators.List
+	}
+	if s.Column == 0 {
+		s.Column = enSeparators.Column
+	}
+	if s.Row == 0 {
+		s.Row = enSeparators.Row
+	}
+	return s
+}
+
+func (s Separators) applyParse(c *parseConfig)   { c.sep = s.orDefault() }
+func (s Separators) applyFormat(c *formatConfig) { c.sep = s.orDefault() }
+
 type r1c1Notation Cell
 
 func (n r1c1Notation) applyParse(c *parseConfig)   { c.r1c1, c.origin = true, Cell(n) }
@@ -125,7 +175,7 @@ func R1C1(origin Cell) Notation {
 // number of arguments shows when the formula is evaluated. The error is a
 // *[SyntaxError] or a *[LimitError].
 func Parse(text string, opts ...ParseOption) (f *Formula, err error) {
-	p := parser{s: text, cfg: parseConfig{maxLength: DefaultMaxLength, maxDepth: DefaultMaxDepth}}
+	p := parser{s: text, cfg: parseConfig{sep: enSeparators, maxLength: DefaultMaxLength, maxDepth: DefaultMaxDepth}}
 	for _, o := range opts {
 		o.applyParse(&p.cfg)
 	}
@@ -147,7 +197,7 @@ func Parse(text string, opts ...ParseOption) (f *Formula, err error) {
 	case strings.HasPrefix(p.s[p.i:], "{="):
 		end := len(strings.TrimRight(p.s, " \t\r\n"))
 		if p.s[end-1] != '}' {
-			p.fail("missing '}' of the array formula")
+			p.fail(UnbalancedBrace, "missing '}' of the array formula")
 		}
 		p.s = p.s[:end-1]
 		p.i += 2
@@ -155,10 +205,19 @@ func Parse(text string, opts ...ParseOption) (f *Formula, err error) {
 	case p.peek() == '=':
 		p.i++
 	}
+	start := p.i
 	f.Root = p.expr()
 	p.space()
 	if p.i < len(p.s) {
-		p.fail("unexpected text")
+		p.fail("", "unexpected text")
+	}
+	if !p.cfg.template {
+		lower := strings.ToLower(p.s[start:])
+		f.read = &spelling{
+			root: f.Root, text: strings.Trim(p.s[start:], " \t\r\n"),
+			r1c1: p.cfg.r1c1, origin: p.cfg.origin, sep: p.cfg.sep,
+			stored: strings.Contains(lower, "_xlfn.") || strings.Contains(lower, "_xlpm.") || strings.Contains(lower, "_xlws."),
+		}
 	}
 	return f, nil
 }
@@ -175,16 +234,23 @@ type parser struct {
 	bound []string
 }
 
-func (p *parser) failAt(at, n int, msg string) {
-	panic(parseFailure{&SyntaxError{Offset: at, Length: n, Msg: msg}})
+func (p *parser) failAt(at, n int, what Problem, msg string) {
+	panic(parseFailure{&SyntaxError{Offset: at, Length: n, Msg: msg, Problem: what}})
 }
 
-func (p *parser) fail(msg string) {
+// fail reports a problem here. An empty one is an unexpected end or character.
+func (p *parser) fail(what Problem, msg string) {
 	n := 0
 	if p.i < len(p.s) {
 		_, n = utf8.DecodeRuneInString(p.s[p.i:])
 	}
-	p.failAt(p.i, n, msg)
+	if what == "" {
+		what = UnexpectedCharacter
+		if n == 0 {
+			what = UnexpectedEnd
+		}
+	}
+	p.failAt(p.i, n, what, msg)
 }
 
 func (p *parser) enter() {
@@ -217,7 +283,17 @@ func (p *parser) at(i int) byte {
 func (p *parser) expect(c byte) {
 	p.space()
 	if p.peek() != c {
-		p.fail("expected '" + string(rune(c)) + "'")
+		what := Problem("")
+		switch c {
+		case ')':
+			what = UnbalancedParenthesis
+		case ']':
+			what = UnbalancedBracket
+		}
+		if p.i < len(p.s) {
+			what = ""
+		}
+		p.fail(what, "expected '"+string(rune(c))+"'")
 	}
 	p.i++
 }
@@ -462,7 +538,7 @@ func (p *parser) primary() Node {
 	switch {
 	case c == '"' || (p.cfg.template && p.curlyQuote(p.i) > 0):
 		return p.text()
-	case isDigit(c) || c == '.':
+	case isDigit(c) || c == p.cfg.sep.Decimal:
 		if ref, ok := p.reference(SheetSpec{}, start); ok {
 			return ref
 		}
@@ -482,13 +558,13 @@ func (p *parser) primary() Node {
 		if ref, ok := p.reference(SheetSpec{}, start); ok {
 			return ref
 		}
-		p.fail("invalid reference")
+		p.fail(BadReference, "invalid reference")
 	}
 	if !p.nameStart(p.i) {
 		if p.i >= len(p.s) {
-			p.fail("unexpected end of formula")
+			p.fail("", "unexpected end of formula")
 		}
-		p.fail("unexpected character")
+		p.fail("", "unexpected character")
 	}
 	return p.identifier(start)
 }
@@ -524,7 +600,7 @@ func (p *parser) text() Node {
 		b.WriteByte(p.s[p.i])
 		p.i++
 	}
-	p.failAt(start, p.i-start, "unterminated text")
+	p.failAt(start, p.i-start, UnterminatedString, "unterminated text")
 	return nil
 }
 
@@ -535,7 +611,7 @@ func (p *parser) number() Node {
 		p.i++
 		digits++
 	}
-	if p.peek() == '.' {
+	if p.peek() == p.cfg.sep.Decimal {
 		p.i++
 		for isDigit(p.peek()) {
 			p.i++
@@ -543,7 +619,7 @@ func (p *parser) number() Node {
 		}
 	}
 	if digits == 0 {
-		p.failAt(start, 1, "unexpected character")
+		p.failAt(start, 1, UnexpectedCharacter, "unexpected character")
 	}
 	if p.peek() == 'e' || p.peek() == 'E' {
 		j := p.i + 1
@@ -557,12 +633,20 @@ func (p *parser) number() Node {
 			p.i = j
 		}
 	}
-	v, err := strconv.ParseFloat(p.s[start:p.i], 64)
-	if err != nil && (math.IsInf(v, 0) || v != 0) {
-		p.failAt(start, p.i-start, "number out of range")
+	text := p.s[start:p.i]
+	if d := p.cfg.sep.Decimal; d != '.' {
+		text = strings.Replace(text, string(rune(d)), ".", 1)
 	}
-	if isNameByte(p.peek()) {
-		p.fail("unexpected character after number")
+	v, err := strconv.ParseFloat(text, 64)
+	if err != nil && (math.IsInf(v, 0) || v != 0) {
+		p.failAt(start, p.i-start, BadNumber, "number out of range")
+	}
+	if c := p.peek(); isNameByte(c) && c != p.cfg.sep.Column && c != p.cfg.sep.Decimal {
+		what := UnexpectedCharacter
+		if c == 'e' || c == 'E' {
+			what = BadNumber
+		}
+		p.fail(what, "unexpected character after number")
 	}
 	return &NumberLit{Pos: p.span(start), Value: v}
 }
@@ -578,7 +662,7 @@ func (p *parser) errorLiteral() ErrorCode {
 			return code
 		}
 	}
-	p.fail("unknown error value")
+	p.fail(BadErrorLiteral, "unknown error value")
 	return 0
 }
 
@@ -592,25 +676,29 @@ func (p *parser) array() Node {
 		cols++
 		p.space()
 		switch p.peek() {
-		case ',':
+		case p.cfg.sep.Column:
 			p.i++
 			continue
-		case ';', '}':
+		case p.cfg.sep.Row, '}':
 			if a.Rows == 0 {
 				a.Cols = cols
 			} else if cols != a.Cols {
-				p.fail("array rows differ in length")
+				p.fail(ArrayRagged, "array rows differ in length")
 			}
 			a.Rows++
 			cols = 0
 			p.i++
-			if p.s[p.i-1] == ';' {
+			if p.s[p.i-1] != '}' {
 				continue
 			}
 			a.Pos = p.span(start)
 			return a
 		}
-		p.fail("expected ',', ';' or '}'")
+		what := Problem("")
+		if p.i >= len(p.s) {
+			what = UnbalancedBrace
+		}
+		p.fail(what, "expected a separator or '}'")
 	}
 }
 
@@ -627,8 +715,8 @@ func (p *parser) constant() Node {
 	case c == '-' || c == '+':
 		p.i++
 		p.space()
-		if !isDigit(p.peek()) && p.peek() != '.' {
-			p.fail("expected a number")
+		if !isDigit(p.peek()) && p.peek() != p.cfg.sep.Decimal {
+			p.fail(BadArrayElement, "expected a number")
 		}
 		n := p.number().(*NumberLit)
 		if c == '-' {
@@ -636,10 +724,12 @@ func (p *parser) constant() Node {
 		}
 		n.Start = start
 		return n
-	case isDigit(c) || c == '.':
+	case isDigit(c) || c == p.cfg.sep.Decimal:
 		return p.number()
+	case c == '{':
+		p.fail(NestedArray, "an array cannot hold an array")
 	}
-	for p.i < len(p.s) && isNameByte(p.s[p.i]) {
+	for p.i < len(p.s) && isNameByte(p.s[p.i]) && p.s[p.i] != p.cfg.sep.Column {
 		p.i++
 	}
 	switch word := p.s[start:p.i]; {
@@ -648,7 +738,11 @@ func (p *parser) constant() Node {
 	case strings.EqualFold(word, "FALSE"):
 		return &BoolLit{Pos: p.span(start)}
 	}
-	p.failAt(start, max(p.i-start, 1), "an array constant holds only constants")
+	what := BadArrayElement
+	if p.i >= len(p.s) && p.i == start {
+		what = UnexpectedEnd
+	}
+	p.failAt(start, max(p.i-start, 1), what, "an array constant holds only constants")
 	return nil
 }
 
@@ -659,7 +753,7 @@ func (p *parser) paren() Node {
 	x := p.expr()
 	for {
 		p.space()
-		if p.peek() != ',' {
+		if p.peek() != p.cfg.sep.List {
 			break
 		}
 		p.i++
@@ -685,20 +779,24 @@ func (p *parser) arguments(function string) []Node {
 		if p.cfg.r1c1 {
 			p.declare(function, len(args))
 		}
-		if c := p.peek(); c == ',' || c == ')' {
+		if c := p.peek(); c == p.cfg.sep.List || c == ')' {
 			args = append(args, &MissingNode{Pos{p.i, p.i}})
 		} else {
 			args = append(args, p.expr())
 		}
 		p.space()
 		switch p.peek() {
-		case ',':
+		case p.cfg.sep.List:
 			p.i++
 		case ')':
 			p.i++
 			return args
 		default:
-			p.fail("expected ',' or ')'")
+			what := Problem("")
+			if p.i >= len(p.s) {
+				what = UnbalancedParenthesis
+			}
+			p.fail(what, "expected a separator or ')'")
 		}
 	}
 }
@@ -715,7 +813,7 @@ func (p *parser) declare(function string, i int) {
 		j++
 	}
 	// The last argument is the result, not a declaration.
-	if word := p.s[p.i:end]; p.at(j) == ',' && bareR1C1(word) {
+	if word := p.s[p.i:end]; p.at(j) == p.cfg.sep.List && bareR1C1(word) {
 		p.bound = append(p.bound, word)
 	}
 }
@@ -806,7 +904,7 @@ func (p *parser) identifier(start int) Node {
 		parts := strings.Split(word, ".")
 		for _, part := range parts {
 			if part == "" {
-				p.failAt(start, len(word), "empty step in a member path")
+				p.failAt(start, len(word), BadReference, "empty step in a member path")
 			}
 		}
 		return &PathNode{Pos: p.span(start), Parts: parts}
@@ -877,7 +975,7 @@ func (p *parser) quotedSheet() SheetSpec {
 	var b strings.Builder
 	for {
 		if p.i >= len(p.s) {
-			p.failAt(start, p.i-start, "unterminated sheet name")
+			p.failAt(start, p.i-start, UnterminatedString, "unterminated sheet name")
 		}
 		if p.s[p.i] == '\'' {
 			p.i++
@@ -889,7 +987,7 @@ func (p *parser) quotedSheet() SheetSpec {
 		p.i++
 	}
 	if p.peek() != '!' {
-		p.fail("expected '!' after a quoted sheet name")
+		p.fail(BadReference, "expected '!' after a quoted sheet name")
 	}
 	p.i++
 	var spec SheetSpec
@@ -901,7 +999,7 @@ func (p *parser) quotedSheet() SheetSpec {
 	}
 	spec.First, spec.Last, _ = strings.Cut(name, ":")
 	if spec.First == "" && spec.Book == "" {
-		p.failAt(start, p.i-start, "empty sheet name")
+		p.failAt(start, p.i-start, BadReference, "empty sheet name")
 	}
 	return spec
 }
@@ -911,7 +1009,7 @@ func (p *parser) qualified(spec SheetSpec, start int) Node {
 	at := p.i
 	if p.peek() == '#' {
 		if code := p.errorLiteral(); code != ErrorRef {
-			p.failAt(at, p.i-at, "only #REF! may follow a sheet name")
+			p.failAt(at, p.i-at, BadReference, "only #REF! may follow a sheet name")
 		}
 		return &ErrorLit{Pos: p.span(start), Sheet: spec, Code: ErrorRef}
 	}
@@ -920,7 +1018,7 @@ func (p *parser) qualified(spec SheetSpec, start int) Node {
 		return ref
 	}
 	if !p.nameStart(at) {
-		p.fail("expected a reference or a name")
+		p.fail(BadReference, "expected a reference or a name")
 	}
 	p.i = p.nameEnd(at)
 	word := p.s[at:p.i]
@@ -963,7 +1061,7 @@ func (p *parser) table(name string, start int) Node {
 	switch p.peek() {
 	case ']':
 		if name == "" {
-			p.fail("empty structured reference")
+			p.fail(BadReference, "empty structured reference")
 		}
 	case '[':
 		p.tableList(t)
@@ -997,12 +1095,12 @@ func (p *parser) tableList(t *TableNode) {
 		if p.peek() == '#' {
 			item := p.tableItem()
 			if t.First != "" {
-				p.fail("item specifiers come before columns")
+				p.fail(BadReference, "item specifiers come before columns")
 			}
 			t.Items |= item
 		} else {
 			if t.First != "" {
-				p.fail("too many columns")
+				p.fail(BadReference, "too many columns")
 			}
 			t.First = p.columnName()
 		}
@@ -1015,7 +1113,7 @@ func (p *parser) tableList(t *TableNode) {
 			p.expect(']')
 			p.space()
 		}
-		if p.peek() != ',' {
+		if p.peek() != p.cfg.sep.List {
 			return
 		}
 		p.i++
@@ -1034,7 +1132,7 @@ func (p *parser) tableItem() TableItems {
 			return it.item
 		}
 	}
-	p.fail("unknown item specifier")
+	p.fail(BadReference, "unknown item specifier")
 	return 0
 }
 
@@ -1047,22 +1145,22 @@ func (p *parser) columnName() string {
 		switch c {
 		case ']':
 			if b.Len() == 0 {
-				p.fail("empty column name")
+				p.fail(BadReference, "empty column name")
 			}
 			return b.String()
 		case '[':
-			p.fail("'[' in a column name needs an apostrophe before it")
+			p.fail(BadReference, "'[' in a column name needs an apostrophe before it")
 		case '\'':
 			p.i++
 			if p.i >= len(p.s) {
-				p.fail("unterminated structured reference")
+				p.fail(UnbalancedBracket, "unterminated structured reference")
 			}
 			c = p.s[p.i]
 		}
 		b.WriteByte(c)
 		p.i++
 	}
-	p.fail("unterminated structured reference")
+	p.fail(UnbalancedBracket, "unterminated structured reference")
 	return ""
 }
 

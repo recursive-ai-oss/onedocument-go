@@ -51,3 +51,10 @@ func ExampleBuiltInCode() {
 	fmt.Println(code)
 	// Output: m/d/yyyy
 }
+
+func ExampleParseText() {
+	f, _ := numfmt.ParseText("abc")
+	text, _ := f.FormatNumber(0, numfmt.Options{})
+	fmt.Println(text)
+	// Output: a43c
+}
