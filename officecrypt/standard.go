@@ -11,12 +11,13 @@ import (
 const standardSpin = 50_000 // fixed by [MS-OFFCRYPTO] 2.3.4.7
 
 type standard struct {
-	h    *cryptoHeader
-	bits int
+	major, minor uint16
+	h            *cryptoHeader
+	bits         int
 }
 
 func (s *standard) info() Info {
-	return Info{Scheme: Standard, Cipher: "AES", KeyBits: s.bits, Hash: crypto.SHA1, Chaining: "ECB",
+	return Info{Scheme: Standard, Major: s.major, Minor: s.minor, Cipher: "AES", KeyBits: s.bits, Hash: crypto.SHA1, Chaining: "ECB",
 		SpinCount: standardSpin, PropertiesEncrypted: true}
 }
 

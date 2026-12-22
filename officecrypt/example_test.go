@@ -8,6 +8,7 @@ import (
 	"crypto/sha1"
 	"errors"
 	"fmt"
+	"os"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/officecrypt"
@@ -134,4 +135,31 @@ func ExampleODFEntry_Decrypt() {
 	plain, err := entry.Decrypt("test-password", data)
 	fmt.Println(string(plain), err)
 	// Output: deflated content <nil>
+}
+
+func ExampleDecryptBinary() {
+	file, err := os.ReadFile("testdata/rc4.xls")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	_, err = officecrypt.DecryptBinary(bytes.NewReader(file), int64(len(file)), "")
+	fmt.Println(errors.Is(err, diag.ErrPassword))
+	// Output: true
+}
+
+func ExampleEncryptXLS() {
+	file, err := os.ReadFile("testdata/plain.xls")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	var out bytes.Buffer
+	if err := officecrypt.EncryptXLS(&out, bytes.NewReader(file), int64(len(file)), "secret"); err != nil {
+		fmt.Println(err)
+		return
+	}
+	b, err := officecrypt.DecryptBinary(bytes.NewReader(out.Bytes()), int64(out.Len()), "secret")
+	fmt.Println(b.Info.Scheme == officecrypt.CryptoAPI, err)
+	// Output: true <nil>
 }

@@ -257,3 +257,59 @@ func writeError(err error) error {
 	}
 	return err
 }
+
+// Rewrite writes the file again with the content of the streams in replace,
+// by path, in place of their own. Storages, streams and their metadata are
+// otherwise kept.
+func (f *Reader) Rewrite(w io.Writer, replace map[string][]byte) error {
+	out := cfb.NewWriter(w, cfb.WithDirectoryLimit(-1))
+	if err := rewrite(out.Root(), f.r.Root(), "", replace); err != nil {
+		return writeError(err)
+	}
+	return writeError(out.Close())
+}
+
+// rewrite recurses only along the replaced paths, which are the caller's.
+func rewrite(to *cfb.StorageWriter, from *cfb.Entry, prefix string, replace map[string][]byte) error {
+	if err := to.SetMetadata(from.Metadata()); err != nil {
+		return err
+	}
+	for c := range from.Children() {
+		path := prefix + c.Name
+		var err error
+		switch {
+		case !c.IsDir():
+			if data, ok := replace[path]; ok {
+				err = to.Add(c.Name, data)
+			} else {
+				var s *io.SectionReader
+				if s, err = c.Open(); err == nil {
+					err = to.AddReaderAt(c.Name, s, c.Size)
+				}
+			}
+		default:
+			var s *cfb.StorageWriter
+			if s, err = to.CreateStorage(c.Name, c.Metadata()); err != nil {
+				break
+			}
+			if under(replace, path+"/") {
+				err = rewrite(s, c, path+"/", replace)
+			} else {
+				err = s.CopyFrom(c)
+			}
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func under(paths map[string][]byte, prefix string) bool {
+	for p := range paths {
+		if strings.HasPrefix(p, prefix) {
+			return true
+		}
+	}
+	return false
+}

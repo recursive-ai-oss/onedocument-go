@@ -70,6 +70,9 @@ def main():
             save(doc, "standard.docx", "MS Word 2007 XML", PASSWORD)
             save(doc, "rc4.doc", "MS Word 97", PASSWORD)
             save(doc, "plain.doc", "MS Word 97", "")
+            # The newest ODF that LibreOffice writes derives the key with Argon2id
+            # and encrypts the whole package as one entry with AES-256-GCM.
+            save(doc, "argon2.odt", "writer8", PASSWORD)
             # ODF 1.2 encrypts entry by entry with AES-256-CBC and PBKDF2.
             configure(ctx, "/org.openoffice.Office.Common/Save/ODF", "DefaultVersion", uno.Any("short", 4))
             save(doc, "aes.odt", "writer8", PASSWORD)

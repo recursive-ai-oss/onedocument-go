@@ -46,6 +46,13 @@ type Limits struct {
 	// encrypted or protected file declares itself. Default 10,000,000, the
 	// largest value the formats allow; Office writes 100,000.
 	MaxSpinCount int
+	// MaxKDFPasses bounds the passes over memory that a memory-hard key
+	// derivation may be asked to make. Default 16; LibreOffice writes 3.
+	MaxKDFPasses int
+	// MaxKDFWork bounds passes times memory in KiB of such a derivation, which
+	// is what its running time grows with. Default 8,388,608 (1<<23);
+	// LibreOffice asks for 196,608.
+	MaxKDFWork int64
 	// MaxKDFMemory bounds the memory in bytes that a memory-hard key derivation
 	// may be asked to use. Default 1 GiB.
 	MaxKDFMemory int64
@@ -82,5 +89,7 @@ func (l Limits) WithDefaults() Limits {
 	def(&l.MaxDefects, 10_000)
 	def(&l.MaxSpinCount, 10_000_000)
 	def64(&l.MaxKDFMemory, 1<<30)
+	def(&l.MaxKDFPasses, 16)
+	def64(&l.MaxKDFWork, 1<<23)
 	return l
 }

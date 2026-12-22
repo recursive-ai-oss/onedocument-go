@@ -265,15 +265,33 @@ func odfEntries(t testing.TB, manifest []byte) map[string]*officecrypt.ODFEntry 
 		case x.Is(ns, "encryption-data"):
 			out[path] = &officecrypt.ODFEntry{ChecksumHash: hashOf(attr("checksum-type")), Checksum: decoded("checksum")}
 		case x.Is(ns, "algorithm"):
-			if !strings.HasSuffix(attr("algorithm-name"), "aes256-cbc") {
-				t.Fatal("cipher", attr("algorithm-name"))
+			switch name := attr("algorithm-name"); {
+			case strings.HasSuffix(name, "aes256-cbc"):
+				out[path].Cipher = officecrypt.ODFAES256CBC
+			case strings.HasSuffix(name, "aes256-gcm"):
+				out[path].Cipher = officecrypt.ODFAES256GCM
+			default:
+				t.Fatal("cipher", name)
 			}
-			out[path].Cipher, out[path].IV = officecrypt.ODFAES256CBC, decoded("initialisation-vector")
+			out[path].IV = decoded("initialisation-vector")
 		case x.Is(ns, "start-key-generation"):
 			out[path].StartKeyHash = hashOf(attr("start-key-generation-name"))
 		case x.Is(ns, "key-derivation"):
 			out[path].Salt = decoded("salt")
-			out[path].Iterations, _ = strconv.Atoi(attr("iteration-count"))
+			if !strings.HasSuffix(attr("key-derivation-name"), "argon2id") {
+				out[path].Iterations, _ = strconv.Atoi(attr("iteration-count"))
+				continue
+			}
+			param := func(name string) uint64 {
+				v, _ := x.Attr("urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0", name)
+				n, err := strconv.ParseUint(string(v), 10, 32)
+				if err != nil {
+					t.Fatal(name, err)
+				}
+				return n
+			}
+			out[path].Argon2id = &officecrypt.Argon2Params{Time: uint32(param("argon2-iterations")),
+				Memory: uint32(param("argon2-memory")), Threads: uint8(param("argon2-lanes"))}
 		}
 	}
 }
@@ -300,5 +318,48 @@ func TestLibreOfficeODF(t *testing.T) {
 		if path == "content.xml" && !bytes.Contains(inflated, []byte("quick brown fox")) {
 			t.Error("content.xml lacks its text")
 		}
+	}
+}
+
+// The newest ODF that LibreOffice writes: Argon2id and AES-GCM over the whole
+// package, held in one entry.
+func TestLibreOfficeArgon2(t *testing.T) {
+	file := load(t, "argon2.odt")
+	e := odfEntries(t, zipEntry(t, file, "META-INF/manifest.xml"))["encrypted-package"]
+	if e == nil || e.Argon2id == nil {
+		t.Fatal("no Argon2id entry")
+	}
+	if a := *e.Argon2id; a != (officecrypt.Argon2Params{Time: 3, Memory: 1 << 16, Threads: 4}) {
+		t.Errorf("parameters %+v", a)
+	}
+	data := zipEntry(t, file, "encrypted-package")
+	if _, err := e.Decrypt("wrong", data); !errors.Is(err, diag.ErrPassword) {
+		t.Error("wrong password:", err)
+	}
+	plain, err := e.Decrypt(password, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkg, err := io.ReadAll(flate.NewReader(bytes.NewReader(plain)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(zipEntry(t, pkg, "content.xml"), []byte("quick brown fox")) {
+		t.Error("the decrypted package lacks its text")
+	}
+}
+
+// A manifest whose passes and memory are each within bounds asks for too much
+// work together, and is refused before anything is derived.
+func TestODFWorkBound(t *testing.T) {
+	manifest := `<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" xmlns:loext="urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0">
+<manifest:file-entry manifest:full-path="content.xml"><manifest:encryption-data>
+<manifest:algorithm manifest:algorithm-name="http://www.w3.org/2009/xmlenc11#aes256-gcm" manifest:initialisation-vector="AAAAAAAAAAAAAAAA"/>
+<manifest:key-derivation manifest:key-derivation-name="urn:org:documentfoundation:names:experimental:office:manifest:argon2id" loext:argon2-iterations="9" loext:argon2-memory="1048576" loext:argon2-lanes="4" manifest:salt="AAAAAAAAAAAAAAAAAAAAAA=="/>
+</manifest:encryption-data></manifest:file-entry></manifest:manifest>`
+	_, err := odfEntries(t, []byte(manifest))["content.xml"].Decrypt("pw", make([]byte, 64))
+	var le *diag.LimitError
+	if !errors.As(err, &le) || le.Limit != "MaxKDFWork" || le.Max != 1<<23 {
+		t.Error(err)
 	}
 }

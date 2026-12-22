@@ -7,6 +7,11 @@ import (
 	"crypto/pbkdf2"
 	"crypto/sha1"
 	"crypto/subtle"
+	"errors"
+	"math"
+
+	"recursiveai.org/go/onecrypto/argon2"
+	"recursiveai.org/go/onecrypto/legacy"
 
 	"recursiveai.org/go/onedocument/diag"
 )
@@ -25,6 +30,9 @@ const (
 	ODFAES256CBC
 	ODFAES256GCM
 )
+
+// maxODFKey is the longest key in bytes, that of Blowfish.
+const maxODFKey = 56
 
 // ODFEntry is the encryption data of one manifest entry, decoded.
 type ODFEntry struct {
@@ -52,19 +60,6 @@ type Argon2Params struct {
 	Threads      uint8
 }
 
-// ODFAlgorithms supplies the two algorithms of OpenDocument that the standard
-// library lacks. A nil function makes the entries that need it unsupported.
-type ODFAlgorithms struct {
-	Argon2id func(password, salt []byte, time, memory uint32, threads uint8, keyLen int) ([]byte, error)
-	// Blowfish returns a Blowfish stream in CFB mode, with 8-bit feedback when
-	// cfb8 is set and 64-bit feedback otherwise. The specification says 8 and
-	// LibreOffice writes 64, so both are tried.
-	Blowfish func(key, iv []byte, cfb8, decrypt bool) (cipher.Stream, error)
-}
-
-// WithODFAlgorithms provides the algorithms for [ODFEntry.Decrypt].
-func WithODFAlgorithms(a ODFAlgorithms) Option { return option(func(c *config) { c.odf = a }) }
-
 func (e *ODFEntry) key(c *config, password string) ([]byte, error) {
 	start := digest(crypto.SHA1, []byte(password))
 	if e.StartKeyHash == crypto.SHA256 {
@@ -79,23 +74,36 @@ func (e *ODFEntry) key(c *config, password string) ([]byte, error) {
 			size = 16
 		}
 	}
-	if size < 4 || size > 56 || len(e.Salt) > 1024 {
+	if size < 4 || size > maxODFKey || len(e.Salt) > 1024 {
 		return nil, damagedErr("the key derivation parameters are out of range")
 	}
 	if a := e.Argon2id; a != nil {
-		if err := c.checkSpin(int64(a.Time)); err != nil {
-			return nil, err
+		// The limits are checked here so that the error names ours; the same
+		// ones are given to the derivation, whose own defaults are wider.
+		if int64(a.Time) > int64(c.lim.MaxKDFPasses) {
+			return nil, &diag.LimitError{Limit: "MaxKDFPasses", Max: int64(c.lim.MaxKDFPasses)}
 		}
 		if int64(a.Memory) > c.lim.MaxKDFMemory>>10 {
 			return nil, &diag.LimitError{Limit: "MaxKDFMemory", Max: c.lim.MaxKDFMemory}
 		}
-		if a.Time == 0 || a.Threads == 0 || a.Memory < 8*uint32(a.Threads) {
+		// Each may be within its bound while the two together still cost
+		// minutes. Both fit 32 bits, so the product does not overflow.
+		if uint64(a.Time)*uint64(a.Memory) > uint64(c.lim.MaxKDFWork) {
+			return nil, &diag.LimitError{Limit: "MaxKDFWork", Max: c.lim.MaxKDFWork}
+		}
+		limits := argon2.Limits{
+			MaxPasses: uint32(min(int64(c.lim.MaxKDFPasses), math.MaxUint32)),
+			MaxMemory: uint32(min(max(c.lim.MaxKDFMemory>>10, 1), math.MaxUint32)),
+			MaxKeyLen: maxODFKey,
+		}
+		key, err := limits.Key(start, e.Salt, argon2.Params{Passes: a.Time, Memory: a.Memory, Lanes: uint32(a.Threads)}, size)
+		switch {
+		case errors.Is(err, argon2.ErrLimit):
+			return nil, unsupported("the key derivation parameters are beyond what is supported")
+		case err != nil:
 			return nil, damagedErr("the key derivation parameters are out of range")
 		}
-		if c.odf.Argon2id == nil {
-			return nil, unsupported("Argon2id is not available")
-		}
-		return c.odf.Argon2id(start, e.Salt, a.Time, a.Memory, a.Threads, size)
+		return key, nil
 	}
 	if err := c.checkSpin(int64(e.Iterations)); err != nil {
 		return nil, err
@@ -118,7 +126,7 @@ func (e *ODFEntry) matches(plain []byte) (bool, error) {
 // fails the checksum, or the authentication of AES-GCM, is an error matching
 // [diag.ErrPassword]; under CBC and CFB that cannot be told from damage.
 // Those two modes only check the first 1024 bytes, so later changes go
-// unnoticed here. [WithLimits] and [WithODFAlgorithms] apply.
+// unnoticed here. [WithLimits] applies.
 func (e *ODFEntry) Decrypt(password string, data []byte, opts ...Option) ([]byte, error) {
 	c := newConfig(opts)
 	key, err := e.key(&c, password)
@@ -162,13 +170,16 @@ func (e *ODFEntry) Decrypt(password string, data []byte, opts ...Option) ([]byte
 			return out, nil
 		}
 	case ODFBlowfishCFB:
-		if c.odf.Blowfish == nil {
-			return nil, unsupported("Blowfish is not available")
+		b, err := legacy.NewBlowfish(key)
+		if err != nil {
+			return nil, damagedErr("the key length does not fit the cipher")
 		}
-		for _, cfb8 := range []bool{false, true} {
-			s, err := c.odf.Blowfish(key, e.IV, cfb8, true)
+		// The specification says 8-bit feedback and LibreOffice writes 64-bit,
+		// so the checksum decides.
+		for _, mode := range []func(legacy.Cipher, []byte) (cipher.Stream, error){legacy.NewCFBDecrypter, legacy.NewCFB8Decrypter} {
+			s, err := mode(b, e.IV)
 			if err != nil {
-				return nil, err
+				return nil, damagedErr("the initialisation vector has a bad length")
 			}
 			out := make([]byte, len(data))
 			s.XORKeyStream(out, data)

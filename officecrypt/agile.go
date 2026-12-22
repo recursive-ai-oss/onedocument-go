@@ -59,7 +59,7 @@ func (a *agile) info() Info {
 	if a.data.cfb {
 		chaining = "CFB"
 	}
-	return Info{Scheme: Agile, Cipher: cipherName(a.data.cipher), KeyBits: a.data.keyBits, Hash: a.pw.hash,
+	return Info{Scheme: Agile, Major: 4, Minor: 4, Cipher: cipherName(a.data.cipher), KeyBits: a.data.keyBits, Hash: a.pw.hash,
 		Chaining: chaining, SpinCount: a.spin, Integrity: a.hmacValue != nil, PropertiesEncrypted: true}
 }
 

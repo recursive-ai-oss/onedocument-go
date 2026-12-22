@@ -143,20 +143,23 @@ func parseInfo(b []byte, c *config) (*encryption, error) {
 		return &encryption{agile: a}, err
 	case (major >= 2 && major <= 4) && minor == 2:
 		s, err := parseStandard(b[4:])
+		if s != nil {
+			s.major, s.minor = major, minor
+		}
 		return &encryption{standard: s}, err
 	case (major == 3 || major == 4) && minor == 3:
 		h, err := parseHeader(b[4:], true)
 		if err != nil {
 			return nil, err
 		}
-		return &encryption{other: Info{Scheme: Extensible, Provider: providerURL(b), PropertiesEncrypted: true}}, checkExternal(h)
+		return &encryption{other: Info{Scheme: Extensible, Major: major, Minor: minor, Provider: providerURL(b), PropertiesEncrypted: true}}, checkExternal(h)
 	}
 	return nil, unsupported("the version " + strconv.Itoa(int(major)) + "." + strconv.Itoa(int(minor)) + " of the encryption information is not supported")
 }
 
 func checkExternal(h *cryptoHeader) error {
 	if h.flags&flagExternal == 0 {
-		return damagedErr("extensible encryption without the external flag")
+		return unsupported("the file names extensible encryption without its external flag")
 	}
 	return nil
 }
@@ -204,7 +207,7 @@ func readInfo(f *cfbio.Reader, c *config) (*encryption, error) {
 // Open decrypts the encrypted Office Open XML file of the given size in r: a
 // compound file that holds a whole package. An empty password tries
 // [DefaultPassword], which opens files that are only protected against
-// editing. [WithLimits] and [WithDamaged] apply.
+// editing, and then the empty password itself. [WithLimits] and [WithDamaged] apply.
 //
 // The password is checked, and under agile encryption so is the integrity of
 // the whole package, before anything is returned. Standard encryption has no
@@ -215,8 +218,8 @@ func readInfo(f *cfbio.Reader, c *config) (*encryption, error) {
 // the package is in use.
 //
 // Errors match [diag.ErrPassword] for a missing or wrong password,
-// [diag.ErrEncryption] for damaged or changed encryption data,
-// [diag.ErrFormat] for a damaged container, [diag.ErrUnsupported] for a scheme
+// [diag.ErrEncryption] for a package that fails its integrity check,
+// [diag.ErrFormat] for a damaged container or malformed encryption data, [diag.ErrUnsupported] for a scheme
 // that cannot be opened, [diag.ErrLimit], or [ErrNotEncrypted].
 func Open(r io.ReaderAt, size int64, password string, opts ...Option) (*Package, error) {
 	return OpenContext(context.Background(), r, size, password, opts...)
@@ -275,24 +278,30 @@ func OpenContext(ctx context.Context, r io.ReaderAt, size int64, password string
 	if declared > uint64(c.lim.MaxTotalSize) {
 		return nil, &diag.LimitError{Limit: "MaxTotalSize", Max: c.lim.MaxTotalSize, Location: diag.Location{Part: streamPackage}}
 	}
-	try := password
-	if try == "" {
-		try = DefaultPassword
+	// No password given: the one Office uses by itself, then the empty one.
+	tries := []string{password}
+	if password == "" {
+		tries = []string{DefaultPassword, ""}
 	}
 	dec := &segmented{src: io.NewSectionReader(stream, 8, stream.Size()-8), size: int64(declared), block: 16}
 	var key []byte
-	if a := enc.agile; a != nil {
-		if key, err = a.unlock(ctx, try); err == nil {
-			b, err2 := newBlock(a.data.cipher, key)
-			if err2 != nil {
-				return nil, err2
+	for _, try := range tries {
+		if a := enc.agile; a != nil {
+			if key, err = a.unlock(ctx, try); err == nil {
+				b, err2 := newBlock(a.data.cipher, key)
+				if err2 != nil {
+					return nil, err2
+				}
+				dec.block, dec.open = int64(a.data.blockSize), a.segments(b, true)
 			}
-			dec.block, dec.open = int64(a.data.blockSize), a.segments(b, true)
+		} else {
+			b, err2 := enc.standard.unlock(ctx, try)
+			if err = err2; err == nil {
+				dec.open = func(_ int64, p []byte) { ecb(b, p, true) }
+			}
 		}
-	} else {
-		b, err2 := enc.standard.unlock(ctx, try)
-		if err = err2; err == nil {
-			dec.open = func(_ int64, p []byte) { ecb(b, p, true) }
+		if !errors.Is(err, diag.ErrPassword) {
+			break
 		}
 	}
 	if err != nil {
@@ -350,8 +359,9 @@ func checkNewPassword(password string) error {
 // held in memory. It does not look at what src holds.
 //
 // [WithScheme], [WithKeyBits], [WithHash], [WithSpinCount] and [WithRandom]
-// apply. A password has 1 to 255 UTF-16 code units; a longer or empty one is
-// an error matching [diag.ErrInvalid].
+// apply. A password has at most 255 UTF-16 code units; a longer one is an
+// error matching [diag.ErrInvalid]. An empty password is written as one and
+// protects nothing.
 func Encrypt(w io.Writer, src io.ReaderAt, size int64, password string, opts ...Option) error {
 	return EncryptContext(context.Background(), w, src, size, password, opts...)
 }
@@ -369,8 +379,8 @@ func EncryptBytes(pkg []byte, password string, opts ...Option) ([]byte, error) {
 // EncryptContext is [Encrypt] that gives up when ctx is done.
 func EncryptContext(ctx context.Context, w io.Writer, src io.ReaderAt, size int64, password string, opts ...Option) error {
 	c := newConfig(opts)
-	if err := checkNewPassword(password); err != nil {
-		return err
+	if len(utf16le(password))/2 > maxPassword {
+		return invalid("a password has at most 255 characters")
 	}
 	if size < 0 {
 		return invalid("negative size")

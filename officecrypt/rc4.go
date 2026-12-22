@@ -88,7 +88,7 @@ func parseBinaryHeader(b []byte) (*binaryHeader, error) {
 		if len(b) < 52 {
 			return nil, damagedErr("the encryption header is truncated")
 		}
-		return &binaryHeader{info: Info{Scheme: RC4, Cipher: "RC4", KeyBits: 40, Hash: crypto.MD5},
+		return &binaryHeader{info: Info{Scheme: RC4, Major: major, Minor: minor, Cipher: "RC4", KeyBits: 40, Hash: crypto.MD5},
 			salt: b[4:20], verifier: b[20:36], verifierHash: b[36:52]}, nil
 	case major >= 2 && major <= 4 && minor == 2:
 		h, err := parseHeader(b[4:], false)
@@ -108,7 +108,7 @@ func parseBinaryHeader(b []byte) (*binaryHeader, error) {
 		if bits < 40 || bits > 128 || bits%8 != 0 {
 			return nil, damagedErr("the RC4 key length is outside 40 to 128 bits")
 		}
-		return &binaryHeader{info: Info{Scheme: CryptoAPI, Cipher: "RC4", KeyBits: int(bits), Hash: crypto.SHA1,
+		return &binaryHeader{info: Info{Scheme: CryptoAPI, Major: major, Minor: minor, Cipher: "RC4", KeyBits: int(bits), Hash: crypto.SHA1,
 			PropertiesEncrypted: h.flags&flagDocProps == 0},
 			salt: h.salt, verifier: h.verifier, verifierHash: h.verifierHash}, nil
 	}

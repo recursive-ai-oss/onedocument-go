@@ -9,8 +9,7 @@ import (
 // Inspect says whether the file of the given size in r is encrypted and how,
 // without a password. It reads encrypted Office Open XML files and binary
 // .doc, .xls and .ppt files; anything that is not a compound file is
-// [Unencrypted]. For a presentation only the scheme is reported: its header is
-// found by walking the document's records.
+// [Unencrypted].
 //
 // A file whose scheme cannot be opened is described, not refused. Damage is an
 // error as for [Open].
@@ -101,10 +100,25 @@ func inspectCompound(f *cfbio.Reader, c *config) (Info, error) {
 	if err != nil {
 		return Info{}, err
 	}
-	if len(user) == 16 && le.Uint32(user[12:]) == 0xF3D1C4DF {
-		return Info{Scheme: CryptoAPI, Cipher: "RC4"}, nil
+	if len(user) < 16 || le.Uint32(user[12:]) != encryptedPresent || !has(f, streamSlides) {
+		return Info{}, nil
 	}
-	return Info{}, nil
+	if user, err = f.ReadFile(streamUser); err != nil {
+		return Info{}, err
+	}
+	doc, err := f.ReadFile(streamSlides)
+	if err != nil {
+		return Info{}, err
+	}
+	p, err := persistObjects(user, doc, len(doc)/4)
+	if err != nil {
+		return Info{}, err
+	}
+	h, err := parseBinaryHeader(p.session)
+	if err != nil {
+		return Info{}, err
+	}
+	return h.info, nil
 }
 
 func inspectWorkbook(b []byte) (Info, error) {

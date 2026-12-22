@@ -64,6 +64,9 @@ func (s Scheme) String() string {
 // zero.
 type Info struct {
 	Scheme Scheme
+	// Major and Minor are the version the encryption information states, such
+	// as 4.4 for agile encryption; zero for XOR obfuscation.
+	Major, Minor uint16
 	// Cipher is "AES", "3DES", "DES", "RC4" or "XOR".
 	Cipher string
 	// KeyBits is the key length the file declares.
@@ -94,7 +97,6 @@ type config struct {
 	damage     *diag.Log
 	allow      bool
 	properties bool
-	odf        ODFAlgorithms
 }
 
 // Option changes how a function of this package works. Each option says which
@@ -116,7 +118,7 @@ func newConfig(opts []Option) config {
 
 // WithLimits sets the limits on untrusted input. The ones that apply here are
 // MaxTotalSize (the decrypted package), MaxPartSize, MaxParts, MaxSpinCount
-// and MaxKDFMemory, besides those of XML.
+// MaxKDFPasses, MaxKDFMemory and MaxKDFWork, besides those of XML.
 func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
 
 // WithRandom takes salts and keys from r instead of [crypto/rand.Reader], so
@@ -157,8 +159,9 @@ func errf(category error, code, message string) error {
 	return diag.NewError(category, "encryption."+code, diag.Location{}, message)
 }
 
-// damagedErr is for encryption data that contradicts itself or its container.
-func damagedErr(message string) error { return errf(diag.ErrEncryption, "damaged", message) }
+// damagedErr is for encryption data that contradicts itself or its container:
+// the file is broken, whatever the password.
+func damagedErr(message string) error { return errf(diag.ErrFormat, "damaged", message) }
 
 func unsupported(message string) error { return errf(diag.ErrUnsupported, "unsupported", message) }
 

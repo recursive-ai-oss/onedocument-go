@@ -9,10 +9,14 @@ import (
 	"crypto/pbkdf2"
 	"crypto/sha1"
 	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"io"
 	"math/rand/v2"
 	"testing"
+
+	"recursiveai.org/go/onecrypto/argon2"
+	"recursiveai.org/go/onecrypto/legacy"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/cfbio"
@@ -104,7 +108,12 @@ func TestTamperAndTruncation(t *testing.T) {
 	at := offsetOf(t, file, "EncryptedPackage")
 	for name, off := range map[string]int{"ciphertext": at + 5000, "declared size": at, "last block": at + 8 + 20_000 - 1} {
 		err := open(flip(off))
-		if !errors.Is(err, diag.ErrEncryption) || errors.Is(err, diag.ErrPassword) {
+		// A changed size contradicts the stream, changed ciphertext the check.
+		want := diag.ErrEncryption
+		if name == "declared size" {
+			want = diag.ErrFormat
+		}
+		if !errors.Is(err, want) || errors.Is(err, diag.ErrPassword) {
 			t.Error(name, err)
 		}
 	}
@@ -126,10 +135,10 @@ func TestTamperAndTruncation(t *testing.T) {
 	}
 	// A whole container whose package stream is cut short.
 	short := rebuild(t, file, map[string][]byte{"EncryptedPackage": stream(t, file, "EncryptedPackage")[:4104]})
-	if err := open(short); !errors.Is(err, diag.ErrEncryption) {
+	if err := open(short); !errors.Is(err, diag.ErrFormat) {
 		t.Error("short package:", err)
 	}
-	if err := open(rebuild(t, file, map[string][]byte{"EncryptedPackage": nil})); !errors.Is(err, diag.ErrEncryption) {
+	if err := open(rebuild(t, file, map[string][]byte{"EncryptedPackage": nil})); !errors.Is(err, diag.ErrFormat) {
 		t.Error("empty package:", err)
 	}
 	if err := open([]byte("PK\x03\x04 a plain package")); !errors.Is(err, officecrypt.ErrNotEncrypted) {
@@ -159,13 +168,13 @@ func TestDescriptorErrors(t *testing.T) {
 		{`cipherAlgorithm="AES"`, `cipherAlgorithm="RC2"`, diag.ErrUnsupported},
 		{`hashAlgorithm="SHA512"`, `hashAlgorithm="WHIRLPOOL"`, diag.ErrUnsupported},
 		{`ChainingModeCBC`, `ChainingModeGCM`, diag.ErrUnsupported},
-		{`keyBits="256"`, `keyBits="257"`, diag.ErrEncryption},
-		{`blockSize="16"`, `blockSize="32"`, diag.ErrEncryption},
-		{`hashSize="64"`, `hashSize="20"`, diag.ErrEncryption},
-		{`saltSize="16"`, `saltSize="15"`, diag.ErrEncryption},
-		{`saltValue="`, `saltValue="!`, diag.ErrEncryption},
-		{`encryptedKeyValue="`, `encryptedKeyValue="AAAA`, diag.ErrEncryption},
-		{`</encryption>`, `</encrypted>`, diag.ErrEncryption},
+		{`keyBits="256"`, `keyBits="257"`, diag.ErrFormat},
+		{`blockSize="16"`, `blockSize="32"`, diag.ErrFormat},
+		{`hashSize="64"`, `hashSize="20"`, diag.ErrFormat},
+		{`saltSize="16"`, `saltSize="15"`, diag.ErrFormat},
+		{`saltValue="`, `saltValue="!`, diag.ErrFormat},
+		{`encryptedKeyValue="`, `encryptedKeyValue="AAAA`, diag.ErrFormat},
+		{`</encryption>`, `</encrypted>`, diag.ErrFormat},
 		{`spinCount="16"`, `spinCount="20000000"`, diag.ErrLimit},
 	} {
 		if _, err := officecrypt.Decrypt(edit(t, file, c.old, c.new), "pw"); !errors.Is(err, c.want) {
@@ -240,6 +249,7 @@ func TestLimits(t *testing.T) {
 
 	for want, e := range map[string]officecrypt.ODFEntry{
 		"MaxSpinCount": {Iterations: 20_000_000},
+		"MaxKDFPasses": {Argon2id: &officecrypt.Argon2Params{Time: 17, Memory: 64, Threads: 1}},
 		"MaxKDFMemory": {Argon2id: &officecrypt.Argon2Params{Time: 1, Memory: 1<<20 + 1, Threads: 1}},
 	} {
 		_, err := e.Decrypt("pw", nil)
@@ -272,7 +282,6 @@ func TestInvalidArguments(t *testing.T) {
 		return officecrypt.Encrypt(io.Discard, bytes.NewReader(nil), 0, pw, opts...)
 	}
 	for name, err := range map[string]error{
-		"no password":   encrypt(""),
 		"long password": encrypt(string(make([]byte, 256))),
 		"key bits":      encrypt("pw", officecrypt.WithKeyBits(100)),
 		"hash":          encrypt("pw", officecrypt.WithHash(crypto.MD5)),
@@ -354,7 +363,7 @@ func TestSummaryStream(t *testing.T) {
 		}
 	}
 	for _, n := range []int{0, 11, len(sealed) - 1} {
-		if _, err := d.DecryptSummary(sealed[:n]); !errors.Is(err, diag.ErrEncryption) {
+		if _, err := d.DecryptSummary(sealed[:n]); !errors.Is(err, diag.ErrFormat) {
 			t.Error(n, err)
 		}
 	}
@@ -387,40 +396,67 @@ func TestPasswordHash(t *testing.T) {
 	}
 }
 
-// The two modes of Blowfish, with a stand-in for the cipher, and AES-GCM.
-func TestODFModes(t *testing.T) {
-	plain := pattern(3000)
-	sum := sha256.Sum256(plain[:1024])
-	salt, iv := pattern(16), pattern(16)
-	start := sha1.Sum([]byte("pw"))
-	key, _ := pbkdf2.Key(sha1.New, string(start[:]), salt, 10, 16)
-	block, _ := aes.NewCipher(key)
-	standIn := officecrypt.ODFAlgorithms{Blowfish: func(key, iv []byte, cfb8, decrypt bool) (cipher.Stream, error) {
-		b, err := aes.NewCipher(key)
-		if !cfb8 {
-			iv = make([]byte, 16) // any other key stream
-		}
-		return cipher.NewCTR(b, iv), err
-	}}
-	e := officecrypt.ODFEntry{Cipher: officecrypt.ODFBlowfishCFB, Salt: salt, IV: iv, Iterations: 10, ChecksumHash: crypto.SHA256, Checksum: sum[:]}
-	// Only the second mode tried gives the checksum.
-	sealed := make([]byte, len(plain))
-	cipher.NewCTR(block, iv).XORKeyStream(sealed, plain)
-	got, err := e.Decrypt("pw", sealed, officecrypt.WithODFAlgorithms(standIn))
-	if err != nil || !bytes.Equal(got, plain) {
+// sealCFB encrypts with a cipher that only has decrypters: each byte of the key
+// stream is read by decrypting the ciphertext so far and one zero.
+func sealCFB(t *testing.T, mode func(legacy.Cipher, []byte) (cipher.Stream, error), key, iv, plain []byte) []byte {
+	b, err := legacy.NewBlowfish(key)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.Decrypt("pw", sealed); !errors.Is(err, diag.ErrUnsupported) {
-		t.Error("without Blowfish:", err)
+	sealed := make([]byte, 0, len(plain))
+	for _, p := range plain {
+		s, err := mode(b, iv)
+		if err != nil {
+			t.Fatal(err)
+		}
+		buf := append(bytes.Clone(sealed), 0)
+		s.XORKeyStream(buf, buf)
+		sealed = append(sealed, p^buf[len(buf)-1])
+	}
+	return sealed
+}
+
+// Both feedback sizes of Blowfish are read, with either derivation, and AES-GCM.
+func TestODFModes(t *testing.T) {
+	plain := pattern(1500)
+	sum := sha256.Sum256(plain[:1024])
+	salt, iv := pattern(16), pattern(8)
+	start := sha1.Sum([]byte("pw"))
+	key, _ := pbkdf2.Key(sha1.New, string(start[:]), salt, 10, 16)
+	e := officecrypt.ODFEntry{Cipher: officecrypt.ODFBlowfishCFB, Salt: salt, IV: iv, Iterations: 10, ChecksumHash: crypto.SHA256, Checksum: sum[:]}
+	for name, mode := range map[string]func(legacy.Cipher, []byte) (cipher.Stream, error){
+		"cfb64": legacy.NewCFBDecrypter, "cfb8": legacy.NewCFB8Decrypter,
+	} {
+		sealed := sealCFB(t, mode, key, iv, plain)
+		if got, err := e.Decrypt("pw", sealed); err != nil || !bytes.Equal(got, plain) {
+			t.Fatal(name, err)
+		}
+		if _, err := e.Decrypt("other", sealed); !errors.Is(err, diag.ErrPassword) {
+			t.Error(name, "wrong password:", err)
+		}
+	}
+
+	// Argon2id, with the parameters in the order of the manifest.
+	start256 := sha256.Sum256([]byte("pw"))
+	key, err := argon2.Key(start256[:], salt, argon2.Params{Passes: 2, Memory: 128, Lanes: 4}, 32)
+	if err != nil {
+		t.Fatal(err)
+	}
+	block, _ := aes.NewCipher(key)
+	g, _ := cipher.NewGCM(block)
+	nonce := pattern(12)
+	a := officecrypt.ODFEntry{Cipher: officecrypt.ODFAES256GCM, StartKeyHash: crypto.SHA256, Salt: salt,
+		Argon2id: &officecrypt.Argon2Params{Time: 2, Memory: 128, Threads: 4}}
+	if got, err := a.Decrypt("pw", g.Seal(bytes.Clone(nonce), nonce, plain, nil)); err != nil || !bytes.Equal(got, plain) {
+		t.Fatal("argon2id:", err)
 	}
 
 	key, _ = pbkdf2.Key(sha1.New, string(start[:]), salt, 10, 32)
 	block, _ = aes.NewCipher(key)
-	g, _ := cipher.NewGCM(block)
-	nonce := pattern(12)
-	sealed = g.Seal(bytes.Clone(nonce), nonce, plain, nil)
+	g, _ = cipher.NewGCM(block)
+	sealed := g.Seal(bytes.Clone(nonce), nonce, plain, nil)
 	e = officecrypt.ODFEntry{Cipher: officecrypt.ODFAES256GCM, Salt: salt, Iterations: 10}
-	if got, err = e.Decrypt("pw", sealed); err != nil || !bytes.Equal(got, plain) {
+	if got, err := e.Decrypt("pw", sealed); err != nil || !bytes.Equal(got, plain) {
 		t.Fatal(err)
 	}
 	sealed[20] ^= 1
@@ -454,5 +490,28 @@ func TestDamagedContainer(t *testing.T) {
 	}
 	if d := p.Defects(); len(d) == 0 || d[0].Code != "packaging.compound-damaged" {
 		t.Error("defects:", d)
+	}
+}
+
+// Both feedback sizes of Blowfish against another implementation: the
+// ciphertexts are from libgcrypt 1.12.0, with the key derived from the password
+// "pw" as OpenDocument derives it.
+func TestODFBlowfishVectors(t *testing.T) {
+	const plain = "OpenDocument entries are deflated, then encrypted; 8-bit feedback."
+	sum := sha256.Sum256([]byte(plain))
+	e := officecrypt.ODFEntry{Cipher: officecrypt.ODFBlowfishCFB, Iterations: 10, ChecksumHash: crypto.SHA256, Checksum: sum[:],
+		Salt: []byte{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15},
+		IV:   []byte{0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7}}
+	for name, sealed := range map[string]string{
+		"cfb64": "79d255c7a5734076e729ce1657566757f1bdb36a914b031d8026a7a3a93ffd323b4e553a922adf448e3893be4424b9d9fae80f32a9e92e331a02798d75549ddcae20",
+		"cfb8":  "7919931a816523b07b8805d3cf69c46b7fedfd42ba4b0370d071434dc1489120fbe15d569ea78614ee9c7ba948042111c9d4cf1a2b6356f55b4256c8aba5f822854b",
+	} {
+		data, err := hex.DecodeString(sealed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := e.Decrypt("pw", data); err != nil || string(got) != plain {
+			t.Errorf("%s: %q, %v", name, got, err)
+		}
 	}
 }

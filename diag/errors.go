@@ -19,7 +19,8 @@ var (
 	// ErrPassword reports encrypted input opened without a password, or with
 	// the wrong one.
 	ErrPassword = errors.New("onedocument: password required or incorrect")
-	// ErrEncryption reports encryption data that is damaged or inconsistent.
+	// ErrEncryption reports encrypted data that cannot be decrypted or fails
+	// its integrity check. Encryption data that is malformed is ErrFormat.
 	ErrEncryption = errors.New("onedocument: encryption cannot be processed")
 	// ErrLimit reports input that exceeds one of the [Limits]. The error is a
 	// [*LimitError].
