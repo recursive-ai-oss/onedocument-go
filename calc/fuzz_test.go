@@ -78,7 +78,7 @@ func FuzzEval(f *testing.F) {
 	for _, s := range []string{
 		"SUM(A1:B3)*2", "MAP(A1:A3,LAMBDA(x,x&\"%\"))", "INDEX(SEQUENCE(3,3),2)", "FILTER(A:A,A:A>1)", "\"1/2/2020\"+\"$5\"",
 		"REDUCE(0,A1:B2,SUM)", "LET(a,{1;2},a*TRANSPOSE)", "Sales[@Price]+SUM(Sheet1:Sheet3!A1)", "fact(10)", "MATCH(\"*b\",D:D,0)",
-		"IF({1,0},A1:A3,1/0)", "CHOOSE({1,2},A1,B1:B3)", "A1.:.C9 @B:B", "DATE(99999,99999,99999)",
+		"IF({1,0},A1:A3,1/0)", "CHOOSE({1,2},A1,B1:B3)", "SUMIFS(B:B,A:A,\"<>a*\",B1:B1048576,\">=1\")+COUNTIF(A:A,A1:A3)", "A1.:.C9 @B:B", "DATE(99999,99999,99999)",
 		// One input per limit of the evaluator: steps, array cells,
 		// recursion and text length.
 		"REDUCE(0,SEQUENCE(100000),LAMBDA(a,b,a+b))", "SEQUENCE(1000000,16000)", "LET(f,LAMBDA(g,g(g)),f(f))",
