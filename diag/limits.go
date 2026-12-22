@@ -1,0 +1,64 @@
+package diag
+
+// Limits bounds what reading an untrusted file may consume. Every limit is
+// checked before the memory it governs is allocated, and exceeding one is a
+// [*LimitError]; nothing is silently truncated.
+//
+// A field that is zero or negative takes its default, so the zero value is the
+// default set of limits. To raise a limit set the field to a larger number.
+// DTDs and entity declarations in XML are always refused: there is no limit to
+// raise.
+type Limits struct {
+	// MaxTotalSize bounds the uncompressed size of all parts together.
+	// Default 2 GiB.
+	MaxTotalSize int64
+	// MaxExpansionRatio bounds uncompressed size divided by compressed size,
+	// for inputs that expand to more than 32 MiB. Default 200.
+	MaxExpansionRatio int64
+	// MaxParts bounds the number of zip entries, Flat OPC parts or compound
+	// file directory entries. Default 50,000.
+	MaxParts int
+	// MaxPartSize bounds one part held in memory, and one token of a part
+	// that is streamed. Default 1 GiB.
+	MaxPartSize int64
+	// MaxXMLDepth bounds the number of open elements. Default 256.
+	MaxXMLDepth int
+	// MaxXMLAttributes bounds the attributes of one element, namespace
+	// declarations included. Default 256.
+	MaxXMLAttributes int
+	// MaxXMLNameLength bounds the length in bytes of an element or attribute
+	// name, prefix included. Default 1,024; at most 65,535.
+	MaxXMLNameLength int
+	// MaxXMLNodes bounds the nodes of one XML part held as a tree; streaming
+	// reading is not bound by it. Default 16,777,216.
+	MaxXMLNodes int
+	// MaxDefects bounds the repaired and dropped defects that are kept; the
+	// rest are only counted. Default 10,000.
+	MaxDefects int
+}
+
+// WithDefaults returns the limits with every unset field replaced by its
+// default.
+func (l Limits) WithDefaults() Limits {
+	def64 := func(p *int64, d int64) {
+		if *p <= 0 {
+			*p = d
+		}
+	}
+	def := func(p *int, d int) {
+		if *p <= 0 {
+			*p = d
+		}
+	}
+	def64(&l.MaxTotalSize, 2<<30)
+	def64(&l.MaxExpansionRatio, 200)
+	def(&l.MaxParts, 50_000)
+	def64(&l.MaxPartSize, 1<<30)
+	def(&l.MaxXMLDepth, 256)
+	def(&l.MaxXMLAttributes, 256)
+	def(&l.MaxXMLNameLength, 1024)
+	l.MaxXMLNameLength = min(l.MaxXMLNameLength, 0xFFFF)
+	def(&l.MaxXMLNodes, 16<<20)
+	def(&l.MaxDefects, 10_000)
+	return l
+}
