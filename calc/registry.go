@@ -42,8 +42,8 @@ type Function struct {
 	Volatile bool
 	// HandlesErrors lets error values reach the function. Otherwise the first
 	// error in an ArgScalar or ArgArray argument, from the left, is the
-	// result and the function is not called. ArgAny arguments are never
-	// checked.
+	// result and the function is not called; when the call lifts over an array,
+	// this holds element by element. ArgAny arguments are never checked.
 	HandlesErrors bool
 	// Eval computes the function. Omitted arguments are blank values for which
 	// [Value.IsMissing] is true. The slice is only valid during the call. The

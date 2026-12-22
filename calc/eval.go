@@ -167,6 +167,10 @@ type Lambda struct {
 	body     Node
 	env      *scope
 	builtin  *Function
+	// set makes the value a list of functions, as HSTACK(SUM, COUNT) does for
+	// GROUPBY. It can't be called itself.
+	set    []*Lambda
+	across bool // the list was joined side by side
 }
 
 // Call is the state of an evaluation that a function sees. It is only valid
@@ -713,7 +717,7 @@ func (c *Call) invokeNodes(l *Lambda, args []Node) Value {
 // arguments is #VALUE!, and recursion deeper than allowed is #NUM!.
 func (c *Call) Invoke(l *Lambda, args ...Value) Value {
 	c.step(1)
-	if l == nil {
+	if l == nil || l.set != nil {
 		return ErrorValue(ErrorValueError)
 	}
 	if f := l.builtin; f != nil {

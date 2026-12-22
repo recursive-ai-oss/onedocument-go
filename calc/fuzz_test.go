@@ -97,6 +97,12 @@ func FuzzEval(f *testing.F) {
 		// recursion and text length.
 		"REDUCE(0,SEQUENCE(100000),LAMBDA(a,b,a+b))", "SEQUENCE(1000000,16000)", "LET(f,LAMBDA(g,g(g)),f(f))",
 		"REDUCE(\"xxxxxxxxxxxxxxxx\",SEQUENCE(20),LAMBDA(a,b,a&a))",
+		// Array, grouping and pattern functions.
+		"SORT(UNIQUE(A1:B3),{1,2},-1)", "SORTBY(A1:A3,B1:B3,-1)", "TAKE(DROP(A:C,-1),2,-2)", "EXPAND(VSTACK(A1:B2,1),9,9,0)",
+		"WRAPCOLS(TOCOL(A1:C3,3),2)", "CHOOSECOLS(HSTACK(A1:B2,C1),-1,1)", "TRIMRANGE(A:D,2,1)", "RANDARRAY(3,3,1,9,TRUE)",
+		"SCAN(,A1:B3,SUM)", "BYCOL(A1:C3,LAMBDA(c,ROWS(c)))", "GROUPBY(A1:B9,C1:D9,HSTACK(SUM,PERCENTOF),3,-2,{-1,3})",
+		"PIVOTBY(A1:A9,B1:C9,C1:C9,VSTACK(SUM,COUNT),,2,-2,-2,3,A1:A9,4)", "REGEXEXTRACT(A1:A3,\"(?<=a)(b+)\",2)",
+		"REGEXREPLACE(\"aaaaaaaaaaaaaaaaaaaaaaaa!\",\"(a+)+$\",\"$1\",-1)",
 	} {
 		f.Add(s)
 	}

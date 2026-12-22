@@ -29,6 +29,8 @@
 //
 // Formula text is untrusted input. Parsing bounds its length and nesting, and
 // an evaluation bounds its work, the size of arrays, recursion and depth.
+// Regular-expression patterns, which have PCRE2's syntax, are bounded too: a
+// pattern that is too large, or a match that takes too long, is #VALUE!.
 // Memory in use during an evaluation is in proportion to [MaxSteps].
 //
 // # Errors

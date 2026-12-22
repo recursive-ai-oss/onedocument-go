@@ -15,6 +15,9 @@ func init() {
 		Function{Name: "ISOMITTED", MinArgs: 1, MaxArgs: 1, Params: over, Eval: isOmitted},
 		Function{Name: "MAP", MinArgs: 2, MaxArgs: 254, Params: over, Eval: mapFunc},
 		Function{Name: "REDUCE", MinArgs: 2, MaxArgs: 3, Params: over, HandlesErrors: true, Eval: reduce},
+		Function{Name: "SCAN", MinArgs: 2, MaxArgs: 3, Params: over, HandlesErrors: true, Eval: scanFunc},
+		Function{Name: "BYROW", MinArgs: 2, MaxArgs: 2, Params: over, Eval: byLine(false)},
+		Function{Name: "BYCOL", MinArgs: 2, MaxArgs: 2, Params: over, Eval: byLine(true)},
 		Function{Name: "MAKEARRAY", MinArgs: 3, MaxArgs: 3, Params: []ArgKind{ArgScalar, ArgScalar, ArgAny}, Eval: makeArray},
 	)
 }
@@ -75,6 +78,9 @@ func lambdaArgument(v Value, n int) (*Lambda, Value) {
 }
 
 func (l *Lambda) takes(n int) bool {
+	if l.set != nil {
+		return false
+	}
 	if l.builtin != nil {
 		return l.builtin.accepts(n)
 	}
@@ -168,26 +174,98 @@ func mapFunc(c *Call, args []Value) Value {
 	return ArrayValue(out)
 }
 
-func reduce(c *Call, args []Value) Value {
-	l, bad := lambdaArgument(args[len(args)-1], 2)
-	if l == nil {
-		return bad
+// accumulation reads the arguments of REDUCE and SCAN: the lambda, the array
+// and the initial value. Without one, the first element starts the
+// accumulation and is not passed to the lambda; skip is then 1.
+func (c *Call) accumulation(args []Value) (l *Lambda, s source, acc Value, skip int, failed Value) {
+	if l, failed = lambdaArgument(args[len(args)-1], 2); l == nil {
+		return
 	}
-	var acc Value
 	array := args[0]
 	if len(args) == 3 {
 		acc, array = args[0], args[1]
 	}
 	s, code := c.source(array)
 	if code != 0 {
-		return ErrorValue(code)
+		return nil, s, acc, 0, ErrorValue(code)
 	}
-	for r := range s.rows {
-		for k := range s.cols {
-			acc = c.Invoke(l, acc, s.at(r, k))
-		}
+	if len(args) < 3 || acc.missing {
+		acc, skip = s.at(0, 0), 1
+	}
+	return l, s, acc, skip, Value{}
+}
+
+func reduce(c *Call, args []Value) Value {
+	l, s, acc, skip, failed := c.accumulation(args)
+	if l == nil {
+		return failed
+	}
+	for i := skip; i < s.rows*s.cols; i++ {
+		acc = c.Invoke(l, acc, s.at(i/s.cols, i%s.cols))
 	}
 	return acc
+}
+
+func scanFunc(c *Call, args []Value) Value {
+	l, s, acc, skip, failed := c.accumulation(args)
+	if l == nil {
+		return failed
+	}
+	out := c.NewArray(s.rows, s.cols)
+	if skip == 1 {
+		out.data[0] = c.element(acc)
+	}
+	for i := skip; i < len(out.data); i++ {
+		v, ok := c.single(l, acc, s.at(i/s.cols, i%s.cols))
+		if !ok {
+			return ErrorValue(ErrorCalc)
+		}
+		acc, out.data[i] = v, v
+	}
+	return ArrayValue(out)
+}
+
+// byLine calls a lambda once for each row, or column, of an array. A
+// reference is handed over as a reference to the row or column.
+func byLine(columns bool) func(*Call, []Value) Value {
+	return func(c *Call, args []Value) Value {
+		l, bad := lambdaArgument(args[1], 1)
+		if l == nil {
+			return bad
+		}
+		s, code := c.source(args[0])
+		if code != 0 {
+			return ErrorValue(code)
+		}
+		b := arrayBlock(s)
+		if s.v.kind != KindReference {
+			b.v = ArrayValue(asArray(s.v))
+		}
+		n := s.rows
+		if columns {
+			n = s.cols
+		}
+		var out *Array
+		if columns {
+			out = c.NewArray(1, n)
+		} else {
+			out = c.NewArray(n, 1)
+		}
+		for i := range n {
+			var line Value
+			if columns {
+				line = c.part(b, 0, s.rows, i, i+1)
+			} else {
+				line = c.part(b, i, i+1, 0, s.cols)
+			}
+			v, ok := c.single(l, line)
+			if !ok {
+				return ErrorValue(ErrorCalc)
+			}
+			out.data[i] = v
+		}
+		return ArrayValue(out)
+	}
 }
 
 func makeArray(c *Call, args []Value) Value {

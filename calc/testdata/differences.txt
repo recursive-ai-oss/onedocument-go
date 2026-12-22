@@ -361,3 +361,26 @@ financial fin.EFFECT.6
 
 # NOW was recorded at a time of day the test clock does not repeat.
 datetime dt1
+
+# Excel drew its own random numbers.
+look015 look015.t9560
+look015 look015.t9561
+look015 look015.t9563
+look016 look016.t9619
+math ma4192
+math ma4196
+math ma4204
+math ma4205
+math ma4223
+math ma4243
+math ma4252
+math ma4254
+math ma4261
+math ma4273
+math ma4278
+math ma4304
+math ma4309
+
+# A list of sort orders for one SORTBY key answers {"a",0} in Excel, which no
+# reading of the arguments explains; it is refused here.
+look015 look015.t9450

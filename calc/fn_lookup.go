@@ -282,11 +282,6 @@ func lookup(c *Call, args []Value) Value {
 	return r.at(c, row, col)
 }
 
-// lookupPattern reads the regular expression match mode of XMATCH and
-// XLOOKUP. The functions that handle regular expressions set it; without
-// them the mode is #VALUE!.
-var lookupPattern func(c *Call, pattern string) (accept func(string) bool, ok bool)
-
 // extended is the search XMATCH and XLOOKUP share. match is 0 for an equal
 // value, -1 or 1 for the next smaller or larger one, 2 for wildcards and 3
 // for a regular expression; search is 1 or -1 for first to last and back, 2
@@ -316,14 +311,26 @@ func (c *Call) extended(want Value, list *lookList, args []Value, matchAt int) (
 		w := compileWildcard(want.str)
 		return list.matching(func(s string) bool { return w.match(c, s) }, reverse), 0
 	case mode == 3:
-		if lookupPattern == nil || want.kind != KindText {
+		if want.kind != KindText {
 			return 0, ErrorValueError
 		}
-		accept, ok := lookupPattern(c, want.str)
-		if !ok {
-			return 0, ErrorValueError
+		matches, code := c.regexMatcher(want.str, false)
+		if code != 0 {
+			return 0, code
 		}
-		return list.matching(accept, reverse), 0
+		var failed ErrorCode // the pattern ran past the matching limit
+		at := list.matching(func(s string) bool {
+			if failed != 0 {
+				return false
+			}
+			ok, code := matches(s)
+			failed = code
+			return ok && code == 0
+		}, reverse)
+		if failed != 0 {
+			return 0, failed
+		}
+		return at, 0
 	}
 	return list.nearest(want, mode, reverse), 0
 }
