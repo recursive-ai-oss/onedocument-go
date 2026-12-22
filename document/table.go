@@ -708,11 +708,18 @@ func (c Cell) SetText(text string) error {
 			break
 		}
 	}
+	var old []markup.Node
 	for n := range c.node.Elements() {
 		if !isW(n, "tcPr") {
-			if err := n.Remove(); err != nil {
-				return err
-			}
+			old = append(old, n)
+		}
+	}
+	if err := c.d.release(c.part, old); err != nil {
+		return err
+	}
+	for _, n := range old {
+		if err := n.Remove(); err != nil {
+			return err
 		}
 	}
 	if text != "" {

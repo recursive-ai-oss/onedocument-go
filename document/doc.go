@@ -26,6 +26,15 @@
 // as Word combines them. Resolved values are cached until the document is
 // edited.
 //
+// # What stands beside the text
+//
+// Fields ([Field]), bookmarks ([Bookmark]), links ([Link]), footnotes and
+// endnotes, comments ([Comment]), content controls ([ContentControl]), editing
+// protection ([Protection]) and settings ([Settings]) are views of the same
+// kind. Removing content takes with it the notes and comments that only it
+// referred to, and leaves no half of a field, a range or a reference behind.
+// Fields are not evaluated: they show the result the file stores.
+//
 // # Concurrency
 //
 // A Document may be read by several goroutines at once, but not while one of

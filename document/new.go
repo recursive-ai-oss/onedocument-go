@@ -98,6 +98,12 @@ func builtInStyle(name string) (builtIn, bool) {
 		{id: "Header", name: "header", typ: ParagraphStyle, para: `<w:tabs><w:tab w:val="center" w:pos="4680"/><w:tab w:val="right" w:pos="9360"/></w:tabs><w:spacing w:after="0" w:line="240" w:lineRule="auto"/>`},
 		{id: "Footer", name: "footer", typ: ParagraphStyle, para: `<w:tabs><w:tab w:val="center" w:pos="4680"/><w:tab w:val="right" w:pos="9360"/></w:tabs><w:spacing w:after="0" w:line="240" w:lineRule="auto"/>`},
 		{id: "Hyperlink", name: "Hyperlink", typ: CharacterStyle, run: `<w:color w:val="0563C1"/><w:u w:val="single"/>`},
+		{id: "FootnoteText", name: "footnote text", typ: ParagraphStyle, para: `<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>`, run: `<w:sz w:val="20"/><w:szCs w:val="20"/>`},
+		{id: "FootnoteReference", name: "footnote reference", typ: CharacterStyle, run: `<w:vertAlign w:val="superscript"/>`},
+		{id: "EndnoteText", name: "endnote text", typ: ParagraphStyle, para: `<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>`, run: `<w:sz w:val="20"/><w:szCs w:val="20"/>`},
+		{id: "EndnoteReference", name: "endnote reference", typ: CharacterStyle, run: `<w:vertAlign w:val="superscript"/>`},
+		{id: "CommentText", name: "annotation text", typ: ParagraphStyle, para: `<w:spacing w:line="240" w:lineRule="auto"/>`, run: `<w:sz w:val="20"/><w:szCs w:val="20"/>`},
+		{id: "CommentReference", name: "annotation reference", typ: CharacterStyle, run: `<w:sz w:val="16"/><w:szCs w:val="16"/>`},
 		{id: "TableGrid", name: "Table Grid", typ: TableStyle, para: `<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>`},
 	} {
 		if strings.EqualFold(b.name, name) || strings.EqualFold(b.id, name) {
@@ -110,7 +116,8 @@ func builtInStyle(name string) (builtIn, bool) {
 // AddBuiltIn returns the style of that name, adding one of Word's built-in
 // styles if the document lacks it: "Heading 1" to "Heading 9", "Title",
 // "Subtitle", "Caption", "List Paragraph", "Quote", "Header", "Footer",
-// "Hyperlink" and "Table Grid". The definitions are plain: they use no theme.
+// "Hyperlink", "Table Grid", and the "footnote", "endnote" and "annotation"
+// pairs of "text" and "reference" styles. The definitions are plain: they use no theme.
 func (s Styles) AddBuiltIn(name string) (Style, error) {
 	b, known := builtInStyle(name)
 	if !known {

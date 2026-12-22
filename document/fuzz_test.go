@@ -59,7 +59,55 @@ func resolveAll(d *document.Document) error {
 		for range s.Blocks() {
 		}
 	}
+	if err := readItems(d); err != nil {
+		return err
+	}
 	return d.WriteText(io.Discard)
+}
+
+// readItems walks what a document holds beside its blocks.
+func readItems(d *document.Document) error {
+	fields, err := d.Fields()
+	if err != nil {
+		return err
+	}
+	for _, f := range fields {
+		f.Code()
+		f.Start()
+		f.ResultRange()
+	}
+	bookmarks, err := d.Bookmarks()
+	if err != nil {
+		return err
+	}
+	for _, b := range bookmarks {
+		b.Text()
+		b.Range()
+	}
+	for _, c := range d.Comments() {
+		c.Info()
+		c.Parent()
+		c.Done()
+		c.Range()
+		c.AnchorText()
+	}
+	controls, err := d.ContentControls()
+	if err != nil {
+		return err
+	}
+	for _, c := range controls {
+		c.Type()
+		c.Level()
+		c.Text()
+		c.Items()
+		c.Checked()
+		c.BoundValue()
+	}
+	d.Footnotes()
+	d.Protection()
+	d.Settings()
+	_, err = d.Permissions()
+	return err
 }
 
 func FuzzOpen(f *testing.F) {
@@ -69,6 +117,7 @@ func FuzzOpen(f *testing.F) {
 		`<w:style w:styleId="Loop"><w:basedOn w:val="Loop"/><w:link w:val="Loop"/></w:style>`,
 		`<w:abstractNum w:abstractNumId="0"><w:numStyleLink w:val="N"/></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>`)
 	f.Add(tracked, "", "")
+	f.Add(annotated, "", "")
 	f.Fuzz(func(t *testing.T, body, styles, numbering string) {
 		data := parts(t, map[string]string{"body": body, "styles": styles, "numbering": numbering, "header": "<w:p/>"})
 		d, err := document.OpenBytes(data)
@@ -127,4 +176,21 @@ func TestHostileValues(t *testing.T) {
 	if err := resolveAll(d); err != nil {
 		t.Error(err)
 	}
+}
+
+const annotated = `<w:p><w:bookmarkStart w:id="1" w:name="a"/><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText>IF </w:instrText></w:r>` +
+	`<w:fldSimple w:instr="PAGE"/><w:r><w:fldChar w:fldCharType="separate"/></w:r></w:p><w:sdt><w:sdtPr><w:dataBinding w:xpath="/a[0]/@" w:storeItemID="x"/></w:sdtPr>` +
+	`<w:sdtContent><w:p><w:commentRangeStart w:id="2"/><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:sdtContent></w:sdt><w:bookmarkEnd w:id="1"/>`
+
+func FuzzParseFieldCode(f *testing.F) {
+	f.Add(`HYPERLINK "a\"b" \l x \*MERGEFORMAT`)
+	f.Add(`= 1 + "\" \# 0`)
+	f.Add(`\`)
+	f.Add(`TOC \o "1-3" \`)
+	f.Fuzz(func(t *testing.T, instr string) {
+		c := document.ParseFieldCode(instr)
+		if len(c.Arguments)+len(c.Switches) > len(instr) {
+			t.Errorf("%q: %d arguments and %d switches", instr, len(c.Arguments), len(c.Switches))
+		}
+	})
 }

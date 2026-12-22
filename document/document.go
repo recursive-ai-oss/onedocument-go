@@ -298,6 +298,9 @@ var partInfo = map[string]struct{ file, contentType, root string }{
 	"settings":  {"settings", ctBase + "settings+xml", "settings"},
 	"header":    {"header", ctBase + "header+xml", "hdr"},
 	"footer":    {"footer", ctBase + "footer+xml", "ftr"},
+	"footnotes": {"footnotes", ctBase + "footnotes+xml", "footnotes"},
+	"endnotes":  {"endnotes", ctBase + "endnotes+xml", "endnotes"},
+	"comments":  {"comments", ctBase + "comments+xml", "comments"},
 }
 
 const xmlHeader = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` + "\r\n"
@@ -457,41 +460,7 @@ func (d *Document) SetEvenAndOddHeaders(on bool) error {
 	if !on {
 		return removeAll(root, "evenAndOddHeaders")
 	}
-	return replaceSetting(root, "evenAndOddHeaders", writer(root).el("evenAndOddHeaders", ""))
-}
-
-// replaceSetting is replaceChild for w:settings, whose sequence is long: an
-// element listed after defaultTabStop goes before the first element that the
-// schema puts later.
-func replaceSetting(root markup.Node, local, fragment string) error {
-	if old := root.Child(nsW, local); !old.IsZero() {
-		_, err := old.ReplaceXML(fragment)
-		return err
-	}
-	if local == "evenAndOddHeaders" {
-		for c := range root.Elements() {
-			switch wName(c) {
-			case "bookFoldRevPrinting", "bookFoldPrinting", "bookFoldPrintingSheets", "drawingGridHorizontalSpacing",
-				"drawingGridVerticalSpacing", "displayHorizontalDrawingGridEvery", "displayVerticalDrawingGridEvery",
-				"doNotUseMarginsForDrawingGridOrigin", "drawingGridHorizontalOrigin", "drawingGridVerticalOrigin",
-				"doNotShadeFormData", "noPunctuationKerning", "characterSpacingControl", "printTwoOnOne",
-				"strictFirstAndLastChars", "noLineBreaksAfter", "noLineBreaksBefore", "savePreviewPicture",
-				"doNotValidateAgainstSchema", "saveInvalidXml", "ignoreMixedContent", "alwaysShowPlaceholderText",
-				"doNotDemarcateInvalidXml", "saveXmlDataOnly", "useXSLTWhenSaving", "saveThroughXslt", "showXMLTags",
-				"alwaysMergeEmptyNamespace", "updateFields", "hdrShapeDefaults", "footnotePr", "endnotePr", "compat",
-				"docVars", "rsids", "mathPr", "attachedSchema", "themeFontLang", "clrSchemeMapping",
-				"doNotIncludeSubdocsInStats", "doNotAutoCompressPictures", "forceUpgrade", "captions",
-				"readModeInkLockDown", "smartTagType", "schemaLibrary", "shapeDefaults", "doNotEmbedSmartTags",
-				"decimalSymbol", "listSeparator":
-				_, err := c.InsertXMLBefore(fragment)
-				return err
-			}
-		}
-		_, err := root.AppendXML(fragment)
-		return err
-	}
-	_, err := insertOrdered(root, settingsOrder, local, fragment)
-	return err
+	return replaceChild(root, settingsOrder, "evenAndOddHeaders", writer(root).el("evenAndOddHeaders", ""))
 }
 
 // DefaultTabStop returns the distance between the tab stops a paragraph has

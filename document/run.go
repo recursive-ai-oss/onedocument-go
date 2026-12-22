@@ -39,11 +39,18 @@ func (r Run) Text() string {
 // SetText replaces the content of the run with text; tabs, line feeds and form
 // feeds become tabs, line breaks and page breaks.
 func (r Run) SetText(text string) error {
+	var old []markup.Node
 	for c := range r.node.Elements() {
 		if !isW(c, "rPr") {
-			if err := c.Remove(); err != nil {
-				return err
-			}
+			old = append(old, c)
+		}
+	}
+	if err := r.p.d.release(r.p.part, old); err != nil {
+		return err
+	}
+	for _, c := range old {
+		if err := c.Remove(); err != nil {
+			return err
 		}
 	}
 	if text == "" {
@@ -54,7 +61,7 @@ func (r Run) SetText(text string) error {
 }
 
 // Remove deletes the run.
-func (r Run) Remove() error { return r.node.Remove() }
+func (r Run) Remove() error { return r.p.d.removeNode(r.p.part, r.node) }
 
 func (r Run) rPr() markup.Node { return r.node.Child(nsW, "rPr") }
 

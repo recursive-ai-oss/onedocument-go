@@ -220,6 +220,9 @@ func (p Paragraph) SetText(text string) error {
 	rPr := ""
 	var first Run
 	for r := range p.Runs() {
+		if !r.node.Child(nsW, "commentReference").IsZero() {
+			continue
+		}
 		if n := r.rPr(); !n.IsZero() {
 			rPr = string(n.XML())
 		}
@@ -228,14 +231,32 @@ func (p Paragraph) SetText(text string) error {
 	}
 	// A first run of the paragraph itself is kept, with what else it says.
 	keep := text != "" && !first.IsZero() && first.node.Parent() == p.node
+	var old, anchors []markup.Node
 	for c := range p.node.Elements() {
 		name := c.Name()
 		if (!keep || c != first.node) && (name.Space == nsW && contentElements[name.Local] || name.Space == nsM || name.Space == nsMC) {
-			if err := c.Remove(); err != nil {
-				return err
+			// The run that anchors a comment stays, after the new text.
+			if isW(c, "r") && !c.Child(nsW, "commentReference").IsZero() {
+				anchors = append(anchors, c)
+				continue
 			}
+			old = append(old, c)
 		}
 	}
+	if err := p.d.release(p.part, old); err != nil {
+		return err
+	}
+	for _, c := range old {
+		if err := c.Remove(); err != nil {
+			return err
+		}
+	}
+	defer func() {
+		for _, a := range anchors {
+			// Moving a child to the end of its own parent cannot fail.
+			_ = p.node.AppendChild(a)
+		}
+	}()
 	if text == "" {
 		return nil
 	}
@@ -310,7 +331,7 @@ func (p Paragraph) Remove() error {
 			return p.SetText("")
 		}
 	}
-	return p.node.Remove()
+	return p.d.removeNode(p.part, p.node)
 }
 
 // TextBoxes iterates over the stories of the text boxes anchored in the

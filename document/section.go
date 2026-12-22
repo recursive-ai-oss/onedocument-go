@@ -251,6 +251,14 @@ func (s *Section) ensureSect() (markup.Node, error) {
 	return s.sect, nil
 }
 
+func (s *Section) edit(change func(sect markup.Node) error) error {
+	sect, err := s.ensureSect()
+	if err != nil {
+		return err
+	}
+	return change(sect)
+}
+
 func (s *Section) set(local string, a ...string) error {
 	sect, err := s.ensureSect()
 	if err != nil {

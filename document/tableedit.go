@@ -121,7 +121,7 @@ func sameStyle(n markup.Node, style string) bool {
 // paragraph gets an empty one.
 func (t Table) Remove() error {
 	parent := t.node.Parent()
-	if err := t.node.Remove(); err != nil {
+	if err := t.d.removeNode(t.part, t.node); err != nil {
 		return err
 	}
 	if !isW(parent, "tc") {
@@ -343,7 +343,7 @@ func (t Table) DeleteRow(index int) error {
 			}
 		}
 	}
-	return rows[index].Remove()
+	return t.d.removeNode(t.part, rows[index])
 }
 
 func (t Table) gridCols() []markup.Node {
@@ -441,9 +441,9 @@ func (t Table) DeleteColumn(column int) error {
 		case cells[at].end-cells[at].start > 1:
 			err = setSpan(cells[at].node, cells[at].end-cells[at].start-1)
 		case len(cells) == 1:
-			err = row.Remove()
+			err = t.d.removeNode(t.part, row)
 		default:
-			err = cells[at].node.Remove()
+			err = t.d.removeNode(t.part, cells[at].node)
 		}
 		if err != nil {
 			return err
