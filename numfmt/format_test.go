@@ -8,6 +8,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"recursiveai.org/go/onedocument/diag"
 )
 
 func TestBeyondRecordedValues(t *testing.T) {
@@ -144,7 +146,7 @@ func TestParseErrors(t *testing.T) {
 	} {
 		var e *Error
 		_, err := Parse(code)
-		if !errors.As(err, &e) || e.Problem != want || !errors.Is(err, ErrSyntax) {
+		if !errors.As(err, &e) || e.Problem != want || !errors.Is(err, ErrSyntax) || !errors.Is(err, diag.ErrInvalid) || errors.Is(err, diag.ErrLimit) {
 			t.Errorf("Parse(%q) = %v, want %s", code, err, want)
 		}
 	}
@@ -154,7 +156,7 @@ func TestLimits(t *testing.T) {
 	if _, err := Parse(strings.Repeat("0", MaxCodeLength)); err != nil {
 		t.Error(err)
 	}
-	if _, err := Parse(strings.Repeat("0", MaxCodeLength+1)); !errors.Is(err, ErrLimit) {
+	if _, err := Parse(strings.Repeat("0", MaxCodeLength+1)); !errors.Is(err, ErrLimit) || !errors.Is(err, diag.ErrLimit) {
 		t.Errorf("long code: %v", err)
 	}
 	long := strings.Repeat("a", MaxTextOutput)

@@ -1,11 +1,12 @@
 package numfmt
 
 import (
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"recursiveai.org/go/onedocument/diag"
 )
 
 // MaxCodeLength is the longest format code, in bytes, that [Parse] accepts.
@@ -15,11 +16,23 @@ const MaxCodeLength = 1024
 
 var (
 	// ErrSyntax reports a format code Excel would refuse. Every [*Error] for
-	// such a code matches it with [errors.Is].
-	ErrSyntax = errors.New("numfmt: invalid format code")
-	// ErrLimit reports a format code longer than [MaxCodeLength].
-	ErrLimit = errors.New("numfmt: format code too long")
+	// such a code matches it with [errors.Is], and it matches
+	// [diag.ErrInvalid].
+	ErrSyntax error = &category{"numfmt: invalid format code", diag.ErrInvalid}
+	// ErrLimit reports a format code longer than [MaxCodeLength]. It matches
+	// [diag.ErrLimit].
+	ErrLimit error = &category{"numfmt: format code too long", diag.ErrLimit}
 )
+
+// category is an error of this package that belongs to one of the categories
+// shared by the module.
+type category struct {
+	message string
+	shared  error
+}
+
+func (c *category) Error() string        { return c.message }
+func (c *category) Is(target error) bool { return target == c.shared }
 
 // Problem names what is wrong with a format code.
 type Problem string

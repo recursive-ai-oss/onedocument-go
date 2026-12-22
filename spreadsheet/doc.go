@@ -1,0 +1,18 @@
+// Package spreadsheet reads, edits, creates and writes Excel workbooks in the
+// Office Open XML formats: XLSX, XLSM, XLTX, XLTM and XLAM.
+//
+// [Open] reads only what is needed to list the sheets. A sheet is parsed the
+// first time it is used, its cells into a compact store and the rest of its
+// markup into a tree that is kept as it was. Saving copies every part that was
+// not changed byte for byte, and in a changed part keeps the elements and
+// attributes this package does not know. Nothing is calculated: the values
+// stored with formulas stand until they are replaced.
+//
+// Rows and columns are numbered from 1, as Excel numbers them. Methods that
+// read a sheet return zero values when the sheet cannot be parsed; [Sheet.Err]
+// says why, methods that change it return the error, and such a sheet is saved
+// as it was.
+//
+// A [Workbook] may be read by several goroutines at once, but not while one of
+// them changes it.
+package spreadsheet
