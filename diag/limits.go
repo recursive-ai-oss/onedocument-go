@@ -42,6 +42,13 @@ type Limits struct {
 	// in bytes. Default 65,536, well above the 8,192 characters Excel lets a
 	// user type, which a file may spell out longer.
 	MaxFormulaLength int
+	// MaxSpinCount bounds the iterations of a password hash, which an
+	// encrypted or protected file declares itself. Default 10,000,000, the
+	// largest value the formats allow; Office writes 100,000.
+	MaxSpinCount int
+	// MaxKDFMemory bounds the memory in bytes that a memory-hard key derivation
+	// may be asked to use. Default 1 GiB.
+	MaxKDFMemory int64
 	// MaxDefects bounds the repaired and dropped defects that are kept; the
 	// rest are only counted. Default 10,000.
 	MaxDefects int
@@ -73,5 +80,7 @@ func (l Limits) WithDefaults() Limits {
 	def(&l.MaxCells, 100_000_000)
 	def(&l.MaxFormulaLength, 64<<10)
 	def(&l.MaxDefects, 10_000)
+	def(&l.MaxSpinCount, 10_000_000)
+	def64(&l.MaxKDFMemory, 1<<30)
 	return l
 }
