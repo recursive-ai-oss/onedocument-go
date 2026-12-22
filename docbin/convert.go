@@ -8,6 +8,7 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/internal/lcid"
 	"recursiveai.org/go/onedocument/opc"
 )
 
@@ -388,7 +389,7 @@ func (c *conversion) writeStyles() error {
 	}
 	// Text without a size is 10 point (sprmCHps).
 	b.WriteString(`<w:sz w:val="20"/><w:szCs w:val="20"/>`)
-	if tag := languageTag(int(f.info.Language)); tag != "" {
+	if tag := lcid.Tag(int(f.info.Language)); tag != "" {
 		b.WriteString(`<w:lang w:val="` + tag + `"/>`)
 	}
 	// Widow and orphan control is on unless switched off (sprmPFWidowControl).

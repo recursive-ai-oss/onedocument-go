@@ -16,8 +16,9 @@ import (
 )
 
 type config struct {
-	lim  diag.Limits
-	size drawing.Size
+	lim     diag.Limits
+	size    drawing.Size
+	defects []diag.Defect
 }
 
 // Option configures [Open] and [New].

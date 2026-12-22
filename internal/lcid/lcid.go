@@ -1,4 +1,6 @@
-package docbin
+// Package lcid maps the language identifiers of the binary Office formats to
+// language tags.
+package lcid
 
 // The language identifiers of [MS-LCID] and their tags: by primary language,
 // and the sublanguages in common use.
@@ -33,6 +35,6 @@ var languages = map[int]string{
 	0x046E: "lb-LU", 0x0470: "ig-NG", 0x0481: "mi-NZ", 0x048C: "prs-AF",
 }
 
-// languageTag returns the tag of a language identifier, or nothing for one
-// that is not listed and for no language.
-func languageTag(lid int) string { return languages[lid] }
+// Tag returns the tag of a language identifier, or nothing for one that is not
+// listed and for no language.
+func Tag(lid int) string { return languages[lid] }

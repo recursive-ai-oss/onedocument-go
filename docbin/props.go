@@ -3,6 +3,8 @@ package docbin
 import (
 	"slices"
 	"strings"
+
+	"recursiveai.org/go/onedocument/internal/lcid"
 )
 
 // charProps is the direct character formatting of a run.
@@ -105,7 +107,7 @@ func (p *charProps) apply(s Sprm, fonts []Font) bool {
 		}
 	}
 	lang := func(attr string) {
-		switch tag := languageTag(s.u16()); {
+		switch tag := lcid.Tag(s.u16()); {
 		case s.u16() == 0x0400:
 			set.reset("noProof")
 		case tag != "":

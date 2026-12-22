@@ -109,6 +109,9 @@ type Shape struct {
 	Properties map[uint16]Property
 	// Children are the shapes of a group.
 	Children []Shape
+	// Data is the data of the shape's container, where the records of the host
+	// format are.
+	Data []byte
 }
 
 // Shape flags of the FSP record (2.2.40).
@@ -142,7 +145,7 @@ func (s *Shape) String(id uint16) string {
 
 // ReadShape reads the data of a shape container.
 func ReadShape(b []byte) Shape {
-	s := Shape{Properties: map[uint16]Property{}}
+	s := Shape{Properties: map[uint16]Property{}, Data: b}
 	for r := range Records(b) {
 		switch r.Type {
 		case FSP:
