@@ -6,6 +6,7 @@ import (
 	"io"
 	"iter"
 	"math"
+	"slices"
 	"unicode/utf16"
 	"unicode/utf8"
 
@@ -150,7 +151,9 @@ func (r *Reader) next() (Record, error) {
 	for len(r.buf) < size {
 		step := min(size-len(r.buf), 64<<10)
 		at := len(r.buf)
-		r.buf = append(r.buf, make([]byte, step)...)
+		// Not append(r.buf, make(...)...), which allocates where the compiler
+		// does not see through it.
+		r.buf = slices.Grow(r.buf, step)[:at+step]
 		if _, err := io.ReadFull(r.r, r.buf[at:]); err != nil {
 			if err == io.EOF || err == io.ErrUnexpectedEOF {
 				err = truncated()
