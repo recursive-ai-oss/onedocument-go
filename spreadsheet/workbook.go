@@ -11,6 +11,8 @@ import (
 	"sync"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/docprops"
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/numfmt"
@@ -47,7 +49,11 @@ type Workbook struct {
 	styles     *Styles
 
 	themeOnce sync.Once
-	theme     [12]uint32
+	theme     *drawing.ThemeColors
+
+	propsOnce sync.Once
+	props     *docprops.Properties
+	propsErr  error
 
 	// chainDropped records that the calculation chain has been removed.
 	chainDropped bool
@@ -229,12 +235,14 @@ func New(opts ...Option) *Workbook {
 	p.Relationships().Add(relOffice, main)
 	sheet := add("/xl/worksheets/sheet1.xml", ctWorksheet, el("worksheet").add(el("sheetData")).document("", nsMain))
 	styles := add("/xl/styles.xml", ctStyles, newStyleSheet().document("", nsMain))
+	theme := add("/xl/theme/theme1.xml", drawing.ThemeContentType, drawing.DefaultTheme())
 	rels, err := main.Relationships()
 	if err != nil {
 		panic("spreadsheet: " + err.Error())
 	}
 	rels.Add(relWorksheet, sheet)
 	rels.Add(relStyles, styles)
+	rels.Add(relTheme, theme)
 	w, err := open(p, c)
 	if err != nil {
 		// Only limits too small to hold an empty workbook lead here.
@@ -244,7 +252,8 @@ func New(opts ...Option) *Workbook {
 }
 
 // Close releases the file of a workbook opened with [OpenFile]; what has not
-// been read yet becomes unreadable.
+// been read yet becomes unreadable. It does nothing for any other workbook: a
+// reader given to [Open] is the caller's to close.
 func (w *Workbook) Close() error { return w.pkg.Close() }
 
 // Package returns the package the workbook is stored in. Changing parts that
@@ -311,13 +320,14 @@ func (w *Workbook) SetDateSystem(s numfmt.DateSystem) error {
 }
 
 // WriteTo writes the workbook. Parts that were not changed are copied as they
-// were.
+// were. out is not closed.
 func (w *Workbook) WriteTo(out io.Writer) (int64, error) {
 	return w.WriteToContext(context.Background(), out)
 }
 
 // WriteToContext is [Workbook.WriteTo], abandoned between parts when ctx is
-// done.
+// done, with the context's error. What has been written by then stays in out,
+// which is not closed.
 func (w *Workbook) WriteToContext(ctx context.Context, out io.Writer) (int64, error) {
 	if err := w.prepare(); err != nil {
 		return 0, err
@@ -342,8 +352,13 @@ func (w *Workbook) prepare() error {
 // that format, whatever [Workbook.Format] is; any other gets Format.
 func (w *Workbook) SaveFile(path string) error { return w.SaveFileContext(context.Background(), path) }
 
-// SaveFileContext is [Workbook.SaveFile], abandoned when ctx is done.
+// SaveFileContext is [Workbook.SaveFile], abandoned between parts when ctx is
+// done, with the context's error; an existing file is then left as it was and
+// no temporary file remains.
 func (w *Workbook) SaveFileContext(ctx context.Context, path string) (err error) {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if err := w.prepare(); err != nil {
 		return err
 	}

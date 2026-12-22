@@ -129,7 +129,13 @@ func (c Cell) Value() Value {
 func (c Cell) str(x *cell) pooled {
 	switch x.kind {
 	case kShared:
-		return c.s.wb.strings().get(x.bits)
+		ss := c.s.wb.strings()
+		if x.bits >= uint64(len(ss.items)) {
+			c.s.badString.Do(func() {
+				c.s.defect("xlsx.shared-string-missing", diag.Dropped, "a cell names a shared string that is not there", c.ref)
+			})
+		}
+		return ss.get(x.bits)
 	case kStr, kInline:
 		return c.s.data.pool[x.bits]
 	}
@@ -289,31 +295,41 @@ func (c Cell) inheritedStyle() uint32 {
 }
 
 // dropFormula removes the formula of the cell at index i of r, keeping the
-// other cells of a shared or array formula whole.
-func (c Cell) dropFormula(r *row, i int) {
+// other cells of a shared or array formula whole. It changes nothing when it
+// fails.
+func (c Cell) dropFormula(r *row, i int) error {
 	id := r.formulaAt(i)
 	if id == 0 {
-		return
+		return nil
 	}
 	s := c.s
 	switch f := s.data.formula(id); f.kind {
 	case SharedFormula:
 		if a, ok := s.anchors[f.si]; ok && a.ref == c.ref {
-			s.unshare(f.si)
+			if err := s.unshare(map[int32]bool{f.si: true}); err != nil {
+				return err
+			}
 		}
 	case ArrayFormula, DataTableFormula:
 		s.data.arrays = slices.DeleteFunc(s.data.arrays, func(g Range) bool { return g.From == c.ref })
 	}
 	r.setFormula(i, 0)
 	s.wb.dropCalcChain()
+	return nil
 }
 
-// unshare gives every cell of a shared formula a formula of its own.
-func (s *Sheet) unshare(si int32) {
-	a, ok := s.anchors[si]
-	if !ok {
-		return
-	}
+// ownFormula is a formula a cell is to be given in place of its share of one.
+type ownFormula struct {
+	r *row
+	i int
+	f formula
+}
+
+// split works out the formulas the cells of the shared formula groups would
+// have on their own. It fails, rather than lose one, when the text of a group
+// cannot be read.
+func (s *Sheet) split(groups map[int32]bool) ([]ownFormula, error) {
+	var out []ownFormula
 	for i := range s.data.rows {
 		r := &s.data.rows[i]
 		for j, id := range r.formulas {
@@ -321,19 +337,44 @@ func (s *Sheet) unshare(si int32) {
 				continue
 			}
 			f := s.data.formula(id)
-			if f.kind != SharedFormula || f.si != si {
+			if f.kind != SharedFormula || !groups[f.si] {
 				continue
 			}
-			text, ok := shiftFormula(a.text, int(r.num)-a.ref.Row, int(r.cells[j].col)-a.ref.Col)
+			a, ok := s.anchors[f.si]
 			if !ok {
-				// The cell keeps its value alone.
-				r.formulas[j] = 0
 				continue
 			}
-			r.formulas[j] = s.data.intern(formula{text: text, si: -1, attrs: f.attrs})
+			text := f.text
+			if text == "" {
+				at := Ref{int(r.num), int(r.cells[j].col)}
+				if text, ok = shiftFormula(a.text, at.Row-a.ref.Row, at.Col-a.ref.Col); !ok {
+					return nil, diag.NewError(diag.ErrUnsupported, "xlsx.shared-formula-unreadable",
+						diag.Location{Sheet: s.name, Cell: a.ref.String()},
+						"the shared formula cannot be read, so its cells cannot be given their own")
+				}
+			}
+			out = append(out, ownFormula{r, j, formula{text: text, si: -1, attrs: f.attrs}})
 		}
 	}
-	delete(s.anchors, si)
+	return out, nil
+}
+
+// unshare gives every cell of the shared formula groups a formula of its own.
+func (s *Sheet) unshare(groups map[int32]bool) error {
+	if len(groups) == 0 {
+		return nil
+	}
+	list, err := s.split(groups)
+	if err != nil {
+		return err
+	}
+	for _, o := range list {
+		o.r.formulas[o.i] = s.data.intern(o.f)
+	}
+	for si := range groups {
+		delete(s.anchors, si)
+	}
+	return nil
 }
 
 // put stores a value, replacing any formula.
@@ -342,7 +383,9 @@ func (c Cell) put(kind uint8, bits uint64) error {
 	if err != nil {
 		return err
 	}
-	c.dropFormula(r, i)
+	if err := c.dropFormula(r, i); err != nil {
+		return err
+	}
 	c.setValue(r, i, kind, bits)
 	return nil
 }
@@ -507,7 +550,7 @@ func (c Cell) IsDate() bool {
 		return false
 	}
 	if x.kind == kDate {
-		return true
+		return c.Value().Type == Number
 	}
 	if x.kind != kNumber {
 		return false
@@ -579,11 +622,24 @@ func (c Cell) setFormula(f formula, anchor Ref) error {
 			}
 		}
 	}
+	// Every shared formula that starts in the range must be splittable before
+	// anything changes.
+	groups := map[int32]bool{}
+	for si, a := range c.s.anchors {
+		if fill.Contains(a.ref) {
+			groups[si] = true
+		}
+	}
+	if _, err := c.s.split(groups); err != nil {
+		return err
+	}
 	r, i, err := c.ready()
 	if err != nil {
 		return err
 	}
-	c.dropFormula(r, i)
+	if err := c.dropFormula(r, i); err != nil {
+		return err
+	}
 	c.setValue(r, i, kEmpty, 0)
 	r.setFormula(i, c.s.data.intern(f))
 	if f.kind == ArrayFormula {
@@ -595,7 +651,9 @@ func (c Cell) setFormula(f formula, anchor Ref) error {
 				if x, id := other.get(); other.ref != c.ref && x != nil {
 					ro, j := c.s.data.make(other.ref, 0)
 					if id != 0 {
-						other.dropFormula(ro, j)
+						if err := other.dropFormula(ro, j); err != nil {
+							return err
+						}
 					}
 					other.setValue(ro, j, kEmpty, 0)
 				}
@@ -645,7 +703,9 @@ func (c Cell) Clear() error {
 	if err != nil {
 		return err
 	}
-	c.dropFormula(r, i)
+	if err := c.dropFormula(r, i); err != nil {
+		return err
+	}
 	c.setValue(r, i, kEmpty, 0)
 	if r.cells[i].style == c.inheritedStyle() && (r.ext == nil || r.ext.cells[uint16(c.ref.Col)] == cellExtra{}) {
 		c.s.data.remove(c.ref)

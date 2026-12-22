@@ -43,13 +43,14 @@ type Sheet struct {
 	relID string
 	part  *opc.Part
 
-	once    sync.Once
-	err     error
-	frame   *markup.Document // the part without its rows
-	data    store
-	anchors map[int32]sharedAnchor
-	cols    []colRun
-	dirty   bool
+	once      sync.Once
+	badString sync.Once
+	err       error
+	frame     *markup.Document // the part without its rows
+	data      store
+	anchors   map[int32]sharedAnchor
+	cols      []colRun
+	dirty     bool
 
 	tablesOnce sync.Once
 	tables     []*Table

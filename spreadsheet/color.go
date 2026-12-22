@@ -1,9 +1,9 @@
 package spreadsheet
 
 import (
-	"math"
 	"strconv"
 
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/markup"
 )
 
@@ -117,11 +117,11 @@ func (s *Styles) ResolveColor(c Color) (argb uint32, ok bool) {
 	case RGBColor:
 		argb = c.Value
 	case ThemeColor:
-		theme := s.wb.themeColors()
-		if int(c.Value) >= len(theme) {
+		rgb, ok := s.wb.themeColors().SheetThemeColor(int(c.Value))
+		if !ok {
 			return 0, false
 		}
-		argb = 0xFF000000 | theme[c.Value]
+		argb = 0xFF000000 | packRGB(rgb)
 	case IndexedColor:
 		if int(c.Value) < len(s.palette) {
 			argb = 0xFF000000 | s.palette[c.Value]
@@ -134,61 +134,10 @@ func (s *Styles) ResolveColor(c Color) (argb uint32, ok bool) {
 		return 0, false
 	}
 	if c.Tint != 0 {
-		argb = argb&0xFF000000 | tint(argb&0xFFFFFF, max(-1, min(1, c.Tint)))
+		rgb := drawing.RGB{R: uint8(argb >> 16), G: uint8(argb >> 8), B: uint8(argb)}
+		argb = argb&0xFF000000 | packRGB(drawing.SheetTint(rgb, c.Tint))
 	}
 	return argb, true
 }
 
-// tint changes the lightness of a colour in HLS space (ECMA-376 Part 1,
-// 18.3.1.15).
-func tint(rgb uint32, t float64) uint32 {
-	r, g, b := float64(rgb>>16&255)/255, float64(rgb>>8&255)/255, float64(rgb&255)/255
-	hi, lo := max(r, g, b), min(r, g, b)
-	l := float64(hi+lo) / 2
-	var h, sat float64
-	if d := hi - lo; d > 0 {
-		if l < 0.5 {
-			sat = d / float64(hi+lo)
-		} else {
-			sat = d / float64(2-hi-lo)
-		}
-		switch hi {
-		case r:
-			h = float64(g-b) / d
-		case g:
-			h = float64(b-r)/d + 2
-		default:
-			h = float64(r-g)/d + 4
-		}
-		if h < 0 {
-			h += 6
-		}
-		h /= 6
-	}
-	if t < 0 {
-		l = float64(l * (1 + t))
-	} else {
-		l = float64(l*(1-t)) + t
-	}
-	var q float64
-	if l < 0.5 {
-		q = float64(l * (1 + sat))
-	} else {
-		q = l + sat - float64(l*sat)
-	}
-	p := float64(2*l) - q
-	channel := func(h float64) uint32 {
-		h -= math.Floor(h)
-		v := p
-		switch {
-		case h < 1.0/6:
-			v = p + float64((q-p)*6*h)
-		case h < 0.5:
-			v = q
-		case h < 2.0/3:
-			v = p + float64((q-p)*(2.0/3-h)*6)
-		}
-		return uint32(math.Round(max(0, min(1, v)) * 255))
-	}
-	return channel(h+1.0/3)<<16 | channel(h)<<8 | channel(h-1.0/3)
-}
+func packRGB(c drawing.RGB) uint32 { return uint32(c.R)<<16 | uint32(c.G)<<8 | uint32(c.B) }

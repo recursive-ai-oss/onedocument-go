@@ -51,10 +51,16 @@ func (w *Workbook) WriteText(out io.Writer) error {
 }
 
 // WriteTextContext is [Workbook.WriteText], abandoned between rows when ctx
-// is done.
+// is done, with the context's error. out is not closed.
 func (w *Workbook) WriteTextContext(ctx context.Context, out io.Writer) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	b := bufio.NewWriter(out)
 	for _, s := range w.sheets {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if s.kind != Worksheet {
 			continue
 		}

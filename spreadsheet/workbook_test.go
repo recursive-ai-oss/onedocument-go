@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/numfmt"
 	"recursiveai.org/go/onedocument/opc"
@@ -747,7 +748,7 @@ func TestLimits(t *testing.T) {
 	limited, err := spreadsheet.OpenBytes(many, spreadsheet.WithLimits(diag.Limits{MaxCells: 1}))
 	must(t, err)
 	check(t, "the string past the limit", limited.SheetAt(0).Cell("A1").Text(), "")
-	if d := limited.Defects(); len(d) != 1 || d[0].Code != "xlsx.shared-strings-unreadable" {
+	if d := limited.Defects(); len(d) != 2 || d[0].Code != "xlsx.shared-strings-unreadable" {
 		t.Errorf("defects %v", d)
 	}
 	if err := limited.SheetAt(0).Cell("B1").SetString("c"); !errors.Is(err, diag.ErrLimit) {
@@ -937,3 +938,16 @@ func FuzzOpen(f *testing.F) {
 		_, _ = w.WriteTo(io.Discard)
 	})
 }
+
+func TestProperties(t *testing.T) {
+	w := spreadsheet.New()
+	p, err := w.Properties()
+	must(t, err)
+	must(t, p.Set(docprops.Title, "Figures"))
+	p, err = reopen(t, w).Properties()
+	must(t, err)
+	title, _ := p.Get(docprops.Title)
+	check(t, "title", title, "Figures")
+}
+
+func replaced(s, old, new string) string { return strings.Replace(s, old, new, 1) }

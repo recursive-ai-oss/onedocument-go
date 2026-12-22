@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
@@ -239,4 +240,15 @@ func ExampleParseRange() {
 	g, _ := spreadsheet.ParseRange("$B:$D")
 	fmt.Println(g, g.Contains(spreadsheet.Ref{Row: 7, Col: 3}), spreadsheet.ColumnName(28))
 	// Output: B:D true AB
+}
+
+func ExampleWorkbook_Properties() {
+	p, err := spreadsheet.New().Properties()
+	if err != nil {
+		panic(err)
+	}
+	p.Set(docprops.Title, "Figures")
+	title, ok := p.Get(docprops.Title)
+	fmt.Println(title, ok)
+	// Output: Figures true
 }

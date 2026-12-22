@@ -429,7 +429,7 @@ type Styles struct {
 
 func newStyleSheet() *elem {
 	return el("styleSheet").add(
-		el("fonts", "count", "1").add(fontElem(Font{Name: "Calibri", SizePoints: 11, Family: 2}, "font", "name")),
+		el("fonts", "count", "1").add(fontElem(Font{Name: "Calibri", SizePoints: 11, Family: 2, Color: Theme(1, 0), Scheme: "minor"}, "font", "name")),
 		el("fills", "count", "2").add(fillElem(Fill{}, false), fillElem(Fill{Pattern: "gray125"}, false)),
 		el("borders", "count", "1").add(borderElem(Border{}, false)),
 		el("cellStyleXfs", "count", "1").add(el("xf", "numFmtId", "0", "fontId", "0", "fillId", "0", "borderId", "0")),

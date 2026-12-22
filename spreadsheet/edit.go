@@ -1,7 +1,6 @@
 package spreadsheet
 
 import (
-	"maps"
 	"slices"
 	"strings"
 
@@ -117,7 +116,7 @@ func (s *Sheet) rewriteCells(fn rewriter) {
 					f.text = text
 					to = s.data.intern(f)
 					s.changed()
-					if a, ok := s.anchors[f.si]; ok && f.kind == SharedFormula {
+					if a, ok := s.anchors[f.si]; ok && f.kind == SharedFormula && a.text == s.data.formula(id).text {
 						a.text = text
 						s.anchors[f.si] = a
 					}
@@ -291,13 +290,26 @@ func (s *Sheet) shift(e shift, n int) error {
 	// The cells of a shared formula may move apart, so those that could be
 	// affected get formulas of their own.
 	formulas := false
+	apart := map[*Sheet]map[int32]bool{}
 	for _, o := range sheets {
 		formulas = formulas || len(o.data.formulas) > 0
-		for _, si := range slices.Sorted(maps.Keys(o.anchors)) {
-			if o == s || strings.Contains(o.anchors[si].text, "!") {
-				o.unshare(si)
-				o.changed()
+		groups := map[int32]bool{}
+		for si, a := range o.anchors {
+			if o == s || strings.Contains(a.text, "!") {
+				groups[si] = true
 			}
+		}
+		if _, err := o.split(groups); err != nil {
+			return err
+		}
+		apart[o] = groups
+	}
+	for _, o := range sheets {
+		if len(apart[o]) > 0 {
+			if err := o.unshare(apart[o]); err != nil {
+				return err
+			}
+			o.changed()
 		}
 	}
 	headers := s.shiftTables(e)
