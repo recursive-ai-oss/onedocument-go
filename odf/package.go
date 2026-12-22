@@ -13,6 +13,7 @@ import (
 	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/internal/zipio"
 	"recursiveai.org/go/onedocument/markup"
+	"recursiveai.org/go/onedocument/officecrypt"
 )
 
 // Option configures how a document is opened.
@@ -53,8 +54,14 @@ type Package struct {
 	flat     *markup.Document
 	flatData []byte
 
-	password  string
+	password string
+	// encrypted means the entries are still as they were read, encrypted.
 	encrypted bool
+	// seal is the password the package is encrypted with when saved.
+	seal   string
+	random []officecrypt.Option
+	// What the key derivations of the entries have cost so far.
+	iterations, work int64
 	// outer is the package an encrypted package was wrapped in: saving an
 	// unchanged document writes it again.
 	outer   *Package
@@ -169,7 +176,7 @@ func (p *Package) openFlat(data []byte) error {
 	p.flat, p.flatData = doc, data
 	p.mediaType, _ = root.Attr(NSOffice, "mimetype")
 	if p.mediaType == "" {
-		p.repair("odf.no-mimetype", "", "office:mimetype is missing")
+		p.repair("packaging.odf-no-mimetype", "", "office:mimetype is missing")
 		p.mediaType = mediaFromBody(root)
 	}
 	return nil
@@ -205,9 +212,9 @@ func (p *Package) openZip(r io.ReaderAt, size int64) error {
 	for _, ze := range z.Entries() {
 		switch {
 		case !safeName(ze.Name):
-			p.repair("odf.unsafe-name", ze.Name, "an entry whose name leaves the package is ignored")
+			p.repair("packaging.odf-unsafe-name", ze.Name, "an entry whose name leaves the package is ignored")
 		case p.byName[ze.Name] != nil:
-			p.repair("odf.duplicate-entry", ze.Name, "a second entry of the same name is ignored")
+			p.repair("packaging.odf-duplicate-entry", ze.Name, "a second entry of the same name is ignored")
 		default:
 			e := &entry{name: ze.Name, zip: ze}
 			p.entries = append(p.entries, e)
@@ -221,7 +228,7 @@ func (p *Package) openZip(r io.ReaderAt, size int64) error {
 		}
 		p.mediaType = strings.TrimSpace(string(data))
 		if p.entries[0] != e || e.zip.Method != zipio.Store {
-			p.repair("odf.mimetype-place", mimetypePart, "mimetype is not the first entry, stored")
+			p.repair("packaging.odf-mimetype-place", mimetypePart, "mimetype is not the first entry, stored")
 		}
 	}
 	root, err := p.readManifest()
@@ -230,13 +237,13 @@ func (p *Package) openZip(r io.ReaderAt, size int64) error {
 	}
 	switch {
 	case p.mediaType == "" && root != "":
-		p.repair("odf.no-mimetype", "", "the mimetype entry is missing")
+		p.repair("packaging.odf-no-mimetype", "", "the mimetype entry is missing")
 		p.mediaType = root
 	case p.mediaType == "":
 		if p.byName[ContentPart] == nil {
 			return formatError("odf.not-opendocument", "", "the ZIP file is not an OpenDocument package")
 		}
-		p.repair("odf.no-mimetype", "", "the mimetype entry is missing")
+		p.repair("packaging.odf-no-mimetype", "", "the mimetype entry is missing")
 		doc, err := p.XML(ContentPart)
 		if err != nil {
 			return err
@@ -355,6 +362,9 @@ func (p *Package) XML(name string) (*markup.Document, error) {
 	defer p.mu.Unlock()
 	e := p.byName[name]
 	if e == nil {
+		if p.encrypted && p.password == "" && p.byName[wrappedPart] != nil {
+			return nil, passwordRequired(name)
+		}
 		return nil, formatError("odf.no-part", name, "the package has no "+name)
 	}
 	if e.tree == nil {
@@ -430,7 +440,9 @@ func (p *Package) Set(name, mediaType string, data []byte) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.encrypted {
-		return errEncryptedWrite()
+		if err := p.unseal(); err != nil {
+			return err
+		}
 	}
 	e := p.byName[name]
 	if e == nil {
@@ -447,12 +459,16 @@ func (p *Package) Set(name, mediaType string, data []byte) error {
 }
 
 // Remove deletes a file of the package and its line in the manifest, and
-// reports whether it was there.
+// reports whether it did. From an encrypted package it needs the password.
 func (p *Package) Remove(name string) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.byName[name] == nil || name == mimetypePart || name == manifestPart || p.encrypted && p.unseal() != nil {
+		return false
+	}
+	// Unwrapping an encrypted package replaces its entries.
 	e := p.byName[name]
-	if e == nil || name == mimetypePart || name == manifestPart || p.encrypted {
+	if e == nil {
 		return false
 	}
 	delete(p.byName, name)

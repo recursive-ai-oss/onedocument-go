@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"crypto"
 	"encoding/base64"
+	"io"
 	"strconv"
 	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/internal/zipio"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/officecrypt"
@@ -19,17 +21,82 @@ type encryption struct {
 	plain []byte
 }
 
-// Encrypted reports a document some of whose files are encrypted. It can be
-// saved only unchanged, or after [Package.RemoveEncryption].
+// Encrypted reports a document that is saved encrypted: one that was read so
+// and still has its encryption, or one given a password with
+// [Package.SetPassword].
 func (p *Package) Encrypted() bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return p.encrypted
+	return p.encrypted || p.seal != ""
 }
 
-func errEncryptedWrite() error {
-	return diag.NewError(diag.ErrUnsupported, "odf.encrypted-write", diag.Location{},
-		"writing encrypted OpenDocument is not supported; remove the encryption first")
+func passwordRequired(part string) error {
+	return diag.NewError(diag.ErrPassword, "odf.password-required", diag.Location{Part: part},
+		"the file is encrypted and no password was given")
+}
+
+// SetPassword makes every later save encrypt the package with the password,
+// which must not be empty. An encrypted document has to have been opened with
+// its password. A flat document cannot be encrypted.
+//
+// Salts come from crypto/rand, so two saves differ; officecrypt.WithRandom
+// among opts replaces the source, for tests only.
+func (p *Package) SetPassword(password string, opts ...officecrypt.Option) error {
+	if p.flat != nil {
+		return invalidError("odf.flat-encrypted", "", "a flat document cannot be encrypted")
+	}
+	if password == "" {
+		return invalidError("odf.empty-password", "", "the password is empty")
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.encrypted {
+		if err := p.unseal(); err != nil {
+			return err
+		}
+	}
+	p.seal, p.random, p.changed = password, opts, true
+	return nil
+}
+
+// writeSealed writes the package as the one encrypted entry of an outer
+// package. p.mu is held.
+func (p *Package) writeSealed(w io.Writer) error {
+	var inner bytes.Buffer
+	if err := p.copyZip(&inner, p); err != nil {
+		return err
+	}
+	packed, err := zipio.Compress(inner.Bytes())
+	if err != nil {
+		return err
+	}
+	spec, sealed, err := officecrypt.EncryptODF(p.seal, packed, p.random...)
+	if err != nil {
+		return err
+	}
+	b64 := base64.StdEncoding.EncodeToString
+	uintText := func(v uint32) string { return strconv.FormatUint(uint64(v), 10) }
+	manifest := xmlHeader + `<manifest:manifest xmlns:manifest="` + NSManifest +
+		`" xmlns:loext="urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0" manifest:version="1.4">` +
+		`<manifest:file-entry manifest:full-path="` + wrappedPart + `" manifest:media-type="` + markup.Escape(p.mediaType) +
+		`" manifest:size="` + strconv.Itoa(inner.Len()) + `"><manifest:encryption-data>` +
+		`<manifest:algorithm manifest:algorithm-name="http://www.w3.org/2009/xmlenc11#aes256-gcm" manifest:initialisation-vector="` + b64(spec.IV) + `"/>` +
+		`<manifest:start-key-generation manifest:start-key-generation-name="http://www.w3.org/2001/04/xmlenc#sha256" manifest:key-size="32"/>` +
+		`<manifest:key-derivation manifest:key-derivation-name="urn:org:documentfoundation:names:experimental:office:manifest:argon2id"` +
+		` loext:argon2-iterations="` + uintText(spec.Argon2id.Time) + `" loext:argon2-memory="` + uintText(spec.Argon2id.Memory) +
+		`" loext:argon2-lanes="` + uintText(uint32(spec.Argon2id.Threads)) + `" manifest:salt="` + b64(spec.Salt) + `" manifest:key-size="32"/>` +
+		`</manifest:encryption-data></manifest:file-entry></manifest:manifest>`
+	z := zipio.NewWriter(w)
+	for _, f := range []struct {
+		name   string
+		method uint16
+		data   []byte
+	}{{mimetypePart, zipio.Store, []byte(p.mediaType)}, {wrappedPart, zipio.Store, sealed}, {manifestPart, zipio.Deflate, []byte(manifest)}} {
+		if err := z.Add(zipio.Header{Name: f.name, Method: f.method}, f.data); err != nil {
+			return err
+		}
+	}
+	return z.Close()
 }
 
 // unlock notes encrypted entries and, given a password, checks it and unwraps a
@@ -67,13 +134,35 @@ func (p *Package) unlock() error {
 	return nil
 }
 
-// RemoveEncryption decrypts every file, so that the document can be changed
-// and is saved without a password. It needs the password given on opening.
+// RemoveEncryption makes the document be saved without a password, decrypting
+// every file. An encrypted document has to have been opened with its password.
 func (p *Package) RemoveEncryption() error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if !p.encrypted {
-		return nil
+	if p.encrypted {
+		if err := p.unseal(); err != nil {
+			return err
+		}
+	}
+	if p.seal != "" {
+		p.seal, p.changed = "", true
+	}
+	return nil
+}
+
+// unseal decrypts every file of an encrypted package before it is changed, and
+// keeps the password to encrypt it again. p.mu is held.
+func (p *Package) unseal() error {
+	if p.password == "" {
+		return passwordRequired("")
+	}
+	// Decrypt everything first, so that a failure changes nothing.
+	for _, e := range p.entries {
+		if e.enc != nil {
+			if _, err := p.content(e); err != nil {
+				return err
+			}
+		}
 	}
 	for _, e := range p.entries {
 		if e.enc == nil {
@@ -94,7 +183,7 @@ func (p *Package) RemoveEncryption() error {
 		}
 		e.enc = nil
 	}
-	p.encrypted, p.outer, p.changed = false, nil, true
+	p.encrypted, p.outer, p.changed, p.seal = false, nil, true, p.password
 	return nil
 }
 
@@ -102,11 +191,13 @@ func (p *Package) RemoveEncryption() error {
 // plaintext is a raw deflate stream (Part 2, 3.4).
 func (p *Package) decrypt(e *entry) ([]byte, error) {
 	if p.password == "" {
-		return nil, diag.NewError(diag.ErrPassword, "odf.password-required", diag.Location{Part: e.name},
-			"the file is encrypted and no password was given")
+		return nil, passwordRequired(e.name)
 	}
 	spec, err := odfEntry(e.enc.data, e.name)
 	if err != nil {
+		return nil, err
+	}
+	if err := p.charge(spec); err != nil {
 		return nil, err
 	}
 	stored, err := p.load(e)
@@ -127,6 +218,27 @@ func (p *Package) decrypt(e *entry) ([]byte, error) {
 	}
 	e.enc.plain = plain
 	return plain, nil
+}
+
+// The entries of a package share a bound on their key derivations, this many
+// times what one of them may ask for.
+const kdfShare = 10
+
+// charge counts what deriving the key of one more entry costs. A cost beyond
+// the bound of a single one is left to the decryption to refuse.
+func (p *Package) charge(spec *officecrypt.ODFEntry) error {
+	if a := spec.Argon2id; a != nil {
+		p.work += min(int64(a.Time)*int64(a.Memory), p.lim.MaxKDFWork)
+		if p.work > kdfShare*p.lim.MaxKDFWork {
+			return limits.Exceeded("MaxKDFWork", p.lim.MaxKDFWork, diag.Location{})
+		}
+		return nil
+	}
+	p.iterations += int64(max(0, min(spec.Iterations, p.lim.MaxSpinCount)))
+	if p.iterations > kdfShare*int64(p.lim.MaxSpinCount) {
+		return limits.Exceeded("MaxSpinCount", int64(p.lim.MaxSpinCount), diag.Location{})
+	}
+	return nil
 }
 
 // attribute finds an attribute by its local name: the parameters of Argon2id

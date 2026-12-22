@@ -1,6 +1,7 @@
 package officecrypt
 
 import (
+	"bytes"
 	"crypto"
 	"crypto/aes"
 	"crypto/cipher"
@@ -8,6 +9,7 @@ import (
 	"crypto/sha1"
 	"crypto/subtle"
 	"errors"
+	"io"
 	"math"
 
 	"recursiveai.org/go/onecrypto/argon2"
@@ -191,4 +193,37 @@ func (e *ODFEntry) Decrypt(password string, data []byte, opts ...Option) ([]byte
 		return nil, unsupported("the cipher is not supported")
 	}
 	return nil, wrongPassword(password)
+}
+
+// EncryptODF encrypts one entry of an OpenDocument package as LibreOffice
+// does: AES-256-GCM, under a key that Argon2id (3 passes, 64 MiB, 4 lanes)
+// derives from the SHA-256 of the password. data is the entry already
+// compressed, as [ODFEntry.Decrypt] returns it. It returns what the manifest
+// has to say and the bytes to store. [WithRandom] applies.
+func EncryptODF(password string, data []byte, opts ...Option) (*ODFEntry, []byte, error) {
+	if password == "" {
+		return nil, nil, invalid("the password is empty")
+	}
+	c := newConfig(opts)
+	e := &ODFEntry{Cipher: ODFAES256GCM, StartKeyHash: crypto.SHA256, KeySize: 32, Salt: make([]byte, 16), IV: make([]byte, 12),
+		Argon2id: &Argon2Params{Time: 3, Memory: 1 << 16, Threads: 4}}
+	for _, b := range [][]byte{e.Salt, e.IV} {
+		if _, err := io.ReadFull(c.random, b); err != nil {
+			return nil, nil, err
+		}
+	}
+	key, err := e.key(&c, password)
+	if err != nil {
+		return nil, nil, err
+	}
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, nil, err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return nil, nil, err
+	}
+	// The stored entry is the nonce, the ciphertext and the tag.
+	return e, gcm.Seal(bytes.Clone(e.IV), e.IV, data, nil), nil
 }

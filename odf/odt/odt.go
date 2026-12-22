@@ -3,8 +3,9 @@
 // OpenDocument.
 //
 // Both directions are conversions between two formats, so each returns a
-// [Report] of what did not map. To change an OpenDocument file without losing
-// anything, edit its XML through package odf instead.
+// report of what did not map; it is empty when nothing was lost. To change an
+// OpenDocument file without losing anything, edit its XML through package odf
+// instead.
 package odt
 
 import (
@@ -19,18 +20,6 @@ import (
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/odf"
 )
-
-// Report says what a conversion did.
-type Report struct {
-	// Format is the OpenDocument format read or written: format.ODT,
-	// format.OTT or format.FODT.
-	Format format.Format
-	// Losses lists what the other format could not carry, or carries only
-	// approximately. It is empty when nothing was lost.
-	Losses []diag.Loss
-	// Defects lists what had to be repaired while reading.
-	Defects []diag.Defect
-}
 
 // Option configures a conversion.
 type Option interface{ apply(*config) }
@@ -48,7 +37,9 @@ func (o option) apply(c *config) { o(c) }
 // WithLimits sets the resource limits. A zero field keeps its default.
 func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
 
-// WithPassword gives the password of an encrypted document that is read.
+// WithPassword gives the password of an encrypted document that is read. To
+// [Write], [WriteFile] and [Export] it gives a password to encrypt with, which
+// format.FODT cannot be.
 func WithPassword(p string) Option { return option(func(c *config) { c.password = p }) }
 
 // WithFormat chooses what [Write] writes: format.ODT, which is the default,
@@ -71,13 +62,17 @@ func (c config) open() []odf.Option {
 // Read converts a text document of the given size. The document it returns is
 // held in the word-processing model and does not depend on r.
 //
+// What had to be repaired is in the document's Defects, and what the model
+// cannot hold is in the report. The format of the file shows in the document's:
+// format.DOTX for a template, else format.DOCX.
+//
 // White space collapses as OpenDocument 1.3 Part 3, 6.1.2 says, except that a
 // space ending a paragraph is kept when LibreOffice or a relative of it wrote
 // the file, which means it.
 //
 // An encrypted document needs [WithPassword] and otherwise fails with
 // [diag.ErrPassword].
-func Read(r io.ReaderAt, size int64, opts ...Option) (*document.Document, *Report, error) {
+func Read(r io.ReaderAt, size int64, opts ...Option) (*document.Document, *diag.LossReport, error) {
 	c := newConfig(opts)
 	p, err := odf.Open(r, size, c.open()...)
 	if err != nil {
@@ -87,12 +82,12 @@ func Read(r io.ReaderAt, size int64, opts ...Option) (*document.Document, *Repor
 }
 
 // ReadBytes is [Read] of a document held in memory.
-func ReadBytes(b []byte, opts ...Option) (*document.Document, *Report, error) {
+func ReadBytes(b []byte, opts ...Option) (*document.Document, *diag.LossReport, error) {
 	return Read(bytes.NewReader(b), int64(len(b)), opts...)
 }
 
 // ReadFile is [Read] of a file.
-func ReadFile(path string, opts ...Option) (*document.Document, *Report, error) {
+func ReadFile(path string, opts ...Option) (*document.Document, *diag.LossReport, error) {
 	c := newConfig(opts)
 	p, err := odf.OpenFile(path, c.open()...)
 	if err != nil {
@@ -103,19 +98,20 @@ func ReadFile(path string, opts ...Option) (*document.Document, *Report, error) 
 }
 
 // Convert is [Read] of a package that is already open.
-func Convert(p *odf.Package, opts ...Option) (*document.Document, *Report, error) {
+func Convert(p *odf.Package, opts ...Option) (*document.Document, *diag.LossReport, error) {
 	return convert(p, newConfig(opts))
 }
 
 // Write writes a document as OpenDocument, in the format [WithFormat] chooses.
-// The same document gives the same bytes.
-func Write(w io.Writer, d *document.Document, opts ...Option) (*Report, error) {
+// The same document gives the same bytes, unless a password is given: salts
+// are random.
+func Write(w io.Writer, d *document.Document, opts ...Option) (*diag.LossReport, error) {
 	c := newConfig(opts)
 	p, rep, err := export(d, c)
 	if err != nil {
 		return nil, err
 	}
-	if rep.Format == format.FODT {
+	if c.format == format.FODT {
 		_, err = p.WriteFlatTo(w)
 	} else {
 		_, err = p.WriteTo(w)
@@ -125,7 +121,7 @@ func Write(w io.Writer, d *document.Document, opts ...Option) (*Report, error) {
 
 // WriteFile writes a document to a file in the format of its extension, .odt,
 // .ott or .fodt, through a temporary file which then takes its place.
-func WriteFile(path string, d *document.Document, opts ...Option) (*Report, error) {
+func WriteFile(path string, d *document.Document, opts ...Option) (*diag.LossReport, error) {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".odt":
 		opts = append(opts, WithFormat(format.ODT))
@@ -155,6 +151,6 @@ func WriteFile(path string, d *document.Document, opts ...Option) (*Report, erro
 // Export converts a document into an OpenDocument package, which the caller
 // may add to before saving it. With [WithFormat] of format.FODT, save it with
 // [odf.Package.WriteFlatTo].
-func Export(d *document.Document, opts ...Option) (*odf.Package, *Report, error) {
+func Export(d *document.Document, opts ...Option) (*odf.Package, *diag.LossReport, error) {
 	return export(d, newConfig(opts))
 }

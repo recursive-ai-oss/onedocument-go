@@ -362,7 +362,8 @@ func (r *reader) assemble(s *story, h *headers, settings string, c config) (*doc
 			rels.Set(opc.Relationship{ID: x.id, Type: relBase + x.kind, Target: x.target, External: x.external})
 		}
 	}
-	return document.FromPackage(pkg, document.WithLimits(c.lim))
+	return document.FromPackage(pkg, document.WithLimits(c.lim),
+		document.WithDefects(append(r.p.Defects(), r.log.Defects()...)))
 }
 
 // properties copies office:meta to the properties of the document.
@@ -405,7 +406,6 @@ func (r *reader) properties(d *document.Document) error {
 		}
 		t, ok := parseDate(f.value)
 		if !ok {
-			r.defect("bad-date", "a date of the metadata is not a dateTime")
 			continue
 		}
 		if err := open(); err != nil {

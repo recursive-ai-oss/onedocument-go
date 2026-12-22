@@ -510,3 +510,6 @@ func Inflate(data []byte, max int64) ([]byte, error) {
 	}
 	return out, nil
 }
+
+// Compress returns data as a raw deflate stream, as [Writer.Add] stores it.
+func Compress(data []byte) ([]byte, error) { return flate.Compress(nil, data, deflation) }

@@ -1207,14 +1207,17 @@ func (x *exporter) masterPage(s *document.Section, name, layout string, styles *
 	return b.String(), master, nil
 }
 
-func export(d *document.Document, c config) (*odf.Package, *Report, error) {
-	media, out := odf.MediaText, &Report{Format: format.ODT}
+func export(d *document.Document, c config) (*odf.Package, *diag.LossReport, error) {
+	media := odf.MediaText
 	switch c.format {
 	case format.Unknown, format.ODT:
 	case format.OTT:
-		media, out.Format = odf.MediaTextTemplate, format.OTT
+		media = odf.MediaTextTemplate
 	case format.FODT:
-		out.Format = format.FODT
+		if c.password != "" {
+			return nil, nil, diag.NewError(diag.ErrInvalid, "odt.flat-password", diag.Location{},
+				"a flat document cannot be encrypted")
+		}
 	default:
 		return nil, nil, diag.NewError(diag.ErrInvalid, "odt.format", diag.Location{},
 			"not an OpenDocument text format: "+c.format.String())
@@ -1343,9 +1346,12 @@ func export(d *document.Document, c config) (*odf.Package, *Report, error) {
 	if err := x.metadata(p); err != nil {
 		return nil, nil, err
 	}
-	out.Losses = x.loss.Losses()
-	out.Defects = d.Defects()
-	return p, out, nil
+	if c.password != "" {
+		if err := p.SetPassword(c.password); err != nil {
+			return nil, nil, err
+		}
+	}
+	return p, &x.loss, nil
 }
 
 // metadata copies the properties of the document to meta.xml.

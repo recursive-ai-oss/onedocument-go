@@ -1,6 +1,11 @@
 package odf
 
-import "recursiveai.org/go/onedocument/markup"
+import (
+	"strings"
+
+	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/markup"
+)
 
 // ManifestEntry is one line of META-INF/manifest.xml (Part 2, 4).
 type ManifestEntry struct {
@@ -14,7 +19,7 @@ type ManifestEntry struct {
 func (p *Package) readManifest() (string, error) {
 	e := p.byName[manifestPart]
 	if e == nil {
-		p.repair("odf.no-manifest", manifestPart, "the manifest is missing")
+		p.repair("packaging.odf-no-manifest", manifestPart, "the manifest is missing")
 		return "", nil
 	}
 	data, err := p.load(e)
@@ -23,7 +28,7 @@ func (p *Package) readManifest() (string, error) {
 	}
 	doc, err := markup.Parse(data, markup.WithLimits(p.lim), markup.WithPart(manifestPart))
 	if err != nil || !doc.Root().Is(NSManifest, "manifest") {
-		p.repair("odf.bad-manifest", manifestPart, "the manifest cannot be read")
+		p.repair("packaging.odf-bad-manifest", manifestPart, "the manifest cannot be read")
 		return "", nil
 	}
 	p.manifest, e.tree = doc, doc
@@ -32,7 +37,14 @@ func (p *Package) readManifest() (string, error) {
 		if !n.Is(NSManifest, "file-entry") {
 			continue
 		}
-		path, _ := n.Attr(NSManifest, "full-path")
+		path, ok := n.Attr(NSManifest, "full-path")
+		switch {
+		case !ok:
+			p.log.Add(diag.Defect{Code: "packaging.odf-manifest-entry", Severity: diag.Dropped,
+				Message: "a line of the manifest names no file", Location: diag.Location{Part: manifestPart}})
+		case path != "/" && !strings.HasSuffix(path, "/") && p.byName[path] == nil:
+			p.repair("packaging.odf-missing-file", manifestPart, "the manifest lists a file that is not there")
+		}
 		if path == "/" {
 			root, _ = n.Attr(NSManifest, "media-type")
 		}

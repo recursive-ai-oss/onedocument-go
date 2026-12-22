@@ -25,17 +25,19 @@ const (
 // reader turns one OpenDocument package into the parts of a WordprocessingML
 // package.
 type reader struct {
-	p       *odf.Package
-	styles  *odf.StyleSet
-	lim     diag.Limits
-	loss    diag.LossReport
-	log     *diag.Log
-	faces   map[string]string
-	ids     map[markup.Node]string // style ids of the named styles
-	taken   map[string]bool
-	named   strings.Builder // w:style elements
-	lists   lists
-	changes map[string]*change
+	p        *odf.Package
+	styles   *odf.StyleSet
+	lim      diag.Limits
+	loss     diag.LossReport
+	log      *diag.Log
+	faces    map[string]string
+	ids      map[markup.Node]string // style ids of the named styles
+	taken    map[string]bool
+	suffix   map[string]int
+	reported map[string]bool
+	named    strings.Builder // w:style elements
+	lists    lists
+	changes  map[string]*change
 
 	footnotes, endnotes, comments []string
 	noteParts                     map[string]*part
@@ -91,6 +93,11 @@ func (r *reader) approximate(code, message string) {
 }
 
 func (r *reader) defect(code, message string) {
+	// Once, however often the content asks for what is wrong.
+	if r.reported[code+message] {
+		return
+	}
+	r.reported[code+message] = true
 	r.log.Add(diag.Defect{Code: "odt." + code, Severity: diag.Repaired, Message: message, Location: diag.Location{Part: odf.ContentPart}})
 }
 
@@ -103,16 +110,12 @@ func (r *reader) grow(n int) error {
 	return nil
 }
 
-func convert(p *odf.Package, c config) (*document.Document, *Report, error) {
-	out := &Report{}
+func convert(p *odf.Package, c config) (*document.Document, *diag.LossReport, error) {
+	template := false
 	switch p.MediaType() {
 	case odf.MediaText:
-		out.Format = format.ODT
-		if p.Flat() {
-			out.Format = format.FODT
-		}
 	case odf.MediaTextTemplate:
-		out.Format = format.OTT
+		template = true
 	default:
 		return nil, nil, diag.NewError(diag.ErrFormat, "odt.not-text", diag.Location{},
 			"the file is not an OpenDocument text document: it is "+p.MediaType())
@@ -130,12 +133,18 @@ func convert(p *odf.Package, c config) (*document.Document, *Report, error) {
 	}
 	r := &reader{
 		p: p, styles: styles, lim: c.lim, log: diag.NewLog(c.lim.MaxDefects),
-		faces: map[string]string{}, ids: map[markup.Node]string{}, taken: map[string]bool{},
+		faces: map[string]string{}, ids: map[markup.Node]string{}, taken: map[string]bool{}, suffix: map[string]int{}, reported: map[string]bool{},
 		changes: map[string]*change{}, noteParts: map[string]*part{}, mediaByName: map[string]int{}, ends: map[string]bool{},
 	}
 	meta, err := p.Metadata()
 	if err != nil {
 		return nil, nil, err
+	}
+	// Reported here: the document takes its defects when it is assembled.
+	for _, date := range []string{meta.Created, meta.Modified} {
+		if _, ok := parseDate(date); date != "" && !ok {
+			r.defect("bad-date", "a date of the metadata is not a dateTime")
+		}
 	}
 	for _, producer := range []string{"LibreOffice", "OpenOffice", "Collabora"} {
 		r.keepsLastSpace = r.keepsLastSpace || strings.HasPrefix(meta.Generator, producer)
@@ -168,7 +177,7 @@ func convert(p *odf.Package, c config) (*document.Document, *Report, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	if out.Format == format.OTT {
+	if template {
 		if err := d.SetFormat(format.DOTX); err != nil {
 			return nil, nil, err
 		}
@@ -176,9 +185,7 @@ func convert(p *odf.Package, c config) (*document.Document, *Report, error) {
 	if err := r.properties(d); err != nil {
 		return nil, nil, err
 	}
-	out.Losses = r.loss.Losses()
-	out.Defects = append(p.Defects(), r.log.Defects()...)
-	return d, out, nil
+	return d, &r.loss, nil
 }
 
 // readChanges collects the regions of text:tracked-changes (Part 3, 5.5).
@@ -288,9 +295,11 @@ func (r *reader) styleName(s odf.Style) (id, name string) {
 			id = "Style"
 		}
 	}
-	base := id
-	for i := 1; r.taken[id]; i++ {
-		id = base + strconv.Itoa(i)
+	// The next suffix of a name is remembered: a file may give many styles the
+	// same one.
+	for base := id; r.taken[id]; {
+		r.suffix[base]++
+		id = base + strconv.Itoa(r.suffix[base])
 	}
 	r.taken[id] = true
 	return id, name

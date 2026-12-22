@@ -10,6 +10,7 @@ import (
 	"recursiveai.org/go/onedocument/docbin"
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/odf"
 	"recursiveai.org/go/onedocument/odf/odt"
 	"recursiveai.org/go/onedocument/pptbin"
 	"recursiveai.org/go/onedocument/presentation"
@@ -171,45 +172,25 @@ func saveRTF(_ context.Context, f *File, w io.Writer) (*diag.LossReport, error) 
 func textCodec(to format.Format) codec {
 	return codec{
 		open: func(f *File, r io.ReaderAt, size int64) error {
-			opts := []odt.Option{odt.WithLimits(f.lim)}
-			if f.password != "" {
-				opts = append(opts, odt.WithPassword(f.password))
-			}
-			d, report, err := odt.Read(r, size, opts...)
+			p, err := odf.Open(r, size, odf.WithLimits(f.lim), odf.WithPassword(f.password))
 			if err != nil {
 				return err
 			}
-			f.model, f.losses = d, lossReport(report.Losses)
-			f.defects = append(f.defects, report.Defects...)
-			return nil
+			d, losses, err := odt.Convert(p, odt.WithLimits(f.lim))
+			if err == nil {
+				// What was encrypted is not overwritten with what would not be.
+				f.model, f.losses, f.encrypted = d, losses, p.Encrypted()
+			}
+			return err
 		},
 		save: func(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
 			d := f.Document()
 			if d == nil {
 				return nil, unsupported(to, "written from a "+f.Kind().String()+" file")
 			}
-			report, err := odt.Write(w, d, odt.WithFormat(to), odt.WithLimits(f.lim))
-			if err != nil {
-				return nil, err
-			}
-			return lossReport(report.Losses), nil
+			return odt.Write(w, d, odt.WithFormat(to), odt.WithLimits(f.lim))
 		},
 	}
-}
-
-// lossReport is a report of these losses.
-func lossReport(losses []diag.Loss) *diag.LossReport {
-	report := &diag.LossReport{}
-	for _, l := range losses {
-		for i := range max(l.Count, 1) {
-			var at diag.Location
-			if i < len(l.Locations) {
-				at = l.Locations[i]
-			}
-			report.Add(l.Code, l.Kind, at, l.Message)
-		}
-	}
-	return report
 }
 
 func openXLSB(f *File, r io.ReaderAt, size int64) error {

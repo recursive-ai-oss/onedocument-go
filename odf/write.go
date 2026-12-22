@@ -15,6 +15,11 @@ import (
 // flat document that was not changed is written as it was read. A package
 // copies the stored bytes of every entry that was not changed; mimetype is
 // always first, stored, and the manifest is brought in line with the files.
+//
+// An encrypted document that was not changed is written as it was read. A
+// changed one, and one [Package.SetPassword] was called on, is encrypted as
+// LibreOffice does it now: the whole package as one entry, with AES-256-GCM
+// and a key from Argon2id.
 func (p *Package) WriteTo(w io.Writer) (int64, error) {
 	c := &counter{w: w}
 	if p.flat != nil {
@@ -50,17 +55,28 @@ func (p *Package) modified() bool {
 }
 
 func (p *Package) writeZip(w io.Writer) error {
-	source := p
 	if p.encrypted {
-		if p.modified() {
-			return errEncryptedWrite()
+		if !p.modified() {
+			if p.outer != nil {
+				return p.copyZip(w, p.outer)
+			}
+			return p.copyZip(w, p)
 		}
-		if p.outer != nil {
-			source = p.outer
+		if err := p.unseal(); err != nil {
+			return err
 		}
-	} else if err := p.reconcile(); err != nil {
+	}
+	if err := p.reconcile(); err != nil {
 		return err
 	}
+	if p.seal != "" {
+		return p.writeSealed(w)
+	}
+	return p.copyZip(w, p)
+}
+
+// copyZip writes the entries of source.
+func (p *Package) copyZip(w io.Writer, source *Package) error {
 	z := zipio.NewWriter(w)
 	if err := z.SetComment(source.comment); err != nil {
 		return err

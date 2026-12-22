@@ -326,8 +326,8 @@ func (p props) side(prefix, side string) (string, bool) {
 }
 
 type tabStop struct {
-	position           int
-	kind, leader, char string
+	position     int
+	kind, leader string
 }
 
 func readTabs(n markup.Node, into []tabStop) []tabStop {

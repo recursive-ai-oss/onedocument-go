@@ -70,7 +70,8 @@ func WithFormat(f format.Format) Option { return option(func(c *config) { c.inpu
 // shows.
 func WithOutputFormat(f format.Format) Option { return option(func(c *config) { c.output = f }) }
 
-// WithPassword opens an encrypted Office Open XML or Word binary file.
+// WithPassword opens an encrypted Office Open XML, binary Office or
+// OpenDocument text file.
 func WithPassword(password string) Option { return option(func(c *config) { c.password = password }) }
 
 // WithTemplateOptions passes options to [template.Open] in [RenderTemplate].

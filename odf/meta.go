@@ -93,9 +93,6 @@ func (p *Package) SetMetadata(m Metadata) error {
 			return err
 		}
 	}
-	if p.Encrypted() {
-		return errEncryptedWrite()
-	}
 	doc, err := p.XML(MetaPart)
 	if err != nil {
 		return err

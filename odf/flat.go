@@ -15,13 +15,14 @@ import (
 // WriteFlatTo saves the document as flat XML, one office:document (Part 3,
 // 3.1.2). The parts of a package are merged and its pictures embedded; other
 // files of the package, embedded objects among them, are left out. A flat
-// document is written as [Package.WriteTo] does.
+// document is written as [Package.WriteTo] does. A flat document cannot be
+// encrypted, so an encrypted one is refused until [Package.RemoveEncryption].
 func (p *Package) WriteFlatTo(w io.Writer) (int64, error) {
 	if p.flat != nil {
 		return p.flat.WriteTo(w)
 	}
 	if p.Encrypted() {
-		return 0, errEncryptedWrite()
+		return 0, invalidError("odf.flat-encrypted", "", "a flat document cannot be encrypted; remove the encryption first")
 	}
 	data, err := p.flatten()
 	if err != nil {
