@@ -1,7 +1,6 @@
 package calc
 
 import (
-	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -9,16 +8,28 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"recursiveai.org/go/onedocument/diag"
 )
 
 var (
 	// ErrSyntax is matched by errors.Is for text that is not a formula. The
-	// error itself is a *[SyntaxError].
-	ErrSyntax = errors.New("calc: syntax error")
+	// error itself is a *[SyntaxError]. It also matches [diag.ErrInvalid].
+	ErrSyntax error = &category{"calc: syntax error", diag.ErrInvalid}
 	// ErrLimit is matched by errors.Is when a limit is exceeded. The error
-	// itself is a *[LimitError].
-	ErrLimit = errors.New("calc: limit exceeded")
+	// itself is a *[LimitError]. It also matches [diag.ErrLimit].
+	ErrLimit error = &category{"calc: limit exceeded", diag.ErrLimit}
 )
+
+// category is an error of this package that is also one of the module's.
+type category struct {
+	text   string
+	module error
+}
+
+func (c *category) Error() string { return c.text }
+
+func (c *category) Unwrap() error { return c.module }
 
 // SyntaxError locates a mistake in formula text.
 type SyntaxError struct {
@@ -32,8 +43,8 @@ func (e *SyntaxError) Error() string {
 	return fmt.Sprintf("calc: %s at offset %d", e.Msg, e.Offset)
 }
 
-// Is reports whether target is [ErrSyntax].
-func (e *SyntaxError) Is(target error) bool { return target == ErrSyntax }
+// Unwrap returns [ErrSyntax].
+func (e *SyntaxError) Unwrap() error { return ErrSyntax }
 
 // LimitError names the limit that was exceeded.
 type LimitError struct {
@@ -46,8 +57,8 @@ func (e *LimitError) Error() string {
 	return fmt.Sprintf("calc: %s exceeds the limit of %d", e.Limit, e.Max)
 }
 
-// Is reports whether target is [ErrLimit].
-func (e *LimitError) Is(target error) bool { return target == ErrLimit }
+// Unwrap returns [ErrLimit].
+func (e *LimitError) Unwrap() error { return ErrLimit }
 
 // Default limits of the parser.
 const (
