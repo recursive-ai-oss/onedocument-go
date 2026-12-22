@@ -351,7 +351,7 @@ func TestAOneColumnFileIsReadByItsName(t *testing.T) {
 
 // What is read can be written back, but for the formats that are only read.
 func TestWhatIsReadIsWritten(t *testing.T) {
-	readOnly := []format.Format{format.DOC, format.PPT, format.WordML2003, format.SpreadsheetML2003}
+	readOnly := []format.Format{format.DOC, format.XLS, format.PPT, format.WordML2003, format.SpreadsheetML2003}
 	for f := range format.All() {
 		if onedocument.CanOpen(f) && !onedocument.CanSave(f) && !slices.Contains(readOnly, f) {
 			t.Errorf("%v is read and not written", f)

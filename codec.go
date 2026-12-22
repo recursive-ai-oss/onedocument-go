@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 
+	"recursiveai.org/go/onedocument/biff"
 	"recursiveai.org/go/onedocument/csv"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/docbin"
@@ -42,6 +43,7 @@ var codecs = map[format.Format]codec{
 	format.XLSX: sheetCodec(format.XLSX), format.XLSM: sheetCodec(format.XLSM),
 	format.XLTX: sheetCodec(format.XLTX), format.XLTM: sheetCodec(format.XLTM),
 	format.XLAM: sheetCodec(format.XLAM), format.FlatXLSX: sheetCodec(format.FlatXLSX),
+	format.XLS:  {open: openXLS},
 	format.XLSB: {open: openXLSB, save: saveXLSB},
 
 	format.PPTX: slideCodec(format.PPTX), format.PPTM: slideCodec(format.PPTM),
@@ -92,6 +94,18 @@ func openDOC(f *File, r io.ReaderAt, size int64) error {
 	d, losses, err := docbin.Read(r, size, opts...)
 	if err == nil {
 		f.model, f.losses = d, losses
+	}
+	return err
+}
+
+func openXLS(f *File, r io.ReaderAt, size int64) error {
+	opts := []biff.Option{biff.WithLimits(f.lim)}
+	if f.password != "" {
+		opts = append(opts, biff.WithPassword(f.password))
+	}
+	wb, losses, err := biff.Read(r, size, opts...)
+	if err == nil {
+		f.model, f.losses = wb, losses
 	}
 	return err
 }
