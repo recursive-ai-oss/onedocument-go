@@ -601,3 +601,27 @@ func BenchmarkParse(b *testing.B) {
 		}
 	}
 }
+
+func TestVersionAndEdited(t *testing.T) {
+	d, err := markup.Parse([]byte(`<a><b/><c/></a>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := d.Root().FirstElement()
+	if d.Version() != 0 || d.Root().Edited() {
+		t.Fatal("a parsed document counts as edited")
+	}
+	if err := b.SetAttr("", "x", "1"); err != nil {
+		t.Fatal(err)
+	}
+	first := d.Version()
+	if first == 0 || !b.Edited() || !d.Root().Edited() || b.NextElement().Edited() {
+		t.Errorf("after an edit: version %d, %v %v %v", first, b.Edited(), d.Root().Edited(), b.NextElement().Edited())
+	}
+	if err := b.SetAttr("", "x", "2"); err != nil {
+		t.Fatal(err)
+	}
+	if d.Version() <= first {
+		t.Error("the version did not grow with a second edit")
+	}
+}

@@ -19,6 +19,7 @@ var errZero = diag.NewError(diag.ErrInvalid, "xml.invalid-edit", diag.Location{}
 // touch records that node i and everything containing it has changed.
 func (d *Document) touch(i uint32) {
 	d.modified = true
+	d.version++
 	for ; i != 0 && d.nodes[i].flags&flagDirty == 0; i = d.nodes[i].parent {
 		d.nodes[i].flags |= flagDirty
 	}

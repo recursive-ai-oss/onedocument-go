@@ -1,0 +1,298 @@
+package document
+
+import "recursiveai.org/go/onedocument/markup"
+
+// RunFormat is the formatting of a run as it results from the whole style
+// hierarchy. Theme fonts and colours are resolved to names and values.
+type RunFormat struct {
+	StyleID string
+
+	// The typefaces for ASCII, other high ANSI, East Asian and complex script
+	// characters.
+	ASCII, HighANSI, EastAsia, ComplexScript string
+	FontHint                                 string
+
+	Bold, BoldComplex, Italic, ItalicComplex                     bool
+	Caps, SmallCaps, Strike, DoubleStrike                        bool
+	Outline, Shadow, Emboss, Imprint                             bool
+	Hidden, WebHidden, SpecHidden, NoProof, RightToLeft, Complex bool
+
+	// Size is 20 half-points where nothing sets it.
+	Size, SizeComplex HalfPoints
+	// Color is Auto where nothing sets it.
+	Color Color
+	// Underline is the line style, "" for none.
+	Underline      string
+	UnderlineColor Color
+	Highlight      string
+	// Fill is the shading colour behind the text, "" for none.
+	Fill          Color
+	Border        Border
+	VerticalAlign VertAlign
+	Position      HalfPoints
+	Spacing       Twips
+	Scale         int // percent; 100 where nothing sets it
+	Kern          HalfPoints
+	Emphasis      string
+
+	Language, LanguageEastAsia, LanguageBidi string
+}
+
+// ParagraphFormat is the formatting of a paragraph as it results from the
+// whole style hierarchy. It is shared: do not modify what it holds.
+type ParagraphFormat struct {
+	// StyleID is the id of the paragraph style in effect.
+	StyleID   string
+	Alignment Alignment
+
+	IndentStart, IndentEnd Twips
+	// FirstLineIndent is added to the start indent on the first line; it is
+	// negative for a hanging indent.
+	FirstLineIndent Twips
+
+	SpaceBefore, SpaceAfter Twips
+	AutoBefore, AutoAfter   bool
+	// LineSpacing is a multiple of 240 where nothing sets it.
+	LineSpacing LineSpacing
+
+	KeepNext, KeepLines, PageBreakBefore bool
+	// WidowControl is on where nothing turns it off.
+	WidowControl, ContextualSpacing, SuppressLineNumbers, SuppressHyphen bool
+	RightToLeft, MirrorIndents                                           bool
+	// SnapToGrid and WordWrap are on where nothing turns them off.
+	SnapToGrid, WordWrap bool
+
+	// OutlineLevel is 0 to 8, or 9 for body text.
+	OutlineLevel int
+	// NumID is the list the paragraph belongs to, 0 for none, and Level its
+	// level.
+	NumID, Level int
+	Tabs         []TabStop
+	// Borders not drawn have a Style that is not [Border.Visible].
+	BorderTop, BorderLeft, BorderBottom, BorderRight, BorderBetween, BorderBar Border
+	// Fill is the shading colour behind the paragraph, "" for none.
+	Fill Color
+}
+
+// Format returns the resolved formatting of the paragraph. The result is cached
+// until the document is edited.
+func (p Paragraph) Format() ParagraphFormat { return *p.format() }
+
+func (p Paragraph) format() *ParagraphFormat {
+	return p.d.current().paras.get(p.node, p.resolve)
+}
+
+// styled returns the style in effect and the list the paragraph is in.
+func (p Paragraph) styled(direct *ParagraphProperties) (style *styleDef, numID, level int, fromStyle bool) {
+	style = p.d.styleRef(direct.Style.v, ParagraphStyle)
+	c := p.d.chainOf(style)
+	numID, named := direct.NumID.Get()
+	if !named {
+		numID, fromStyle = c.para.NumID.Get()
+	}
+	if numID == 0 {
+		return style, 0, 0, fromStyle
+	}
+	level, ok := direct.Level.Get()
+	if !ok {
+		level, ok = c.para.Level.Get()
+	}
+	if !ok && style != nil {
+		level, _ = p.d.lists().levelOfStyle(numID, style.id)
+	}
+	return style, numID, level, fromStyle
+}
+
+// properties merges the paragraph properties of every level of the hierarchy,
+// lowest first.
+func (p Paragraph) properties(direct *ParagraphProperties) (merged ParagraphProperties, style *styleDef, numID, level int) {
+	sheet := p.d.sheet()
+	style, numID, level, fromStyle := p.styled(direct)
+	merged.overlay(&sheet.docPara)
+	if t := p.tableLayers(); t != nil {
+		merged.overlay(&t.para)
+	}
+	var list *ParagraphProperties
+	if numID != 0 {
+		if lv := p.d.lists().level(numID, level); lv != nil {
+			list = &lv.Paragraph
+		}
+	}
+	if list != nil && fromStyle {
+		merged.overlay(list)
+	}
+	merged.overlay(&p.d.chainOf(style).para)
+	if list != nil && !fromStyle {
+		merged.overlay(list)
+	}
+	merged.overlay(direct)
+	return merged, style, numID, level
+}
+
+func (p Paragraph) resolve() *ParagraphFormat {
+	direct := p.Direct()
+	m, style, numID, level := p.properties(&direct)
+	sheet := p.d.sheet()
+	theme := p.d.colors()
+	f := &ParagraphFormat{
+		Alignment:   m.Alignment.v,
+		IndentStart: m.IndentStart.v, IndentEnd: m.IndentEnd.v, FirstLineIndent: m.FirstLine.v,
+		SpaceBefore: m.SpaceBefore.v, SpaceAfter: m.SpaceAfter.v, AutoBefore: m.AutoBefore.v, AutoAfter: m.AutoAfter.v,
+		LineSpacing: m.LineSpacing.Or(LineSpacing{Value: 240}),
+		KeepNext:    m.KeepNext.v, KeepLines: m.KeepLines.v, PageBreakBefore: m.PageBreakBefore.v,
+		WidowControl: m.WidowControl.Or(true), ContextualSpacing: m.ContextualSpacing.v,
+		SuppressLineNumbers: m.SuppressLineNumbers.v, SuppressHyphen: m.SuppressHyphen.v,
+		RightToLeft: m.RightToLeft.v, MirrorIndents: m.MirrorIndents.v,
+		SnapToGrid: m.SnapToGrid.Or(true), WordWrap: m.WordWrap.Or(true),
+		OutlineLevel: m.OutlineLevel.Or(9), NumID: numID, Level: level,
+		Tabs: m.Tabs,
+	}
+	if m.Hanging.set {
+		f.FirstLineIndent = -m.Hanging.v
+	}
+	if style != nil {
+		f.StyleID = style.id
+	}
+	// Word gives a document with no paragraph defaults 8 points after.
+	if !sheet.hasDocPara && !m.SpaceAfter.set {
+		f.SpaceAfter = 160
+	}
+	for i, dst := range []*Border{&f.BorderTop, &f.BorderLeft, &f.BorderBottom, &f.BorderRight, &f.BorderBetween, &f.BorderBar} {
+		*dst = m.Borders.sides()[i].v
+		dst.Color.Value = theme.color(dst.Color)
+	}
+	if s, ok := m.Shading.Get(); ok {
+		f.Fill = fill(theme, s)
+	}
+	return f
+}
+
+// fill is the colour a shading shows behind text.
+func fill(th *theme, s Shading) Color {
+	c := th.color(s.Fill)
+	if s.Pattern == "solid" {
+		c = th.color(s.Color)
+	}
+	if c == Auto {
+		return ""
+	}
+	return c
+}
+
+func (d *Document) colors() *theme { return d.current().theme.get(struct{}{}, d.loadTheme) }
+
+// Format returns the resolved formatting of the run. The result is cached until
+// the document is edited.
+func (r Run) Format() RunFormat {
+	return *r.p.d.current().runs.get(r.node, func() *RunFormat {
+		direct := r.Direct()
+		return r.p.runFormat(&direct)
+	})
+}
+
+// MarkFormat returns the resolved formatting of the paragraph mark, which gives
+// an empty paragraph its height.
+func (p Paragraph) MarkFormat() RunFormat {
+	direct := parseRunProperties(child(p.pPr(), "rPr"))
+	return *p.runFormat(&direct)
+}
+
+// runFormat resolves run properties stated directly on content of p.
+func (p Paragraph) runFormat(direct *RunProperties) *RunFormat {
+	d := p.d
+	sheet := d.sheet()
+	f := p.format()
+	para := &d.chainOf(sheet.byID[f.StyleID]).run
+	charStyle := d.styleRef(direct.Style.v, CharacterStyle)
+	char := &d.chainOf(charStyle).run
+	var table *RunProperties
+	if t := p.tableLayers(); t != nil {
+		table = &t.run
+	} else {
+		table = &noStyle.run
+	}
+
+	var m RunProperties
+	m.overlay(&sheet.docRun)
+	m.overlay(table)
+	m.overlay(para)
+	m.overlay(char)
+	// Toggle properties set by styles combine by exclusive or (ECMA-376 Part
+	// 1, 17.7.3): the document default counts only where no style speaks.
+	out := m.toggles()
+	levels := [3][12]*Opt[bool]{table.toggles(), para.toggles(), char.toggles()}
+	for i := range out {
+		set, on := false, false
+		for _, l := range levels {
+			if l[i].set {
+				set, on = true, on != l[i].v
+			}
+		}
+		if set {
+			*out[i] = Set(on)
+		}
+	}
+	m.overlay(direct)
+	rf := d.formatRun(&m)
+	if charStyle != nil {
+		rf.StyleID = charStyle.id
+	}
+	return rf
+}
+
+// formatRun turns merged properties into a format.
+func (d *Document) formatRun(m *RunProperties) *RunFormat {
+	th := d.colors()
+	f := &RunFormat{
+		ASCII: th.font(m.ASCII), HighANSI: th.font(m.HighANSI), EastAsia: th.font(m.EastAsia), ComplexScript: th.font(m.ComplexScript),
+		FontHint: m.FontHint.v,
+		Bold:     m.Bold.v, BoldComplex: m.BoldComplex.v, Italic: m.Italic.v, ItalicComplex: m.ItalicComplex.v,
+		Caps: m.Caps.v, SmallCaps: m.SmallCaps.v, Strike: m.Strike.v, DoubleStrike: m.DoubleStrike.v,
+		Outline: m.Outline.v, Shadow: m.Shadow.v, Emboss: m.Emboss.v, Imprint: m.Imprint.v,
+		Hidden: m.Hidden.v, WebHidden: m.WebHidden.v, SpecHidden: m.SpecHidden.v, NoProof: m.NoProof.v,
+		RightToLeft: m.RightToLeft.v, Complex: m.Complex.v,
+		Size: m.Size.Or(20), SizeComplex: m.SizeComplex.Or(20),
+		Color:     Auto,
+		Highlight: m.Highlight.v, VerticalAlign: m.VerticalAlign.v, Position: m.Position.v, Spacing: m.Spacing.v,
+		Scale: m.Scale.Or(100), Kern: m.Kern.v, Emphasis: m.Emphasis.v,
+		Language: m.Language.v, LanguageEastAsia: m.LanguageEastAsia.v, LanguageBidi: m.LanguageBidi.v,
+	}
+	if f.ASCII == "" {
+		f.ASCII = "Times New Roman"
+	}
+	if f.HighANSI == "" {
+		f.HighANSI = f.ASCII
+	}
+	if c, ok := m.Color.Get(); ok {
+		f.Color = th.color(c)
+	}
+	if u, ok := m.Underline.Get(); ok && u.Style != "none" {
+		f.Underline = u.Style
+		f.UnderlineColor = th.color(u.Color)
+	}
+	if f.Highlight == "none" {
+		f.Highlight = ""
+	}
+	if s, ok := m.Shading.Get(); ok {
+		f.Fill = fill(th, s)
+	}
+	if b, ok := m.Border.Get(); ok {
+		f.Border = b
+		f.Border.Color.Value = th.color(b.Color)
+	}
+	return f
+}
+
+// tableLayers returns what the table style says about the content of the cell
+// that holds p, or nil outside tables.
+func (p Paragraph) tableLayers() *chain {
+	for n := p.node.Parent(); n.Kind() == markup.ElementNode; n = n.Parent() {
+		switch wName(n) {
+		case "tc":
+			return p.d.cellLayers(n)
+		case "txbxContent", "body", "hdr", "ftr", "footnote", "endnote", "comment":
+			return nil
+		}
+	}
+	return nil
+}

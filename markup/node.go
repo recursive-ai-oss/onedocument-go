@@ -203,6 +203,10 @@ func (n Node) Is(space, local string) bool {
 	return string(l) == local && n.d.uris[n.rec().ns].canonical == Canonical(space)
 }
 
+// Edited reports whether the node, or anything below it, has been changed
+// since it was parsed or inserted.
+func (n Node) Edited() bool { return n.i != 0 && n.rec().flags&flagDirty != 0 }
+
 // Offset returns the offset in bytes at which the node starts in the source as
 // UTF-8 without a byte order mark, or -1 for a node that was inserted.
 func (n Node) Offset() int64 {
