@@ -170,6 +170,7 @@ func (s *Sheet) Node() markup.Node { return s.root() }
 func (s *Sheet) Touch() {
 	if s.ok() {
 		s.changed()
+		s.wb.stale()
 	}
 }
 

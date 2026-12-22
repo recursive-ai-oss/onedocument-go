@@ -66,6 +66,7 @@ func (w *Workbook) attach(name string, part *opc.Part) (*Sheet, error) {
 	w.book.touch()
 	s := &Sheet{wb: w, node: n, name: name, id: id, part: part, relID: rel.ID}
 	w.sheets = append(w.sheets, s)
+	w.stale()
 	// Excel's chain of formulas names sheets by position.
 	w.dropCalcChain()
 	return s, nil
@@ -92,7 +93,7 @@ func (s *Sheet) SetName(name string) error {
 	}
 	sheets := w.loadAll()
 	edit := calc.RenameSheet{From: s.name, To: name}
-	w.rewriteFormulas(sheets, func(text, host string) (string, bool) { return adjustFormula(text, host, edit) })
+	w.adjust(sheets, edit)
 	for _, x := range w.partsOfType(ctPivotCache) {
 		src := x.root().Child(nsMain, "cacheSource").Child(nsMain, "worksheetSource")
 		if strings.EqualFold(attr(src, "sheet"), s.name) {
@@ -103,6 +104,7 @@ func (s *Sheet) SetName(name string) error {
 	s.name = name
 	setAttr(s.node, "name", name)
 	w.book.touch()
+	w.stale()
 	return nil
 }
 
@@ -150,6 +152,7 @@ func (w *Workbook) reorder(sheets []*Sheet) {
 	}
 	w.sheets = sheets
 	w.book.touch()
+	w.stale()
 }
 
 // MoveSheet puts the sheet at position to in tab order, from 0.
@@ -161,6 +164,8 @@ func (w *Workbook) MoveSheet(s *Sheet, to int) error {
 	if from == to {
 		return nil
 	}
+	all := w.loadAll()
+	before := w.order()
 	sheets := slices.Delete(slices.Clone(w.sheets), from, from+1)
 	sheets = slices.Insert(sheets, to, s)
 	list := s.node.Parent()
@@ -170,6 +175,8 @@ func (w *Workbook) MoveSheet(s *Sheet, to int) error {
 		}
 	}
 	w.reorder(sheets)
+	// A 3-D reference keeps its ends in order.
+	w.adjust(all, calc.MoveSheet{Sheet: s.name, Before: before, After: w.order()})
 	w.dropCalcChain()
 	return nil
 }
@@ -187,6 +194,10 @@ func (w *Workbook) RemoveSheet(s *Sheet) error {
 	sheets := w.loadAll()
 	sheets = slices.DeleteFunc(sheets, func(o *Sheet) bool { return o == s })
 	edit := calc.DeleteSheet{Sheet: s.name, Order: w.order()}
+	// References to the tables of the sheet go with them.
+	for _, t := range s.Tables() {
+		t.dropColumns(sheets, t.columnNames())
+	}
 	if err := s.node.Remove(); err != nil {
 		return err
 	}
@@ -195,7 +206,7 @@ func (w *Workbook) RemoveSheet(s *Sheet) error {
 	if s.part != nil {
 		w.removeTree(s.part)
 	}
-	w.rewriteFormulas(sheets, func(text, host string) (string, bool) { return adjustFormula(text, host, edit) })
+	w.adjust(sheets, edit)
 	w.dropCalcChain()
 	w.recalculateOnOpen()
 	s.once.Do(func() {})
@@ -307,8 +318,8 @@ func (w *Workbook) CopySheet(src *Sheet, name string) (*Sheet, error) {
 	}
 	s.renumberNotes(block)
 	edit := calc.RenameSheet{From: src.name, To: name}
-	rename := func(text, host string) (string, bool) { return adjustFormula(text, host, edit) }
-	s.rewriteCells(rename)
+	rename := func(text, host string, _ Ref) (string, bool) { return adjustFormula(text, host, edit) }
+	s.rewriteCells(false, rename)
 	s.rewriteRules(rename)
 	for from, to := range done {
 		if from.ContentType() != ctChart {
@@ -321,7 +332,7 @@ func (w *Workbook) CopySheet(src *Sheet, name string) (*Sheet, error) {
 		changed := false
 		for n := range x.root().Descendants() {
 			if n.Is(nsChart, "f") {
-				changed = rewriteElement(n, "", rename) || changed
+				changed = rewriteElement(n, "", Ref{}, rename) || changed
 			}
 		}
 		if changed {

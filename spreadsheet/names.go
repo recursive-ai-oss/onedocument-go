@@ -7,6 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/markup"
 )
 
@@ -136,6 +137,35 @@ func (w *Workbook) DefineName(d DefinedName) error {
 		}
 	}
 	w.book.touch()
+	w.stale()
+	return nil
+}
+
+// RenameName renames the name with the given scope, "" for the workbook's, and
+// with it the formulas that use it.
+func (w *Workbook) RenameName(name, sheet, to string) error {
+	n := w.findName(name, sheet)
+	if n.IsZero() {
+		return invalid("xlsx.no-name", "there is no name "+strconv.Quote(name))
+	}
+	if !validName(to) {
+		return invalid("xlsx.invalid-name", "not a valid name: "+strconv.Quote(to))
+	}
+	if other := w.findName(to, sheet); !other.IsZero() && other != n {
+		return invalid("xlsx.invalid-name", "there is already a name "+strconv.Quote(to))
+	}
+	edit := calc.RenameName{Sheet: w.scopeOf(n), From: attr(n, "name"), To: to}
+	if edit.Sheet == "" {
+		for _, s := range w.sheets {
+			if !w.findName(name, s.name).IsZero() {
+				edit.Shadowed = append(edit.Shadowed, s.name)
+			}
+		}
+	}
+	w.adjust(w.loadAll(), edit)
+	setAttr(n, "name", to)
+	w.book.touch()
+	w.stale()
 	return nil
 }
 
@@ -148,6 +178,7 @@ func (w *Workbook) RemoveName(name, sheet string) bool {
 	n.Remove()
 	w.pruneNames()
 	w.book.touch()
+	w.stale()
 	return true
 }
 

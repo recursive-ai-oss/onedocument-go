@@ -802,7 +802,10 @@ func heap() uint64 {
 }
 
 func TestBytesPerCell(t *testing.T) {
-	const rows = 50_000
+	rows := 50_000
+	if testing.Short() {
+		rows = 5_000
+	}
 	for _, tc := range []struct {
 		name  string
 		data  []byte

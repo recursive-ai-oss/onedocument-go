@@ -55,6 +55,11 @@ type Workbook struct {
 	props     *docprops.Properties
 	propsErr  error
 
+	// path is the file the workbook was opened from or last saved to.
+	path     string
+	resolver *Resolver
+	resOnce  sync.Once
+
 	// chainDropped records that the calculation chain has been removed.
 	chainDropped bool
 	recalcMarked bool
@@ -130,7 +135,9 @@ func OpenFile(path string, opts ...Option) (*Workbook, error) {
 	w, err := open(p, c)
 	if err != nil {
 		p.Close()
+		return nil, err
 	}
+	w.path = path
 	return w, err
 }
 
@@ -377,7 +384,11 @@ func (w *Workbook) SaveFileContext(ctx context.Context, path string) (err error)
 			}()
 		}
 	}
-	return w.pkg.SaveFileContext(ctx, path)
+	if err := w.pkg.SaveFileContext(ctx, path); err != nil {
+		return err
+	}
+	w.path = path
+	return nil
 }
 
 // Sheets iterates over the sheets in tab order.
@@ -506,4 +517,22 @@ func (w *Workbook) referenced(p *opc.Part) bool {
 		}
 	}
 	return false
+}
+
+// WriteFlatTo is [Workbook.WriteTo] in the Flat OPC form, one XML document,
+// whatever form the workbook was opened in.
+func (w *Workbook) WriteFlatTo(out io.Writer) (int64, error) {
+	if err := w.prepare(); err != nil {
+		return 0, err
+	}
+	return w.pkg.WriteFlatTo(out)
+}
+
+// WriteZipTo is [Workbook.WriteTo] in the ordinary ZIP form, whatever form the
+// workbook was opened in.
+func (w *Workbook) WriteZipTo(out io.Writer) (int64, error) {
+	if err := w.prepare(); err != nil {
+		return 0, err
+	}
+	return w.pkg.WriteZipTo(out)
 }

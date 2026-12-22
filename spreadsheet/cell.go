@@ -227,18 +227,7 @@ func (c Cell) RichText() []TextRun {
 		}
 		return []TextRun{{Text: p.text}}
 	}
-	prefix := c.s.frame.Root().Prefix()
-	if x.kind == kShared {
-		prefix = ""
-		if ss := c.s.wb.strings(); ss.base != nil {
-			_, _, _, prefix, _ = findRoot(ss.base)
-		} else if ss.part != nil {
-			if data, err := ss.part.Data(); err == nil {
-				_, _, _, prefix, _ = findRoot(toUTF8(data))
-			}
-		}
-	}
-	return parseRuns(p, prefix, c.s.wb)
+	return parseRuns(p, c.prefix(x), c.s.wb)
 }
 
 func parseRuns(p pooled, prefix string, w *Workbook) []TextRun {
@@ -379,6 +368,11 @@ func (s *Sheet) unshare(groups map[int32]bool) error {
 
 // put stores a value, replacing any formula.
 func (c Cell) put(kind uint8, bits uint64) error {
+	if c.s != nil && kind != kShared {
+		if t, _ := c.s.headerAt(c.ref); t != nil {
+			return invalid("xlsx.table-header", "a table header holds text")
+		}
+	}
 	r, i, err := c.ready()
 	if err != nil {
 		return err
@@ -392,6 +386,7 @@ func (c Cell) put(kind uint8, bits uint64) error {
 
 func (c Cell) setValue(r *row, i int, kind uint8, bits uint64) {
 	r.cells[i].kind, r.cells[i].bits = kind, bits
+	c.s.valueChanged(c.ref)
 	// Cell and value metadata describe the value that was replaced.
 	if r.ext != nil {
 		if x, ok := r.ext.cells[uint16(c.ref.Col)]; ok {
@@ -450,11 +445,24 @@ func (c Cell) setString(p pooled) error {
 	if err := c.s.Load(); err != nil {
 		return err
 	}
+	// The text of a table's header cell is the name of its column.
+	t, column := c.s.headerAt(c.ref)
+	if t != nil {
+		if err := t.checkHeader(column, p.text); err != nil {
+			return err
+		}
+	}
 	id, err := c.s.wb.addShared(p)
 	if err != nil {
 		return err
 	}
-	return c.put(kShared, id)
+	if err := c.put(kShared, id); err != nil {
+		return err
+	}
+	if t != nil {
+		t.renameColumn(column, p.text)
+	}
+	return nil
 }
 
 func (c Cell) location() diag.Location {
@@ -610,6 +618,9 @@ func (c Cell) setFormula(f formula, anchor Ref) error {
 		return err
 	}
 	f.text = stored
+	if t, _ := c.s.headerAt(c.ref); t != nil {
+		return invalid("xlsx.table-header", "a table header cannot hold a formula")
+	}
 	fill := Range{anchor, anchor}
 	if f.kind == ArrayFormula {
 		fill, _ = ParseRange(f.ref)
@@ -699,6 +710,14 @@ func (c Cell) Clear() error {
 	if x, _ := c.get(); x == nil {
 		return nil
 	}
+	if t, i := c.s.headerAt(c.ref); t != nil {
+		// A column keeps a name: it gets the next free default one.
+		for n := 1; ; n++ {
+			if name := "Column" + itoa(n); t.checkHeader(i, name) == nil {
+				return c.SetString(name)
+			}
+		}
+	}
 	r, i, err := c.ready()
 	if err != nil {
 		return err
@@ -711,4 +730,20 @@ func (c Cell) Clear() error {
 		c.s.data.remove(c.ref)
 	}
 	return nil
+}
+
+// prefix returns the namespace prefix of the markup a cell's text is kept in.
+func (c Cell) prefix(x *cell) string {
+	prefix := c.s.frame.Root().Prefix()
+	if x.kind == kShared {
+		prefix = ""
+		if ss := c.s.wb.strings(); ss.base != nil {
+			_, _, _, prefix, _ = findRoot(ss.base)
+		} else if ss.part != nil {
+			if data, err := ss.part.Data(); err == nil {
+				_, _, _, prefix, _ = findRoot(toUTF8(data))
+			}
+		}
+	}
+	return prefix
 }

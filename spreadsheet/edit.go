@@ -51,28 +51,36 @@ const (
 )
 
 // rewriter returns the new text of a formula found on the sheet host, "" for
-// the workbook, and whether it differs.
-type rewriter func(text, host string) (string, bool)
+// the workbook, and whether it differs. at is the cell the formula is for, the
+// first one for a rule, and zero for a formula of no cell.
+type rewriter func(text, host string, at Ref) (string, bool)
 
 // rewriteElement replaces the formula that is the text of n.
-func rewriteElement(n markup.Node, host string, fn rewriter) bool {
+func rewriteElement(n markup.Node, host string, at Ref, fn rewriter) bool {
 	if n.IsZero() {
 		return false
 	}
-	text, changed := fn(textOf(n), host)
+	text, changed := fn(textOf(n), host, at)
 	return changed && n.SetText(text) == nil
 }
 
-// rewriteFormulas passes every formula of the workbook through fn.
-func (w *Workbook) rewriteFormulas(sheets []*Sheet, fn rewriter) {
+// rewriteFormulas passes every formula of the workbook through fn. positional
+// says that the answer depends on the cell, not only on the text.
+func (w *Workbook) rewriteFormulas(sheets []*Sheet, positional bool, fn rewriter) {
 	for _, s := range sheets {
-		s.rewriteCells(fn)
+		s.rewriteCells(positional, fn)
 		s.rewriteRules(fn)
 		for _, t := range s.Tables() {
 			changed := false
-			for _, c := range t.columnNodes() {
+			g := t.Range()
+			at := Ref{g.From.Row + t.HeaderRows(), g.From.Col}
+			for i, c := range t.columnNodes() {
 				for _, name := range []string{"calculatedColumnFormula", "totalsRowFormula"} {
-					changed = rewriteElement(c.Child(nsMain, name), s.name, fn) || changed
+					cell := Ref{at.Row, at.Col + i}
+					if name == "totalsRowFormula" {
+						cell.Row = g.To.Row
+					}
+					changed = rewriteElement(c.Child(nsMain, name), s.name, cell, fn) || changed
 				}
 			}
 			if changed {
@@ -82,7 +90,7 @@ func (w *Workbook) rewriteFormulas(sheets []*Sheet, fn rewriter) {
 	}
 	names := false
 	for _, n := range w.nameNodes() {
-		names = rewriteElement(n, w.scopeOf(n), fn) || names
+		names = rewriteElement(n, w.scopeOf(n), Ref{}, fn) || names
 	}
 	if names {
 		w.book.touch()
@@ -91,7 +99,7 @@ func (w *Workbook) rewriteFormulas(sheets []*Sheet, fn rewriter) {
 		changed := false
 		for n := range x.root().Descendants() {
 			if n.Is(nsChart, "f") {
-				changed = rewriteElement(n, "", fn) || changed
+				changed = rewriteElement(n, "", Ref{}, fn) || changed
 			}
 		}
 		if changed {
@@ -100,7 +108,7 @@ func (w *Workbook) rewriteFormulas(sheets []*Sheet, fn rewriter) {
 	}
 }
 
-func (s *Sheet) rewriteCells(fn rewriter) {
+func (s *Sheet) rewriteCells(positional bool, fn rewriter) {
 	done := map[uint32]uint32{}
 	for i := range s.data.rows {
 		r := &s.data.rows[i]
@@ -109,17 +117,18 @@ func (s *Sheet) rewriteCells(fn rewriter) {
 				continue
 			}
 			to, ok := done[id]
-			if !ok {
+			if !ok || positional {
 				to = id
 				f := s.data.formula(id)
-				if text, changed := fn(f.text, s.name); changed {
-					f.text = text
-					to = s.data.intern(f)
-					s.changed()
-					if a, ok := s.anchors[f.si]; ok && f.kind == SharedFormula && a.text == s.data.formula(id).text {
+				at := Ref{int(r.num), int(r.cells[j].col)}
+				if text, changed := fn(f.text, s.name, at); changed {
+					if a, ok := s.anchors[f.si]; ok && f.kind == SharedFormula && a.text == f.text {
 						a.text = text
 						s.anchors[f.si] = a
 					}
+					f.text = text
+					to = s.data.intern(f)
+					s.changed()
 				}
 				done[id] = to
 			}
@@ -132,28 +141,36 @@ func (s *Sheet) rewriteCells(fn rewriter) {
 // hyperlinks through fn.
 func (s *Sheet) rewriteRules(fn rewriter) {
 	changed := false
-	nodes := s.listed("dataValidations", "dataValidation")
-	for n := range s.frame.Root().Elements() {
-		// The extensions hold conditional formats, validations and sparklines.
-		if n.Is(nsMain, "conditionalFormatting") || n.Is(nsMain, "extLst") {
-			nodes = append(nodes, n)
-		}
-	}
-	for _, n := range nodes {
+	rule := func(n markup.Node, at Ref) {
 		for d := range n.Descendants() {
 			switch {
 			case d.Is(nsMain, "formula"), d.Is(nsMain, "formula1"), d.Is(nsMain, "formula2"), d.Is(nsXM, "f"):
-				changed = rewriteElement(d, s.name, fn) || changed
+				changed = rewriteElement(d, s.name, at, fn) || changed
 			case d.Is(nsMain, "cfvo") && attr(d, "type") == "formula":
-				if text, c := fn(attr(d, "val"), s.name); c {
+				if text, c := fn(attr(d, "val"), s.name, at); c {
 					setAttr(d, "val", text)
 					changed = true
 				}
 			}
 		}
 	}
+	for _, r := range s.rules() {
+		var at Ref
+		if list := r.ranges(); len(list) > 0 {
+			at = list[0].From
+		}
+		rule(r.node, at)
+	}
+	// Sparklines are among the other extensions.
+	for n := range s.frame.Root().Child(nsMain, "extLst").Elements() {
+		for l := range n.Elements() {
+			if l.LocalName() != "conditionalFormattings" && l.LocalName() != "dataValidations" {
+				rule(l, Ref{})
+			}
+		}
+	}
 	for _, n := range s.listed("hyperlinks", "hyperlink") {
-		if text, c := fn(attr(n, "location"), s.name); c {
+		if text, c := fn(attr(n, "location"), s.name, Ref{}); c {
 			setAttr(n, "location", text)
 			changed = true
 		}
@@ -161,6 +178,13 @@ func (s *Sheet) rewriteRules(fn rewriter) {
 	if changed {
 		s.changed()
 	}
+}
+
+// adjust applies one edit to every formula of the workbook.
+func (w *Workbook) adjust(sheets []*Sheet, edit calc.Edit) {
+	w.rewriteFormulas(sheets, false, func(text, host string, _ Ref) (string, bool) {
+		return adjustFormula(text, host, edit)
+	})
 }
 
 // shift is rows or columns inserted (count above 0) or deleted (below 0) at a
@@ -295,7 +319,7 @@ func (s *Sheet) shift(e shift, n int) error {
 		formulas = formulas || len(o.data.formulas) > 0
 		groups := map[int32]bool{}
 		for si, a := range o.anchors {
-			if o == s || strings.Contains(a.text, "!") {
+			if o == s || strings.ContainsAny(a.text, "![") {
 				groups[si] = true
 			}
 		}
@@ -312,13 +336,14 @@ func (s *Sheet) shift(e shift, n int) error {
 			o.changed()
 		}
 	}
+	s.rebaseRules(e)
+	s.dropColumnRefs(sheets, e)
 	headers := s.shiftTables(e)
 	s.shiftCells(e)
 	for _, h := range headers {
 		(Cell{s, h.at}).SetString(h.name)
 	}
-	edit := e.edit(s.name)
-	w.rewriteFormulas(sheets, func(text, host string) (string, bool) { return adjustFormula(text, host, edit) })
+	w.adjust(sheets, e.edit(s.name))
 	s.shiftRanges(e)
 	s.shiftNotes(e)
 	s.shiftDrawings(e)
@@ -328,7 +353,40 @@ func (s *Sheet) shift(e shift, n int) error {
 		w.dropCalcChain()
 		w.recalculateOnOpen()
 	}
+	w.stale()
 	return nil
+}
+
+// rebaseRules prepares the rules whose first cell is about to be deleted:
+// their relative references are written for that cell, so they are rewritten
+// for the first one that stays.
+func (s *Sheet) rebaseRules(e shift) {
+	if e.count >= 0 {
+		return
+	}
+	for _, r := range s.rules() {
+		list := r.ranges()
+		for _, g := range list {
+			if _, ok := e.apply(g); !ok {
+				continue
+			}
+			first := g.From
+			if _, ok := e.ref(first); !ok {
+				if e.rows {
+					first.Row = e.at - e.count
+				} else {
+					first.Col = e.at - e.count
+				}
+			}
+			if anchor := list[0].From; first != anchor {
+				if _, ok := e.ref(anchor); !ok {
+					r.formulas(func(_ int, text string) string { return ruleText(text, anchor, first) })
+					s.changed()
+				}
+			}
+			break
+		}
+	}
 }
 
 // checkShift refuses what cannot be done, before anything is changed.
@@ -571,7 +629,7 @@ func (s *Sheet) shiftTables(e shift) []headerCell {
 		old := t.Range()
 		g, ok := e.apply(old)
 		if !ok {
-			t.Remove()
+			t.remove()
 			continue
 		}
 		if g == old {

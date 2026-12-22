@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"hash"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf16"
@@ -26,6 +27,8 @@ type View struct {
 	RightToLeft            bool
 	// ZoomPercent is 10 to 400; 0 is 100.
 	ZoomPercent int
+	// TabColor is the colour of the sheet's tab, the zero Color for none.
+	TabColor Color
 }
 
 // View returns the settings of the sheet's first view.
@@ -33,7 +36,8 @@ func (s *Sheet) View() View {
 	n := s.root().Child(nsMain, "sheetViews").Child(nsMain, "sheetView")
 	v := View{HideGridLines: !attrBool(n, "showGridLines", true), HideHeaders: !attrBool(n, "showRowColHeaders", true),
 		ShowFormulas: attrBool(n, "showFormulas", false), RightToLeft: attrBool(n, "rightToLeft", false),
-		ZoomPercent: attrInt(n, "zoomScale", 0)}
+		ZoomPercent: attrInt(n, "zoomScale", 0),
+		TabColor:    parseColor(s.root().Child(nsMain, "sheetPr").Child(nsMain, "tabColor"))}
 	if p := n.Child(nsMain, "pane"); strings.HasPrefix(attr(p, "state"), "frozen") {
 		v.FrozenCols, v.FrozenRows = int(attrFloat(p, "xSplit", 0)), int(attrFloat(p, "ySplit", 0))
 	}
@@ -48,6 +52,9 @@ func (s *Sheet) SetView(v View) error {
 	if v.FrozenRows < 0 || v.FrozenRows >= MaxRows || v.FrozenCols < 0 || v.FrozenCols >= MaxCols ||
 		v.ZoomPercent != 0 && (v.ZoomPercent < 10 || v.ZoomPercent > 400) {
 		return invalid("xlsx.view", "the view is out of range")
+	}
+	if err := s.setTabColor(v.TabColor); err != nil {
+		return err
 	}
 	views, err := ensure(s.frame.Root(), worksheetOrder, "sheetViews")
 	if err != nil {
@@ -98,6 +105,26 @@ func (s *Sheet) SetView(v View) error {
 	return err
 }
 
+// setTabColor writes the tab colour, leaving one that is unchanged as written.
+func (s *Sheet) setTabColor(c Color) error {
+	root := s.frame.Root()
+	old := root.Child(nsMain, "sheetPr").Child(nsMain, "tabColor")
+	if parseColor(old) == c {
+		return nil
+	}
+	s.changed()
+	if c == (Color{}) {
+		old.Remove()
+		return nil
+	}
+	pr, err := ensure(root, worksheetOrder, "sheetPr")
+	if err != nil {
+		return err
+	}
+	_, err = replaceChild(pr, []string{"tabColor", "outlinePr", "pageSetUpPr"}, colorElem("tabColor", c))
+	return err
+}
+
 // PageMargins are the margins of a printed page, in inches.
 type PageMargins struct{ Left, Right, Top, Bottom, Header, Footer float64 }
 
@@ -120,6 +147,9 @@ type PageSetup struct {
 	PrintHeadings      bool
 	CenterHorizontally bool
 	CenterVertically   bool
+	// RowBreaks and ColumnBreaks are the manual page breaks: the rows and
+	// columns after which a new page starts.
+	RowBreaks, ColumnBreaks []int
 }
 
 // PageSetup returns how the sheet is printed.
@@ -140,7 +170,42 @@ func (s *Sheet) PageSetup() PageSetup {
 		p.Margins = &PageMargins{attrFloat(m, "left", 0), attrFloat(m, "right", 0), attrFloat(m, "top", 0),
 			attrFloat(m, "bottom", 0), attrFloat(m, "header", 0), attrFloat(m, "footer", 0)}
 	}
+	p.RowBreaks, p.ColumnBreaks = pageBreaks(root, "rowBreaks"), pageBreaks(root, "colBreaks")
 	return p
+}
+
+func pageBreaks(root markup.Node, list string) []int {
+	var out []int
+	for n := range root.Child(nsMain, list).Elements() {
+		if n.Is(nsMain, "brk") {
+			out = append(out, attrInt(n, "id", 0))
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// setPageBreaks writes one list of breaks, if it differs from the one there.
+// last is the end of the other direction, which a break runs across.
+func (s *Sheet) setPageBreaks(name string, at []int, limit, last int) error {
+	root := s.frame.Root()
+	sorted := slices.Compact(slices.Sorted(slices.Values(at)))
+	if slices.Equal(sorted, pageBreaks(root, name)) {
+		return nil
+	}
+	if len(sorted) == 0 {
+		removeChild(root, name)
+		return nil
+	}
+	if sorted[0] < 1 || sorted[len(sorted)-1] >= limit {
+		return invalid("xlsx.page-break", "a page break is off the sheet")
+	}
+	e := el(name).num("count", len(sorted)).num("manualBreakCount", len(sorted))
+	for _, id := range sorted {
+		e.add(el("brk").num("id", id).num("max", last-1).set("man", "1"))
+	}
+	_, err := replaceChild(root, worksheetOrder, e)
+	return err
 }
 
 // SetPageSetup changes how the sheet is printed. Settings this type does not
@@ -151,6 +216,12 @@ func (s *Sheet) SetPageSetup(p PageSetup) error {
 	}
 	root := s.frame.Root()
 	s.changed()
+	if err := s.setPageBreaks("rowBreaks", p.RowBreaks, MaxRows, MaxCols); err != nil {
+		return err
+	}
+	if err := s.setPageBreaks("colBreaks", p.ColumnBreaks, MaxCols, MaxRows); err != nil {
+		return err
+	}
 	set := func(n markup.Node, name string, on bool, value string) {
 		if !on {
 			value = ""
@@ -338,6 +409,13 @@ func (s *Sheet) Protection() (Protection, bool) {
 	return p, true
 }
 
+// HasPassword reports whether removing the sheet's protection asks for a
+// password.
+func (s *Sheet) HasPassword() bool {
+	n := s.root().Child(nsMain, "sheetProtection")
+	return attr(n, "hashValue") != "" || attr(n, "password") != ""
+}
+
 // Protect protects the sheet against editing, with a password if it is not
 // "". This keeps a user from changing cells by mistake; it does not encrypt.
 func (s *Sheet) Protect(password string, p Protection) error {
@@ -410,6 +488,25 @@ func (w *Workbook) Unprotect() {
 	if removeChild(w.book.root(), "workbookProtection") {
 		w.book.touch()
 	}
+}
+
+// WorkbookProtection is what a protected workbook locks.
+type WorkbookProtection struct {
+	// LockStructure stops sheets from being added, removed, moved or renamed,
+	// LockWindows its windows from being moved or resized.
+	LockStructure, LockWindows bool
+	HasPassword                bool
+}
+
+// Protection returns the protection of the workbook, and whether it has any.
+func (w *Workbook) Protection() (WorkbookProtection, bool) {
+	n := w.book.root().Child(nsMain, "workbookProtection")
+	if n.IsZero() {
+		return WorkbookProtection{}, false
+	}
+	return WorkbookProtection{LockStructure: attrBool(n, "lockStructure", false),
+		LockWindows: attrBool(n, "lockWindows", false),
+		HasPassword: attr(n, "workbookHashValue") != "" || attr(n, "workbookPassword") != ""}, true
 }
 
 // Protected reports whether the structure of the workbook is locked.

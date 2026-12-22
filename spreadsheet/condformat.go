@@ -55,6 +55,9 @@ type ConditionalRule struct {
 type Threshold struct {
 	Type  string
 	Value string
+	// Exclusive makes an icon set start the next icon above the point, not at
+	// it.
+	Exclusive bool
 }
 
 // ScaleStop is a point of a colour scale.
@@ -119,7 +122,7 @@ func (s *Sheet) ConditionalFormats() []ConditionalFormat {
 }
 
 func threshold(n markup.Node, space string) Threshold {
-	t := Threshold{Type: attr(n, "type"), Value: attr(n, "val")}
+	t := Threshold{Type: attr(n, "type"), Value: attr(n, "val"), Exclusive: !attrBool(n, "gte", true)}
 	if space == nsX14 {
 		t.Value = textOf(n.Child(nsXM, "f"))
 	}
@@ -190,7 +193,11 @@ func (s *Sheet) rule(n markup.Node, space string) ConditionalRule {
 }
 
 func thresholdElem(t Threshold) *elem {
-	return el("cfvo", "type", t.Type).opt("val", t.Value)
+	e := el("cfvo", "type", t.Type).opt("val", t.Value)
+	if t.Exclusive {
+		e.set("gte", "0")
+	}
+	return e
 }
 
 // defaultFormula is the formula Excel writes for the rules that are about one

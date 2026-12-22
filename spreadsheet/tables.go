@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/markup"
 )
@@ -267,6 +268,7 @@ func (s *Sheet) AddTable(name string, g Range, o TableOptions) (*Table, error) {
 	}
 	t := &Table{s, x, rel.ID}
 	s.tables = append(s.tables, t)
+	s.wb.stale()
 	return t, nil
 }
 
@@ -280,15 +282,153 @@ func (s *Sheet) countTableParts() {
 	}
 }
 
-// Rename changes the name of the table. Formulas that use the old name are not
-// rewritten.
+// Rename changes the name of the table, and with it the structured references
+// that use it.
 func (t *Table) Rename(name string) error {
-	if err := t.s.wb.checkTableName(name, t.x); err != nil {
+	w := t.s.wb
+	if err := w.checkTableName(name, t.x); err != nil {
 		return err
 	}
+	old := t.Name()
+	if name == old {
+		return nil
+	}
+	sheets := w.loadAll()
+	t.rewrite(sheets, func(bool, int) calc.Edit { return calc.RenameTable{From: old, To: name} })
 	setAttr(t.x.root(), "name", name)
 	setAttr(t.x.root(), "displayName", name)
 	t.x.touch()
+	for _, x := range w.partsOfType(ctPivotCache) {
+		src := x.root().Child(nsMain, "cacheSource").Child(nsMain, "worksheetSource")
+		if strings.EqualFold(attr(src, "name"), old) {
+			setAttr(src, "name", name)
+			x.touch()
+		}
+	}
+	w.stale()
+	return nil
+}
+
+// rewrite passes every formula of the workbook through an edit of the table.
+// edit is told whether the formula sits in the table, so that references
+// without its name are about it, and in which row.
+func (t *Table) rewrite(sheets []*Sheet, edit func(inside bool, row int) calc.Edit) {
+	g, host := t.Range(), t.s.name
+	// Cells of a shared formula may read differently afterwards.
+	for _, o := range sheets {
+		groups := map[int32]bool{}
+		for si, a := range o.anchors {
+			if strings.Contains(a.text, "[") {
+				groups[si] = true
+			}
+		}
+		if err := o.unshare(groups); err != nil {
+			o.defect("xlsx.references-not-adjusted", diag.Dropped, err.Error(), Ref{})
+		}
+	}
+	t.s.wb.rewriteFormulas(sheets, true, func(text, sheet string, at Ref) (string, bool) {
+		return adjustFormula(text, sheet, edit(sheet == host && g.Contains(at), at.Row))
+	})
+}
+
+func (t *Table) columnNames() []string {
+	var out []string
+	for _, n := range t.columnNodes() {
+		out = append(out, decodeText(attr(n, "name")))
+	}
+	return out
+}
+
+// dropColumns turns the references to columns that are about to go into
+// #REF!.
+func (t *Table) dropColumns(sheets []*Sheet, gone []string) {
+	if len(gone) == 0 {
+		return
+	}
+	name, columns := t.Name(), t.columnNames()
+	t.rewrite(sheets, func(inside bool, _ int) calc.Edit {
+		return calc.DeleteTableColumns{Table: name, Columns: columns, Deleted: gone, Inside: inside}
+	})
+}
+
+// dropColumnRefs does so for the tables that a deletion of rows or columns
+// takes columns from.
+func (s *Sheet) dropColumnRefs(sheets []*Sheet, e shift) {
+	if e.count >= 0 {
+		return
+	}
+	for _, t := range s.Tables() {
+		g := t.Range()
+		if _, ok := e.apply(g); !ok {
+			t.dropColumns(sheets, t.columnNames())
+			continue
+		}
+		if e.rows {
+			continue
+		}
+		var gone []string
+		for i, name := range t.columnNames() {
+			if _, ok := e.position(g.From.Col + i); !ok {
+				gone = append(gone, name)
+			}
+		}
+		t.dropColumns(sheets, gone)
+	}
+}
+
+func (t *Table) calcTable() calc.Table {
+	g := t.Range()
+	return calc.Table{Name: t.Name(), Range: calc.Area{Sheet: t.s.name, Row1: g.From.Row, Col1: g.From.Col,
+		Row2: g.To.Row, Col2: g.To.Col}, HeaderRows: min(t.HeaderRows(), 1), TotalsRows: min(t.TotalsRows(), 1),
+		Columns: t.columnNames()}
+}
+
+// headerAt returns the table whose header row holds a cell, and the position
+// of the cell's column in it, or nil.
+func (s *Sheet) headerAt(at Ref) (*Table, int) {
+	if len(s.Tables()) == 0 {
+		return nil, 0
+	}
+	for _, t := range s.tables {
+		g := t.Range()
+		if t.HeaderRows() > 0 && at.Row == g.From.Row && at.Col >= g.From.Col && at.Col <= g.To.Col {
+			return t, at.Col - g.From.Col
+		}
+	}
+	return nil, 0
+}
+
+// renameColumn gives a column another name, in the table and in the
+// references to it. It does not write the header cell.
+func (t *Table) renameColumn(i int, name string) {
+	nodes := t.columnNodes()
+	if i >= len(nodes) {
+		return
+	}
+	old := decodeText(attr(nodes[i], "name"))
+	if old == name {
+		return
+	}
+	w, table := t.s.wb, t.Name()
+	sheets := w.loadAll()
+	t.rewrite(sheets, func(inside bool, _ int) calc.Edit {
+		return calc.RenameTableColumn{Table: table, From: old, To: name, Inside: inside}
+	})
+	setAttr(nodes[i], "name", encodeText(name))
+	t.x.touch()
+	w.stale()
+}
+
+// checkHeader refuses a header text that is empty or names another column.
+func (t *Table) checkHeader(i int, name string) error {
+	if name == "" {
+		return invalid("xlsx.table-header", "a column of a table needs a name")
+	}
+	for j, other := range t.columnNames() {
+		if j != i && strings.EqualFold(other, name) {
+			return invalid("xlsx.table-header", "the table "+t.Name()+" already has a column "+strconv.Quote(name))
+		}
+	}
 	return nil
 }
 
@@ -342,10 +482,14 @@ func (t *Table) Resize(g Range) error {
 			}
 		}
 	}
+	if width < len(t.columnNodes()) {
+		t.dropColumns(t.s.wb.loadAll(), t.columnNames()[width:])
+	}
 	if err := t.setColumns(names); err != nil {
 		return err
 	}
 	t.setRange(g)
+	t.s.wb.stale()
 	return nil
 }
 
@@ -384,8 +528,18 @@ func (t *Table) setRange(g Range) {
 	t.x.touch()
 }
 
-// Remove turns the table back into ordinary cells.
+// Remove turns the table back into ordinary cells. Structured references to
+// it become references to the cells.
 func (t *Table) Remove() error {
+	sheets := t.s.wb.loadAll()
+	table := t.calcTable()
+	t.rewrite(sheets, func(inside bool, row int) calc.Edit {
+		return calc.ConvertTable{Table: table, Row: row, Inside: inside}
+	})
+	return t.remove()
+}
+
+func (t *Table) remove() error {
 	s := t.s
 	for _, n := range s.listed("tableParts", "tablePart") {
 		if id, _ := n.Attr(nsRel, "id"); id == t.relID {
@@ -400,5 +554,6 @@ func (t *Table) Remove() error {
 	rels.Remove(t.relID)
 	s.wb.removeTree(t.x.part)
 	s.tables = slices.DeleteFunc(s.tables, func(o *Table) bool { return o == t })
+	s.wb.stale()
 	return nil
 }

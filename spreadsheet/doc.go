@@ -6,7 +6,8 @@
 // markup into a tree that is kept as it was. Saving copies every part that was
 // not changed byte for byte, and in a changed part keeps the elements and
 // attributes this package does not know. Nothing is calculated: the values
-// stored with formulas stand until they are replaced.
+// stored with formulas stand until they are replaced. [Workbook.Resolver] lets
+// package calc evaluate formulas against a workbook.
 //
 // Rows and columns are numbered from 1, as Excel numbers them. Methods that
 // read a sheet return zero values when the sheet cannot be parsed; [Sheet.Err]

@@ -131,8 +131,9 @@ func shifter(dRow, dCol int, around bool) func(Node) Node {
 }
 
 // Edit is a change to a workbook that references must follow: [InsertRows],
-// [DeleteRows], [InsertCols], [DeleteCols], [MoveCells], [RenameSheet] or
-// [DeleteSheet].
+// [DeleteRows], [InsertCols], [DeleteCols], [MoveCells], [RenameSheet],
+// [DeleteSheet], [MoveSheet], [RenameName], [RenameTable],
+// [RenameTableColumn], [DeleteTableColumns] or [ConvertTable].
 type Edit interface{ edit() }
 
 // InsertRows inserts Count rows above row Row of a sheet.
@@ -190,12 +191,22 @@ func (DeleteSheet) edit() {}
 
 // Adjust returns the formula as Excel rewrites it for an edit of the
 // workbook. host is the sheet the formula is on, which is what references
-// without a sheet name point to. References to other workbooks, 3-D
-// references (except for sheet edits), structured references and names are
-// left alone. changed is false, and the result is f, when nothing is affected.
+// without a sheet name point to. References to other workbooks are left
+// alone. A 3-D reference follows edits of sheets only: as in Excel, inserting
+// or deleting rows or columns of one of its sheets leaves it as it is.
+// Structured references and names change only with the edits of tables and
+// names. changed is false, and the result is f, when nothing is affected.
 // Inserting a sheet changes no formula text: a 3-D reference takes in the new
 // sheet by its position.
 func (f *Formula) Adjust(host string, e Edit) (adjusted *Formula, changed bool) {
+	switch e := e.(type) {
+	case RenameName:
+		out := f.renameName(host, e)
+		return out, out != f
+	case RenameTable, RenameTableColumn, DeleteTableColumns, ConvertTable:
+		out := f.adjustTable(host, e)
+		return out, out != f
+	}
 	out := f.with(func(n Node) Node {
 		switch x := n.(type) {
 		case *RefNode:
@@ -229,6 +240,8 @@ func adjustSheet(s SheetSpec, e Edit) (SheetSpec, bool) {
 		return s, true
 	}
 	switch e := e.(type) {
+	case MoveSheet:
+		return e.adjust(s), true
 	case RenameSheet:
 		if strings.EqualFold(s.First, e.From) {
 			s.First = e.To
@@ -269,7 +282,7 @@ func adjustSheet(s SheetSpec, e Edit) (SheetSpec, bool) {
 
 func adjustRef(r *RefNode, host string, e Edit) Node {
 	switch e.(type) {
-	case RenameSheet, DeleteSheet:
+	case RenameSheet, DeleteSheet, MoveSheet:
 		spec, ok := adjustSheet(r.Sheet, e)
 		if !ok {
 			return refError(r.Pos)
