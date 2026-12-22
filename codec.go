@@ -9,8 +9,10 @@ import (
 	"recursiveai.org/go/onedocument/docbin"
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/odf/odt"
 	"recursiveai.org/go/onedocument/presentation"
 	"recursiveai.org/go/onedocument/spreadsheet"
+	"recursiveai.org/go/onedocument/xlsb"
 )
 
 // codec is how one format is read and written; either may be missing.
@@ -29,10 +31,13 @@ var codecs = map[format.Format]codec{
 	format.FlatDOCX: wordCodec(format.FlatDOCX),
 
 	format.DOC: {open: openDOC},
+	format.ODT: textCodec(format.ODT), format.OTT: textCodec(format.OTT),
+	format.FODT: textCodec(format.FODT),
 
 	format.XLSX: sheetCodec(format.XLSX), format.XLSM: sheetCodec(format.XLSM),
 	format.XLTX: sheetCodec(format.XLTX), format.XLTM: sheetCodec(format.XLTM),
 	format.XLAM: sheetCodec(format.XLAM), format.FlatXLSX: sheetCodec(format.FlatXLSX),
+	format.XLSB: {open: openXLSB, save: saveXLSB},
 
 	format.PPTX: slideCodec(format.PPTX), format.PPTM: slideCodec(format.PPTM),
 	format.POTX: slideCodec(format.POTX), format.POTM: slideCodec(format.POTM),
@@ -80,6 +85,67 @@ func openDOC(f *File, r io.ReaderAt, size int64) error {
 		f.model, f.losses = d, losses
 	}
 	return err
+}
+
+// textCodec reads and writes an OpenDocument text format.
+func textCodec(to format.Format) codec {
+	return codec{
+		open: func(f *File, r io.ReaderAt, size int64) error {
+			opts := []odt.Option{odt.WithLimits(f.lim)}
+			if f.password != "" {
+				opts = append(opts, odt.WithPassword(f.password))
+			}
+			d, report, err := odt.Read(r, size, opts...)
+			if err != nil {
+				return err
+			}
+			f.model, f.losses = d, lossReport(report.Losses)
+			f.defects = append(f.defects, report.Defects...)
+			return nil
+		},
+		save: func(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+			d := f.Document()
+			if d == nil {
+				return nil, unsupported(to, "written from a "+f.Kind().String()+" file")
+			}
+			report, err := odt.Write(w, d, odt.WithFormat(to), odt.WithLimits(f.lim))
+			if err != nil {
+				return nil, err
+			}
+			return lossReport(report.Losses), nil
+		},
+	}
+}
+
+// lossReport is a report of these losses.
+func lossReport(losses []diag.Loss) *diag.LossReport {
+	report := &diag.LossReport{}
+	for _, l := range losses {
+		for i := range max(l.Count, 1) {
+			var at diag.Location
+			if i < len(l.Locations) {
+				at = l.Locations[i]
+			}
+			report.Add(l.Code, l.Kind, at, l.Message)
+		}
+	}
+	return report
+}
+
+func openXLSB(f *File, r io.ReaderAt, size int64) error {
+	wb, losses, err := xlsb.Read(r, size, xlsb.WithLimits(f.lim))
+	if err == nil {
+		f.model, f.losses = wb, losses
+	}
+	return err
+}
+
+func saveXLSB(_ context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+	wb := f.Workbook()
+	if wb == nil {
+		return nil, unsupported(format.XLSB, "written from a "+f.Kind().String()+" file")
+	}
+	return xlsb.Write(w, wb, xlsb.WithLimits(f.lim))
 }
 
 func sheetCodec(to format.Format) codec {
