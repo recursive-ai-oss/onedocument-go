@@ -1,5 +1,6 @@
 // Package xpath evaluates XPath 1.0 (W3C Recommendation of 16 November 1999)
-// over an XML document held in memory, for the worksheet function that does.
+// over an XML document held in memory, for the worksheet function that does and
+// for the data bindings of documents.
 // The document and the expression are both untrusted: their size is the
 // caller's to bound, evaluation reports the work it does, and no string grows
 // past a fixed length.
@@ -34,10 +35,12 @@ const (
 type node struct {
 	kind   kind
 	parent int32
-	end    int32  // one past the last node inside this one
-	name   string // as written
-	space  string // namespace URI
-	value  string // of an attribute, text, comment or instruction
+	end    int32       // one past the last node inside this one
+	name   string      // as written
+	space  string      // namespace URI
+	value  string      // of an attribute, text, comment or instruction
+	src    markup.Node // the element, or the one that holds the attribute or text
+	attr   markup.Name
 }
 
 func (n *node) local() string {
@@ -61,6 +64,12 @@ func Parse(data []byte) (*Document, error) {
 	if err != nil {
 		return nil, err
 	}
+	return FromNode(x.Root()), nil
+}
+
+// FromNode reads the document whose document element is root. The result does
+// not follow later edits.
+func FromNode(root markup.Node) *Document {
 	d := &Document{nodes: []node{{kind: rootNode, parent: -1}}, prefixes: map[string]string{"xml": markup.XMLNamespace}}
 	// The tree is walked without recursion: open holds the nodes whose
 	// children are being added.
@@ -68,7 +77,7 @@ func Parse(data []byte) (*Document, error) {
 		next markup.Node
 		at   int32
 	}
-	open := []frame{{x.Root().Parent().FirstChild(), 0}}
+	open := []frame{{root.Parent().FirstChild(), 0}}
 	for len(open) > 0 {
 		f := &open[len(open)-1]
 		n := f.next
@@ -81,7 +90,7 @@ func Parse(data []byte) (*Document, error) {
 		parent := f.at
 		switch n.Kind() {
 		case markup.ElementNode:
-			at := d.add(node{kind: elementNode, parent: parent, name: n.QName(), space: n.NamespaceURI()})
+			at := d.add(node{kind: elementNode, parent: parent, name: n.QName(), space: n.NamespaceURI(), src: n})
 			for a := range n.Attrs() {
 				if a.Name.Space == markup.XMLNSNamespace {
 					if parent == 0 && a.Prefix != "" {
@@ -97,7 +106,7 @@ func Parse(data []byte) (*Document, error) {
 				if a.Prefix == "" {
 					space = ""
 				}
-				d.add(node{kind: attributeNode, parent: at, name: name, space: space, value: a.Value})
+				d.add(node{kind: attributeNode, parent: at, name: name, space: space, value: a.Value, src: n, attr: a.Name})
 			}
 			d.nodes[at].end = int32(len(d.nodes))
 			open = append(open, frame{n.FirstChild(), at})
@@ -110,7 +119,7 @@ func Parse(data []byte) (*Document, error) {
 			if last := &d.nodes[len(d.nodes)-1]; last.kind == textNode && last.parent == parent {
 				last.value += n.Text()
 			} else {
-				d.add(node{kind: textNode, parent: parent, value: n.Text()})
+				d.add(node{kind: textNode, parent: parent, value: n.Text(), src: n.Parent()})
 			}
 		case markup.CommentNode:
 			d.add(node{kind: commentNode, parent: parent, value: n.Text()})
@@ -120,7 +129,7 @@ func Parse(data []byte) (*Document, error) {
 			}
 		}
 	}
-	return d, nil
+	return d
 }
 
 func (d *Document) add(n node) int32 {
@@ -152,6 +161,58 @@ func (d *Document) Select(expr string, step func(int)) ([]string, error) {
 	for i, n := range set {
 		out[i] = ev.stringOf(n)
 		if total += len(out[i]); total > maxTotal {
+			return nil, errTooLong
+		}
+	}
+	return out, nil
+}
+
+// Errors of [Document.Find].
+var (
+	ErrSyntax = errSyntax // the expression is malformed or uses an unknown prefix
+	ErrType   = errType   // its value is not a node-set
+)
+
+// Ref is one node an expression selects.
+type Ref struct {
+	// Node is the element selected, or the element that holds the attribute
+	// or text selected. It is zero for the root and other nodes.
+	Node markup.Node
+	// Attr names the attribute selected; it is zero otherwise.
+	Attr  markup.Name
+	Value string
+}
+
+// Find evaluates like [Document.Select] and says where each node is. A
+// non-nil prefixes declares the namespaces of the names in the expression, in
+// place of those of the document element.
+func (d *Document) Find(expr string, prefixes map[string]string, step func(int)) ([]Ref, error) {
+	e, err := compile(expr)
+	if err != nil {
+		return nil, err
+	}
+	if prefixes != nil {
+		all := map[string]string{"xml": markup.XMLNamespace}
+		for p, uri := range prefixes {
+			all[p] = uri
+		}
+		d = &Document{nodes: d.nodes, prefixes: all}
+	}
+	ev := &evaluation{d: d, step: step}
+	v, err := ev.eval(e, context{node: 0, pos: 1, size: 1})
+	if err != nil {
+		return nil, err
+	}
+	set, ok := v.(nodeSet)
+	if !ok {
+		return nil, errType
+	}
+	out := make([]Ref, len(set))
+	total := 0
+	for i, n := range set {
+		x := &d.nodes[n]
+		out[i] = Ref{Node: x.src, Attr: x.attr, Value: ev.stringOf(n)}
+		if total += len(out[i].Value); total > maxTotal {
 			return nil, errTooLong
 		}
 	}

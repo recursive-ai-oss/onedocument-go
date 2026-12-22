@@ -166,7 +166,7 @@ func (s *source) convert(x any, depth int) value {
 		}
 		return number(f)
 	case Data:
-		return s.convert(x.root, depth)
+		return s.xmlValue(&xmlElement{x.Root()})
 	case *xmlElement:
 		return s.xmlValue(x)
 	case Record:
