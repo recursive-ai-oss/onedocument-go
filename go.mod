@@ -14,6 +14,6 @@ require (
 // Not yet published under its own path.
 replace recursiveai.org/go/onearchive => github.com/recursive-ai-oss/onearchive-go v0.0.0-20261222083709-30b8d9e345a4
 
-require recursiveai.org/go/onecrypto v0.0.0-20261222110052-4c4e742c560a
+require recursiveai.org/go/onecrypto v0.0.0-20261222201411-e430391ada7c
 
-replace recursiveai.org/go/onecrypto => github.com/recursive-ai-oss/onecrypto-go v0.0.0-20261222110052-4c4e742c560a
+replace recursiveai.org/go/onecrypto => github.com/recursive-ai-oss/onecrypto-go v0.0.0-20261222201411-e430391ada7c
