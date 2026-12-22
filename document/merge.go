@@ -50,6 +50,11 @@ type MergeReport struct {
 	// Problems lists what was missing or broken in the source and was left
 	// out. Codes start with "merge.".
 	Problems []diag.Defect
+	// Losses lists, by code and place, what the result holds differently from
+	// the source or not at all: the destination's defaults, theme and
+	// settings, comment replies, placeholder texts, macros, embedded fonts and
+	// data bindings. Codes start with "merge.".
+	Losses []diag.Loss
 }
 
 type merger struct {
@@ -57,6 +62,7 @@ type merger struct {
 	opts     MergeOptions
 	report   *MergeReport
 	seen     map[string]bool
+	losses   diag.LossReport
 
 	styles map[string]string // source style id to destination id
 	nums   map[string]string // source numId to destination numId, "" to drop
@@ -119,7 +125,9 @@ func (d *Document) Insert(src *Document, at int, opts MergeOptions) (MergeReport
 	m := &merger{dst: d, src: source, opts: opts, report: &report, seen: map[string]bool{},
 		styles: map[string]string{}, nums: map[string]string{}, parts: map[*opc.Part]*opc.Part{},
 		nextID: map[string]int{}, ids: map[[2]string]string{}, names: map[string]bool{}, rename: map[string]string{}}
-	return report, m.run(at)
+	err = m.run(at)
+	report.Losses = m.losses.Losses()
+	return report, err
 }
 
 // root is a piece of copied content: a node of the source and where it goes.
@@ -192,6 +200,9 @@ func (m *merger) run(at int) error {
 	}
 	notes, err := m.notes(&roots)
 	if err != nil {
+		return err
+	}
+	if err := m.measureLosses(roots); err != nil {
 		return err
 	}
 	if err := m.mapStyles(roots); err != nil {
@@ -395,6 +406,7 @@ func (m *merger) rewrite(root markup.Node) error {
 			}
 		case "dataBinding":
 			// The source's custom XML is not carried along.
+			m.lose("data-binding", diag.Omitted, m.src.main.Name(), "a content control lost its binding to data of the source")
 			drop = append(drop, n)
 		}
 		if err != nil {

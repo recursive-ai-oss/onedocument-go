@@ -122,6 +122,7 @@ func LayoutContext(ctx context.Context, d *document.Document, options ...Option)
 		}
 		slices.SortFunc(f.res.Substitutions, func(a, b Substitution) int { return strings.Compare(a.Requested, b.Requested) })
 		f.res.starts = blockStarts(an.parts, m)
+		f.res.paras = m.paras
 		return f.res, nil
 	}
 }

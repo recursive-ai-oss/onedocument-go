@@ -19,6 +19,8 @@ type Result struct {
 
 	// The blocks of the body with the page each starts on, for Pieces.
 	starts []blockStart
+	// The page, from 0, on which each paragraph starts, for PageLabel.
+	paras map[markup.Node]int
 }
 
 // Page is one page.

@@ -237,6 +237,9 @@ func (f *Formula) Adjust(host string, e Edit) (adjusted *Formula, changed bool) 
 // adjustSheet applies the sheet edits to a sheet prefix; false means the
 // sheet is gone.
 func adjustSheet(s SheetSpec, e Edit) (SheetSpec, bool) {
+	if x, ok := e.(Externalize); ok {
+		return x.adjust(s), true
+	}
 	if s.Book != "" || s.First == "" {
 		return s, true
 	}
@@ -283,7 +286,7 @@ func adjustSheet(s SheetSpec, e Edit) (SheetSpec, bool) {
 
 func adjustRef(r *RefNode, host string, e Edit) Node {
 	switch e.(type) {
-	case RenameSheet, DeleteSheet, MoveSheet:
+	case RenameSheet, DeleteSheet, MoveSheet, Externalize:
 		spec, ok := adjustSheet(r.Sheet, e)
 		if !ok {
 			return refError(r.Pos)

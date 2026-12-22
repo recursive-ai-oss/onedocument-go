@@ -344,7 +344,12 @@ func (f *Field) SetResult(text string) error {
 			}
 			f.sep = sep
 		}
-		old = between(f.story.node, f.sep, f.end)
+		// A result within one paragraph, the usual kind, is found in it alone.
+		root := f.story.node
+		if p := f.sep.Parent().Parent(); isW(p, "p") && p == f.end.Parent().Parent() {
+			root = p
+		}
+		old = between(root, f.sep, f.end)
 	}
 	rPr := ""
 	for _, n := range old {

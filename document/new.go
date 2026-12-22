@@ -86,6 +86,11 @@ func builtInStyle(name string) (builtIn, bool) {
 		return builtIn{id: "Heading" + n, name: "heading " + n, typ: ParagraphStyle, run: run,
 			para: `<w:keepNext/><w:keepLines/><w:spacing w:before="` + before + `" w:after="0"/><w:outlineLvl w:val="` + itoa(level) + `"/>`}, true
 	}
+	if n, ok := strings.CutPrefix(lower, "toc"); ok && len(strings.TrimSpace(n)) == 1 && strings.TrimSpace(n) >= "1" && strings.TrimSpace(n) <= "9" {
+		n = strings.TrimSpace(n)
+		indent := itoa(int(n[0]-'1') * 220)
+		return builtIn{id: "TOC" + n, name: "toc " + n, typ: ParagraphStyle, para: `<w:spacing w:after="100"/><w:ind w:left="` + indent + `"/>`}, true
+	}
 	for _, b := range []builtIn{
 		{id: "Title", name: "Title", typ: ParagraphStyle, para: `<w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:contextualSpacing/>`,
 			run: `<w:spacing w:val="-10"/><w:kern w:val="28"/><w:sz w:val="56"/><w:szCs w:val="56"/>`},
@@ -116,7 +121,7 @@ func builtInStyle(name string) (builtIn, bool) {
 // AddBuiltIn returns the style of that name, adding one of Word's built-in
 // styles if the document lacks it: "Heading 1" to "Heading 9", "Title",
 // "Subtitle", "Caption", "List Paragraph", "Quote", "Header", "Footer",
-// "Hyperlink", "Table Grid", and the "footnote", "endnote" and "annotation"
+// "Hyperlink", "Table Grid", "toc 1" to "toc 9", and the "footnote", "endnote" and "annotation"
 // pairs of "text" and "reference" styles. The definitions are plain: they use no theme.
 func (s Styles) AddBuiltIn(name string) (Style, error) {
 	b, known := builtInStyle(name)
