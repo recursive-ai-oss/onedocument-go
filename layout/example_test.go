@@ -120,3 +120,53 @@ func ExampleFonts_AddDir() {
 	fmt.Println(fonts.Fallback("Test"))
 	// Output: true
 }
+
+func ExampleResult_Pieces() {
+	fonts := layout.NewFonts()
+	if err := fonts.Add(testFont("Test")); err != nil {
+		fmt.Println(err)
+		return
+	}
+	d := document.New()
+	body, _ := d.Body()
+	body.AddParagraph("one\ftwo")
+	body.AddParagraph("three")
+
+	result, err := layout.Layout(d, layout.WithFonts(fonts))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	// The paragraph that runs onto the second page starts on the first.
+	for _, piece := range result.Pieces(1) {
+		fmt.Println("page", piece.Page, len(piece.Blocks), "blocks")
+	}
+	// Output:
+	// page 1 2 blocks
+	// page 2 1 blocks
+}
+
+func ExampleWithUpdatedFields() {
+	fonts := layout.NewFonts()
+	if err := fonts.Add(testFont("Test")); err != nil {
+		fmt.Println(err)
+		return
+	}
+	d := document.New()
+	body, _ := d.Body()
+	p, _ := body.AddParagraph("Figure ")
+	p.AddField("SEQ figure", "9")
+
+	for _, options := range [][]layout.Option{{layout.WithFonts(fonts)}, {layout.WithFonts(fonts), layout.WithUpdatedFields()}} {
+		result, err := layout.Layout(d, options...)
+		if err != nil {
+			fmt.Println(err)
+			return
+		}
+		lines := result.Pages[0].Body
+		fmt.Println(lines[len(lines)-1].Text)
+	}
+	// Output:
+	// Figure 9
+	// Figure 1
+}

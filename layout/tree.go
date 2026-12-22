@@ -1,6 +1,9 @@
 package layout
 
-import "recursiveai.org/go/onedocument/document"
+import (
+	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/markup"
+)
 
 // Result is a laid-out document. It is not changed after it is returned.
 type Result struct {
@@ -13,6 +16,9 @@ type Result struct {
 	// Substitutions are the families that were not found, sorted by the name
 	// asked for.
 	Substitutions []Substitution
+
+	// The blocks of the body with the page each starts on, for Pieces.
+	starts []blockStart
 }
 
 // Page is one page.
@@ -36,6 +42,14 @@ type Page struct {
 	// Header, Body and Footer are the lines of each story outside tables, in
 	// reading order.
 	Header, Body, Footer []*Line
+	// Footnotes and Endnotes are the lines of the notes on this page, without
+	// the separators above them. NoteTables are the tables inside them.
+	Footnotes, Endnotes []*Line
+	NoteTables          []*Table
+	// Floats are the floating objects anchored on the page, in the order of
+	// their anchors. Floating tables are among Tables, frames among the lines of
+	// Body, and watermarks among Decorations.
+	Floats []*Float
 	// Tables are the parts of the body's tables on this page.
 	Tables                     []*Table
 	HeaderTables, FooterTables []*Table
@@ -44,6 +58,29 @@ type Page struct {
 	// the text.
 	Fills       []Fill
 	Decorations []Decoration
+
+	// printed is the page number that Printed writes.
+	printed int
+}
+
+// Float is a floating object on a page: a picture, a shape or a text box.
+type Float struct {
+	// Rect is the box of the object, without its distances from the text.
+	Rect
+	// Behind reports an object painted behind the text.
+	Behind bool
+	// ZOrder orders objects that overlap.
+	ZOrder uint32
+	// Lines and Tables are the text of a text box, and Fills what is painted
+	// with it.
+	Lines  []*Line
+	Tables []*Table
+	Fills  []Fill
+	// Node is the element of the object: a wp:anchor, or a VML shape.
+	Node markup.Node
+
+	// inText reports an object placed from the text, which moves with it.
+	inText bool
 }
 
 // Column is one column of text.
@@ -96,9 +133,13 @@ const (
 	LineNumber DecorationKind = iota + 1
 	ColumnSeparator
 	PageBorder
+	Watermark
+	NoteSeparator
+	NoteContinuationSeparator
 )
 
-// String returns "lineNumber", "columnSeparator" or "pageBorder".
+// String returns "lineNumber", "columnSeparator", "pageBorder", "watermark",
+// "noteSeparator" or "noteContinuationSeparator".
 func (k DecorationKind) String() string {
 	switch k {
 	case LineNumber:
@@ -107,6 +148,12 @@ func (k DecorationKind) String() string {
 		return "columnSeparator"
 	case PageBorder:
 		return "pageBorder"
+	case Watermark:
+		return "watermark"
+	case NoteSeparator:
+		return "noteSeparator"
+	case NoteContinuationSeparator:
+		return "noteContinuationSeparator"
 	}
 	return ""
 }
@@ -115,6 +162,6 @@ func (k DecorationKind) String() string {
 type Decoration struct {
 	Kind DecorationKind
 	Rect
-	// Line holds the text of a line number, nil for the rules.
+	// Line holds the text of a line number or a watermark, nil for the rules.
 	Line *Line
 }

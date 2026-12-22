@@ -2,6 +2,7 @@ package document
 
 import (
 	"encoding/hex"
+	"maps"
 	"slices"
 	"strings"
 
@@ -155,4 +156,51 @@ func deobfuscate(data []byte, key string) ([]byte, bool) {
 		out[i] ^= b[i%16]
 	}
 	return out, true
+}
+
+// NoteSeparator returns the note that is drawn between the text and the notes
+// of one kind, or with continuation the one drawn above a note carried over
+// from the page before (ECMA-376 Part 1, 17.11.23). The kind is [FootnoteStory]
+// or [EndnoteStory]; ok is false where the document has no such note.
+func (d *Document) NoteSeparator(kind StoryKind, continuation bool) (*Story, bool) {
+	rel, local := "footnotes", "footnote"
+	if kind == EndnoteStory {
+		rel, local = "endnotes", "endnote"
+	}
+	want := "separator"
+	if continuation {
+		want = "continuationSeparator"
+	}
+	p := d.related(rel)
+	for c := range kids(d.root(p, rel)) {
+		if isW(c, local) && attrS(c, "type") == want {
+			id, _ := intAttr(c, "id")
+			return &Story{container{d, p, c}, kind, id}, true
+		}
+	}
+	return nil, false
+}
+
+// DetachedParagraphs reads paragraphs written as the WordprocessingML content of
+// a body, with the prefix w, and resolves their formatting against the styles of
+// the document as if they stood in it. They are not part of the document: it is
+// not changed, and editing them changes nothing that is saved. Layout uses this
+// for content it builds itself, such as a table of contents.
+func (d *Document) DetachedParagraphs(content string) ([]Paragraph, error) {
+	doc, err := markup.Parse([]byte(`<w:body xmlns:w="` + nsW + `">` + content + `</w:body>`))
+	if err != nil {
+		return nil, err
+	}
+	// A view of the document with its own cache, so that what is resolved for
+	// these paragraphs goes when they do.
+	d.mu.Lock()
+	view := &Document{pkg: d.pkg, main: d.main, lim: d.lim, log: d.log, trees: maps.Clone(d.trees), parsed: slices.Clone(d.parsed)}
+	d.mu.Unlock()
+	var out []Paragraph
+	for c := range kids(doc.Root()) {
+		if isW(c, "p") {
+			out = append(out, Paragraph{view, d.main, c})
+		}
+	}
+	return out, nil
 }

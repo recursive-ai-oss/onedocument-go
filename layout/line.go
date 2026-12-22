@@ -497,6 +497,10 @@ func (s *Shaped) words(l *Line, at, trim int, pos, adv []Length, hyphen bool) {
 				line.WriteByte(' ')
 			}
 			continue
+		case kObject:
+			// An object is not a character: it separates words.
+			flush()
+			continue
 		case kSoftHyphen:
 			if !hyphen || i != trim-1 {
 				continue

@@ -119,6 +119,8 @@ type tableBlock struct {
 	cols   int
 	rows   []*tableRow
 	mode   int
+	// float places a floating table, nil for one in the flow.
+	float *tableFloat
 	// at finds the cell that covers a grid position.
 	at map[[2]int]*tableCell
 
@@ -146,9 +148,8 @@ func (b *builder) table(t document.Table, depth int) (*tableBlock, error) {
 		row.deleted = deletedRow(r.Node())
 		tb.rows = append(tb.rows, row)
 	}
-	space := t.Node().NamespaceURI()
-	if !t.Node().Child(space, "tblPr").Child(space, "tblpPr").IsZero() {
-		b.note("layout.floating-table-inline")
+	if depth == 1 && b.inBody() {
+		tb.float = floatingTable(t)
 	}
 	grid := t.Logical()
 	tb.cols = min(max(grid.Columns, len(tb.grid), 1), maxColumns)
@@ -596,8 +597,9 @@ func (t *tableLayout) emitRow(out *Table, r *rowLayout, x, y, height Length, rep
 				}
 			}
 		}
-		left, _ := c.padding()
-		emit(frags, x+c.x+left, y+r.topB+c.marginTop+down, sink{lines: &cell.Lines, tables: &cell.Tables, fills: s.fills})
+		left, right := c.padding()
+		emit(frags, x+c.x+left, y+r.topB+c.marginTop+down, sink{lines: &cell.Lines, tables: &cell.Tables, fills: s.fills,
+			place: s.place, colWidth: max(Point, c.w-left-right)})
 
 		line := func(e edge, fx, fy, w, h Length) {
 			s.fill(layered{Fill{Rect: Rect{fx, fy, w, h}, Color: e.color}, layerBorder}, 0, 0)

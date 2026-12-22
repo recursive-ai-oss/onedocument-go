@@ -298,6 +298,9 @@ func FuzzLayout(f *testing.F) {
 	f.Add("<w:tbl><w:tblPr><w:tblW w:w=\"99999999\" w:type=\"pct\"/></w:tblPr>" + row("<w:tblHeader/>", para("a", "")) +
 		row(`<w:trHeight w:val="2147483647" w:hRule="exact"/>`, para("b", "")) + "</w:tbl>")
 	f.Add(para("a", `<w:sectPr><w:type w:val="continuous"/><w:cols w:num="3" w:sep="1"/></w:sectPr>`) + para("b c d", `<w:ind w:left="-99999999" w:hanging="99999999"/>`))
+	f.Add(withRun(para("words beside a shape", `<w:framePr w:dropCap="drop" w:lines="999999"/>`), anchored(10, -10, 40, 40, `<wp:wrapSquare wrapText="largest"/>`)))
+	f.Add(withRun(para("a", ""), `<w:r><w:pict xmlns:v="urn:schemas-microsoft-com:vml"><v:shape style="position:absolute;margin-left:99999999999in;width:-1pt;height:1e9cm"><v:textpath string="x"/></v:shape></w:pict></w:r>`))
+	f.Add(`<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> INDEX </w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> XE "a:b:c" </w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>`)
 	font := testFont("Test")
 	f.Fuzz(func(t *testing.T, body string) {
 		d := document.New()
@@ -309,6 +312,6 @@ func FuzzLayout(f *testing.F) {
 		if err := fonts.Add(font); err != nil {
 			t.Fatal(err)
 		}
-		layout.Layout(d, layout.WithFonts(fonts), layout.WithMaxPages(20))
+		layout.Layout(d, layout.WithFonts(fonts), layout.WithMaxPages(20), layout.WithUpdatedFields())
 	})
 }

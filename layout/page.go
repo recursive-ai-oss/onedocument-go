@@ -25,6 +25,7 @@ type section struct {
 	restart       string
 	distance      Length
 	borders       markup.Node
+	footnotes     document.NoteNumbering
 }
 
 func clampTwips(t document.Twips, lo, hi int) Length {
@@ -89,6 +90,7 @@ func newSection(s *document.Section) *section {
 		sec.distance = Length(number(ln, "distance", 360)) * twip
 	}
 	sec.borders = node.Child(space, "pgBorders")
+	sec.footnotes = s.FootnoteNumbering()
 	return sec
 }
 
@@ -112,16 +114,22 @@ func (b *builder) story(s *document.Story, width Length) (*story, error) {
 	for bl := range s.Blocks() {
 		content = append(content, bl)
 	}
-	fields := b.fields
-	b.fields = nil
+	fields, dynamic := b.fields, b.dynamic
+	b.fields, b.dynamic, b.simple = nil, false, markup.Node{}
 	blocks, err := b.blocks(content, 0, 0)
 	b.fields = fields
+	varies := b.dynamic
+	b.dynamic = dynamic
 	if err != nil {
 		return nil, err
 	}
 	st := &story{}
 	st.frags, st.height = stack(blocks, width)
-	b.stories[key] = st
+	// A story that says something else from page to page is read again for
+	// each.
+	if !varies {
+		b.stories[key] = st
+	}
 	return st, nil
 }
 
@@ -155,41 +163,33 @@ type flow struct {
 	// before a paragraph stays there.
 	atTop, keep bool
 	lineNo      int
+
+	// excl are the places of the page that text keeps out of, and area the
+	// notes of the column.
+	excl []exclusion
+	area noteArea
+	// The page margins, which objects are placed from.
+	marginTop, marginBottom Length
 }
 
 func (f *flow) stopped() bool { return f.failed || f.full || f.err != nil }
 
 func (f *flow) run() error {
-	d := f.b.doc
-	sections, err := d.Sections()
-	if err != nil {
-		return err
-	}
-	body, err := d.Body()
-	if err != nil {
-		return err
-	}
-	if body == nil {
-		return errNoBody
-	}
-	var parts [][]document.Block
-	var part []document.Block
-	for bl := range body.Blocks() {
-		part = append(part, bl)
-		if p, ok := bl.(document.Paragraph); ok && !sectionBreak(p).IsZero() && len(parts) < len(sections)-1 {
-			parts, part = append(parts, part), nil
-		}
-	}
-	parts = append(parts, part)
-
-	for i, content := range parts {
-		sec := newSection(sections[i])
+	a := f.b.a
+	for i, content := range a.parts {
+		sec := newSection(a.sections[i])
+		f.b.section = i
 		blocks, err := f.b.blocks(content, sec.pitch, 0)
 		if err != nil {
 			return err
 		}
+		ends, err := f.b.endnotes(i)
+		if err != nil {
+			return err
+		}
+		blocks = append(blocks, ends...)
 		f.startSection(sec)
-		if !f.stopped() && i+1 < len(parts) && len(sec.cols) > 1 && sections[i+1].Setup().Type == document.Continuous {
+		if !f.stopped() && i+1 < len(a.parts) && len(sec.cols) > 1 && a.sections[i+1].Setup().Type == document.Continuous {
 			f.balanced(blocks)
 		} else {
 			f.place(blocks)
@@ -200,6 +200,10 @@ func (f *flow) run() error {
 		if f.full {
 			break
 		}
+	}
+	// What is left of long notes gets pages of its own.
+	for len(f.area.carried) > 0 && !f.stopped() {
+		f.newPage(false)
 	}
 	f.closePage()
 	return f.err
@@ -216,6 +220,13 @@ func (f *flow) startSection(sec *section) {
 		case document.Continuous:
 			if same {
 				f.endRegion()
+				if len(old.cols) > 1 || len(sec.cols) > 1 {
+					// The notes so far stay where they are, above which the
+					// new columns end.
+					h := f.area.height
+					f.flushNotes()
+					f.bottom -= h
+				}
 				f.sec, f.col = sec, 0
 				f.y = max(f.y, f.regionMax)
 				f.regionTop, f.regionMax = f.y, f.y
@@ -226,9 +237,11 @@ func (f *flow) startSection(sec *section) {
 		case document.NextColumn:
 			if same && len(old.cols) == len(sec.cols) && f.col+1 < len(sec.cols) {
 				f.regionMax = max(f.regionMax, f.y)
+				f.flushNotes()
 				f.sec = sec
 				f.col++
 				f.y, f.atTop, f.keep = f.regionTop, true, true
+				f.startNotes()
 				f.restartLines("newSection")
 				return
 			}
@@ -246,6 +259,7 @@ func (f *flow) startSection(sec *section) {
 	// A section that starts on an odd or even page may need a blank one first.
 	if old != nil && (sec.setup.Type == document.OddPage && printed%2 == 0 || sec.setup.Type == document.EvenPage && printed%2 == 1) {
 		if _, restart := sec.setup.PageNumberStart.Get(); !restart {
+			f.b.note("layout.blank-page")
 			f.startPage(printed, true, true)
 			f.closePage()
 			printed++
@@ -291,7 +305,7 @@ func (f *flow) startPage(printed int, first, blank bool) {
 	}
 	sec := f.sec
 	p := &Page{Number: len(f.res.Pages) + 1, Printed: pageNumber(printed, sec.setup.PageNumberFormat), Blank: blank,
-		Width: sec.width, Height: sec.height, Section: sec.index}
+		Width: sec.width, Height: sec.height, Section: sec.index, printed: printed}
 	f.page, f.printedNo = p, printed
 	f.res.Pages = append(f.res.Pages, p)
 	f.left = f.marginLeft(sec, printed)
@@ -304,12 +318,23 @@ func (f *flow) startPage(printed int, first, blank bool) {
 	// A negative margin keeps the body where it says, whatever the header
 	// needs (ECMA-376 Part 1, 17.6.11).
 	bodyTop, bodyBottom := max(top, -top), sec.height-max(bottom, -bottom)
+	f.excl, f.col = nil, 0
+	f.marginTop, f.marginBottom = bodyTop, bodyBottom
 	var under [layers][]Fill
 	typ := sec.s.PageType(first, printed)
+	f.b.header = &headerContext{printed: printed, text: p.Printed, section: sec.index}
+	into := func(lines *[]*Line, tables *[]*Table) sink {
+		return sink{lines: lines, tables: tables, fills: &under, colWidth: sec.textW,
+			place: func(a *anchor, x, top, width Length) {
+				r := f.region()
+				r.colX, r.colW, r.paraTop, r.lineTop, r.charX = x, width, top, top, x
+				f.float(a, r, false)
+			}}
+	}
 	if h, ok := sec.s.Header(typ); ok {
 		if st := f.story(h, sec.textW); st != nil {
 			y := clampTwips(m.Header, 0, maxPage)
-			emit(st.frags, f.left, y, sink{lines: &p.Header, tables: &p.HeaderTables, fills: &under})
+			emit(st.frags, f.left, y, into(&p.Header, &p.HeaderTables))
 			if top >= 0 {
 				bodyTop = max(bodyTop, y+st.height)
 			}
@@ -318,12 +343,13 @@ func (f *flow) startPage(printed int, first, blank bool) {
 	if h, ok := sec.s.Footer(typ); ok {
 		if st := f.story(h, sec.textW); st != nil {
 			y := sec.height - clampTwips(m.Footer, 0, maxPage) - st.height
-			emit(st.frags, f.left, y, sink{lines: &p.Footer, tables: &p.FooterTables, fills: &under})
+			emit(st.frags, f.left, y, into(&p.Footer, &p.FooterTables))
 			if bottom >= 0 {
 				bodyBottom = min(bodyBottom, y)
 			}
 		}
 	}
+	f.b.header = nil
 	for _, l := range under {
 		p.Fills = append(p.Fills, l...)
 	}
@@ -338,6 +364,7 @@ func (f *flow) startPage(printed int, first, blank bool) {
 	if sec.restart == "" || sec.restart == "newPage" {
 		f.lineNo = sec.skip
 	}
+	f.startNotes()
 }
 
 func (f *flow) story(s *document.Story, width Length) *story {
@@ -379,19 +406,30 @@ func (f *flow) closePage() {
 	case "both":
 		f.b.note("layout.valign-both")
 	case "center":
-		down = max(0, (f.bottom-f.regionMax)/2)
+		down = max(0, (f.bottom-f.area.height-f.regionMax)/2)
 	case "bottom":
-		down = max(0, f.bottom-f.regionMax)
+		down = max(0, f.bottom-f.area.height-f.regionMax)
 	}
 	if down > 0 {
 		for _, l := range p.Body {
 			l.move(0, down)
 		}
+		for _, l := range p.Endnotes {
+			l.move(0, down)
+		}
 		for _, t := range p.Tables {
 			moveTable(t, down)
 		}
+		for _, o := range p.Floats {
+			if o.inText {
+				o.move(down)
+			}
+		}
 		for i := range p.Decorations {
 			d := &p.Decorations[i]
+			if d.Kind == Watermark {
+				continue
+			}
 			d.Y += down
 			if d.Line != nil {
 				d.Line.move(0, down)
@@ -403,6 +441,8 @@ func (f *flow) closePage() {
 			}
 		}
 	}
+	f.y += down
+	f.flushNotes()
 	for _, l := range f.fills {
 		p.Fills = append(p.Fills, l...)
 	}
@@ -429,6 +469,19 @@ func moveTable(t *Table, dy Length) {
 	}
 }
 
+func (o *Float) move(dy Length) {
+	o.Y += dy
+	for _, l := range o.Lines {
+		l.move(0, dy)
+	}
+	for _, t := range o.Tables {
+		moveTable(t, dy)
+	}
+	for i := range o.Fills {
+		o.Fills[i].Y += dy
+	}
+}
+
 // newPage moves on to the next page of the section; forced says a break asked
 // for it.
 func (f *flow) newPage(forced bool) {
@@ -447,8 +500,10 @@ func (f *flow) newPage(forced bool) {
 func (f *flow) newColumn(forced bool) {
 	if f.col+1 < len(f.sec.cols) {
 		f.regionMax = max(f.regionMax, f.y)
+		f.flushNotes()
 		f.col++
 		f.y, f.atTop, f.keep = f.regionTop, true, forced
+		f.startNotes()
 		return
 	}
 	f.newPage(forced)
@@ -459,7 +514,8 @@ func (f *flow) newColumn(forced bool) {
 func (f *flow) balanced(blocks []block) {
 	fits := func(h Length) bool {
 		trial := *f
-		trial.probe, trial.page, trial.fills = true, &Page{Content: f.page.Content}, [layers][]Fill{}
+		trial.probe, trial.page, trial.fills = true, &Page{Content: f.page.Content, Width: f.page.Width, Height: f.page.Height}, [layers][]Fill{}
+		trial.excl = slices.Clip(f.excl)
 		trial.bottom = f.regionTop + h
 		trial.place(blocks)
 		return !trial.failed
@@ -486,7 +542,7 @@ func (f *flow) balanced(blocks []block) {
 }
 
 func (f *flow) place(blocks []block) {
-	for i, bl := range blocks {
+	for i := 0; i < len(blocks); i++ {
 		if f.stopped() {
 			return
 		}
@@ -494,11 +550,29 @@ func (f *flow) place(blocks []block) {
 			f.err = err
 			return
 		}
-		switch b := bl.(type) {
+		switch b := blocks[i].(type) {
 		case *paraBlock:
-			f.paragraph(blocks, i, b)
+			if b.frame == nil {
+				f.paragraph(blocks, i, b)
+				continue
+			}
+			// Paragraphs with one set of frame properties share the frame.
+			framed := []*paraBlock{b}
+			for i+1 < len(blocks) {
+				next, ok := blocks[i+1].(*paraBlock)
+				if !ok || next.frame == nil || *next.frame != *b.frame {
+					break
+				}
+				framed = append(framed, next)
+				i++
+			}
+			f.frame(framed)
 		case *tableBlock:
-			f.table(b)
+			if b.float != nil {
+				f.floatTable(b)
+			} else {
+				f.table(b)
+			}
 		}
 	}
 }
@@ -514,7 +588,7 @@ func (f *flow) gap(p *paraBlock) Length {
 }
 
 // canMove reports whether a new column would give more room than is left.
-func (f *flow) canMove() bool { return f.y > f.page.Content.Y || f.probe }
+func (f *flow) canMove() bool { return f.y > f.page.Content.Y || f.area.height > 0 || f.probe }
 
 func (f *flow) width() Length { return f.sec.cols[f.col].Width }
 
@@ -582,8 +656,9 @@ func (f *flow) paragraph(blocks []block, i int, p *paraBlock) {
 	}
 
 	at, done := 0, false
+	// The objects of the paragraph that are not yet placed.
+	pending := p.anchors
 	for !done && !f.stopped() {
-		frags, all := paraLines(p, at, f.width(), f.bottom-f.y)
 		gap := Length(0)
 		if at == 0 || f.atTop {
 			gap = f.gap(p)
@@ -592,8 +667,29 @@ func (f *flow) paragraph(blocks []block, i int, p *paraBlock) {
 			gap = 0
 		}
 		y := f.y + gap
+		mark := f.floatMark()
+		f.floatAll(pending, y, nil)
+		frags, all := f.cut(p, at, y)
+		if slices.ContainsFunc(pending, (*anchor).needsLines) {
+			f.takeBack(mark)
+			f.floatAll(pending, y, frags)
+			frags, all = f.cut(p, at, y)
+		}
+		// areas holds the notes as they are with each line added.
+		area := f.area
+		var areas []noteArea
 		k, forced := 0, false
-		for k < len(frags) && !forced && y+frags[k].y+frags[k].h-frags[0].y <= f.bottom {
+		for k < len(frags) && !forced {
+			bottom := y + frags[k].y + frags[k].h
+			if bottom > f.bottom {
+				break
+			}
+			next, ok := f.reserve(area, frags[k].notes, f.bottom-bottom, false)
+			if !ok {
+				break
+			}
+			area = next
+			areas = append(areas, area)
 			brk := frags[k].line.Break
 			forced = brk == PageBreak || brk == ColumnBreak
 			k++
@@ -615,6 +711,7 @@ func (f *flow) paragraph(blocks []block, i int, p *paraBlock) {
 			}
 			if k <= 0 {
 				if f.canMove() {
+					f.takeBack(mark)
 					f.newColumn(false)
 					continue
 				}
@@ -622,10 +719,31 @@ func (f *flow) paragraph(blocks []block, i int, p *paraBlock) {
 				k = max(1, fit)
 			}
 		}
-		f.lines(p, frags[:k], y)
-		f.prev = spacingOf(p)
+		if n := min(k, len(areas)); n > 0 {
+			f.area = areas[n-1]
+		}
+		for _, fr := range frags[min(k, len(areas)):k] {
+			f.area, _ = f.reserve(f.area, fr.notes, f.bottom-y-fr.y-fr.h, true)
+		}
 		last := frags[k-1].line
 		done = all && k == len(frags) && !forced
+		if !done && len(pending) > 0 {
+			// Objects anchored further on go with their lines.
+			end := lineEnd(frags[k-1])
+			var here, later []*anchor
+			for _, a := range pending {
+				if a.pos < end {
+					here = append(here, a)
+				} else {
+					later = append(later, a)
+				}
+			}
+			f.takeBack(mark)
+			f.floatAll(here, y, frags[:k])
+			pending = later
+		}
+		f.lines(p, frags[:k], y)
+		f.prev = spacingOf(p)
 		if !done {
 			at = last.Next
 			switch {
@@ -643,22 +761,33 @@ func (f *flow) paragraph(blocks []block, i int, p *paraBlock) {
 	}
 }
 
+// cut breaks a paragraph from a position on for the column, around what text
+// keeps out of when its first line would start at y.
+func (f *flow) cut(p *paraBlock, at int, y Length) ([]frag, bool) {
+	if len(f.excl) == 0 {
+		return paraLines(p, at, f.width(), f.bottom-y)
+	}
+	return around(p, f.excl, at, f.left+f.sec.cols[f.col].X, f.width(), y, f.bottom-y)
+}
+
 // lines puts lines of a paragraph in the current column from y.
 func (f *flow) lines(p *paraBlock, frags []frag, y Length) {
-	base := frags[0].y
 	x := f.left + f.sec.cols[f.col].X
-	from := len(f.page.Body)
+	dest := &f.page.Body
+	if p.endnote {
+		dest = &f.page.Endnotes
+	}
+	from := len(*dest)
 	var tables []*Table
 	for i := range frags {
-		fr := frags[i]
-		fr.y -= base
-		emit([]frag{fr}, x, y, sink{lines: &f.page.Body, tables: &tables, fills: &f.fills})
-		f.y = y + fr.y + fr.h
+		emit(frags[i:i+1], x, y, sink{lines: dest, tables: &tables, fills: &f.fills,
+			decorations: &f.page.Decorations, colWidth: f.width()})
+		f.y = y + frags[i].y + frags[i].h
 	}
 	f.atTop = false
-	for _, l := range f.page.Body[from:] {
+	for _, l := range (*dest)[from:] {
 		l.Column = f.col
-		if f.sec.countBy > 0 && p.numbered && !f.probe {
+		if f.sec.countBy > 0 && p.numbered && !f.probe && !p.endnote {
 			f.lineNumber(p, l, x)
 		}
 	}
@@ -704,7 +833,7 @@ func (f *flow) table(tb *tableBlock) {
 			f.page.Tables = append(f.page.Tables, out)
 		}
 		from := len(out.Rows)
-		t.emitRow(out, r, x, f.y, r.height, repeated, sink{fills: &f.fills})
+		t.emitRow(out, r, x, f.y, r.height, repeated, sink{fills: &f.fills, place: f.placeInCell})
 		for _, c := range out.Rows[from].Cells {
 			for _, l := range c.Lines {
 				l.Column = f.col
@@ -738,7 +867,18 @@ func (f *flow) table(tb *tableBlock) {
 			h += x.height
 		}
 		tall := h > f.bottom-f.page.Content.Y
-		if f.y+h <= f.bottom {
+		// A row that a floating object is in the way of goes below it.
+		x := f.left + f.sec.cols[f.col].X + t.x
+		if edge, ok := under(f.excl, x, x+t.width, f.y, f.y+h); ok && edge+h <= f.bottom {
+			f.y, out = edge, nil
+			continue
+		}
+		var refs []noteRef
+		for _, x := range t.rows[r:end] {
+			refs = append(refs, rowNotes(x)...)
+		}
+		if area, ok := f.reserve(f.area, refs, f.bottom-f.y-h, false); ok && f.y+h <= f.bottom {
+			f.area = area
 			for _, x := range t.rows[r:end] {
 				put(x, false)
 			}
@@ -746,7 +886,8 @@ func (f *flow) table(tb *tableBlock) {
 			continue
 		}
 		if end-r == 1 && (!row.cantSplit && !row.exact || tall) {
-			if head, rest, ok := t.split(row, f.bottom-f.y); ok {
+			if head, rest, ok := t.split(row, f.bottom-f.y-f.area.height); ok {
+				f.area, _ = f.reserve(f.area, rowNotes(head), f.bottom-f.y-head.height, true)
 				put(head, false)
 				next(r)
 				// The rest takes the row's place.
@@ -762,6 +903,7 @@ func (f *flow) table(tb *tableBlock) {
 			continue
 		}
 		// Nothing gives more room.
+		f.area, _ = f.reserve(f.area, rowNotes(row), f.bottom-f.y-row.height, true)
 		put(row, false)
 		r++
 	}

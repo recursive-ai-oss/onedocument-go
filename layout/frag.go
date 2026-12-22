@@ -11,6 +11,16 @@ type frag struct {
 	table *tableLayout
 	row   *rowLayout
 	fills []layered
+
+	// extra are the lines that share the row with line, to its left, where a
+	// floating object splits it.
+	extra []*Line
+	// notes are the references on the fragment, anchors the floating objects
+	// that a paragraph in a cell or a header has, and separator marks the line
+	// above notes.
+	notes     []noteRef
+	anchors   []*anchor
+	separator DecorationKind
 }
 
 // The layers fills are painted in.
@@ -33,6 +43,12 @@ type sink struct {
 	lines  *[]*Line
 	tables *[]*Table
 	fills  *[layers][]Fill
+	// decorations receives the rules above notes.
+	decorations *[]Decoration
+	// place puts a floating object whose paragraph starts at top, in a column
+	// at x of the given width; nil where objects are not placed.
+	place    func(a *anchor, x, top, width Length)
+	colWidth Length
 }
 
 func (s sink) fill(f layered, dx, dy Length) {
@@ -55,7 +71,21 @@ func emit(frags []frag, x, y Length, out sink) {
 		for _, r := range f.fills {
 			out.fill(r, x, top)
 		}
-		if f.line != nil {
+		if out.place != nil {
+			for _, a := range f.anchors {
+				out.place(a, x, top, out.colWidth)
+			}
+		}
+		if f.separator != 0 {
+			if out.decorations != nil {
+				out.separatorRule(f, x, top)
+			}
+		} else if f.line != nil {
+			for _, part := range f.extra {
+				l := part.clone()
+				l.move(x, top)
+				*out.lines = append(*out.lines, l)
+			}
 			l := f.line.clone()
 			l.move(x, top)
 			*out.lines = append(*out.lines, l)
@@ -83,6 +113,7 @@ func paraLines(p *paraBlock, at int, width, room Length) (out []frag, all bool) 
 		l := p.shaped.Line(at, width)
 		l.Paragraph = p.para
 		f := decorate(p, &l, width)
+		p.annotate(&f)
 		f.y = y
 		y += f.h
 		out = append(out, f)
@@ -240,7 +271,10 @@ func stack(blocks []block, width Length) ([]frag, Length) {
 		case *paraBlock:
 			y += prev.gap(b)
 			lines, _ := paraLines(b, 0, width, everything)
-			for _, f := range lines {
+			for i, f := range lines {
+				if i == 0 {
+					f.anchors = b.anchors
+				}
 				f.y = y
 				y += f.h
 				out = append(out, f)

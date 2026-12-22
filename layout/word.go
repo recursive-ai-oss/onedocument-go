@@ -15,6 +15,7 @@ type config struct {
 	fonts    *Fonts
 	embedded bool
 	maxPages int
+	update   bool
 }
 
 // Option configures [Layout].
@@ -37,6 +38,11 @@ const DefaultMaxPages = 10_000
 // WithMaxPages bounds the pages. Layout stops there and notes
 // "layout.page-limit". Zero or less is [DefaultMaxPages].
 func WithMaxPages(n int) Option { return option(func(c *config) { c.maxPages = n }) }
+
+// WithUpdatedFields computes the fields of the document rather than showing
+// the results it stores, as a document that asks for its fields to be updated
+// does (w:updateFields).
+func WithUpdatedFields() Option { return option(func(c *config) { c.update = true }) }
 
 // Layout lays out a document, in the reading that accepts its tracked changes.
 // The document is only read. It fails with [diag.ErrUnsupported] without a
@@ -71,24 +77,95 @@ func LayoutContext(ctx context.Context, d *document.Document, options ...Option)
 			c.fonts = c.fonts.with(own)
 		}
 	}
-	b := &builder{
-		ctx: ctx, doc: d, fonts: c.fonts, cache: newFontCache(), settings: d.LayoutSettings(),
-		interval: twips(d.DefaultTabStop()), styles: map[document.RunFormat]*Style{},
-		notes: map[string]bool{}, subs: map[string]Substitution{}, stories: map[storyKey]*story{},
-	}
-	f := &flow{b: b, maxPages: c.maxPages, res: &Result{CompatibilityMode: b.settings.CompatibilityMode}}
-	if err := f.run(); err != nil {
+	an := &analysis{update: c.update || d.Settings().UpdateFields}
+	if err := an.read(d); err != nil {
 		return nil, err
 	}
-	for code := range b.notes {
-		f.res.Notes = append(f.res.Notes, code)
+	styles := map[document.RunFormat]*Style{}
+	cache := newFontCache()
+	var prev map[factKey]string
+	// Values that depend on where things land are those of the pass before,
+	// until a pass finds what it assumed.
+	for pass := 1; ; pass++ {
+		b := &builder{
+			ctx: ctx, doc: d, a: an, fonts: c.fonts, cache: cache, settings: d.LayoutSettings(),
+			interval: twips(d.DefaultTabStop()), styles: styles,
+			notes: map[string]bool{}, subs: map[string]Substitution{}, stories: map[storyKey]*story{},
+			prev: prev, used: map[factKey]assumption{}, noteCache: map[noteKey][]frag{}, shownRuns: map[markup.Node]markup.Node{},
+			refRuns: make([]markup.Node, len(an.refs)), shown: make([]bool, len(an.refs)),
+		}
+		b.marks = an.noteMarks(func(*noteInfo) int { return 0 })
+		f := &flow{b: b, maxPages: c.maxPages, res: &Result{CompatibilityMode: b.settings.CompatibilityMode}}
+		if err := f.run(); err != nil {
+			return nil, err
+		}
+		m := newPageMap(f.res)
+		prev = make(map[factKey]string, len(b.used))
+		settled := true
+		for key, u := range b.used {
+			prev[key] = u.now(m)
+			settled = settled && prev[key] == u.value
+		}
+		if !settled && pass < maxPasses {
+			continue
+		}
+		if !settled {
+			b.note("layout.fields-unsettled")
+		}
+		for code := range b.notes {
+			f.res.Notes = append(f.res.Notes, code)
+		}
+		slices.Sort(f.res.Notes)
+		for _, s := range b.subs {
+			f.res.Substitutions = append(f.res.Substitutions, s)
+		}
+		slices.SortFunc(f.res.Substitutions, func(a, b Substitution) int { return strings.Compare(a.Requested, b.Requested) })
+		f.res.starts = blockStarts(an.parts, m)
+		return f.res, nil
 	}
-	slices.Sort(f.res.Notes)
-	for _, s := range b.subs {
-		f.res.Substitutions = append(f.res.Substitutions, s)
+}
+
+// read collects the sections of the document, the blocks of each and what the
+// whole says.
+func (a *analysis) read(d *document.Document) error {
+	sections, err := d.Sections()
+	if err != nil {
+		return err
 	}
-	slices.SortFunc(f.res.Substitutions, func(a, b Substitution) int { return strings.Compare(a.Requested, b.Requested) })
-	return f.res, nil
+	body, err := d.Body()
+	if err != nil {
+		return err
+	}
+	if body == nil {
+		return errNoBody
+	}
+	var part []document.Block
+	for bl := range body.Blocks() {
+		part = append(part, bl)
+		if p, ok := bl.(document.Paragraph); ok && !sectionBreak(p).IsZero() && len(a.parts) < len(sections)-1 {
+			a.parts, part = append(a.parts, part), nil
+		}
+	}
+	a.parts = append(a.parts, part)
+	a.sections = sections
+	a.between = map[markup.Node][]string{}
+	var pending []string
+	for c := range body.Node().Elements() {
+		switch c.LocalName() {
+		case "bookmarkStart":
+			if name, ok := c.Attr(c.NamespaceURI(), "name"); ok && len(pending) < 1000 {
+				pending = append(pending, name)
+			}
+		case "p":
+			if pending != nil {
+				a.between[c], pending = pending, nil
+			}
+		case "tbl", "sdt":
+			pending = nil
+		}
+	}
+	a.scan(d)
+	return nil
 }
 
 // block is a paragraph or a table ready to be placed.
@@ -109,6 +186,15 @@ type paraBlock struct {
 	joinsAbove, joinsBelow bool
 	mark                   *Style
 
+	// refs are the references to footnotes and anchors the floating objects
+	// the paragraph holds.
+	refs    []noteRef
+	anchors []*anchor
+	frame   *frameProps
+	// endnote marks a paragraph of an endnote, separator the one above notes.
+	endnote   bool
+	separator DecorationKind
+
 	// The lines at cachedWidth, kept while the paragraph is tried on a page.
 	cached      []frag
 	cachedWidth Length
@@ -127,10 +213,52 @@ type builder struct {
 	notes    map[string]bool
 	subs     map[string]Substitution
 	stories  map[storyKey]*story
-	// fields holds, for every open complex field, whether its result has
-	// started.
-	fields []bool
+	a        *analysis
+	// prev holds the values of the pass before, used those this pass took.
+	prev map[factKey]string
+	used map[factKey]assumption
+	// marks numbers the note references, refRuns holds the run of each and
+	// shown says which endnotes are placed.
+	marks     []string
+	refRuns   []markup.Node
+	shown     []bool
+	noteCache map[noteKey][]frag
+
+	// What is being read: the section of the body, a header or footer, a note
+	// or a text box. dynamic says that a value was used that differs from page
+	// to page or pass to pass.
+	section  int
+	header   *headerContext
+	inNote   *noteInfo
+	boxDepth int
+	dynamic  bool
+	// para is the paragraph being read and block the one being made.
+	para  document.Paragraph
+	block *paraBlock
+
+	// fields are the complex fields that are open, and simple the last simple
+	// field met.
+	fields []*openField
+	// shownRuns is the run each computed field is shown in.
+	shownRuns   map[markup.Node]markup.Node
+	simple      markup.Node
+	simpleField openField
+
+	// skipping is the field being replaced by what was built for it, skipItem
+	// the element up to which its last paragraph is passed over.
+	skipping *rebuild
+	skipItem markup.Node
 }
+
+// headerContext is the page a header or footer is read for.
+type headerContext struct {
+	printed int
+	text    string
+	section int
+}
+
+// inBody reports that what is read is content of the body.
+func (b *builder) inBody() bool { return b.header == nil && b.inNote == nil && b.boxDepth == 0 }
 
 func (b *builder) note(code string) { b.notes[code] = true }
 
@@ -210,30 +338,94 @@ func (b *builder) symbol(text, font string, style *Style) (string, *Style) {
 // paragraph as document.Position does.
 func (b *builder) spans(p document.Paragraph, out []Span) []Span {
 	pos := 0
+	// show adds the text a computed field shows, formatted as the run it
+	// takes the place of.
+	show := func(f *openField, run document.Run, at int) {
+		if f.done || run.IsZero() {
+			return
+		}
+		if format := run.Format(); !format.Hidden {
+			f.done = true
+			b.shownRuns[f.id] = run.Node()
+			if f.value != "" {
+				out = append(out, Span{Text: f.value, Style: b.style(format), Source: run, Start: at})
+			}
+		}
+	}
+	unfinished := func(f *openField) bool { return !f.separated }
+	replaced := func(f *openField) bool { return !f.separated || f.has }
 	for run, it := range p.Items() {
 		at := pos
 		pos += it.Len()
+		if !b.skipItem.IsZero() {
+			if it.Node() == b.skipItem {
+				b.skipItem = markup.Node{}
+			}
+			continue
+		}
 		switch it.Kind {
 		case document.FieldBeginItem:
-			if len(b.fields) < 1000 {
-				b.fields = append(b.fields, false)
+			if len(b.fields) < maxFields {
+				b.fields = append(b.fields, &openField{id: it.Node(), locked: fieldLocked(it.Node())})
+			}
+			continue
+		case document.FieldInstructionItem:
+			if n := len(b.fields); n > 0 && !b.fields[n-1].separated && b.fields[n-1].instr.Len() < 1<<16 {
+				b.fields[n-1].instr.WriteString(it.Text)
 			}
 			continue
 		case document.FieldSeparateItem:
 			if n := len(b.fields); n > 0 {
-				b.fields[n-1] = true
+				f := b.fields[n-1]
+				f.separated = true
+				if !f.locked && !slices.ContainsFunc(b.fields[:n-1], replaced) {
+					f.value, f.has = b.evaluate(f.id, f.instr.String(), p)
+				}
 			}
 			continue
 		case document.FieldEndItem:
-			if n := len(b.fields); n > 0 {
-				b.fields = b.fields[:n-1]
+			n := len(b.fields)
+			if n == 0 {
+				continue
+			}
+			f := b.fields[n-1]
+			b.fields = b.fields[:n-1]
+			if !slices.ContainsFunc(b.fields, replaced) {
+				if !f.separated && !f.locked {
+					f.value, f.has = b.evaluate(f.id, f.instr.String(), p)
+				}
+				if f.has {
+					show(f, run, at)
+				}
 			}
 			continue
-		case document.MathItem:
+		}
+		if slices.ContainsFunc(b.fields, unfinished) {
+			continue
+		}
+		if i := slices.IndexFunc(b.fields, replaced); i >= 0 {
+			show(b.fields[i], run, at)
+			continue
+		}
+		if simple := simpleField(run); !simple.IsZero() {
+			f := &b.simpleField
+			if simple != b.simple {
+				b.simple, *f = simple, openField{id: simple}
+				if !fieldLocked(simple) {
+					instr, _ := simple.Attr(simple.NamespaceURI(), "instr")
+					f.value, f.has = b.evaluate(simple, instr, p)
+				}
+			}
+			if f.has {
+				show(f, run, at)
+				continue
+			}
+		}
+		if it.Kind == document.MathItem {
 			b.note("layout.math-skipped")
 			continue
 		}
-		if slices.Contains(b.fields, false) || run.IsZero() {
+		if run.IsZero() {
 			continue
 		}
 		format := run.Format()
@@ -263,22 +455,67 @@ func (b *builder) spans(p document.Paragraph, out []Span) []Span {
 			sp.Text, sp.Style = b.symbol(it.Text, it.Font(), sp.Style)
 		case document.DrawingItem:
 			g, ok := it.Drawing()
-			if !ok || g.Floating {
+			if !ok {
 				b.note("layout.drawing-skipped")
+				continue
+			}
+			if g.Floating {
+				if g.Hidden {
+					continue
+				}
+				if b.block == nil || b.boxDepth > 0 || b.inNote != nil {
+					b.note("layout.drawing-skipped")
+					continue
+				}
+				block := b.block
+				a, err := b.drawingAnchor(g, at)
+				if err != nil {
+					b.note("layout.drawing-skipped")
+					continue
+				}
+				block.anchors = append(block.anchors, a)
 				continue
 			}
 			sp.Kind = ObjectSpan
 			sp.Width = Length(max(0, min(g.Width, 1<<36))) * emu
 			sp.Height = Length(max(0, min(g.Height, 1<<36))) * emu
 		case document.VMLItem:
-			b.note("layout.drawing-skipped")
-			continue
+			if b.block == nil || b.boxDepth > 0 || b.inNote != nil {
+				b.note("layout.drawing-skipped")
+				continue
+			}
+			block := b.block
+			anchors, inline, err := b.vml(it.Node(), at)
+			if err != nil || len(anchors) == 0 && inline == (point{}) {
+				b.note("layout.drawing-skipped")
+				continue
+			}
+			block.anchors = append(block.anchors, anchors...)
+			if inline == (point{}) {
+				continue
+			}
+			sp.Kind, sp.Width, sp.Height = ObjectSpan, inline.x, inline.y
 		case document.FootnoteReferenceItem, document.EndnoteReferenceItem:
-			b.note("layout.note-skipped")
-			continue
+			info := b.a.byRef[it.Node()]
+			if info == nil || !b.inBody() || b.block == nil {
+				continue
+			}
+			b.refRuns[info.index] = run.Node()
+			if info.custom {
+				// The mark is the text after the reference.
+				b.block.refs = append(b.block.refs, noteRef{info, run.Node(), at + 1})
+				continue
+			}
+			b.block.refs = append(b.block.refs, noteRef{info, run.Node(), at})
+			sp.Text = b.noteMark(info)
+		case document.NoteMarkItem:
+			if b.inNote == nil || b.inNote.custom {
+				continue
+			}
+			sp.Text = b.noteMark(b.inNote)
 		case document.PageNumberItem:
-			b.note("layout.field-skipped")
-			continue
+			b.shownRuns[it.Node()] = run.Node()
+			sp.Text = b.pageField(it.Node(), document.FieldCode{})
 		default:
 			continue
 		}
@@ -320,8 +557,15 @@ func (b *builder) paragraph(parts []document.Paragraph, pitch Length) (*paraBloc
 	if f.SnapToGrid {
 		in.GridPitch = pitch
 	}
+	outer, outerPara := b.block, b.para
+	b.block = pb
 	for _, part := range parts {
+		b.para = part
 		in.Spans = b.spans(part, in.Spans)
+	}
+	b.block, b.para = outer, outerPara
+	if b.inBody() {
+		pb.frame = b.frameOf(p, f.StyleID)
 	}
 	switch f.Alignment {
 	case document.AlignCenter:
@@ -380,7 +624,7 @@ func (b *builder) paragraph(parts []document.Paragraph, pitch Length) (*paraBloc
 		in.Label = label
 	}
 	// A paragraph hidden with its mark takes no room.
-	if mf := p.MarkFormat(); mf.Hidden && len(in.Spans) == 0 {
+	if mf := p.MarkFormat(); mf.Hidden && len(in.Spans) == 0 && len(pb.anchors) == 0 {
 		return nil, nil
 	}
 	s, err := b.shape(in)
@@ -402,6 +646,45 @@ func (b *builder) blocks(blocks []document.Block, pitch Length, depth int) ([]bl
 	for i, bl := range blocks {
 		if err := b.ctx.Err(); err != nil {
 			return nil, err
+		}
+		if b.skipping != nil && depth == 0 && b.inBody() {
+			// Pass over what a built field replaces.
+			if p, ok := bl.(document.Paragraph); !ok || p.Node() != b.skipping.end {
+				continue
+			}
+			r := b.skipping
+			b.skipping = nil
+			if !r.tail {
+				continue
+			}
+			b.skipItem = r.endItem
+		}
+		if p, ok := bl.(document.Paragraph); ok && depth == 0 && b.inBody() {
+			if r := b.a.rebuild[p.Node()]; r != nil && len(joined) == 0 {
+				built, err := b.generated(r)
+				if err != nil {
+					return nil, err
+				}
+				for _, g := range built {
+					pb, err := b.paragraph([]document.Paragraph{g}, pitch)
+					if err != nil {
+						return nil, err
+					}
+					if pb != nil {
+						out = append(out, pb)
+					}
+				}
+				if len(built) > 0 {
+					if r.start != r.end {
+						b.skipping = r
+						continue
+					}
+					if !r.tail {
+						continue
+					}
+					b.skipItem = r.endItem
+				}
+			}
 		}
 		switch v := bl.(type) {
 		case document.Paragraph:
