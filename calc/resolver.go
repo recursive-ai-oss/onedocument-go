@@ -61,8 +61,10 @@ func (a Area) String() string {
 // Everything else a workbook or a template can offer is an optional
 // interface on the same value: [SheetResolver], [ExtentResolver],
 // [NameResolver], [TableResolver], [SpillResolver], [PathResolver],
-// [ExternalResolver] and [Observer]. A reference that needs a missing one
-// evaluates to an error value.
+// [ExternalResolver] and [Observer], and for particular functions
+// [FormulaResolver], [CellStyleResolver], [FileResolver], [InfoResolver],
+// [PhoneticResolver], [PivotResolver], [ServiceResolver] and [LookupCacher].
+// A reference that needs a missing one evaluates to an error value.
 //
 // A resolver used by several goroutines at once, as parallel recalculation
 // does, must be safe for concurrent calls.

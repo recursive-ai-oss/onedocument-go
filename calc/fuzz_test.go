@@ -81,6 +81,12 @@ func FuzzEval(f *testing.F) {
 		"LINEST(B1:B3,A1:A3,,TRUE)", "FORECAST.ETS(9,A1:A3,B1:B3)", "BESSELK(1E-9,1E7)+BESSELI(700,9)", "MUNIT(9999)", "BINOM.DIST.RANGE(1E9,0.5,0,1E9)",
 		"GAMMA.INV(0.5,1E300,1E300)+F.INV(0.5,1E10,1E10)", "IMPRODUCT(\"1+i\",A1:B3)", "ROMAN(3999)&CONVERT(1,\"kibit\",\"byte\")", "AGGREGATE(14,6,A:A,{1,2})", "Sales[@Price]+SUM(Sheet1:Sheet3!A1)", "factr(10)", "MATCH(\"*b\",D:D,0)",
 		"IF({1,0},A1:A3,1/0)", "CHOOSE({1,2},A1,B1:B3)", "SUMIFS(B:B,A:A,\"<>a*\",B1:B1048576,\">=1\")+COUNTIF(A:A,A1:A3)", "A1.:.C9 @B:B", "DATE(99999,99999,99999)",
+		"XLOOKUP(2,A1:A3,B1:C3,,2,-1)", "VLOOKUP({1;2},A1:B3,2,FALSE)", "XMATCH(\"*?~\",D:D,1,-2)", "LOOKUP(2,A:A,B1)",
+		"TEXTSPLIT(\"a,b;c\",{\",\",\"\"},\";\",1,1,{1,2})", "TEXTBEFORE(C1,\"x\",-2,1,1,A1)", "SEARCH(\"~*a*?\",C1,9)",
+		"MID(\"\U0001F600ab\",2,9)&REPLACE(C1,9,9,9)&SUBSTITUTE(C1,\"t\",REPT(C1,9999))", "TEXT(A1,C1)&FIXED(B1,-99)&DOLLAR(1,127)",
+		"NUMBERVALUE(\"1.2,3%%%\",\",\",\".\")&BAHTTEXT(1E+99)&ASC(C1)&ENCODEURL(C1)", "OFFSET(A1,-9E99,{1,2},9E99)", "INDIRECT(\"R[-1]C:R1C1\",0)",
+		"INDIRECT(C1)", "TRANSPOSE(A1:C3)", "CELL(\"width\",A:A)&CELL(\"address\",Sheet2!A1)&INFO(\"numfile\")",
+		"SWITCH(A1,{1,2},B1,0)", "ADDRESS(1,1,4,0,C1)",
 		// One input per limit of the evaluator: steps, array cells,
 		// recursion and text length.
 		"REDUCE(0,SEQUENCE(100000),LAMBDA(a,b,a+b))", "SEQUENCE(1000000,16000)", "LET(f,LAMBDA(g,g(g)),f(f))",
