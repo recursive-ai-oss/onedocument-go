@@ -1,0 +1,9 @@
+# The published documents the schemas come from: SHA-256, file name, URL.
+9d0bcad9cf06054785b03762fcfadbf6bab7e54a5f9d69434e34b7fd464d4129 ECMA-376-1_5th_edition_december_2016.zip https://ecma-international.org/wp-content/uploads/ECMA-376-1_5th_edition_december_2016.zip
+1d489dc491168ea1f9e9a59063acc8dd5f02b4ad1d21aa7ec19ba9a58d020c70 ECMA-376-2_5th_edition_december_2021.zip https://ecma-international.org/wp-content/uploads/ECMA-376-2_5th_edition_december_2021.zip
+bd25da1109f73762356596918bf5ff8b74a1331642dba5f1c1d1dfc6bed34ecd ECMA-376-4_5th_edition_december_2016.zip https://ecma-international.org/wp-content/uploads/ECMA-376-4_5th_edition_december_2016.zip
+ed5d74bb33232d083742949d8072766e99f02fc3fbc6b7dc8b73264965dcce3a MS-DOCX-260818.docx https://officeprotocoldoc.z19.web.core.windows.net/files/MS-DOCX/%5bMS-DOCX%5d-260818.docx
+724dc55c19963233a4a9e5f6fa93f70b8f782408641f95feabcf2bfef7540c10 MS-XLSX-260519.docx https://officeprotocoldoc.z19.web.core.windows.net/files/MS-XLSX/%5bMS-XLSX%5d-260519.docx
+7530fef0768c14bee58463c896718a90f020606a0677cab221a63080e93c8170 MS-PPTX-240820.docx https://officeprotocoldoc.z19.web.core.windows.net/files/MS-PPTX/%5bMS-PPTX%5d-240820.docx
+20de73988d209fd18f1776c2960103179c9c93b883c1d9a44ab3ce83b8b60f5b MS-ODRAWXML-260217.docx https://officeprotocoldoc.z19.web.core.windows.net/files/MS-ODRAWXML/%5bMS-ODRAWXML%5d-260217.docx
+0a8f806eef4339119de77d8cb0094dc1333c6eac0a47be425b97b4b21330f67c MS-OFFMACRO2-240820.docx https://officeprotocoldoc.z19.web.core.windows.net/files/MS-OFFMACRO2/%5bMS-OFFMACRO2%5d-240820.docx
