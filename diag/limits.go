@@ -32,6 +32,13 @@ type Limits struct {
 	// MaxXMLNodes bounds the nodes of one XML part held as a tree; streaming
 	// reading is not bound by it. Default 16,777,216.
 	MaxXMLNodes int
+	// MaxCells bounds the cells of one worksheet, and the entries of a
+	// workbook's shared string table. Default 100,000,000.
+	MaxCells int
+	// MaxFormulaLength bounds the text of one formula read from a workbook,
+	// in bytes. Default 65,536, well above the 8,192 characters Excel lets a
+	// user type, which a file may spell out longer.
+	MaxFormulaLength int
 	// MaxDefects bounds the repaired and dropped defects that are kept; the
 	// rest are only counted. Default 10,000.
 	MaxDefects int
@@ -59,6 +66,8 @@ func (l Limits) WithDefaults() Limits {
 	def(&l.MaxXMLNameLength, 1024)
 	l.MaxXMLNameLength = min(l.MaxXMLNameLength, 0xFFFF)
 	def(&l.MaxXMLNodes, 16<<20)
+	def(&l.MaxCells, 100_000_000)
+	def(&l.MaxFormulaLength, 64<<10)
 	def(&l.MaxDefects, 10_000)
 	return l
 }
