@@ -1,4 +1,6 @@
-github.com/recursive-ai-oss/onearchive-go v0.0.0-20261222083709-30b8d9e345a4 h1:tFmsaL49sBjQapVfnPAokpdQSB8jIvFLz1xITav0TQI=
 github.com/recursive-ai-oss/onearchive-go v0.0.0-20261222083709-30b8d9e345a4/go.mod h1:4duJ1P5XbecNqqfuyIF0DO0zBUZ/dgqEEgIZKYod1og=
-recursiveai.org/go/onehtml v1.6.1 h1:Y9JX9l0fvF+UYVocD4b+99TM8uLXP5CGO82YlijBos0=
+github.com/recursive-ai-oss/onearchive-go v0.0.0-20261222083709-30b8d9e345a4 h1:tFmsaL49sBjQapVfnPAokpdQSB8jIvFLz1xITav0TQI=
+recursiveai.org/go/onefont v1.2.0/go.mod h1:wZYaBEHiQR8+YyhPFNdcMePJvGd0xUxeKpv5bu4ExT0=
+recursiveai.org/go/onefont v1.2.0 h1:gLL791QPRIfgG5lL8nVl5TC0HrqK9NJ8vIDZKshbU6o=
 recursiveai.org/go/onehtml v1.6.1/go.mod h1:6jZxiTLjnaJprQT/y3pOaNrTH7mRd13vq8pbCCtR4sA=
+recursiveai.org/go/onehtml v1.6.1 h1:Y9JX9l0fvF+UYVocD4b+99TM8uLXP5CGO82YlijBos0=
