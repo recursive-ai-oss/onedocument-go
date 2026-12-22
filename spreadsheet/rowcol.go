@@ -362,7 +362,14 @@ func (r Row) SetHeightPoints(h float64) error {
 func (r Row) Hidden() bool { return r.ext().hidden }
 
 // SetHidden hides or shows the row.
-func (r Row) SetHidden(v bool) error { return r.edit(func(e *rowExt) { e.hidden = v }) }
+func (r Row) SetHidden(v bool) error {
+	err := r.edit(func(e *rowExt) { e.hidden = v })
+	if err == nil {
+		// SUBTOTAL and AGGREGATE see which rows are hidden.
+		r.s.wb.stale()
+	}
+	return err
+}
 
 // Collapsed reports whether the row closes a collapsed group.
 func (r Row) Collapsed() bool { return r.ext().collapsed }

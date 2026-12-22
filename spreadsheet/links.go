@@ -93,7 +93,11 @@ func (s *Sheet) Merge(g Range) error {
 			return invalid("xlsx.overlap", "cells of a table cannot be merged")
 		}
 	}
-	return s.addListed("mergeCells", true, el("mergeCell", "ref", g.stored()))
+	if err := s.addListed("mergeCells", true, el("mergeCell", "ref", g.stored())); err != nil {
+		return err
+	}
+	s.wb.stale()
+	return nil
 }
 
 // Unmerge removes the merged ranges that overlap g and reports how many.
@@ -102,6 +106,7 @@ func (s *Sheet) Unmerge(g Range) int {
 	for _, n := range s.listed("mergeCells", "mergeCell") {
 		if o, err := ParseRange(attr(n, "ref")); err == nil && o.Overlaps(g) {
 			s.removeListed(n)
+			s.wb.stale()
 			removed++
 		}
 	}

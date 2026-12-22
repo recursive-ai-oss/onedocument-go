@@ -55,6 +55,11 @@ type Workbook struct {
 	props     *docprops.Properties
 	propsErr  error
 
+	// calc is what the last calculation left; nil before the first.
+	calc *calcState
+	// writing guards what writing brings up to date.
+	writing sync.Mutex
+
 	// path is the file the workbook was opened from or last saved to.
 	path     string
 	resolver *Resolver
@@ -344,6 +349,8 @@ func (w *Workbook) WriteToContext(ctx context.Context, out io.Writer) (int64, er
 
 // prepare brings up to date what is only needed when writing.
 func (w *Workbook) prepare() error {
+	w.writing.Lock()
+	defer w.writing.Unlock()
 	for _, s := range w.sheets {
 		if s.dirty {
 			if err := s.updateDimension(); err != nil {

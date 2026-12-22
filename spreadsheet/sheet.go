@@ -184,7 +184,11 @@ func (s *Sheet) updateDimension() error {
 	if !ok {
 		g = Range{Ref{1, 1}, Ref{1, 1}}
 	}
-	return d.SetAttr("", "ref", g.stored())
+	// Writing counts as reading, so the tree is changed only where it must be.
+	if ref := g.stored(); attr(d, "ref") != ref {
+		return d.SetAttr("", "ref", ref)
+	}
+	return nil
 }
 
 // Dimension returns the smallest range that holds every used cell, one with a

@@ -267,6 +267,12 @@ func (c Cell) ready() (*row, int, error) {
 	}
 	for _, a := range c.s.data.arrays {
 		if a.From != c.ref && a.Contains(c.ref) {
+			// A value typed where a formula has spilled takes the cell; the
+			// next calculation shows #SPILL! in the formula's cell.
+			if f, ok := (Cell{c.s, a.From}).Formula(); ok && f.Spill {
+				c.s.unspill(a, c.ref)
+				break
+			}
 			return nil, 0, invalid("xlsx.part-of-array", "cell "+c.Address()+" is part of the array formula in "+a.From.String())
 		}
 	}
@@ -303,6 +309,7 @@ func (c Cell) dropFormula(r *row, i int) error {
 		s.data.arrays = slices.DeleteFunc(s.data.arrays, func(g Range) bool { return g.From == c.ref })
 	}
 	r.setFormula(i, 0)
+	s.wb.formulasChanged()
 	s.wb.dropCalcChain()
 	return nil
 }
@@ -319,6 +326,9 @@ type ownFormula struct {
 // cannot be read.
 func (s *Sheet) split(groups map[int32]bool) ([]ownFormula, error) {
 	var out []ownFormula
+	if len(groups) == 0 {
+		return nil, nil
+	}
 	for i := range s.data.rows {
 		r := &s.data.rows[i]
 		for j, id := range r.formulas {
@@ -653,6 +663,7 @@ func (c Cell) setFormula(f formula, anchor Ref) error {
 	}
 	c.setValue(r, i, kEmpty, 0)
 	r.setFormula(i, c.s.data.intern(f))
+	c.s.wb.formulasChanged()
 	if f.kind == ArrayFormula {
 		c.s.data.arrays = append(c.s.data.arrays, fill)
 		// The other cells of the range hold results only.
@@ -746,4 +757,31 @@ func (c Cell) prefix(x *cell) string {
 		}
 	}
 	return prefix
+}
+
+// formulasChanged notes that a cell was given a formula or lost one.
+func (w *Workbook) formulasChanged() {
+	if w.calc != nil {
+		w.calc.rebuild = true
+	}
+}
+
+// unspill empties the cells a dynamic array formula has spilled into, but for
+// keep, and gives the formula its own cell alone.
+func (s *Sheet) unspill(g Range, keep Ref) {
+	for row := g.From.Row; row <= g.To.Row; row++ {
+		for col := g.From.Col; col <= g.To.Col; col++ {
+			at := Ref{row, col}
+			if at == g.From || at == keep {
+				continue
+			}
+			if x, _ := s.data.lookup(at); x != nil {
+				r, i := s.data.make(at, 0)
+				(Cell{s, at}).setValue(r, i, kEmpty, 0)
+			}
+		}
+	}
+	s.setArrayRange(g.From, Range{g.From, g.From})
+	s.valueChanged(g.From) // the formula is to be computed again
+	s.wb.formulasChanged()
 }

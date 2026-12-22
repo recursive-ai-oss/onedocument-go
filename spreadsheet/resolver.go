@@ -58,6 +58,9 @@ func (w *Workbook) Resolver() *Resolver {
 // stale drops everything the resolver has cached, after a change of more than
 // one value.
 func (w *Workbook) stale() {
+	if w.calc != nil && !w.calc.running {
+		w.calc.reset = true
+	}
 	r := w.resolver
 	if r == nil {
 		return
@@ -70,6 +73,12 @@ func (w *Workbook) stale() {
 
 // valueChanged drops what was cached about one cell.
 func (s *Sheet) valueChanged(at Ref) {
+	if c := s.wb.calc; c != nil && !c.running && !c.reset {
+		if c.changed == nil {
+			c.changed = map[sheetCell]struct{}{}
+		}
+		c.changed[sheetCell{s, at}] = struct{}{}
+	}
 	r := s.wb.resolver
 	if r == nil {
 		return
