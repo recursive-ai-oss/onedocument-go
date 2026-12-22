@@ -41,7 +41,7 @@ func (n numbers) Cells(a calc.Area, visit func(int, int, calc.Value) bool) {
 }
 
 func (numbers) RowHidden(_ string, row int) (byHand, byFilter bool) { return row == 2, false }
-func (numbers) IsSubtotal(calc.Cell) bool                          { return false }
+func (numbers) IsSubtotal(calc.Cell) bool                           { return false }
 
 func ExampleSubtotalResolver() {
 	f, err := calc.Parse("SUBTOTAL(9,A1:A3)&\" \"&SUBTOTAL(109,A1:A3)")
