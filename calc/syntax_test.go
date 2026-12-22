@@ -369,7 +369,7 @@ func TestEvalLimits(t *testing.T) {
 	if got := evalText(t, nil, calc.Cell{}, f); got != "#NUM!" {
 		t.Errorf("%s = %s", f, got)
 	}
-	if got := evalText(t, b, calc.Cell{}, "fact(5)", calc.MaxRecursion(3)); got != "#NUM!" {
+	if got := evalText(t, b, calc.Cell{}, "factr(5)", calc.MaxRecursion(3)); got != "#NUM!" {
 		t.Error("MaxRecursion:", got)
 	}
 	// Text longer than a cell holds is an error value.

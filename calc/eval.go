@@ -34,6 +34,7 @@ type Evaluator struct {
 	clock     func() time.Time
 	date1904  bool
 	legacy    bool
+	seed      uint64 // of the random functions
 
 	sheets   SheetResolver
 	extent   ExtentResolver
@@ -180,7 +181,8 @@ type Call struct {
 	nextCheck int
 	depth     int
 	recursion int
-	array     bool // evaluating a legacy array formula
+	array     bool   // evaluating a legacy array formula
+	draws     uint64 // random numbers taken so far
 }
 
 // At returns the cell the formula is evaluated at.

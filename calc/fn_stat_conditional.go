@@ -167,11 +167,13 @@ func countIfs(c *Call, args []Value) Value {
 }
 
 // matching feeds visit the numbers of values at the positions that satisfy
-// every condition. An error value at such a position is returned.
-func (c *Call) matching(values conditionRange, list []condition, visit func(float64)) ErrorCode {
+// every condition. With logicals, TRUE counts as 1 and FALSE as 0, as the
+// reference pages of SUMIFS and AVERAGEIFS say. An error value at such a
+// position is returned.
+func (c *Call) matching(values conditionRange, list []condition, logicals bool, visit func(float64)) ErrorCode {
 	var failed ErrorCode
 	c.visitRange(values, func(row, col int, v Value) {
-		if failed != 0 || (v.kind != KindNumber && v.kind != KindError) || !c.meets(list, -1, row, col) {
+		if failed != 0 || (v.kind != KindNumber && v.kind != KindError && (v.kind != KindBool || !logicals)) || !c.meets(list, -1, row, col) {
 			return
 		}
 		if v.kind == KindError {
@@ -183,7 +185,7 @@ func (c *Call) matching(values conditionRange, list []condition, visit func(floa
 	return failed
 }
 
-type aggregateIfs func(c *Call, values conditionRange, list []condition) Value
+type aggregateIfs func(c *Call, values conditionRange, list []condition, logicals bool) Value
 
 // singleIf adapts an aggregate to range, criterion and an optional range of
 // values, of which only the top left corner counts.
@@ -209,7 +211,7 @@ func singleIf(aggregate aggregateIfs) func(*Call, []Value) Value {
 				return ErrorValue(code)
 			}
 		}
-		return aggregate(c, values, list)
+		return aggregate(c, values, list, false)
 	}
 }
 
@@ -224,21 +226,21 @@ func valueIfs(aggregate aggregateIfs) func(*Call, []Value) Value {
 		if code != 0 {
 			return ErrorValue(code)
 		}
-		return aggregate(c, values, list)
+		return aggregate(c, values, list, true)
 	}
 }
 
-func sumIfs(c *Call, values conditionRange, list []condition) Value {
+func sumIfs(c *Call, values conditionRange, list []condition, logicals bool) Value {
 	total := 0.0
-	if code := c.matching(values, list, func(f float64) { total = AddSnapped(total, f) }); code != 0 {
+	if code := c.matching(values, list, logicals, func(f float64) { total = AddSnapped(total, f) }); code != 0 {
 		return ErrorValue(code)
 	}
 	return NumberValue(total)
 }
 
-func averageIfs(c *Call, values conditionRange, list []condition) Value {
+func averageIfs(c *Call, values conditionRange, list []condition, logicals bool) Value {
 	total, n := 0.0, 0
-	if code := c.matching(values, list, func(f float64) { total = AddSnapped(total, f); n++ }); code != 0 {
+	if code := c.matching(values, list, logicals, func(f float64) { total = AddSnapped(total, f); n++ }); code != 0 {
 		return ErrorValue(code)
 	}
 	if n == 0 {
@@ -247,9 +249,9 @@ func averageIfs(c *Call, values conditionRange, list []condition) Value {
 	return NumberValue(total / float64(n))
 }
 
-func maxIfs(c *Call, values conditionRange, list []condition) Value {
+func maxIfs(c *Call, values conditionRange, list []condition, _ bool) Value {
 	best, found := 0.0, false
-	if code := c.matching(values, list, func(f float64) {
+	if code := c.matching(values, list, false, func(f float64) {
 		if !found || f > best {
 			best, found = f, true
 		}
@@ -259,9 +261,9 @@ func maxIfs(c *Call, values conditionRange, list []condition) Value {
 	return NumberValue(best)
 }
 
-func minIfs(c *Call, values conditionRange, list []condition) Value {
+func minIfs(c *Call, values conditionRange, list []condition, _ bool) Value {
 	best, found := 0.0, false
-	if code := c.matching(values, list, func(f float64) {
+	if code := c.matching(values, list, false, func(f float64) {
 		if !found || f < best {
 			best, found = f, true
 		}

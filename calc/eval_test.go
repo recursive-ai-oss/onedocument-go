@@ -180,7 +180,7 @@ func testBook() *book {
 		"data":   "Sheet1!$A$1:$A$3",
 		"left":   "Sheet1!XFD1", // the cell to the left of the formula
 		"twice":  "LAMBDA(x,x*2)",
-		"fact":   "LAMBDA(n,IF(n<2,1,n*fact(n-1)))",
+		"factr":  "LAMBDA(n,IF(n<2,1,n*factr(n-1)))",
 		"loop":   "LAMBDA(n,loop(n+1))",
 		"circle": "circle+1",
 	}
@@ -227,7 +227,7 @@ func TestEvaluateOverResolver(t *testing.T) {
 		{"left", "20"}, // B2 is left of C2
 		{"twice(4)", "8"},
 		{"MAP(data,twice)", "{2;4;6}"},
-		{"fact(5)", "120"},
+		{"factr(5)", "120"},
 		{"loop(1)", "#NUM!"},
 		{"circle", "#NUM!"},
 		{"missing_name", "#NAME?"},
