@@ -496,3 +496,17 @@ func dropZip64Extra(x []byte) []byte {
 	}
 	return x
 }
+
+// Inflate expands a raw deflate stream (RFC 1951) held in memory, refusing
+// more than max bytes.
+func Inflate(data []byte, max int64) ([]byte, error) {
+	z := flate.NewReader(bytes.NewReader(data), flate.WithLimits(flate.Limits{MaxTotalSize: flate.Unlimited, MaxExpansionRatio: flate.Unlimited}))
+	out, err := io.ReadAll(io.LimitReader(z, max+1))
+	if err != nil {
+		return nil, diag.NewError(diag.ErrFormat, "zip.damaged", diag.Location{}, "the compressed data is damaged")
+	}
+	if int64(len(out)) > max {
+		return nil, limit("MaxPartSize", max, "")
+	}
+	return out, nil
+}
