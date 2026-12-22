@@ -93,8 +93,10 @@ type source struct {
 	cfg       config
 	stream    []byte
 	file      *cfbio.Reader // nil for a bare stream
-	version   int           // 2, 3, 4, 5 or 8
-	substream int           // the type the first BOF names
+	raw       io.ReaderAt   // the compound file, of size bytes
+	size      int64
+	version   int // 2, 3, 4, 5 or 8
+	substream int // the type the first BOF names
 	cipher    officecrypt.RecordCipher
 	defects   []diag.Defect
 }
@@ -113,6 +115,7 @@ func load(r io.ReaderAt, size int64, c config) (*source, error) {
 			return nil, err
 		}
 		src.file, src.defects = f, f.Defects()
+		src.raw, src.size = r, size
 		name := ""
 		for _, n := range []string{"Workbook", "Book"} {
 			if e, ok := f.Stat(n); ok && !e.Storage {
@@ -275,6 +278,10 @@ func (src *source) workbook() (*spreadsheet.Workbook, *diag.LossReport, error) {
 	if err := b.read(); err != nil {
 		return nil, nil, err
 	}
+	objects, err := b.readObjects()
+	if err != nil {
+		return nil, nil, err
+	}
 	pkg, err := b.build()
 	if err != nil {
 		return nil, nil, err
@@ -284,6 +291,9 @@ func (src *source) workbook() (*spreadsheet.Workbook, *diag.LossReport, error) {
 		return nil, nil, err
 	}
 	w := wb.(*spreadsheet.Workbook)
+	if err := addObjects(w, objects); err != nil {
+		return nil, nil, err
+	}
 	if err := b.properties(w); err != nil {
 		return nil, nil, err
 	}

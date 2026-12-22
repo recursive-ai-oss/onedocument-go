@@ -18,6 +18,10 @@ type note struct {
 type object struct {
 	id, kind int
 	text     richString
+	// Of an object with a formula: its flags, and the number of its storage.
+	formula, stored, taken bool
+	flags                  int
+	storage                uint32
 }
 
 // The object types of the cmo structure (2.5.143).
@@ -70,8 +74,11 @@ func (sb *sheetBuilder) object(f *fields) {
 		switch part {
 		case 0x15:
 			o.kind, o.id = data.u16(), data.u16()
+		case 0x08:
+			o.flags = data.u16()
 		case 0x09: // a formula names the storage of an embedded object
-			sb.b.lose("xls.embedded-object", "embedded and linked objects are left out; their pictures are kept")
+			o.formula = true
+			o.storage, o.stored = storageNumber(data.b)
 		}
 	}
 	switch o.kind {
@@ -197,7 +204,7 @@ func (b *book) drawingPart(s *sheet) (data []byte, pictures []int) {
 	relation := map[int]int{}
 	sizes := s.sizes()
 	for i, sh := range shapes {
-		if i >= len(s.shapes) || s.shapes[i].kind != objectPicture {
+		if i >= len(s.shapes) || s.shapes[i].kind != objectPicture || s.shapes[i].taken {
 			continue
 		}
 		index := int(sh.shape.Value(propBlip, 0))

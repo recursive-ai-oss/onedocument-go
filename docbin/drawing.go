@@ -7,25 +7,11 @@ import (
 	"io/fs"
 	"strconv"
 	"strings"
-	"time"
 
 	"recursiveai.org/go/onedocument/diag"
-	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/internal/cfbio"
 	"recursiveai.org/go/onedocument/internal/officeart"
 )
-
-func setTime(p *docprops.Properties, field docprops.Field, value any) error {
-	t, ok := value.(time.Time)
-	if !ok {
-		return nil
-	}
-	if field == docprops.TotalTime {
-		// The editing time is a length of time, counted from 1601.
-		return p.Set(field, strconv.FormatInt(max(t.Unix()+11644473600, 0)/60, 10))
-	}
-	return p.SetTime(field, t)
-}
 
 // emu is the English metric units of a length in twips (ECMA-376 20.1.10.16).
 func emu(twips int) int64 { return int64(twips) * 635 }

@@ -16,8 +16,8 @@ const pictureShape = "_x0000_t75"
 // as its preview picture in a box of width by height EMUs, 914400 to the inch;
 // a zero size is an inch. It moves and sizes with nothing: its anchor is that
 // of the cells it covered when added. It fails with [diag.ErrInvalid] if the
-// cell is not valid, the embedding has no data, or its preview is not a PNG or
-// JPEG picture. [ole.Objects] lists the objects of [Workbook.Package].
+// cell is not valid, the embedding has no data, or its preview is not a PNG,
+// JPEG, TIFF, BMP, EMF or WMF picture. [ole.Objects] lists the objects of [Workbook.Package].
 func (s *Sheet) AddObject(at Ref, e ole.Embedding, width, height int64) error {
 	comments, err := s.comments()
 	if err != nil {
@@ -30,10 +30,9 @@ func (s *Sheet) AddObject(at Ref, e ole.Embedding, width, height int64) error {
 		height = 914400
 	}
 	picture := Picture{Data: e.Picture(), ContentType: "image/png", Extension: "png"}
-	if bytes.HasPrefix(picture.Data, []byte("\xff\xd8\xff")) {
-		picture.ContentType, picture.Extension = "image/jpeg", "jpeg"
-	} else if !bytes.HasPrefix(picture.Data, []byte("\x89PNG\r\n\x1a\n")) {
-		return invalid("xlsx.object", "the preview of an object is a PNG or JPEG picture")
+	var known bool
+	if picture.ContentType, picture.Extension, known = previewType(picture.Data); !known {
+		return invalid("xlsx.object", "the preview of an object is a PNG, JPEG, TIFF, BMP, EMF or WMF picture")
 	}
 	if !at.Valid() || width < 0 || height < 0 || len(e.Data) == 0 {
 		return invalid("xlsx.object", "an object needs a cell, data and a size")
@@ -154,4 +153,25 @@ func (s *Sheet) AddObject(at Ref, e ole.Embedding, width, height int64) error {
 	}
 	s.changed()
 	return nil
+}
+
+// previewType tells the kind of a preview picture from how it begins.
+func previewType(b []byte) (contentType, extension string, ok bool) {
+	begins := func(s string) bool { return bytes.HasPrefix(b, []byte(s)) }
+	switch {
+	case begins("\x89PNG\r\n\x1a\n"):
+		return "image/png", "png", true
+	case begins("\xff\xd8\xff"):
+		return "image/jpeg", "jpeg", true
+	case begins("II*\x00"), begins("MM\x00*"):
+		return "image/tiff", "tiff", true
+	case begins("BM"):
+		return "image/bmp", "bmp", true
+	case begins("\x01\x00\x00\x00") && len(b) >= 44 && string(b[40:44]) == " EMF":
+		return "image/x-emf", "emf", true
+	// A placeable header, or a metafile header of nine words.
+	case begins("\xd7\xcd\xc6\x9a"), begins("\x01\x00\x09\x00"), begins("\x02\x00\x09\x00"):
+		return "image/x-wmf", "wmf", true
+	}
+	return "", "", false
 }

@@ -2,13 +2,13 @@ package pptbin
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 
+	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/internal/officeart"
-	"recursiveai.org/go/onedocument/internal/oleps"
+	"recursiveai.org/go/onedocument/ole/propset"
 	"recursiveai.org/go/onedocument/opc"
 )
 
@@ -351,24 +351,13 @@ func (c *conversion) writeAuthors(main *opc.Part, authors *commentAuthors) error
 	return err
 }
 
-var summaryFields = map[uint32]docprops.Field{2: docprops.Title, 3: docprops.Subject, 4: docprops.Creator,
-	5: docprops.Keywords, 6: docprops.Description, 8: docprops.LastModifiedBy, 9: docprops.Revision,
-	0x0A: docprops.TotalTime, 0x0B: docprops.LastPrinted, 0x0C: docprops.Created, 0x0D: docprops.Modified,
-	0x0F: docprops.Words, 0x12: docprops.Application}
-
-var documentFields = map[uint32]docprops.Field{2: docprops.Category, 3: docprops.PresentationFormat,
-	6: docprops.Paragraphs, 0x0E: docprops.Manager, 0x0F: docprops.Company, 0x1A: docprops.ContentType,
-	0x1B: docprops.ContentStatus, 0x1C: docprops.Language, 0x1D: docprops.Version}
-
-// writeProperties carries the properties of the summary streams ([MS-OSHARED]
-// 2.3.3) into the presentation's.
 func (c *conversion) writeProperties() error {
-	var target *docprops.Properties
-	lost := func() { c.omit("ppt.properties", "document properties with no counterpart are left out") }
-	for _, name := range []string{"\x05SummaryInformation", "\x05DocumentSummaryInformation"} {
+	var streams [2][]byte
+	found := false
+	for i, name := range []string{propset.SummaryStreamName, propset.DocumentSummaryStreamName} {
 		data, ok := c.f.summaries[name]
 		if !ok {
-			if e, found := c.f.cfb.Stat(name); !found || e.Storage {
+			if e, stored := c.f.cfb.Stat(name); !stored || e.Storage {
 				continue
 			}
 			var err error
@@ -377,64 +366,23 @@ func (c *conversion) writeProperties() error {
 				continue
 			}
 		}
-		sets, ok := oleps.Read(data)
-		if !ok && !c.f.encrypted {
+		if propset.Damaged(data, propset.WithLimits(c.f.lim)) && !c.f.encrypted {
 			c.defect("ppt.properties", "a property set is damaged")
 		}
-		for _, set := range sets {
-			var fields map[uint32]docprops.Field
-			switch set.FMTID {
-			case oleps.SummaryInformation:
-				fields = summaryFields
-			case oleps.DocSummaryInformation:
-				fields = documentFields
-			}
-			for _, p := range set.Properties {
-				custom := set.FMTID == oleps.UserDefined
-				if p.Value == nil || p.Value == "" || !custom && fields[p.ID] == 0 {
-					continue
-				}
-				if target == nil {
-					var err error
-					if target, err = docprops.Open(c.pkg, docprops.WithLimits(c.f.lim)); err != nil {
-						return err
-					}
-				}
-				var err error
-				switch v := p.Value.(type) {
-				case string:
-					if custom && p.Name != "" {
-						err = target.SetCustom(p.Name, v)
-					} else if !custom {
-						err = target.Set(fields[p.ID], v)
-					}
-				case int64:
-					if custom && p.Name != "" {
-						err = target.SetCustom(p.Name, v)
-					} else if !custom {
-						err = target.Set(fields[p.ID], itoa(int(v)))
-					}
-				case time.Time:
-					switch {
-					case custom && p.Name != "":
-						err = target.SetCustom(p.Name, v)
-					case custom:
-					case fields[p.ID] == docprops.TotalTime:
-						// The editing time is a length of time, counted from 1601.
-						err = target.Set(fields[p.ID], strconv.FormatInt(max(v.Unix()+11644473600, 0)/60, 10))
-					default:
-						err = target.SetTime(fields[p.ID], v)
-					}
-				default:
-					if custom && p.Name != "" {
-						err = target.SetCustom(p.Name, v)
-					}
-				}
-				if err != nil || custom && p.Name == "" {
-					lost()
-				}
-			}
-		}
+		streams[i], found = data, true
+	}
+	if !found {
+		return nil
+	}
+	target, err := docprops.Open(c.pkg, docprops.WithLimits(c.f.lim))
+	if err != nil {
+		return err
+	}
+	var losses diag.LossReport
+	err = propset.ReadDocumentProperties(target, streams[0], streams[1], &losses, propset.WithLimits(c.f.lim))
+	// A value the package cannot hold is a loss, not a failure.
+	if err != nil || !losses.Lossless() {
+		c.omit("ppt.properties", "document properties with no counterpart are left out")
 	}
 	return nil
 }

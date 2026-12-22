@@ -20,7 +20,8 @@ type Embedding struct {
 	// Data is a compound file holding an object, or, for an Office document
 	// embedded as it is, the document. It is retained.
 	Data []byte
-	// Preview is a PNG or JPEG picture that stands for the object until it is
+	// Preview is a PNG or JPEG picture (spreadsheets also take TIFF, BMP, EMF
+	// and WMF) that stands for the object until it is
 	// opened; when it is nil a plain grey one is used.
 	Preview []byte
 }
