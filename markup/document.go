@@ -102,6 +102,7 @@ type Document struct {
 	part     string
 	lim      diag.Limits
 	modified bool
+	version  uint64
 }
 
 // Parse reads an XML document. The data is retained and must not be changed
@@ -276,6 +277,11 @@ func (d *Document) Node() Node {
 
 // Modified reports whether the document has been edited.
 func (d *Document) Modified() bool { return d.modified }
+
+// Version returns a number that grows with every edit, so that what is derived
+// from the document can be cached and checked. It is zero for a document that
+// has not been edited.
+func (d *Document) Version() uint64 { return d.version }
 
 // Bytes returns the document. An unedited document returns the input itself,
 // which must not be modified. An edited one is returned in the encoding and
