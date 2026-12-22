@@ -12,8 +12,8 @@ import (
 // type, and questions about cells, sheets and the workbook. The facts a value
 // does not carry come from optional interfaces of the resolver.
 
-// FormulaResolver tells which cells hold formulas, for ISFORMULA and
-// FORMULATEXT. Without it no cell does.
+// FormulaResolver tells which cells hold formulas, for ISFORMULA, FORMULATEXT
+// and the computed criteria of the database functions. Without it no cell does.
 type FormulaResolver interface {
 	// Formula returns the formula of the cell as Excel shows it, with its
 	// '=' (and braces for a legacy array formula), and false when the cell

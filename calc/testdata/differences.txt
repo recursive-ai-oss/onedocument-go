@@ -312,3 +312,52 @@ information in260
 # without a name.
 look015 look015.t9329
 look015 look015.t9330
+
+# Excel stops the iteration of RATE, IRR, YIELD and ODDFYIELD short of the
+# root, by up to 3E-13 of a rate (4E-9 where the rate is zero); the root
+# itself is given here.
+financial fin.RATE.0
+financial fin.RATE.1
+financial fin.RATE.4
+financial fin.RATE.6
+financial fin.RATE.8
+financial fin.RATE.x3
+financial fin.RATE.x5
+financial fin.IRR.0
+financial fin.IRR.1
+financial fin.IRR.2
+financial fin.IRR.6
+financial fin.IRR.7
+financial fin.YIELD.0
+financial fin.YIELD.1
+financial fin.YIELD.2
+financial fin.YIELD.3
+financial fin.YIELD.4
+financial fin.YIELD.5
+financial fin.YIELD.6
+financial fin.YIELD.7
+financial fin.YIELD.8
+financial fin.YIELD.9
+financial fin.YIELD.10
+financial fin.YIELD.11
+financial fin.YIELD.12
+financial fin.YIELD.13
+financial fin.YIELD.14
+financial fin.YIELD.15
+financial fin.YIELD.18
+financial fin.ODDFYIELD.0
+financial fin.ODDFYIELD.1
+financial fin.ODDFYIELD.2
+financial fin.ODDFYIELD.3
+financial fin.ODDFYIELD.4
+financial fin.ODDFYIELD.5
+financial fin.ODDFYIELD.8
+
+# Excel's last digits differ from the exact value of the formula.
+financial fin.FV.0
+financial fin.CUMPRINC.0
+financial fin.CUMPRINC.x3
+financial fin.EFFECT.6
+
+# NOW was recorded at a time of day the test clock does not repeat.
+datetime dt1

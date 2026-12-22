@@ -425,6 +425,9 @@ func moveRef(r *RefNode, sheet, host string, e MoveCells) Node {
 // OFFSET for instance, are reported to the resolver's [Observer].
 func (f *Formula) Precedents() []Node {
 	var out []Node
+	// A function's name written alone is a defined name, unless it stands where
+	// a function is wanted, as in MAP(x,ABS).
+	functionValues := map[*NameNode]bool{}
 	var walk func(n Node, bound []string)
 	walk = func(n Node, bound []string) {
 		isBound := func(name string) bool {
@@ -435,11 +438,16 @@ func (f *Formula) Precedents() []Node {
 			case *RefNode, *TableNode, *PathNode:
 				out = append(out, n)
 			case *NameNode:
-				if !x.Sheet.IsZero() || !isBound(x.Name) && builtins[strings.ToUpper(x.Name)] == nil {
+				if !x.Sheet.IsZero() || !isBound(x.Name) && !functionValues[x] {
 					out = append(out, n)
 				}
 			case *CallNode:
 				upper := strings.ToUpper(x.Name)
+				if i := functionArg(upper, len(x.Args)); i >= 0 {
+					if name, ok := x.Args[i].(*NameNode); ok && builtins[strings.ToUpper(name.Name)] != nil {
+						functionValues[name] = true
+					}
+				}
 				if upper != "LET" && upper != "LAMBDA" {
 					if builtins[upper] == nil && StoragePrefix(upper) == "" && !isBound(x.Name) {
 						out = append(out, &NameNode{Pos: x.Pos, Name: x.Name})
@@ -469,4 +477,24 @@ func (f *Formula) Precedents() []Node {
 	}
 	walk(f.Root, nil)
 	return out
+}
+
+// functionArg is the index of the argument that takes a function in a call of
+// name with n arguments, or -1.
+func functionArg(name string, n int) int {
+	i := -1
+	switch name {
+	case "MAP":
+		i = n - 1
+	case "BYROW", "BYCOL":
+		i = 1
+	case "REDUCE", "SCAN", "MAKEARRAY", "GROUPBY":
+		i = 2
+	case "PIVOTBY":
+		i = 3
+	}
+	if i >= n {
+		return -1
+	}
+	return i
 }

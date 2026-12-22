@@ -428,3 +428,16 @@ func TestConcurrentEval(t *testing.T) {
 }
 
 func describe(parts ...any) string { return fmt.Sprintln(parts...) }
+
+// Function names are good names: Rate in a formula is a dependency.
+func TestPrecedentsNamedLikeFunctions(t *testing.T) {
+	for formula, want := range map[string]int{"PMT(Rate,10,Price)": 2, "MAP(A1:A2,COUNT)": 1, "BYROW(Rate,SUM)": 1} {
+		f, err := calc.Parse(formula)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := len(f.Precedents()); got != want {
+			t.Errorf("%s: %d precedents, want %d", formula, got, want)
+		}
+	}
+}
