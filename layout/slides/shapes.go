@@ -122,7 +122,7 @@ func (b *builder) shape(page *layout.Canvas, s *presentation.Shape, inherited bo
 	case presentation.KindChart:
 		b.note("layout.chart")
 	case presentation.KindDiagram:
-		b.note("layout.smartart")
+		return b.diagram(page, obj)
 	case presentation.KindOLEObject, presentation.KindGraphicFrame, presentation.KindContentPart:
 		b.note("layout.object")
 	}

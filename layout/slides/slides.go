@@ -7,9 +7,10 @@
 // turned text, and the stored results of autofit, with the formatting each
 // paragraph inherits from its layout, master and theme. Autofit is not worked
 // out again: the scale the file records is used. The outlines of shapes,
-// pictures, charts and diagrams are not laid out into the canvas; each shape
+// pictures and charts are not laid out into the canvas; each shape
 // has a block whose Source is an [Object] that says where it is and what it
-// looks like.
+// looks like. A SmartArt diagram adds the blocks of its shapes after its
+// frame's, two for one with text, with a *[smartart.Shape] as their Source.
 //
 // Slides are laid out with the fonts given to [WithFonts] only.
 package slides
