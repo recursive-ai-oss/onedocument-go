@@ -1,0 +1,272 @@
+package sheets_test
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/testfont"
+	"recursiveai.org/go/onedocument/layout"
+	"recursiveai.org/go/onedocument/layout/sheets"
+	"recursiveai.org/go/onedocument/spreadsheet"
+)
+
+func fonts(t testing.TB) *layout.Fonts {
+	t.Helper()
+	f := layout.NewFonts()
+	if err := f.Add(testfont.Build("Test")); err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+// book is a workbook of one sheet whose normal font is not in the test set, so
+// that the test font stands in: at 11 points a character is 5.5 points wide.
+func book(t testing.TB) (*spreadsheet.Workbook, *spreadsheet.Sheet) {
+	t.Helper()
+	w := spreadsheet.New()
+	s, err := w.AddSheet("Data")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return w, s
+}
+
+func render(t testing.TB, w *spreadsheet.Workbook, options ...sheets.Option) *sheets.Result {
+	t.Helper()
+	r, err := sheets.Layout(w, append([]sheets.Option{sheets.WithFonts(fonts(t))}, options...)...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+// texts are the lines of a page, in the order they are painted.
+func texts(page *layout.Canvas) []string {
+	var out []string
+	for _, b := range page.Blocks {
+		for _, l := range b.Lines {
+			out = append(out, l.Text)
+		}
+	}
+	return out
+}
+
+func ExampleLayout() {
+	w := spreadsheet.New()
+	s, _ := w.AddSheet("Sales")
+	s.Cell("A1").SetString("Total")
+	s.Cell("B1").SetNumber(1200)
+
+	fonts := layout.NewFonts()
+	if err := fonts.Add(testfont.Build("Test")); err != nil {
+		fmt.Println(err)
+		return
+	}
+	result, err := sheets.Layout(w, sheets.WithFonts(fonts))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	for i, page := range result.Pages {
+		for _, block := range page.Blocks {
+			for _, line := range block.Lines {
+				x, y := block.Place(line.X, line.Baseline)
+				fmt.Printf("page %d: %q at %.1f, %.1f\n", i+1, line.Text, x.Points(), y.Points())
+			}
+		}
+	}
+	// Output:
+	// page 1: "Total" at 51.9, 65.7
+	// page 1: "1200" at 122.2, 65.7
+}
+
+func TestValuesThatDoNotFit(t *testing.T) {
+	w, s := book(t)
+	s.Cell("A1").SetNumber(123456789012)
+	s.Cell("A2").SetString("a long text that runs on")
+	s.Cell("A3").SetString("cut off by the next cell")
+	s.Cell("B3").SetString("x")
+	if err := s.Column(1).SetWidthChars(3); err != nil {
+		t.Fatal(err)
+	}
+	page := render(t, w).Pages[0]
+	got := texts(page)
+	// General has no form of this number narrow enough for the column, which
+	// fills with # signs; text is kept whole and clipped.
+	if strings.Trim(got[0], "#") != "" {
+		t.Errorf("number shows as %q", got[0])
+	}
+	var long, cut *layout.Block
+	for _, b := range page.Blocks {
+		for _, l := range b.Lines {
+			switch l.Text {
+			case "a long text that runs on":
+				long = b
+			case "cut off by the next cell":
+				cut = b
+			}
+		}
+	}
+	if long == nil || cut == nil {
+		t.Fatalf("texts %q", got)
+	}
+	if long.Clip.Width <= cut.Clip.Width*2 {
+		t.Errorf("spilled text shows in %v points, text stopped by a value in %v", long.Clip.Width.Points(), cut.Clip.Width.Points())
+	}
+}
+
+func TestPagesAndTitles(t *testing.T) {
+	w, s := book(t)
+	for r := 1; r <= 100; r++ {
+		s.CellAt(r, 1).SetString("r" + strconv.Itoa(r))
+	}
+	if err := s.SetPrintTitles(1, 1, 0, 0); err != nil {
+		t.Fatal(err)
+	}
+	setup := s.PageSetup()
+	setup.Footer = "&Cpage &P of &N, &A, &D"
+	if err := s.SetPageSetup(setup); err != nil {
+		t.Fatal(err)
+	}
+	r := render(t, w, sheets.WithTime(time.Date(2030, 1, 2, 3, 4, 0, 0, time.UTC)))
+	if len(r.Pages) != 3 {
+		t.Fatalf("%d pages", len(r.Pages))
+	}
+	got := texts(r.Pages[1])
+	if got[0] != "r1" || got[1] == "r2" || got[len(got)-1] != "page 2 of 3, Data, 1/2/2030" {
+		t.Errorf("second page %q", got)
+	}
+	cells := r.Pages[1].Source.(*sheets.Page).Cells
+	if cells.From.Row < 40 || cells.From.Row > 60 {
+		t.Errorf("second page starts at row %d", cells.From.Row)
+	}
+
+	limited := render(t, w, sheets.WithMaxPages(2))
+	if len(limited.Pages) != 2 || !slices.Contains(limited.Notes, "layout.page-limit") {
+		t.Errorf("limited: %d pages, notes %q", len(limited.Pages), limited.Notes)
+	}
+}
+
+func TestRightToLeftText(t *testing.T) {
+	w, s := book(t)
+	s.Cell("A1").SetString("abc")
+	if err := s.Cell("A1").SetStyle(spreadsheet.Style{Alignment: spreadsheet.Alignment{ReadingOrder: 2}}); err != nil {
+		t.Fatal(err)
+	}
+	page := render(t, w).Pages[0]
+	for _, b := range page.Blocks {
+		for _, l := range b.Lines {
+			if l.X < 0 || l.Right > page.Width {
+				t.Errorf("%q from %v to %v points", l.Text, l.X.Points(), l.Right.Points())
+			}
+		}
+	}
+}
+
+func TestEmptyAndHidden(t *testing.T) {
+	w, s := book(t)
+	if n := len(render(t, w).Pages); n != 0 {
+		t.Errorf("an empty sheet prints %d pages", n)
+	}
+	s.Cell("A1").SetString("a")
+	other, _ := w.AddSheet("Other")
+	other.Cell("A1").SetString("b")
+	if err := s.SetVisibility(spreadsheet.Hidden); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(render(t, w).Pages); n != 1 {
+		t.Errorf("%d pages without hidden sheets", n)
+	}
+	if n := len(render(t, w, sheets.WithHiddenSheets()).Pages); n != 2 {
+		t.Errorf("%d pages with hidden sheets", n)
+	}
+}
+
+func TestMergedRowLimit(t *testing.T) {
+	w, s := book(t)
+	for c := 1; c <= 3; c++ {
+		s.CellAt(1, c).SetString("x")
+		g := spreadsheet.Cells(spreadsheet.Ref{Row: 1, Col: c}, spreadsheet.Ref{Row: spreadsheet.MaxRows, Col: c})
+		if err := s.Merge(g); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := sheets.Layout(w, sheets.WithFonts(fonts(t))); !errors.Is(err, diag.ErrLimit) {
+		t.Errorf("merged cells over three million rows: %v", err)
+	}
+}
+
+func TestSheetLimits(t *testing.T) {
+	many, s := book(t)
+	s.Cell("A1").SetString("a")
+	areas := make([]spreadsheet.Range, 300)
+	for i := range areas {
+		areas[i] = spreadsheet.Cells(spreadsheet.Ref{Row: i + 1, Col: 1}, spreadsheet.Ref{Row: i + 1, Col: 1})
+	}
+	if err := s.SetPrintArea(areas...); err != nil {
+		t.Fatal(err)
+	}
+	deep, s := book(t)
+	for i := range 5 {
+		if i > 0 {
+			s, _ = deep.AddSheet("S" + strconv.Itoa(i))
+		}
+		s.CellAt(spreadsheet.MaxRows, 1).SetString("x")
+	}
+	for name, w := range map[string]*spreadsheet.Workbook{"print areas": many, "rows": deep} {
+		if _, err := sheets.Layout(w, sheets.WithFonts(fonts(t))); !errors.Is(err, diag.ErrLimit) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestDrawingObjects(t *testing.T) {
+	w, s := book(t)
+	const xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+	drawingPart, err := w.Package().Add("/xl/drawings/drawing1.xml", "application/vnd.openxmlformats-officedocument.drawing+xml",
+		[]byte(`<wsDr xmlns="`+xdr+`"><twoCellAnchor><from><col>1</col><colOff>0</colOff><row>1</row><rowOff>0</rowOff></from>`+
+			`<to><col>3</col><colOff>0</colOff><row>4</row><rowOff>0</rowOff></to><pic/><clientData/></twoCellAnchor></wsDr>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rels, err := s.Part().Relationships()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rel := rels.Add("http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing", drawingPart)
+	if _, err := s.Node().AppendXML(`<drawing xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ` +
+		`xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="` + rel.ID + `"/>`); err != nil {
+		t.Fatal(err)
+	}
+	r := render(t, w)
+	if len(r.Pages) != 1 {
+		t.Fatalf("%d pages", len(r.Pages))
+	}
+	var boxes []layout.Rect
+	for _, block := range r.Pages[0].Blocks {
+		if o, ok := block.Source.(*sheets.Object); ok {
+			boxes = append(boxes, o.Box)
+		}
+	}
+	// From the corner of B2 to that of D5: two columns of 48 points and three
+	// rows of 15, inside margins of 50.4 and 54.
+	pt := func(v float64) layout.Length { return layout.Pt(v) }
+	want := []layout.Rect{{X: pt(98.4), Y: pt(69), Width: pt(96), Height: pt(45)}}
+	if !slices.Equal(boxes, want) {
+		t.Errorf("boxes %v, want %v", boxes, want)
+	}
+}
+
+func TestNoFont(t *testing.T) {
+	w, s := book(t)
+	s.Cell("A1").SetString("a")
+	if _, err := sheets.Layout(w); !errors.Is(err, diag.ErrUnsupported) {
+		t.Errorf("no font: %v", err)
+	}
+}

@@ -85,6 +85,9 @@ type Stroke struct {
 	X1, Y1, X2, Y2, Width Length
 	// Color is RRGGBB.
 	Color string
+	// Dash, when set, holds the lengths of the dashes and the gaps between
+	// them in turn.
+	Dash []Length
 }
 
 // Setter shapes many paragraphs, remembering the fonts it has looked up. It is

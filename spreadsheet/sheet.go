@@ -160,6 +160,9 @@ func (s *Sheet) root() markup.Node {
 	return s.frame.Root()
 }
 
+// Part returns the package part the sheet is stored in.
+func (s *Sheet) Part() *opc.Part { return s.part }
+
 // Node returns the root element of the worksheet, holding everything but the
 // rows: its sheetData element is empty. It reads the sheet. After changing the
 // tree, call [Sheet.Touch].

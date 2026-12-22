@@ -1,0 +1,107 @@
+package sheets
+
+import (
+	"slices"
+	"sort"
+
+	"recursiveai.org/go/onedocument/layout"
+	"recursiveai.org/go/onedocument/spreadsheet"
+)
+
+// pixel is a pixel at 96 to the inch, the unit column widths are defined in.
+const pixel = layout.Point * 3 / 4
+
+// The padding of a cell: two pixels at the left, and two and the gridline at
+// the right (ECMA-376 Part 1, 18.3.1.13).
+const (
+	padLeft  = 2 * pixel
+	padRight = 3 * pixel
+)
+
+// grid is the columns and rows of one sheet, unscaled. x[c] is the right edge
+// of column c and y[r] the foot of row r, with x[0] and y[0] zero.
+type grid struct {
+	x, y []layout.Length
+}
+
+func (g *grid) width(c int) layout.Length  { return g.x[c] - g.x[c-1] }
+func (g *grid) height(r int) layout.Length { return g.y[r] - g.y[r-1] }
+
+// widths answers the width of any column of a sheet.
+type widths struct {
+	s     *spreadsheet.Sheet
+	mdw   int // the widest digit of the normal font, in pixels
+	other layout.Length
+	cache []layout.Length // -1 where not yet asked
+}
+
+// columnPixels is the width of a column that stores width w (ECMA-376 Part 1,
+// 18.3.1.13).
+func columnPixels(w float64, mdw int) int {
+	w = max(0, min(w, 255))
+	return int((float64(w*256) + float64(128/mdw)) / 256 * float64(mdw))
+}
+
+func newWidths(s *spreadsheet.Sheet, mdw int) *widths {
+	format := s.Node().Child(nsMain, "sheetFormatPr")
+	var px int
+	if w := number(format, "defaultColWidth", 0); w > 0 {
+		px = columnPixels(w, mdw)
+	} else {
+		// The base width and its padding, rounded up to eight pixels (18.3.1.81).
+		px = (integer(format, "baseColWidth", 8, 0, 255)*mdw + 5 + 7) / 8 * 8
+	}
+	return &widths{s: s, mdw: mdw, other: layout.Length(px) * pixel}
+}
+
+func (w *widths) of(c int) layout.Length {
+	for len(w.cache) <= c {
+		w.cache = append(w.cache, -1)
+	}
+	if w.cache[c] < 0 {
+		column := w.s.Column(c)
+		v := w.other
+		if stored, ok := column.WidthChars(); ok {
+			v = layout.Length(columnPixels(stored, w.mdw)) * pixel
+		}
+		if column.Hidden() {
+			v = 0
+		}
+		w.cache[c] = v
+	}
+	return w.cache[c]
+}
+
+// span is the rows or columns from and to, both included.
+type span struct{ from, to int }
+
+// chunks cuts the rows or columns of s into pages. edge holds the running
+// sizes; room is what a page holds; a break follows each of breaks; and when
+// titles repeat, a page that starts after them holds that much less.
+func chunks(edge []layout.Length, s span, room layout.Length, breaks []int, title span, max_ int) []span {
+	var out []span
+	for from := s.from; from <= s.to && len(out) < max_; {
+		have := room
+		if title.from > 0 && from > title.to {
+			have -= edge[title.to] - edge[title.from-1]
+		}
+		// The last one that fits, at least the first.
+		to := from + sort.Search(s.to-from, func(k int) bool { return edge[from+k+1]-edge[from-1] > have })
+		i, _ := slices.BinarySearch(breaks, from)
+		if i < len(breaks) && breaks[i] < to {
+			to = breaks[i]
+		}
+		out = append(out, span{from, to})
+		from = to + 1
+	}
+	return out
+}
+
+// chunkOf is the index of the chunk that holds i, or -1.
+func chunkOf(list []span, i int) int {
+	k := sort.Search(len(list), func(k int) bool { return list[k].to >= i })
+	if k < len(list) && list[k].from <= i {
+		return k
+	}
+	return -1
+}
