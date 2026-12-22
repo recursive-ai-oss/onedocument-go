@@ -23,8 +23,10 @@ import (
 )
 
 type config struct {
-	part string
-	lim  diag.Limits
+	part     string
+	lim      diag.Limits
+	buffer   int
+	fragment bool
 }
 
 // Option configures [Parse] and [NewReader].
@@ -48,6 +50,16 @@ func newConfig(opts []Option) config {
 	c.lim = c.lim.WithDefaults()
 	return c
 }
+
+// WithBufferSize sets how many bytes a [Reader] starts by buffering; the
+// buffer grows when a token is longer. The default is 64 KiB and the least is
+// 16. [Parse] ignores it.
+func WithBufferSize(n int) Option { return option(func(c *config) { c.buffer = max(n, 16) }) }
+
+// WithFragment makes a [Reader] read element content rather than a document:
+// text and any number of elements at the top level, and no XML declaration.
+// [Parse] ignores it.
+func WithFragment() Option { return option(func(c *config) { c.fragment = true }) }
 
 // Kind is the kind of a [Node].
 type Kind uint8

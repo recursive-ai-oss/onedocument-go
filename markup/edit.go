@@ -106,19 +106,9 @@ func (n Node) addAttr(name, value string) error {
 	return nil
 }
 
-// validLocal accepts the names this package is willing to create: ASCII
-// letters, digits, "_", "-" and ".", not starting with a digit or punctuation,
-// and any non-ASCII name the parser would accept.
-func validLocal(s string) bool {
-	if s == "" {
-		return false
-	}
-	var dec xmltok.Decoder
-	b := []byte("<" + s + "/>")
-	dec.Reset(b, true)
-	t, err := dec.Next()
-	return err == nil && t.NameEnd-t.NameStart == len(s) && t.Prefix == 0 && t.End == len(b)
-}
+// validLocal accepts the names this package is willing to create: those the
+// parser accepts without a colon.
+func validLocal(s string) bool { return xmltok.ValidName(s, false) }
 
 // prefixFor returns a prefix bound to the canonical namespace in the scope of n.
 func (n Node) prefixFor(space string) (string, bool) {

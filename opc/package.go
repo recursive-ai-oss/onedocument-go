@@ -339,6 +339,7 @@ func (p *Package) Add(name, contentType string, data []byte) (*Part, error) {
 	}
 	it := &item{data: data}
 	p.place(it, name, contentType)
+	it.part.modified = true
 	p.items = append(p.items, it)
 	p.types.set(name, contentType)
 	p.addFolders(key(name))
@@ -434,6 +435,10 @@ func (p *Package) Modified() bool {
 	return false
 }
 
+// OmittedDefects returns how many defects were counted but not kept, once
+// [diag.Limits.MaxDefects] were.
+func (p *Package) OmittedDefects() int { return p.log.Omitted() }
+
 // Part is one part of a package.
 type Part struct {
 	pkg         *Package // nil once removed
@@ -441,6 +446,7 @@ type Part struct {
 	name        string
 	contentType string
 	writer      io.WriterTo // content produced when the package is written
+	modified    bool        // the content is not what was read
 }
 
 // Name returns the part name, such as "/word/document.xml".
@@ -461,6 +467,10 @@ func (q *Part) SetContentType(t string) error {
 	}
 	return nil
 }
+
+// Modified reports whether the content of the part is not what was read: it
+// was replaced, or the part was added. A changed content type does not count.
+func (q *Part) Modified() bool { return q.modified }
 
 // Data returns the content of the part. The slice must not be modified; to
 // change the part use [Part.SetData].
@@ -493,6 +503,7 @@ func (q *Part) Open() (io.ReadCloser, error) {
 
 func (q *Part) replace(data []byte, w io.WriterTo) {
 	q.item.data, q.item.flat, q.writer = data, nil, w
+	q.modified = true
 	if data == nil && w == nil {
 		q.item.data = []byte{}
 	}

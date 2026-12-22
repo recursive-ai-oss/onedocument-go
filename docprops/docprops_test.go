@@ -157,3 +157,31 @@ func TestCustomTypes(t *testing.T) {
 		t.Error("unsupported type accepted")
 	}
 }
+
+func TestElementsByNameAndCustomTypes(t *testing.T) {
+	pkg := opc.New()
+	props, err := docprops.Open(pkg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := props.SetElement("PresentationFormat", "Wide"); err != nil {
+		t.Fatal(err)
+	}
+	if v, ok := props.Element("PresentationFormat"); v != "Wide" || !ok {
+		t.Errorf("Element = %q, %v", v, ok)
+	}
+	if props.SetElement("a b", "x") == nil {
+		t.Error("a bad name was taken")
+	}
+	for _, c := range []struct {
+		value any
+		want  string
+	}{{int32(1), "i4"}, {int64(1), "i8"}, {1, "i4"}} {
+		if err := props.SetCustom("n", c.value); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := props.CustomType("n"); got != c.want {
+			t.Errorf("%T is stored as %s", c.value, got)
+		}
+	}
+}

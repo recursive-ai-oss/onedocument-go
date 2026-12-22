@@ -82,6 +82,17 @@ func (p *Properties) Custom(name string) (any, bool) {
 	return text, true
 }
 
+// CustomType returns the variant type a custom property is stored with, as the
+// local name of its element (ECMA-376 Part 1, 22.4): "lpwstr", "i4", "i8",
+// "r8", "bool", "filetime", "cy" and so on.
+func (p *Properties) CustomType(name string) (string, bool) {
+	n := p.custom(name)
+	if n.IsZero() {
+		return "", false
+	}
+	return n.FirstElement().LocalName(), true
+}
+
 func variant(value any) (kind, text string, err error) {
 	integer := func(i int64) (string, string, error) {
 		if i >= math.MinInt32 && i <= math.MaxInt32 {
@@ -97,9 +108,9 @@ func variant(value any) (kind, text string, err error) {
 	case int:
 		return integer(int64(v))
 	case int32:
-		return integer(int64(v))
+		return "i4", strconv.FormatInt(int64(v), 10), nil
 	case int64:
-		return integer(v)
+		return "i8", strconv.FormatInt(v, 10), nil
 	case float64:
 		s := strconv.FormatFloat(v, 'g', -1, 64)
 		switch {
@@ -116,7 +127,8 @@ func variant(value any) (kind, text string, err error) {
 }
 
 // SetCustom writes a custom property. A string is stored as vt:lpwstr, a bool
-// as vt:bool, an integer as vt:i4 or vt:i8, a float64 as vt:r8 and a time as
+// as vt:bool, an int32 as vt:i4, an int64 as vt:i8, an int as whichever of the
+// two it fits, a float64 as vt:r8 and a time as
 // vt:filetime in UTC to the second. A property that exists keeps its name and
 // id; a new one takes the id after the highest.
 func (p *Properties) SetCustom(name string, value any) error {

@@ -213,6 +213,7 @@ type Relationships struct {
 	list    []Relationship
 	ids     map[string]int
 	changed bool
+	lossy   bool // reading left something of the stored part out
 }
 
 func (r *Relationships) add(rel Relationship) bool {
@@ -280,6 +281,7 @@ func (r *Relationships) read(data []byte, part string) error {
 		target, ok3 := x.Attr("", "Target")
 		rel.Target = string(target)
 		if !ok1 || !ok2 || !ok3 || rel.ID == "" {
+			r.lossy = true
 			p.defect("packaging.bad-relationship", diag.Dropped, part, "a relationship lacks Id, Type or Target")
 			return
 		}
@@ -291,6 +293,7 @@ func (r *Relationships) read(data []byte, part string) error {
 			p.defect("packaging.bad-relationship-target-mode", diag.Repaired, part, "an unknown TargetMode is read as Internal")
 		}
 		if !r.add(rel) {
+			r.lossy = true
 			p.defect("packaging.duplicate-relationship-id", diag.Dropped, part, "a second relationship "+rel.ID+" is ignored")
 			return
 		}
@@ -303,6 +306,7 @@ func (r *Relationships) read(data []byte, part string) error {
 		}
 	})
 	if err != nil {
+		r.lossy = true
 		return p.damaged(err, part, "packaging.bad-relationships-part", len(r.list))
 	}
 	return nil

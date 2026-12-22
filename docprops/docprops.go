@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/xmltok"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
 )
@@ -91,11 +92,13 @@ const (
 	HiddenSlides
 )
 
-var fields = [...]struct {
+type field struct {
 	kind          kind
 	space, prefix string
 	name          string
-}{
+}
+
+var fields = [...]field{
 	Title: {coreKind, dcNS, "dc", "title"}, Subject: {coreKind, dcNS, "dc", "subject"},
 	Creator: {coreKind, dcNS, "dc", "creator"}, Keywords: {coreKind, coreNS, "cp", "keywords"},
 	Description: {coreKind, dcNS, "dc", "description"}, LastModifiedBy: {coreKind, coreNS, "cp", "lastModifiedBy"},
@@ -224,18 +227,49 @@ func (p *Properties) Set(f Field, value string) error {
 	if f == 0 || int(f) >= len(fields) {
 		return invalid("no such property")
 	}
-	info := fields[f]
-	old := p.element(f)
+	if _, ok := parseTime(value); value != "" && (f == Created || f == Modified || f == LastPrinted) && !ok {
+		return invalid("not a date: " + value)
+	}
+	return p.set(fields[f], p.element(f), value, f == Created || f == Modified)
+}
+
+// Element returns the text of an element of the extended properties (ECMA-376
+// Part 1, 22.2) by its name, such as "PresentationFormat", and whether it is
+// there.
+func (p *Properties) Element(name string) (string, bool) {
+	n := p.extended(name)
+	return n.Text(), !n.IsZero()
+}
+
+// SetElement writes an element of the extended properties by its name; an empty
+// value removes it. The name is not checked against the schema. An element that
+// holds other elements, such as "HeadingPairs", cannot be written this way.
+func (p *Properties) SetElement(name, value string) error {
+	if !xmltok.ValidName(name, false) {
+		return invalid("not an element name: " + name)
+	}
+	old := p.extended(name)
+	if !old.FirstElement().IsZero() {
+		return invalid(name + " holds other elements")
+	}
+	return p.set(field{kind: appKind, space: extNS, name: name}, old, value, false)
+}
+
+func (p *Properties) extended(name string) markup.Node {
+	doc := p.parts[appKind].doc
+	if doc == nil {
+		return markup.Node{}
+	}
+	return doc.Root().Child(extNS, name)
+}
+
+func (p *Properties) set(info field, old markup.Node, value string, typed bool) error {
 	if value == "" {
 		if old.IsZero() {
 			return p.parts[info.kind].err
 		}
 		p.changed(info.kind)
 		return old.Remove()
-	}
-	date := f == Created || f == Modified || f == LastPrinted
-	if _, ok := parseTime(value); date && !ok {
-		return invalid("not a date: " + value)
 	}
 	if !old.IsZero() {
 		if old.Text() == value {
@@ -256,7 +290,7 @@ func (p *Properties) Set(f Field, value string) error {
 	}
 	name := qualified(prefix, info.name)
 	attrs := decl
-	if f == Created || f == Modified {
+	if typed {
 		// The value of xsi:type is a qualified name, so both prefixes must be
 		// bound.
 		terms, d1 := bind(root, "dcterms", dctermsNS)

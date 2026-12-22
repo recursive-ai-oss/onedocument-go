@@ -207,13 +207,76 @@ func (n Node) Is(space, local string) bool {
 // since it was parsed or inserted.
 func (n Node) Edited() bool { return n.i != 0 && n.rec().flags&flagDirty != 0 }
 
-// Offset returns the offset in bytes at which the node starts in the source as
-// UTF-8 without a byte order mark, or -1 for a node that was inserted.
+// Offset returns the offset in bytes at which the node starts in the input, or
+// -1 for a node that was inserted. A byte order mark counts. For input in
+// UTF-16 the offset is in its UTF-8 form, without the mark.
 func (n Node) Offset() int64 {
-	if n.i == 0 || n.rec().buf != 0 {
+	start, _, ok := n.Span()
+	if !ok {
 		return -1
 	}
-	return int64(n.rec().start)
+	return start
+}
+
+// Span returns where the node was in the input, as offsets like those of
+// [Node.Offset]: its first byte and the byte after its last. Edits do not move
+// them. ok is false for a node that was inserted and for the zero Node.
+func (n Node) Span() (start, end int64, ok bool) {
+	if n.i == 0 || n.rec().buf != 0 {
+		return 0, 0, false
+	}
+	var bom int64
+	if n.d.encoding == xmltok.UTF8 {
+		bom = int64(n.d.bom)
+	}
+	return bom + int64(n.rec().start), bom + int64(n.rec().end), true
+}
+
+// SelfClosing reports whether n is an element written as an empty-element tag.
+func (n Node) SelfClosing() bool {
+	return n.Kind() == ElementNode && n.rec().flags&flagEmpty != 0 && n.rec().first == 0
+}
+
+// InnerXML returns a copy of what is inside the node, as UTF-8 and as written:
+// the content of an element or of the document, the characters of a text node
+// with their references, what is between the delimiters of a CDATA section or
+// comment, and the data of a processing instruction.
+func (n Node) InnerXML() []byte {
+	r := n.rec()
+	switch r.kind {
+	case ElementNode, DocumentNode:
+		var out []byte
+		for c := n.FirstChild(); !c.IsZero(); c = c.Next() {
+			if c.Kind() == TextNode {
+				out = appendRawText(out, c.raw())
+			} else {
+				out = c.AppendTo(out)
+			}
+		}
+		return out
+	case TextNode:
+		return bytes.Clone(n.raw())
+	case CDATANode:
+		raw := n.raw()
+		return bytes.Clone(raw[len("<![CDATA[") : len(raw)-len("]]>")])
+	case CommentNode:
+		raw := n.raw()
+		return bytes.Clone(raw[len("<!--") : len(raw)-len("-->")])
+	case ProcInstNode, DeclarationNode:
+		raw := n.raw()
+		from := len("<?") + int(r.nameLen)
+		if r.kind == DeclarationNode {
+			from = len("<?xml")
+		}
+		return bytes.Clone(bytes.TrimLeft(raw[from:len(raw)-len("?>")], " \t\r\n"))
+	}
+	return nil
+}
+
+// raw returns the source bytes of a node that is not an element.
+func (n Node) raw() []byte {
+	r := n.rec()
+	return n.d.bufs[r.buf][r.start:r.end]
 }
 
 // startTag returns the start tag of an element without its closing ">" or "/>".
@@ -337,6 +400,16 @@ func (n Node) Attr(space, local string) (value string, ok bool) {
 		return "", false
 	}
 	return attrValue(tag[a.value:a.valueEnd]), true
+}
+
+// RawAttr returns an attribute value as written, its references undecoded, and
+// the quote around it. The slice must not be modified.
+func (n Node) RawAttr(space, local string) (raw []byte, quote byte, ok bool) {
+	tag, a, ok := n.findAttr(space, local)
+	if !ok {
+		return nil, 0, false
+	}
+	return tag[a.value:a.valueEnd:a.valueEnd], tag[a.value-1], true
 }
 
 // Attribute is one attribute of an element.

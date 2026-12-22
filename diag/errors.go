@@ -121,6 +121,49 @@ func (d Defect) String() string {
 	return s
 }
 
+// Kind names the layer of the module that found a [Defect].
+type Kind uint8
+
+// The kinds.
+const (
+	KindPackaging   Kind = iota + 1 // the container: zip, packaging, compound file
+	KindMarkup                      // XML
+	KindStructure                   // what a format says its content must be
+	KindLimit                       // one of the [Limits]
+	KindUnsupported                 // something well formed that is not handled
+	KindEncryption                  // decryption and integrity
+)
+
+var kindNames = [...]string{KindPackaging: "packaging", KindMarkup: "markup", KindStructure: "structure",
+	KindLimit: "limit", KindUnsupported: "unsupported", KindEncryption: "encryption"}
+
+// String returns the name of the kind, such as "packaging".
+func (k Kind) String() string {
+	if int(k) < len(kindNames) && kindNames[k] != "" {
+		return kindNames[k]
+	}
+	return "kind(" + strconv.Itoa(int(k)) + ")"
+}
+
+// Kind returns the layer that found the defect, as told by the first segment
+// of its code; codes of the formats are [KindStructure].
+func (d Defect) Kind() Kind {
+	layer, _, _ := strings.Cut(d.Code, ".")
+	switch layer {
+	case "packaging", "cfb":
+		return KindPackaging
+	case "xml":
+		return KindMarkup
+	case "limit":
+		return KindLimit
+	case "unsupported":
+		return KindUnsupported
+	case "encryption":
+		return KindEncryption
+	}
+	return KindStructure
+}
+
 // Error is an input error: a fatal defect together with its category.
 type Error struct {
 	// Category is one of the sentinel errors of this package.

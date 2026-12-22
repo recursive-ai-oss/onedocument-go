@@ -1,7 +1,9 @@
 package markup
 
 import (
+	"bytes"
 	"io"
+	"iter"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/limits"
@@ -31,13 +33,13 @@ const firstBuffer = 64 << 10
 // Element.
 type Reader struct {
 	src      io.Reader
+	data     []byte // the input of a Reader over memory, which has no src
 	cfg      config
 	dec      xmltok.Decoder
 	buf      []byte
 	n        int // bytes of buf holding input
 	eof      bool
 	started  bool
-	bom      int // bytes of byte order mark before the text
 	err      error
 	tok      xmltok.Token
 	event    Event
@@ -50,7 +52,17 @@ type Reader struct {
 func NewReader(src io.Reader, opts ...Option) *Reader {
 	r := &Reader{src: src, cfg: newConfig(opts)}
 	r.dec = xmltok.Decoder{Part: r.cfg.part, MaxDepth: r.cfg.lim.MaxXMLDepth, MaxAttrs: r.cfg.lim.MaxXMLAttributes,
-		MaxName: r.cfg.lim.MaxXMLNameLength, Canon: Canonical}
+		MaxName: r.cfg.lim.MaxXMLNameLength, Canon: Canonical, Fragment: r.cfg.fragment}
+	return r
+}
+
+// NewBytesReader returns a Reader of a document already in memory. UTF-8 input
+// is read where it is, without a copy, so data must not be changed while the
+// Reader is in use; the slices the Reader returns are then slices of data
+// wherever nothing had to be decoded.
+func NewBytesReader(data []byte, opts ...Option) *Reader {
+	r := NewReader(nil, opts...)
+	r.data = data
 	return r
 }
 
@@ -69,15 +81,29 @@ func (r *Reader) fill() {
 // start reads the first block and sets up transcoding if it is UTF-16.
 func (r *Reader) start() {
 	r.started = true
-	r.buf = make([]byte, firstBuffer)
-	r.fill()
+	if r.src == nil {
+		if int64(len(r.data)) > r.cfg.lim.MaxPartSize {
+			r.err = limits.Exceeded("MaxPartSize", r.cfg.lim.MaxPartSize, diag.Location{Part: r.cfg.part})
+			return
+		}
+		if enc, _ := xmltok.Detect(r.data); enc == xmltok.UTF8 {
+			r.buf, r.n, r.eof = r.data, len(r.data), true
+		} else {
+			r.src = bytes.NewReader(r.data)
+		}
+	}
+	if r.src != nil {
+		size := r.cfg.buffer
+		if size == 0 {
+			size = firstBuffer
+		}
+		r.buf = make([]byte, size)
+		r.fill()
+	}
 	if r.err != nil {
 		return
 	}
 	enc, bom := xmltok.Detect(r.buf[:r.n])
-	if enc == xmltok.UTF8 {
-		r.bom = bom
-	}
 	switch enc {
 	case xmltok.UTF32:
 		r.err = diag.NewError(diag.ErrFormat, "xml.unsupported-encoding", diag.At(r.cfg.part, 0), "UTF-32 is not read")
@@ -220,9 +246,49 @@ func (r *Reader) Depth() int {
 	return d
 }
 
-// Offset returns the offset in bytes of the current token in the source as
-// UTF-8 without a byte order mark, as [Node.Offset] does.
-func (r *Reader) Offset() int64 { return r.dec.Offset(r.tok.Start) - int64(r.bom) }
+// Offset returns the offset in bytes of the current token, as [Node.Offset]
+// does.
+func (r *Reader) Offset() int64 { return r.dec.Offset(r.tok.Start) }
+
+// QName returns the name of the current element as written, with its prefix,
+// or the target of a processing instruction.
+func (r *Reader) QName() []byte {
+	if r.event != StartElement && r.event != EndElement && r.event != ProcInst {
+		return nil
+	}
+	return r.dec.Bytes()[r.tok.NameStart:r.tok.NameEnd]
+}
+
+// SelfClosing reports whether the current element is written as an
+// empty-element tag. Such a tag gives both events, with the same [Reader.Raw].
+func (r *Reader) SelfClosing() bool {
+	return (r.event == StartElement || r.event == EndElement) && r.tok.SelfClosing
+}
+
+// IsCDATA reports whether the current character data is a CDATA section.
+func (r *Reader) IsCDATA() bool { return r.event == CharData && r.tok.Kind == xmltok.CDATA }
+
+// Attrs iterates over the attributes of the current start element in the order
+// written, namespace declarations included, giving each name as written and its
+// decoded value. The slices are valid until the next step of the iteration.
+func (r *Reader) Attrs() iter.Seq2[[]byte, []byte] {
+	return func(yield func([]byte, []byte) bool) {
+		if r.event != StartElement {
+			return
+		}
+		b := r.dec.Bytes()
+		for _, a := range r.dec.Attrs() {
+			value := b[a.Value:a.ValueEnd]
+			if xmltok.NeedsAttr(value) {
+				r.scratch = xmltok.AppendAttr(r.scratch[:0], value)
+				value = r.scratch
+			}
+			if !yield(b[a.Name:a.NameEnd], value) {
+				return
+			}
+		}
+	}
+}
 
 // Raw returns the bytes of the current token.
 func (r *Reader) Raw() []byte {

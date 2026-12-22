@@ -887,3 +887,31 @@ func (d *Decoder) declarationSyntax(i, end int) error {
 	}
 	return nil
 }
+
+// ValidName reports whether s is a name of at most 1024 bytes, the default
+// limit of what is read: a qualified name if qualified is set, and otherwise
+// one without a colon (Namespaces in XML 1.0, section 4).
+func ValidName(s string, qualified bool) bool {
+	if s == "" || len(s) > 1024 {
+		return false
+	}
+	first, colon := true, false // at the start of the name or of its local part
+	for _, r := range s {
+		switch {
+		case r == ':':
+			if !qualified || colon || first {
+				return false
+			}
+			first, colon = true, true
+			continue
+		case r < 0x80:
+			if c := nameByte[r]; c == 0 || first && c != 1 {
+				return false
+			}
+		case r == utf8.RuneError || !isNameStart(r) && (first || !isNameOnly(r)):
+			return false
+		}
+		first = false
+	}
+	return !first
+}

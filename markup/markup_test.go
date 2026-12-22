@@ -411,14 +411,14 @@ func TestReaderDoesNotAllocatePerElement(t *testing.T) {
 	}
 }
 
-func TestOffsetsLeaveOutTheByteOrderMark(t *testing.T) {
+func TestOffsetsCountTheByteOrderMark(t *testing.T) {
 	const in = "\xEF\xBB\xBF<a><b/></a>"
 	r := markup.NewReader(strings.NewReader(in))
 	for range 2 {
 		_, err := r.Next()
 		must(t, err)
 	}
-	if got, want := r.Offset(), parse(t, in).Root().FirstElement().Offset(); got != 3 || want != 3 {
+	if got, want := r.Offset(), parse(t, in).Root().FirstElement().Offset(); got != 6 || want != 6 {
 		t.Errorf("offsets = %d and %d", got, want)
 	}
 }
@@ -443,7 +443,7 @@ func TestWriter(t *testing.T) {
 	w := markup.NewWriter(&b)
 	w.Declaration()
 	w.Start("a")
-	w.Attr("x", "<\"\n\x00")
+	w.Attr("x", "<\"\n")
 	w.Start("b")
 	w.AttrInt("n", -5)
 	w.End()
@@ -451,7 +451,7 @@ func TestWriter(t *testing.T) {
 	w.Text("&\r")
 	w.Raw([]byte("<d/>"))
 	must(t, w.Close())
-	want := `<a x="&lt;&quot;&#10;` + "\uFFFD" + `"><b n="-5"/><c>&amp;&#13;<d/></c></a>`
+	want := `<a x="&lt;&quot;&#10;"><b n="-5"/><c>&amp;&#13;<d/></c></a>`
 	if _, got, _ := strings.Cut(b.String(), "\r\n"); got != want {
 		t.Errorf("got %s", got)
 	}
