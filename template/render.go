@@ -30,6 +30,7 @@ type run struct {
 	draws                    uint64
 	active                   map[*block]bool
 	includes                 map[string]*node
+	passes                   []pass
 }
 
 func (r *run) fail(err error) {
@@ -157,7 +158,7 @@ func (r *run) plain(outs []*out, n *node, from, to int, env *scope) []*out {
 			continue
 		}
 		r.grow(k.size)
-		outs = append(outs, &out{src: k, kids: kids})
+		outs = append(outs, &out{src: k, kids: kids, in: slices.Clone(r.passes)})
 	}
 	return outs
 }
@@ -295,14 +296,15 @@ func (r *run) output(list []piece, n *node, t *token, env *scope) []piece {
 		}
 		return append(list, p)
 	}
-	v := r.value(n, t, e, env).v
+	o := r.value(n, t, e, env)
+	v := o.v
 	s := v.printed(0)
 	if s == "" {
 		return list
 	}
 	r.count(s)
 	// The value goes too, for a format that can hold it as it is.
-	return append(list, piece{kind: pieceText, seg: t.seg, text: s, value: v})
+	return append(list, piece{kind: pieceText, seg: t.seg, text: s, value: v, failed: o.formula && o.result.IsError()})
 }
 
 // exec runs a block: body renders a branch, and between is called between two
@@ -398,7 +400,9 @@ func (r *run) exec(b *block, env *scope, body func(from, to int, env *scope), be
 			return nil, false
 		}}}
 		inner := &scope{&scope{env, "loop", loop}, b.variable, item}
+		r.passes = append(r.passes, pass{b, i})
 		body(s, e, inner)
+		r.passes = r.passes[:len(r.passes)-1]
 	}
 }
 

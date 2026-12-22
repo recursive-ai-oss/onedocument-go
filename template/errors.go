@@ -30,6 +30,10 @@ const (
 	codeIncludeNotInline = "template.include-not-inline"
 	codeImageUnsupported = "template.image-unsupported"
 	codeMarkupDropped    = "template.markup-dropped"
+	codeImageInvalid     = "template.image-invalid"
+	codeNotBound         = "template.tag-not-bound"
+	codeSheetOverflow    = "template.sheet-overflow"
+	codeSheetName        = "template.sheet-name-repaired"
 )
 
 // ParseError is the error of a template that cannot be rendered. It matches

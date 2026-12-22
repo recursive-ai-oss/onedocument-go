@@ -12,6 +12,7 @@ import (
 
 	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/format"
 )
 
 // Template is a parsed template. It can be rendered any number of times, from
@@ -61,9 +62,26 @@ func (t *Template) parse(b binder) (*Template, error) {
 	return t, nil
 }
 
+// binderFor binds a document according to what its content says it is.
+func (t *Template) binderFor(document []byte) (binder, error) {
+	info, err := format.Detect(bytes.NewReader(document), int64(len(document)), t.cfg.lim.File)
+	if err == nil && info.Format.Kind() == format.Spreadsheet {
+		return newSheetBinder(t, document)
+	}
+	return newWordBinder(t, document)
+}
+
 // New reads a template held in memory, which must not be changed while the
-// Template is in use. It takes word-processing documents: DOCX, DOCM, DOTX and
-// DOTM.
+// Template is in use. It takes word-processing documents (DOCX, DOCM, DOTX and
+// DOTM) and workbooks (XLSX, XLSM, XLTX, XLTM and XLAM).
+//
+// In a workbook a tag stands in the text of a cell, a sheet name, a comment, a
+// header or footer, or a text box. A block whose tags are in different cells
+// repeats or drops whole rows; with scope=column it, and every other block of
+// its sheet, works on columns, and with scope=sheet on the sheet. A cell that
+// holds one expression and nothing else gets a typed value. References follow
+// the cells as [spreadsheet.Sheet.ArrangeRows] describes, and the workbook
+// asks to be calculated when opened.
 //
 // A template with errors in its tags fails with a [*ParseError] that lists
 // them all. A file that is not a document fails with [diag.ErrFormat] and a
@@ -73,7 +91,7 @@ func New(document []byte, opts ...Option) (*Template, error) {
 	if err != nil {
 		return nil, err
 	}
-	b, err := newWordBinder(t, document)
+	b, err := t.binderFor(document)
 	if err != nil {
 		return nil, err
 	}

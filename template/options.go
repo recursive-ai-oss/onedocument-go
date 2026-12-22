@@ -113,6 +113,7 @@ type config struct {
 	clock      func() time.Time
 	seed       uint64
 	output     format.Format
+	recalc     bool
 }
 
 // WithLimits changes the limits.
@@ -147,3 +148,10 @@ func WithSeed(seed uint64) Option { return option(func(c *config) { c.seed = see
 // WithOutputFormat saves in another format of the template's family than the
 // template's own, such as [format.DOCX] for a DOTX template.
 func WithOutputFormat(f format.Format) Option { return option(func(c *config) { c.output = f }) }
+
+// Recalculate calculates a rendered workbook, so that the file holds the
+// results of its formulas. Without it a workbook asks the application that
+// opens it to calculate. A workbook set to manual calculation is always
+// calculated, so that it does not show what the template held. It changes
+// nothing for other documents.
+func Recalculate() Option { return option(func(c *config) { c.recalc = true }) }

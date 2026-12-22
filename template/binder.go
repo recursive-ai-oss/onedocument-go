@@ -113,6 +113,14 @@ type out struct {
 	pieces []piece // of a unit
 	// sectionBreak ends a section after this node.
 	sectionBreak bool
+	// in are the passes of loops a container was rendered in, outermost first.
+	in []pass
+}
+
+// pass is one pass of a loop.
+type pass struct {
+	loop  *block
+	index int
 }
 
 type pieceKind uint8
@@ -137,4 +145,6 @@ type piece struct {
 	subs  [][]*out // the renderings of the segment's stories
 	value value    // of an output, image, HTML or Markdown tag
 	opts  map[string]string
+	// failed is set when value is the error an expression gave.
+	failed bool
 }

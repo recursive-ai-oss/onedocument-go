@@ -131,7 +131,8 @@ func shifter(dRow, dCol int, around bool) func(Node) Node {
 }
 
 // Edit is a change to a workbook that references must follow: [InsertRows],
-// [DeleteRows], [InsertCols], [DeleteCols], [MoveCells], [RenameSheet],
+// [DeleteRows], [InsertCols], [DeleteCols], [RemapRows], [RemapCols],
+// [MoveCells], [RenameSheet],
 // [DeleteSheet], [MoveSheet], [RenameName], [RenameTable],
 // [RenameTableColumn], [DeleteTableColumns] or [ConvertTable].
 type Edit interface{ edit() }
@@ -325,6 +326,14 @@ func adjustRef(r *RefNode, host string, e Edit) Node {
 		}
 	case MoveCells:
 		return moveRef(r, sheet, host, e)
+	case RemapRows:
+		if strings.EqualFold(sheet, e.Sheet) && out.Shape != RefColumns {
+			ok = remap(&out.From.Row, &out.To.Row, r.Shape == RefCell, e.Map)
+		}
+	case RemapCols:
+		if strings.EqualFold(sheet, e.Sheet) && out.Shape != RefRows {
+			ok = remap(&out.From.Col, &out.To.Col, r.Shape == RefCell, e.Map)
+		}
 	}
 	if !ok {
 		return refError(r.Pos)

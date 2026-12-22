@@ -69,6 +69,14 @@ func rewriteElement(n markup.Node, host string, at Ref, fn rewriter) bool {
 func (w *Workbook) rewriteFormulas(sheets []*Sheet, positional bool, fn rewriter) {
 	for _, s := range sheets {
 		s.rewriteCells(positional, fn)
+	}
+	w.rewriteOutsideCells(sheets, fn)
+}
+
+// rewriteOutsideCells passes through fn the formulas that are not in a cell:
+// those of rules, tables, names and charts.
+func (w *Workbook) rewriteOutsideCells(sheets []*Sheet, fn rewriter) {
+	for _, s := range sheets {
 		s.rewriteRules(fn)
 		for _, t := range s.Tables() {
 			changed := false

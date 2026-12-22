@@ -36,4 +36,7 @@
 // sections, the sections. The option scope=paragraph, table-row, table,
 // section or inline overrides this. A paragraph or a table row that holds only
 // block tags leaves nothing behind.
+//
+// In a workbook the text of cells, sheet names, comments, headers, footers and
+// text boxes is filled, and formulas are moved rather than filled. See [New].
 package template
