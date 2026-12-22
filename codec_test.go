@@ -68,6 +68,7 @@ func TestRenderWorkbookTemplate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer got.Close()
 	if text := got.SheetAt(0).Cell("A1").Text(); text != "Ada" {
 		t.Errorf("A1 holds %q, want %q", text, "Ada")
 	}
