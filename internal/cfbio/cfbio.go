@@ -231,7 +231,8 @@ func RootEntries(r io.ReaderAt, size int64, lim diag.Limits) ([]Entry, error) {
 // Item is a stream or storage of a file to be written.
 type Item struct {
 	// Path is the name of the item and of the storages that hold it, which
-	// need no items of their own.
+	// need no items of their own. A storage with an empty path is the root, of
+	// which only the CLSID is taken.
 	Path string
 	// Storage marks a storage; it then has no content.
 	Storage bool
@@ -274,6 +275,9 @@ func WriteVersion(w io.Writer, version int, items []Item) error {
 }
 
 func add(f *cfb.Writer, it *Item) error {
+	if it.Storage && it.Path == "" {
+		return f.Root().SetMetadata(cfb.Metadata{CLSID: it.CLSID})
+	}
 	names := strings.Split(it.Path, "/")
 	if it.Storage {
 		m := cfb.Metadata{CLSID: it.CLSID, StateBits: it.StateBits, CreatedFileTime: it.Created, ModifiedFileTime: it.Modified}

@@ -14,7 +14,8 @@ import (
 )
 
 type config struct {
-	lim diag.Limits
+	lim     diag.Limits
+	defects []diag.Defect
 }
 
 // Option configures [Open] and [New].
