@@ -4,18 +4,18 @@ import (
 	"slices"
 	"strings"
 
-	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/equation"
 	"recursiveai.org/go/onedocument/layout/mathbox"
-	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onefont"
 )
 
-// MathSource is the [Span.Source] of an equation in a document, and so the
-// [Run.Source] of the glyph runs that draw it.
+// MathSource is the [Span.Source] of an equation, and so the [Run.Source] of
+// the glyph runs that draw it. [SetMath] makes one.
 type MathSource struct {
-	Paragraph document.Paragraph
 	equation.Found
+	// Owner is what holds the equation, as given to [SetMath]: the
+	// document.Paragraph of a word-processing document.
+	Owner any
 	// Box is the equation as it is set on the line.
 	Box *mathbox.Box
 
@@ -29,8 +29,8 @@ type Equation struct {
 	X, Width Length
 	// Display reports one on a line of its own.
 	Display bool
-	// Source is the object's [Span.Source], a *MathSource for an equation of a
-	// document.
+	// Source is the object's [Span.Source], a *MathSource for an equation that
+	// [SetMath] made.
 	Source any
 	// Box holds what is drawn, from X and the line's baseline.
 	Box *mathbox.Box
@@ -65,39 +65,23 @@ func (m mathFonts) Covering(r rune, bold, italic bool) (*onefont.Face, string) {
 // equation on its own.
 func (f *Fonts) MathFonts() mathbox.Fonts { return mathFonts{f} }
 
-// math adds the spans of the equations of an m:oMath or m:oMathPara element.
-func (b *builder) math(p document.Paragraph, n markup.Node, at int, out []Span) []Span {
-	for _, found := range equation.Find(n) {
-		var first markup.Node
-		for d := range found.Node().Descendants() {
-			if d.Is(equation.Namespace, "r") {
-				first = d
-				break
-			}
-		}
-		base := b.style(p.MathRunFormat(first))
-		o := mathbox.Options{
-			Fonts: b.fonts.MathFonts(), Size: mathbox.Length(base.Size), Color: base.Color,
-			Display: found.Display, Settings: b.mathSettings,
-			Format: func(run equation.Item) mathbox.Format {
-				f := p.MathRunFormat(run.Node())
-				st := b.style(f)
-				return mathbox.Format{Size: mathbox.Length(st.Size), Color: st.Color, Font: f.ASCII}
-			},
-		}
-		box, err := mathbox.Layout(found.Equation, o)
-		if err != nil {
-			b.note("layout.math-skipped")
-			continue
-		}
-		for _, note := range box.Notes {
-			b.note("layout." + note)
-		}
-		src := &MathSource{Paragraph: p, Found: found, Box: box, options: o}
-		out = append(out, Span{Kind: ObjectSpan, Width: Length(box.Width), Height: Length(box.Ascent),
-			Depth: Length(box.Descent), Style: base, Source: src, Start: at})
+// SetMath sets an equation for a line. o gives the fonts, the size and the
+// rest that the equation is set with, and is kept to break the equation when it
+// is wider than the line's room. owner comes back as [MathSource.Owner]. The
+// error is that of [mathbox.Layout].
+func SetMath(found equation.Found, o mathbox.Options, owner any) (*MathSource, error) {
+	box, err := mathbox.Layout(found.Equation, o)
+	if err != nil {
+		return nil, err
 	}
-	return out
+	return &MathSource{Found: found, Owner: owner, Box: box, options: o}, nil
+}
+
+// Span returns the object span that stands for the equation in a paragraph,
+// with the given style and [Span.Start].
+func (m *MathSource) Span(style *Style, start int) Span {
+	return Span{Kind: ObjectSpan, Width: Length(m.Box.Width), Height: Length(m.Box.Ascent),
+		Depth: Length(m.Box.Descent), Style: style, Source: m, Start: start}
 }
 
 func displayMath(sp *Span) *MathSource {
@@ -110,8 +94,9 @@ func displayMath(sp *Span) *MathSource {
 	return nil
 }
 
-// splitDisplay puts every display equation on a line of its own.
-func splitDisplay(spans []Span) []Span {
+// SplitDisplayMath returns the spans of a paragraph with every display
+// equation on a line of its own. It returns spans itself when there is none.
+func SplitDisplayMath(spans []Span) []Span {
 	if !slices.ContainsFunc(spans, func(s Span) bool { return displayMath(&s) != nil }) {
 		return spans
 	}
@@ -268,7 +253,7 @@ func (s *Shaped) expandMath(l *Line) {
 
 // paintMath adds the rules and strokes of a line's equations to what is painted
 // with it.
-func paintMath(l *Line, add func(layer uint8, x, y, w, h Length, color string)) {
+func paintMath(l *Line, add func(x, y, w, h Length, color string)) {
 	l.Strokes = nil
 	for i := range l.Equations {
 		e := &l.Equations[i]
@@ -279,7 +264,7 @@ func paintMath(l *Line, add func(layer uint8, x, y, w, h Length, color string)) 
 			return c
 		}
 		for _, r := range e.Box.Rules {
-			add(layerOver, e.X+Length(r.X), l.Baseline+Length(r.Y), Length(r.Width), Length(r.Height), color(r.Color))
+			add(e.X+Length(r.X), l.Baseline+Length(r.Y), Length(r.Width), Length(r.Height), color(r.Color))
 		}
 		for _, s := range e.Box.Strokes {
 			l.Strokes = append(l.Strokes, Stroke{X1: e.X + Length(s.X1), Y1: l.Baseline + Length(s.Y1), X2: e.X + Length(s.X2),

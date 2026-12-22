@@ -5,7 +5,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onefont"
 )
 
@@ -75,8 +74,8 @@ type Word struct {
 }
 
 // Line is one line of a paragraph. From [Shaped.Line] its positions are from
-// the top left of the paragraph's text area; in a [Result] they are from the
-// top left of the page.
+// the top left of the paragraph's text area; in the result of a layout they are
+// from the top left of the page.
 type Line struct {
 	// Left is the start of the line's room and Width what the indents leave.
 	Left, Width Length
@@ -106,14 +105,16 @@ type Line struct {
 	Next int
 	// Column is the column of the page, from 0.
 	Column int
-	// Paragraph is the paragraph of the document, the zero value for a line of
-	// the text core alone.
-	Paragraph document.Paragraph
+	// Source is what the line is of, as the caller of the text core describes
+	// it; nil for a line of the core alone. Package flow sets the
+	// document.Paragraph.
+	Source any
 	// Number is the line's number in the margin, 0 for an unnumbered line.
 	Number int
 }
 
-func (l *Line) move(dx, dy Length) {
+// Shift moves a line, with all that it draws.
+func (l *Line) Shift(dx, dy Length) {
 	l.Left += dx
 	l.Top += dy
 	l.Baseline += dy
@@ -141,8 +142,8 @@ func (l *Line) move(dx, dy Length) {
 	}
 }
 
-// clone is a copy that can be moved without moving l.
-func (l *Line) clone() *Line {
+// Clone is a copy that can be moved without moving l.
+func (l *Line) Clone() *Line {
 	c := *l
 	c.Words = slices.Clone(l.Words)
 	c.Runs = slices.Clone(l.Runs)

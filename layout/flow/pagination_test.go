@@ -1,4 +1,4 @@
-package layout_test
+package flow_test
 
 import (
 	"bytes"
@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"recursiveai.org/go/onedocument/document"
-	"recursiveai.org/go/onedocument/layout"
+	"recursiveai.org/go/onedocument/layout/flow"
 )
 
 func complexField(instr, result string) string {
@@ -27,7 +27,7 @@ func TestUpdateFields(t *testing.T) {
 		`</w:p>`
 	d := doc(t, body)
 	f := fonts(t)
-	opts := document.UpdateOptions{Paginate: func(d *document.Document) (document.Pages, error) { return layout.Layout(d, layout.WithFonts(f)) }}
+	opts := document.UpdateOptions{Paginate: func(d *document.Document) (document.Pages, error) { return flow.Layout(d, flow.WithFonts(f)) }}
 	var saved [2][]byte
 	for i := range saved {
 		report, err := d.UpdateFields(opts)

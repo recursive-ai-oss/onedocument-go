@@ -1,6 +1,7 @@
-package layout
+package flow
 
 import (
+	"recursiveai.org/go/onedocument/layout"
 	"slices"
 	"strconv"
 	"strings"
@@ -40,11 +41,11 @@ type pageMap struct {
 func newPageMap(res *Result) *pageMap {
 	m := &pageMap{res: res, paras: map[markup.Node]int{}, runs: map[markup.Node]int{}}
 	for i, p := range res.Pages {
-		lines := func(lines []*Line) {
+		lines := func(lines []*layout.Line) {
 			for _, l := range lines {
-				if !l.Paragraph.IsZero() {
-					if _, ok := m.paras[l.Paragraph.Node()]; !ok {
-						m.paras[l.Paragraph.Node()] = i
+				if p, ok := l.Source.(document.Paragraph); ok {
+					if _, seen := m.paras[p.Node()]; !seen {
+						m.paras[p.Node()] = i
 					}
 				}
 				for _, r := range l.Runs {
@@ -296,7 +297,7 @@ func (b *builder) generated(r *rebuild) ([]document.Paragraph, error) {
 
 // entry writes one paragraph in the named built-in style, with the text split
 // at tabs.
-func (b *builder) entry(x *strings.Builder, styleName string, level int, tabStop Length, text string) {
+func (b *builder) entry(x *strings.Builder, styleName string, level int, tabStop layout.Length, text string) {
 	x.WriteString("<w:p><w:pPr>")
 	style, ok := b.doc.Styles().Lookup(styleName, document.ParagraphStyle)
 	tabs := false

@@ -2,7 +2,7 @@ package layout
 
 import (
 	"math"
-	"slices"
+	"strings"
 )
 
 // Canvas is a page of things at fixed places, which is what laying out a slide
@@ -111,41 +111,100 @@ func (s *Setter) Shape(p Paragraph) (*Shaped, error) { return s.fonts.shape(p, s
 // replaced by their Unicode equivalents, the family is empty and the caller
 // keeps its own.
 func (s *Setter) Symbol(text, family string) (string, string) {
-	out, st := (&builder{fonts: s.fonts}).symbol(text, family, &Style{})
-	return out, st.Font
+	if m, ok := symbolBullets[strings.ToLower(family)]; ok && s.fonts.find(family, false, false) == nil {
+		return strings.Map(func(r rune) rune {
+			if to, ok := m[r|0xF000]; ok {
+				return to
+			}
+			return r
+		}, text), ""
+	}
+	return text, family
 }
 
-// Shift moves a line, with all that it draws.
-func (l *Line) Shift(dx, dy Length) { l.move(dx, dy) }
+// The characters of the Symbol and Wingdings fonts that lists commonly use, for
+// when the font is not there.
+var symbolBullets = map[string]map[rune]rune{
+	"symbol":    {0xF0B7: '•', 0xF0A8: '♦', 0xF0D8: 'Ø', 0xF02D: '−'},
+	"wingdings": {0xF0A7: '▪', 0xF0FC: '✓', 0xF0D8: '➢', 0xF076: '❖', 0xF0A8: '◻', 0xF06C: '●', 0xF06E: '■', 0xF071: '❑'},
+}
 
-// Decorate returns the rectangles that the styles of a line's runs paint:
-// highlight and fill under the text, underlines, and strikes over it.
+// Fill is a filled rectangle.
+type Fill struct {
+	Rect
+	// Color is RRGGBB.
+	Color string
+	// Over puts the rectangle over the text, as a strike-through is.
+	Over bool
+}
+
+// Decorations returns the rectangles that the styles of a line's runs paint:
+// highlight and fill under all else of the text, underlines, and strikes, which
+// go over it.
+// The rules of the line's equations are among the strikes, and their strokes
+// are set in [Line.Strokes].
+func (l *Line) Decorations() (highlights, underlines, strikes []Fill) {
+	add := func(to *[]Fill, x, y, w, h Length, color string) {
+		*to = append(*to, Fill{Rect: Rect{x, y, w, h}, Color: color})
+	}
+	if len(l.Equations) > 0 {
+		// Their strokes are set on the line, their rules go over the text.
+		paintMath(l, func(x, y, w, h Length, color string) { add(&strikes, x, y, w, h, color) })
+	}
+	for i := range l.Runs {
+		r := &l.Runs[i]
+		st := r.Style
+		if st.Fill != "" {
+			add(&highlights, r.X, l.Top, r.Width, l.Height, st.Fill)
+		}
+		if st.Highlight != "" {
+			add(&highlights, r.X, l.Top, r.Width, l.Height, st.Highlight)
+		}
+		color := func(c string) string {
+			if c != "" {
+				return c
+			}
+			if st.Color != "" {
+				return st.Color
+			}
+			return "000000"
+		}
+		base := l.Baseline - r.Raise
+		thick := max(r.Size/20, Point/4)
+		if st.Underline != "" {
+			h := thick
+			if st.Underline == "thick" {
+				h *= 2
+			}
+			add(&underlines, r.X, base+r.Size/10-h/2, r.Width, h, color(st.UnderlineColor))
+			if st.Underline == "double" {
+				add(&underlines, r.X, base+r.Size/10+h+h/2, r.Width, h, color(st.UnderlineColor))
+			}
+		}
+		strike := base - r.Size/4
+		if st.Strike {
+			add(&strikes, r.X, strike-thick/2, r.Width, thick, color(""))
+		}
+		if st.DoubleStrike {
+			add(&strikes, r.X, strike-thick*3/2, r.Width, thick, color(""))
+			add(&strikes, r.X, strike+thick/2, r.Width, thick, color(""))
+		}
+	}
+	return highlights, underlines, strikes
+}
+
+// Decorate returns what [Line.Decorations] does in the order to paint it, the
+// strikes marked as going over the text and what paints nothing left out.
 func (l *Line) Decorate() []Fill {
-	c := *l
-	c.Baseline -= c.Top
-	c.Top = 0
-	f := decorate(&paraBlock{}, &c, 0)
+	highlights, underlines, strikes := l.Decorations()
 	var out []Fill
-	for layer := range uint8(layers) {
-		for _, r := range f.fills {
-			if r.layer == layer && r.Width > 0 && r.Height > 0 && r.Color != "" {
-				r.Y += l.Top
-				r.Over = layer == layerOver
-				out = append(out, r.Fill)
+	for i, list := range [][]Fill{highlights, underlines, strikes} {
+		for _, r := range list {
+			if r.Width > 0 && r.Height > 0 && r.Color != "" {
+				r.Over = i == 2
+				out = append(out, r)
 			}
 		}
 	}
 	return out
-}
-
-// Clone returns a copy of the line that can be moved without moving l.
-func (l *Line) Clone() *Line {
-	out := *l
-	out.Words = slices.Clone(l.Words)
-	out.Runs = slices.Clone(l.Runs)
-	if l.Label != nil {
-		label := *l.Label
-		out.Label = &label
-	}
-	return &out
 }

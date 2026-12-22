@@ -1,7 +1,8 @@
-package layout
+package flow
 
 import (
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/markup"
 )
 
@@ -10,7 +11,7 @@ const maxColumns = 1024
 
 // edge is one side of a cell.
 type edge struct {
-	width Length
+	width layout.Length
 	color string
 	// style is the number of the line style, which weighs it in a conflict.
 	style int
@@ -68,7 +69,7 @@ func darkness(c string) int {
 // stronger is the border drawn where two cells meet: one a cell states beats one
 // of the table, then the heavier, the earlier style and the darker colour.
 func stronger(a, b edge) edge {
-	wa, wb := a.width*Length(a.style), b.width*Length(b.style)
+	wa, wb := a.width*layout.Length(a.style), b.width*layout.Length(b.style)
 	switch {
 	case a.own != b.own:
 		if b.own {
@@ -98,7 +99,7 @@ const (
 type tableCell struct {
 	row, column, rows, columns                       int
 	width                                            document.Width
-	marginTop, marginLeft, marginBottom, marginRight Length
+	marginTop, marginLeft, marginBottom, marginRight layout.Length
 	fill, valign                                     string
 	edges                                            [4]edge
 	blocks                                           []block
@@ -107,7 +108,7 @@ type tableCell struct {
 type tableRow struct {
 	deleted                  bool
 	index                    int
-	height                   Length
+	height                   layout.Length
 	exact, header, cantSplit bool
 	cells                    []*tableCell
 }
@@ -115,7 +116,7 @@ type tableRow struct {
 type tableBlock struct {
 	table  document.Table
 	format document.TableFormat
-	grid   []Length
+	grid   []layout.Length
 	cols   int
 	rows   []*tableRow
 	mode   int
@@ -125,14 +126,14 @@ type tableBlock struct {
 	at map[[2]int]*tableCell
 
 	measured   bool
-	minW, maxW []Length
-	layouts    map[Length]*tableLayout
+	minW, maxW []layout.Length
+	layouts    map[layout.Length]*tableLayout
 }
 
 func (*tableBlock) isBlock() {}
 
 func (b *builder) table(t document.Table, depth int) (*tableBlock, error) {
-	tb := &tableBlock{table: t, format: t.Format(), mode: b.settings.CompatibilityMode, at: map[[2]int]*tableCell{}, layouts: map[Length]*tableLayout{}}
+	tb := &tableBlock{table: t, format: t.Format(), mode: b.settings.CompatibilityMode, at: map[[2]int]*tableCell{}, layouts: map[layout.Length]*tableLayout{}}
 	for _, w := range t.Grid() {
 		if len(tb.grid) < maxColumns {
 			tb.grid = append(tb.grid, clampTwips(w, 0, maxPage))
@@ -197,18 +198,18 @@ func (b *builder) table(t document.Table, depth int) (*tableBlock, error) {
 }
 
 // preferred is the width a cell or table states, of which base is the whole.
-func preferred(w document.Width, base Length) Length {
+func preferred(w document.Width, base layout.Length) layout.Length {
 	switch w.Type {
 	case "dxa":
-		return Length(max(0, min(w.Value, maxPage))) * twip
+		return layout.Length(max(0, min(w.Value, maxPage))) * twip
 	case "pct":
-		return Length(mulDiv(int64(base/10), int64(max(0, min(w.Value, 50_000))), 500))
+		return layout.Length(mulDiv(int64(base/10), int64(max(0, min(w.Value, 50_000))), 500))
 	}
 	return 0
 }
 
 // padding is how far the content of a cell stands in from its sides.
-func (c *tableCell) padding() (left, right Length) {
+func (c *tableCell) padding() (left, right layout.Length) {
 	return max(c.marginLeft, c.edges[sideLeft].width/2), max(c.marginRight, c.edges[sideRight].width/2)
 }
 
@@ -218,14 +219,14 @@ func (t *tableBlock) measure() {
 		return
 	}
 	t.measured = true
-	t.minW, t.maxW = make([]Length, t.cols), make([]Length, t.cols)
+	t.minW, t.maxW = make([]layout.Length, t.cols), make([]layout.Length, t.cols)
 	for pass := range 2 {
 		for _, r := range t.rows {
 			for _, c := range r.cells {
 				if (c.columns > 1) != (pass == 1) {
 					continue
 				}
-				var lo, hi Length
+				var lo, hi layout.Length
 				for _, bl := range c.blocks {
 					switch b := bl.(type) {
 					case *paraBlock:
@@ -233,7 +234,7 @@ func (t *tableBlock) measure() {
 						lo, hi = max(lo, n), max(hi, w)
 					case *tableBlock:
 						b.measure()
-						var n, w Length
+						var n, w layout.Length
 						for i := range b.minW {
 							n, w = n+b.minW[i], w+b.maxW[i]
 						}
@@ -247,16 +248,16 @@ func (t *tableBlock) measure() {
 					continue
 				}
 				for _, x := range []struct {
-					want Length
-					cols []Length
+					want layout.Length
+					cols []layout.Length
 				}{{lo, t.minW}, {hi, t.maxW}} {
-					var have Length
+					var have layout.Length
 					for k := c.column; k < c.column+c.columns; k++ {
 						have += x.cols[k]
 					}
 					if x.want > have {
 						for k := c.column; k < c.column+c.columns; k++ {
-							x.cols[k] += (x.want - have) / Length(c.columns)
+							x.cols[k] += (x.want - have) / layout.Length(c.columns)
 						}
 					}
 				}
@@ -266,14 +267,14 @@ func (t *tableBlock) measure() {
 }
 
 // widths decides the widths of the columns in the room there is.
-func (t *tableBlock) widths(room Length) []Length {
+func (t *tableBlock) widths(room layout.Length) []layout.Length {
 	n := t.cols
 	stated := preferred(t.format.Width, room)
 	base := stated
 	if base == 0 {
 		base = room
 	}
-	pref := make([]Length, n)
+	pref := make([]layout.Length, n)
 	cellStates := false
 	for _, r := range t.rows {
 		for _, c := range r.cells {
@@ -293,7 +294,7 @@ func (t *tableBlock) widths(room Length) []Length {
 			if c.columns == 1 || v == 0 {
 				continue
 			}
-			var grid, have Length
+			var grid, have layout.Length
 			for k := c.column; k < c.column+c.columns; k++ {
 				have += pref[k]
 				if k < len(t.grid) {
@@ -307,14 +308,14 @@ func (t *tableBlock) widths(room Length) []Length {
 				if grid > 0 && k < len(t.grid) {
 					pref[k] = share(v, t.grid[k], grid)
 				} else if grid == 0 {
-					pref[k] = v / Length(c.columns)
+					pref[k] = v / layout.Length(c.columns)
 				}
 			}
 		}
 	}
-	out := make([]Length, n)
+	out := make([]layout.Length, n)
 	if t.format.FixedLayout {
-		var sum Length
+		var sum layout.Length
 		for i := range out {
 			switch {
 			case pref[i] > 0:
@@ -322,7 +323,7 @@ func (t *tableBlock) widths(room Length) []Length {
 			case i < len(t.grid):
 				out[i] = t.grid[i]
 			default:
-				out[i] = base / Length(n)
+				out[i] = base / layout.Length(n)
 			}
 			sum += out[i]
 		}
@@ -336,7 +337,7 @@ func (t *tableBlock) widths(room Length) []Length {
 
 	t.measure()
 	free := make([]bool, n)
-	var sum Length
+	var sum layout.Length
 	for i := range out {
 		covered := t.maxW[i] > 0
 		switch {
@@ -355,7 +356,7 @@ func (t *tableBlock) widths(room Length) []Length {
 	}
 	// Too wide: the columns that state nothing give way first.
 	for _, stating := range []bool{false, true} {
-		var spare Length
+		var spare layout.Length
 		for i := range out {
 			if free[i] != stating {
 				spare += max(0, out[i]-t.minW[i])
@@ -380,7 +381,7 @@ func (t *tableBlock) widths(room Length) []Length {
 		for i := range out {
 			anyFree = anyFree || free[i]
 		}
-		var of Length
+		var of layout.Length
 		for i := range out {
 			if free[i] || !anyFree {
 				of += out[i]
@@ -399,28 +400,28 @@ func (t *tableBlock) widths(room Length) []Length {
 }
 
 // share is total*part/whole, to the nearest hundred units.
-func share(total, part, whole Length) Length {
+func share(total, part, whole layout.Length) layout.Length {
 	if whole < 100 {
 		return 0
 	}
-	return Length(mulDiv(int64(total/100), int64(part/100), int64(whole/100))) * 100
+	return layout.Length(mulDiv(int64(total/100), int64(part/100), int64(whole/100))) * 100
 }
 
 type cellLayout struct {
 	*tableCell
 	// x and w are the box of the cell, x from the table's left.
-	x, w    Length
+	x, w    layout.Length
 	frags   []frag
-	content Length
+	content layout.Length
 	// draw are the borders the cell paints.
 	draw [4]edge
 }
 
 type rowLayout struct {
 	*tableRow
-	height Length
+	height layout.Length
 	// topB and bottomB are the room of the borders above and below.
-	topB, bottomB Length
+	topB, bottomB layout.Length
 	cells         []*cellLayout
 	// span is the number of rows that must stay together from this one.
 	span int
@@ -429,18 +430,18 @@ type rowLayout struct {
 type tableLayout struct {
 	block *tableBlock
 	// x is the left of the table from the left of the text area.
-	x, width Length
-	cols     []Length
+	x, width layout.Length
+	cols     []layout.Length
 	rows     []*rowLayout
 }
 
-func (t *tableBlock) layout(room Length) *tableLayout {
+func (t *tableBlock) layout(room layout.Length) *tableLayout {
 	if l := t.layouts[room]; l != nil {
 		return l
 	}
 	l := &tableLayout{block: t, cols: t.widths(room)}
 	t.layouts[room] = l
-	colX := make([]Length, t.cols+1)
+	colX := make([]layout.Length, t.cols+1)
 	for i, w := range l.cols {
 		colX[i+1] = colX[i] + w
 	}
@@ -493,7 +494,7 @@ func (t *tableBlock) layout(room Length) *tableLayout {
 				cl.w = max(0, cl.w-gap)
 			}
 			left, right := c.padding()
-			cl.frags, cl.content = stack(c.blocks, max(Point, cl.w-left-right))
+			cl.frags, cl.content = stack(c.blocks, max(layout.Point, cl.w-left-right))
 			rl.cells = append(rl.cells, cl)
 			rl.topB = max(rl.topB, cl.draw[sideTop].width)
 			rl.span = max(rl.span, c.rows)
@@ -511,7 +512,7 @@ func (t *tableBlock) layout(room Length) *tableLayout {
 			if c.rows == 1 {
 				continue
 			}
-			var have Length
+			var have layout.Length
 			for _, x := range l.rows[r : r+c.rows] {
 				have += x.height
 			}
@@ -534,11 +535,11 @@ func (t *tableBlock) layout(room Length) *tableLayout {
 }
 
 // natural is the height a row needs for the cells that are in it alone.
-func (r *rowLayout) natural() Length {
+func (r *rowLayout) natural() layout.Length {
 	if r.deleted {
 		return 0
 	}
-	var h, bottom Length
+	var h, bottom layout.Length
 	for _, c := range r.cells {
 		bottom = max(bottom, c.marginBottom)
 		if c.rows == 1 {
@@ -556,14 +557,14 @@ func (r *rowLayout) natural() Length {
 	return h + r.topB + r.bottomB
 }
 
-func (t *tableLayout) newTable(x, y Length) *Table {
-	return &Table{Rect: Rect{X: x + t.x, Y: y, Width: t.width}, ColumnWidths: t.cols, Table: t.block.table}
+func (t *tableLayout) newTable(x, y layout.Length) *Table {
+	return &Table{Rect: layout.Rect{X: x + t.x, Y: y, Width: t.width}, ColumnWidths: t.cols, Table: t.block.table}
 }
 
 // emitRow puts a row of the given height into out, with the text area at x.
-func (t *tableLayout) emitRow(out *Table, r *rowLayout, x, y, height Length, repeated bool, s sink) {
+func (t *tableLayout) emitRow(out *Table, r *rowLayout, x, y, height layout.Length, repeated bool, s sink) {
 	x += t.x
-	row := &Row{Index: r.index, Repeated: repeated, Rect: Rect{X: x, Y: y, Width: t.width, Height: height}}
+	row := &Row{Index: r.index, Repeated: repeated, Rect: layout.Rect{X: x, Y: y, Width: t.width, Height: height}}
 	out.Rows = append(out.Rows, row)
 	out.Height = y + height - out.Y
 	for _, c := range r.cells {
@@ -573,12 +574,12 @@ func (t *tableLayout) emitRow(out *Table, r *rowLayout, x, y, height Length, rep
 				h += below.height
 			}
 		}
-		cell := &Cell{Column: c.column, ColumnSpan: c.columns, RowSpan: c.rows, Rect: Rect{X: x + c.x, Y: y, Width: c.w, Height: h}}
+		cell := &Cell{Column: c.column, ColumnSpan: c.columns, RowSpan: c.rows, Rect: layout.Rect{X: x + c.x, Y: y, Width: c.w, Height: h}}
 		row.Cells = append(row.Cells, cell)
-		s.fill(layered{Fill{Rect: cell.Rect, Color: c.fill}, layerShade}, 0, 0)
+		s.fill(layered{layout.Fill{Rect: cell.Rect, Color: c.fill}, layerShade}, 0, 0)
 
 		free := h - r.topB - r.bottomB - c.marginTop - c.marginBottom - c.content
-		var down Length
+		var down layout.Length
 		switch c.valign {
 		case "center":
 			down = max(0, free/2)
@@ -598,10 +599,10 @@ func (t *tableLayout) emitRow(out *Table, r *rowLayout, x, y, height Length, rep
 		}
 		left, right := c.padding()
 		emit(frags, x+c.x+left, y+r.topB+c.marginTop+down, sink{lines: &cell.Lines, tables: &cell.Tables, fills: s.fills,
-			place: s.place, colWidth: max(Point, c.w-left-right)})
+			place: s.place, colWidth: max(layout.Point, c.w-left-right)})
 
-		line := func(e edge, fx, fy, w, h Length) {
-			s.fill(layered{Fill{Rect: Rect{fx, fy, w, h}, Color: e.color}, layerBorder}, 0, 0)
+		line := func(e edge, fx, fy, w, h layout.Length) {
+			s.fill(layered{layout.Fill{Rect: layout.Rect{X: fx, Y: fy, Width: w, Height: h}, Color: e.color}, layerBorder}, 0, 0)
 		}
 		l, rt, tp, bt := c.draw[sideLeft], c.draw[sideRight], c.draw[sideTop], c.draw[sideBottom]
 		line(tp, cell.X-l.width/2, y, cell.Width+l.width/2+rt.width/2, tp.width)
@@ -613,12 +614,12 @@ func (t *tableLayout) emitRow(out *Table, r *rowLayout, x, y, height Length, rep
 
 // split cuts a row after what fits in the given height. ok is false when some
 // cell could not place anything.
-func (t *tableLayout) split(r *rowLayout, room Length) (head, rest *rowLayout, ok bool) {
+func (t *tableLayout) split(r *rowLayout, room layout.Length) (head, rest *rowLayout, ok bool) {
 	h, x := *r, *r
 	h.cells, x.cells = nil, nil
 	h.bottomB, h.exact = 0, false
 	h.tableRow, x.tableRow = &tableRow{index: r.index, header: r.header}, &tableRow{index: r.index, header: r.header}
-	var used Length
+	var used layout.Length
 	moved := false
 	for _, c := range r.cells {
 		free := room - r.topB - c.marginTop - c.marginBottom

@@ -1,7 +1,8 @@
-package layout
+package flow
 
 import (
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/markup"
 )
 
@@ -15,7 +16,7 @@ type Result struct {
 	Notes []string
 	// Substitutions are the families that were not found, sorted by the name
 	// asked for.
-	Substitutions []Substitution
+	Substitutions []layout.Substitution
 
 	// InlineText holds the text of the text boxes set in the line, keyed by
 	// the wp:inline element of their drawing. Each is placed as if the drawing
@@ -37,10 +38,10 @@ type Page struct {
 	// Blank marks a page inserted so that a section starts on an odd or even
 	// page.
 	Blank         bool
-	Width, Height Length
+	Width, Height layout.Length
 	// Content is the room of the body: inside the margins and clear of header
 	// and footer.
-	Content Rect
+	Content layout.Rect
 	// Columns are those of the section the page starts in.
 	Columns []Column
 	// Section is the index of that section.
@@ -48,10 +49,10 @@ type Page struct {
 
 	// Header, Body and Footer are the lines of each story outside tables, in
 	// reading order.
-	Header, Body, Footer []*Line
+	Header, Body, Footer []*layout.Line
 	// Footnotes and Endnotes are the lines of the notes on this page, without
 	// the separators above them. NoteTables are the tables inside them.
-	Footnotes, Endnotes []*Line
+	Footnotes, Endnotes []*layout.Line
 	NoteTables          []*Table
 	// Floats are the floating objects anchored on the page, in the order of
 	// their anchors. Floating tables are among Tables, frames among the lines of
@@ -63,7 +64,7 @@ type Page struct {
 	// Fills are the filled rectangles: shading, highlight, borders, rules and
 	// underlines, in the order to paint them. Those that are not Over go under
 	// the text.
-	Fills       []Fill
+	Fills       []layout.Fill
 	Decorations []Decoration
 
 	// printed is the page number that Printed writes.
@@ -73,16 +74,16 @@ type Page struct {
 // Float is a floating object on a page: a picture, a shape or a text box.
 type Float struct {
 	// Rect is the box of the object, without its distances from the text.
-	Rect
+	layout.Rect
 	// Behind reports an object painted behind the text.
 	Behind bool
 	// ZOrder orders objects that overlap.
 	ZOrder uint32
 	// Lines and Tables are the text of a text box, and Fills what is painted
 	// with it.
-	Lines  []*Line
+	Lines  []*layout.Line
 	Tables []*Table
-	Fills  []Fill
+	Fills  []layout.Fill
 	// Node is the element of the object: a wp:anchor, or a VML shape.
 	Node markup.Node
 
@@ -91,22 +92,13 @@ type Float struct {
 }
 
 // Column is one column of text.
-type Column struct{ X, Width Length }
-
-// Fill is a filled rectangle.
-type Fill struct {
-	Rect
-	// Color is RRGGBB.
-	Color string
-	// Over puts the rectangle over the text, as a strike-through is.
-	Over bool
-}
+type Column struct{ X, Width layout.Length }
 
 // Table is the part of a table that is on one page.
 type Table struct {
-	Rect
+	layout.Rect
 	// ColumnWidths are the widths of the grid columns.
-	ColumnWidths []Length
+	ColumnWidths []layout.Length
 	Rows         []*Row
 	// Table is the table of the document.
 	Table document.Table
@@ -118,7 +110,7 @@ type Row struct {
 	Index int
 	// Repeated marks a header row printed again.
 	Repeated bool
-	Rect
+	layout.Rect
 	Cells []*Cell
 }
 
@@ -127,8 +119,8 @@ type Row struct {
 type Cell struct {
 	// Column is the grid column the cell starts in.
 	Column, ColumnSpan, RowSpan int
-	Rect
-	Lines  []*Line
+	layout.Rect
+	Lines  []*layout.Line
 	Tables []*Table
 }
 
@@ -168,7 +160,7 @@ func (k DecorationKind) String() string {
 // Decoration is what is drawn outside the flow of text.
 type Decoration struct {
 	Kind DecorationKind
-	Rect
+	layout.Rect
 	// Line holds the text of a line number or a watermark, nil for the rules.
-	Line *Line
+	Line *layout.Line
 }

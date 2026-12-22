@@ -1,7 +1,8 @@
-package layout
+package flow
 
 import (
 	"context"
+	"recursiveai.org/go/onedocument/layout"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,7 +14,7 @@ import (
 )
 
 type config struct {
-	fonts    *Fonts
+	fonts    *layout.Fonts
 	embedded bool
 	maxPages int
 	update   bool
@@ -27,7 +28,7 @@ type option func(*config)
 func (o option) apply(c *config) { o(c) }
 
 // WithFonts sets the fonts to draw with. Layout fails without a font.
-func WithFonts(f *Fonts) Option { return option(func(c *config) { c.fonts = f }) }
+func WithFonts(f *layout.Fonts) Option { return option(func(c *config) { c.fonts = f }) }
 
 // WithEmbeddedFonts also uses the fonts the document embeds, before those of
 // [WithFonts].
@@ -62,36 +63,31 @@ func LayoutContext(ctx context.Context, d *document.Document, options ...Option)
 		c.maxPages = DefaultMaxPages
 	}
 	if c.fonts == nil {
-		c.fonts = NewFonts()
+		c.fonts = layout.NewFonts()
 	}
 	if c.embedded {
-		var own []*fontEntry
+		var own []layout.FontFace
 		for _, e := range d.EmbeddedFonts() {
-			faces, err := parseFaces(e.Data, e.Family)
-			if err != nil || len(faces) == 0 {
-				continue
-			}
-			faces[0].bold, faces[0].italic = e.Bold, e.Italic
-			own = append(own, faces[0])
+			own = append(own, layout.FontFace{Data: e.Data, Family: e.Family, Bold: e.Bold, Italic: e.Italic})
 		}
 		if own != nil {
-			c.fonts = c.fonts.with(own)
+			c.fonts = c.fonts.Preferring(own...)
 		}
 	}
 	an := &analysis{update: c.update || d.Settings().UpdateFields}
 	if err := an.read(d); err != nil {
 		return nil, err
 	}
-	styles := map[document.RunFormat]*Style{}
-	cache := newFontCache()
+	styles := map[document.RunFormat]*layout.Style{}
+	setter := c.fonts.Setter()
 	var prev map[factKey]string
 	// Values that depend on where things land are those of the pass before,
 	// until a pass finds what it assumed.
 	for pass := 1; ; pass++ {
 		b := &builder{
-			ctx: ctx, doc: d, a: an, fonts: c.fonts, cache: cache, settings: d.LayoutSettings(), mathSettings: d.MathSettings(),
+			ctx: ctx, doc: d, a: an, setter: setter, fonts: c.fonts, settings: d.LayoutSettings(), mathSettings: d.MathSettings(),
 			interval: twips(d.DefaultTabStop()), styles: styles,
-			notes: map[string]bool{}, subs: map[string]Substitution{}, stories: map[storyKey]*story{},
+			notes: map[string]bool{}, subs: map[string]layout.Substitution{}, stories: map[storyKey]*story{},
 			prev: prev, used: map[factKey]assumption{}, noteCache: map[noteKey][]frag{}, shownRuns: map[markup.Node]markup.Node{},
 			refRuns: make([]markup.Node, len(an.refs)), shown: make([]bool, len(an.refs)),
 		}
@@ -120,7 +116,7 @@ func LayoutContext(ctx context.Context, d *document.Document, options ...Option)
 		for _, s := range b.subs {
 			f.res.Substitutions = append(f.res.Substitutions, s)
 		}
-		slices.SortFunc(f.res.Substitutions, func(a, b Substitution) int { return strings.Compare(a.Requested, b.Requested) })
+		slices.SortFunc(f.res.Substitutions, func(a, b layout.Substitution) int { return strings.Compare(a.Requested, b.Requested) })
 		f.res.starts = blockStarts(an.parts, m)
 		f.res.paras = m.paras
 		f.res.InlineText = b.inlineText
@@ -176,18 +172,18 @@ type block interface{ isBlock() }
 
 type paraBlock struct {
 	para   document.Paragraph
-	shaped *Shaped
+	shaped *layout.Shaped
 	style  string
 	// before and after are the spacing around the paragraph.
-	before, after                          Length
+	before, after                          layout.Length
 	contextual, keepNext, keepLines, widow bool
 	pageBreakBefore, numbered, rtl         bool
-	indentStart, indentEnd, firstLine      Length
+	indentStart, indentEnd, firstLine      layout.Length
 	fill                                   string
 	top, bottom, left, right, between      document.Border
 	// joinsAbove and joinsBelow mark neighbours in one bordered group.
 	joinsAbove, joinsBelow bool
-	mark                   *Style
+	mark                   *layout.Style
 
 	// refs are the references to footnotes and anchors the floating objects
 	// the paragraph holds.
@@ -200,7 +196,7 @@ type paraBlock struct {
 
 	// The lines at cachedWidth, kept while the paragraph is tried on a page.
 	cached      []frag
-	cachedWidth Length
+	cachedWidth layout.Length
 }
 
 func (*paraBlock) isBlock() {}
@@ -210,14 +206,14 @@ type builder struct {
 	inlineText   map[markup.Node]*Float
 	ctx          context.Context
 	doc          *document.Document
-	fonts        *Fonts
-	cache        *fontCache
-	settings     document.LayoutSettings
+	setter       *layout.Setter
+	fonts        *layout.Fonts
 	mathSettings equation.Settings
-	interval     Length
-	styles       map[document.RunFormat]*Style
+	settings     document.LayoutSettings
+	interval     layout.Length
+	styles       map[document.RunFormat]*layout.Style
 	notes        map[string]bool
-	subs         map[string]Substitution
+	subs         map[string]layout.Substitution
 	stories      map[storyKey]*story
 	a            *analysis
 	// prev holds the values of the pass before, used those this pass took.
@@ -268,8 +264,8 @@ func (b *builder) inBody() bool { return b.header == nil && b.inNote == nil && b
 
 func (b *builder) note(code string) { b.notes[code] = true }
 
-func (b *builder) shape(p Paragraph) (*Shaped, error) {
-	s, err := b.fonts.shape(p, b.cache)
+func (b *builder) shape(p layout.Paragraph) (*layout.Shaped, error) {
+	s, err := b.setter.Shape(p)
 	if err != nil {
 		return nil, err
 	}
@@ -295,20 +291,20 @@ func rgb(c document.Color) string {
 	return ""
 }
 
-func (b *builder) style(f document.RunFormat) *Style {
+func (b *builder) style(f document.RunFormat) *layout.Style {
 	if s, ok := b.styles[f]; ok {
 		return s
 	}
-	s := &Style{
+	s := &layout.Style{
 		Font: f.ASCII, HighFont: f.HighANSI, EastAsiaFont: f.EastAsia, ComplexFont: f.ComplexScript,
 		EastAsiaHint: f.FontHint == "eastAsia",
-		Size:         Length(max(0, min(f.Size, 3276))) * halfPoint, SizeComplex: Length(max(0, min(f.SizeComplex, 3276))) * halfPoint,
+		Size:         layout.Length(max(0, min(f.Size, 3276))) * halfPoint, SizeComplex: layout.Length(max(0, min(f.SizeComplex, 3276))) * halfPoint,
 		Bold: f.Bold, Italic: f.Italic, BoldComplex: f.BoldComplex, ItalicComplex: f.ItalicComplex,
 		Complex: f.Complex || f.RightToLeft, Caps: f.Caps, SmallCaps: f.SmallCaps,
 		LetterSpacing: twips(f.Spacing), Scale: f.Scale,
-		Raise:       Length(max(-3168, min(f.Position, 3168))) * halfPoint,
+		Raise:       layout.Length(max(-3168, min(f.Position, 3168))) * halfPoint,
 		Superscript: f.VerticalAlign == document.Superscript, Subscript: f.VerticalAlign == document.Subscript,
-		Kern: Length(max(0, min(f.Kern, 3276))) * halfPoint, Language: f.Language,
+		Kern: layout.Length(max(0, min(f.Kern, 3276))) * halfPoint, Language: f.Language,
 		Color: rgb(f.Color), UnderlineColor: rgb(f.UnderlineColor), Fill: rgb(f.Fill),
 		Underline: f.Underline, Highlight: highlights[f.Highlight],
 		Strike: f.Strike, DoubleStrike: f.DoubleStrike,
@@ -317,23 +313,12 @@ func (b *builder) style(f document.RunFormat) *Style {
 	return s
 }
 
-// The characters of the Symbol and Wingdings fonts that lists commonly use, for
-// when the font is not there.
-var symbolBullets = map[string]map[rune]rune{
-	"symbol":    {0xF0B7: '•', 0xF0A8: '♦', 0xF0D8: 'Ø', 0xF02D: '−'},
-	"wingdings": {0xF0A7: '▪', 0xF0FC: '✓', 0xF0D8: '➢', 0xF076: '❖', 0xF0A8: '◻', 0xF06C: '●', 0xF06E: '■', 0xF071: '❑'},
-}
-
 // symbol sets text in a symbol font, or in Unicode when the font is not in the
 // set.
-func (b *builder) symbol(text, font string, style *Style) (string, *Style) {
-	if m, ok := symbolBullets[strings.ToLower(font)]; ok && b.fonts.find(font, false, false) == nil {
-		return strings.Map(func(r rune) rune {
-			if to, ok := m[r|0xF000]; ok {
-				return to
-			}
-			return r
-		}, text), style
+func (b *builder) symbol(text, font string, style *layout.Style) (string, *layout.Style) {
+	text, font = b.setter.Symbol(text, font)
+	if font == "" {
+		return text, style
 	}
 	s := *style
 	s.Font, s.HighFont, s.EastAsiaFont, s.ComplexFont = font, font, font, font
@@ -342,7 +327,7 @@ func (b *builder) symbol(text, font string, style *Style) (string, *Style) {
 
 // spans reads the content of a paragraph. pos counts the positions of the
 // paragraph as document.Position does.
-func (b *builder) spans(p document.Paragraph, out []Span) []Span {
+func (b *builder) spans(p document.Paragraph, out []layout.Span) []layout.Span {
 	pos := 0
 	// show adds the text a computed field shows, formatted as the run it
 	// takes the place of.
@@ -354,7 +339,7 @@ func (b *builder) spans(p document.Paragraph, out []Span) []Span {
 			f.done = true
 			b.shownRuns[f.id] = run.Node()
 			if f.value != "" {
-				out = append(out, Span{Text: f.value, Style: b.style(format), Source: run, Start: at})
+				out = append(out, layout.Span{Text: f.value, Style: b.style(format), Source: run, Start: at})
 			}
 		}
 	}
@@ -441,18 +426,18 @@ func (b *builder) spans(p document.Paragraph, out []Span) []Span {
 		if format.Border.Visible() {
 			b.note("layout.run-border-skipped")
 		}
-		sp := Span{Style: b.style(format), Source: run, Start: at}
+		sp := layout.Span{Style: b.style(format), Source: run, Start: at}
 		switch it.Kind {
 		case document.TextItem:
 			sp.Text = it.Text
 		case document.TabItem, document.PositionalTabItem:
-			sp.Kind = TabSpan
+			sp.Kind = layout.TabSpan
 		case document.LineBreakItem:
-			sp.Kind = LineBreakSpan
+			sp.Kind = layout.LineBreakSpan
 		case document.PageBreakItem:
-			sp.Kind = PageBreakSpan
+			sp.Kind = layout.PageBreakSpan
 		case document.ColumnBreakItem:
-			sp.Kind = ColumnBreakSpan
+			sp.Kind = layout.ColumnBreakSpan
 		case document.NoBreakHyphenItem:
 			sp.Text = "\u2011"
 		case document.SoftHyphenItem:
@@ -482,9 +467,9 @@ func (b *builder) spans(p document.Paragraph, out []Span) []Span {
 				block.anchors = append(block.anchors, a)
 				continue
 			}
-			sp.Kind = ObjectSpan
-			sp.Width = Length(max(0, min(g.Width, 1<<36))) * emu
-			sp.Height = Length(max(0, min(g.Height, 1<<36))) * emu
+			sp.Kind = layout.ObjectSpan
+			sp.Width = layout.Length(max(0, min(g.Width, 1<<36))) * emu
+			sp.Height = layout.Length(max(0, min(g.Height, 1<<36))) * emu
 			b.inlineBox(g, at)
 		case document.VMLItem:
 			if b.block == nil || b.boxDepth > 0 || b.inNote != nil {
@@ -501,7 +486,7 @@ func (b *builder) spans(p document.Paragraph, out []Span) []Span {
 			if inline == (point{}) {
 				continue
 			}
-			sp.Kind, sp.Width, sp.Height = ObjectSpan, inline.x, inline.y
+			sp.Kind, sp.Width, sp.Height = layout.ObjectSpan, inline.x, inline.y
 		case document.FootnoteReferenceItem, document.EndnoteReferenceItem:
 			info := b.a.byRef[it.Node()]
 			if info == nil || !b.inBody() || b.block == nil {
@@ -532,11 +517,11 @@ func (b *builder) spans(p document.Paragraph, out []Span) []Span {
 }
 
 // autoSpacing is the space Word puts for automatic spacing.
-const autoSpacing = 14 * Point
+const autoSpacing = 14 * layout.Point
 
 // paragraph makes a block of one paragraph, or of several whose paragraph marks
 // are tracked deletions. The formatting is that of the last, whose mark stays.
-func (b *builder) paragraph(parts []document.Paragraph, pitch Length) (*paraBlock, error) {
+func (b *builder) paragraph(parts []document.Paragraph, pitch layout.Length) (*paraBlock, error) {
 	p := parts[len(parts)-1]
 	f := p.Format()
 	mark := b.style(p.MarkFormat())
@@ -555,7 +540,7 @@ func (b *builder) paragraph(parts []document.Paragraph, pitch Length) (*paraBloc
 	if f.AutoAfter {
 		pb.after = autoSpacing
 	}
-	in := Paragraph{
+	in := layout.Paragraph{
 		Mark: mark, RightToLeft: f.RightToLeft,
 		IndentStart: pb.indentStart, IndentEnd: pb.indentEnd, FirstLine: pb.firstLine,
 		TabInterval: b.interval, BreakAnywhere: !f.WordWrap,
@@ -571,41 +556,41 @@ func (b *builder) paragraph(parts []document.Paragraph, pitch Length) (*paraBloc
 		in.Spans = b.spans(part, in.Spans)
 	}
 	b.block, b.para = outer, outerPara
-	in.Spans = splitDisplay(in.Spans)
+	in.Spans = layout.SplitDisplayMath(in.Spans)
 	if b.inBody() {
 		pb.frame = b.frameOf(p, f.StyleID)
 	}
 	switch f.Alignment {
 	case document.AlignCenter:
-		in.Align = AlignCenter
+		in.Align = layout.AlignCenter
 	case document.AlignEnd:
-		in.Align = AlignEnd
+		in.Align = layout.AlignEnd
 	case document.AlignJustify, document.AlignLowKashida, document.AlignMediumKashida, document.AlignHighKashida:
-		in.Align = AlignJustify
+		in.Align = layout.AlignJustify
 	case document.AlignDistribute, document.AlignThaiDistribute:
-		in.Align = AlignDistribute
+		in.Align = layout.AlignDistribute
 	}
 	switch v := f.LineSpacing.Value; f.LineSpacing.Rule {
 	case document.LineAtLeast:
-		in.Spacing = LineSpacing{Rule: SpacingAtLeast, Height: max(0, twips(document.Twips(v)))}
+		in.Spacing = layout.LineSpacing{Rule: layout.SpacingAtLeast, Height: max(0, twips(document.Twips(v)))}
 	case document.LineExactly:
-		in.Spacing = LineSpacing{Rule: SpacingExactly, Height: max(0, twips(document.Twips(v)))}
+		in.Spacing = layout.LineSpacing{Rule: layout.SpacingExactly, Height: max(0, twips(document.Twips(v)))}
 	default:
-		in.Spacing = LineSpacing{Multiple: int(max(0, v))}
+		in.Spacing = layout.LineSpacing{Multiple: int(max(0, v))}
 	}
 	for _, t := range f.Tabs {
-		tab := Tab{Position: twips(t.Position), Leader: t.Leader}
+		tab := layout.Tab{Position: twips(t.Position), Leader: t.Leader}
 		switch t.Alignment {
 		case "center":
-			tab.Kind = TabCenter
+			tab.Kind = layout.TabCenter
 		case "end", "right":
-			tab.Kind = TabEnd
+			tab.Kind = layout.TabEnd
 		case "decimal":
-			tab.Kind = TabDecimal
+			tab.Kind = layout.TabDecimal
 		case "bar":
-			tab.Kind = TabBar
+			tab.Kind = layout.TabBar
 		case "clear":
-			in.Tabs = slices.DeleteFunc(in.Tabs, func(o Tab) bool { return o.Position == tab.Position })
+			in.Tabs = slices.DeleteFunc(in.Tabs, func(o layout.Tab) bool { return o.Position == tab.Position })
 			continue
 		}
 		if len(in.Tabs) < 256 {
@@ -613,21 +598,21 @@ func (b *builder) paragraph(parts []document.Paragraph, pitch Length) (*paraBloc
 		}
 	}
 	if l, ok := p.ListLabel(); ok && l.Text != "" && !l.Run.Hidden {
-		label := &Label{Text: l.Text, Style: b.style(l.Run)}
+		label := &layout.Label{Text: l.Text, Style: b.style(l.Run)}
 		if l.Format == "bullet" {
 			label.Text, label.Style = b.symbol(l.Text, label.Style.Font, label.Style)
 		}
 		switch l.Justification {
 		case document.AlignCenter:
-			label.Align = AlignCenter
+			label.Align = layout.AlignCenter
 		case document.AlignEnd:
-			label.Align = AlignEnd
+			label.Align = layout.AlignEnd
 		}
 		switch l.Suffix {
 		case "space":
-			label.Suffix = SuffixSpace
+			label.Suffix = layout.SuffixSpace
 		case "nothing":
-			label.Suffix = SuffixNothing
+			label.Suffix = layout.SuffixNothing
 		}
 		in.Label = label
 	}
@@ -648,7 +633,7 @@ const maxTableDepth = 16
 
 // blocks reads the content of a story or a cell. pitch is that of the document
 // grid, 0 for none.
-func (b *builder) blocks(blocks []document.Block, pitch Length, depth int) ([]block, error) {
+func (b *builder) blocks(blocks []document.Block, pitch layout.Length, depth int) ([]block, error) {
 	var out []block
 	var joined []document.Paragraph
 	for i, bl := range blocks {

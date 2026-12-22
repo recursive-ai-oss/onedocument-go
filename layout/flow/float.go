@@ -1,6 +1,7 @@
-package layout
+package flow
 
 import (
+	"recursiveai.org/go/onedocument/layout"
 	"slices"
 	"strconv"
 	"strings"
@@ -20,10 +21,10 @@ const (
 
 type axis struct {
 	rel, align string
-	off        Length
+	off        layout.Length
 }
 
-type point struct{ x, y Length }
+type point struct{ x, y layout.Length }
 
 // anchor is a floating object as its paragraph holds it.
 type anchor struct {
@@ -31,15 +32,15 @@ type anchor struct {
 	pos  int
 	node markup.Node
 
-	w, h     Length
+	w, h     layout.Length
 	hor, ver axis
 	// simple places the object at sx, sy on the page.
 	simple bool
-	sx, sy Length
+	sx, sy layout.Length
 
 	wrap                     document.WrapKind
 	side                     string
-	distT, distB, distL, atR Length
+	distT, distB, distL, atR layout.Length
 	// polygon is the outline text wraps at, in 21600ths of the box.
 	polygon []point
 	behind  bool
@@ -48,7 +49,7 @@ type anchor struct {
 
 	// The text of a text box, laid out, and where it starts in the box.
 	frags        []frag
-	textX, textY Length
+	textX, textY layout.Length
 
 	watermark string
 }
@@ -56,11 +57,13 @@ type anchor struct {
 // maxExtent bounds the sides of an object and its offsets.
 const maxExtent = maxPage * twip
 
-func clamp(l Length) Length { return max(-maxExtent, min(l, maxExtent)) }
+func clamp(l layout.Length) layout.Length { return max(-maxExtent, min(l, maxExtent)) }
 
-func fromEMU(v document.EMU) Length { return clamp(Length(max(-1<<40, min(int64(v), 1<<40))) * emu) }
+func fromEMU(v document.EMU) layout.Length {
+	return clamp(layout.Length(max(-1<<40, min(int64(v), 1<<40))) * emu)
+}
 
-func emuAttr(n markup.Node, name string, def Length) Length {
+func emuAttr(n markup.Node, name string, def layout.Length) layout.Length {
 	s, ok := n.Attr("", name)
 	if !ok {
 		return def
@@ -111,13 +114,13 @@ func (b *builder) drawingAnchor(g document.Drawing, pos int) (*anchor, error) {
 			y, _ := n.Attr("", "y")
 			vx, _ := strconv.Atoi(x)
 			vy, _ := strconv.Atoi(y)
-			a.polygon = append(a.polygon, point{Length(max(-216000, min(vx, 216000))), Length(max(-216000, min(vy, 216000)))})
+			a.polygon = append(a.polygon, point{layout.Length(max(-216000, min(vx, 216000))), layout.Length(max(-216000, min(vy, 216000)))})
 		}
 	}
 	for n := range node.Descendants() {
 		if n.Is(nsWPS, "wsp") {
 			body := n.Child(nsWPS, "bodyPr")
-			inset := [4]Length{
+			inset := [4]layout.Length{
 				emuAttr(body, "lIns", 91440*emu), emuAttr(body, "tIns", 45720*emu),
 				emuAttr(body, "rIns", 91440*emu), emuAttr(body, "bIns", 45720*emu),
 			}
@@ -136,8 +139,8 @@ func (b *builder) inlineBox(g document.Drawing, at int) {
 	if err != nil || len(a.frags) == 0 {
 		return
 	}
-	out := &Float{Rect: Rect{Width: a.w, Height: a.h}, Node: a.node}
-	var fills [layers][]Fill
+	out := &Float{Rect: layout.Rect{Width: a.w, Height: a.h}, Node: a.node}
+	var fills [layers][]layout.Fill
 	emit(a.frags, a.textX, a.textY, sink{lines: &out.Lines, tables: &out.Tables, fills: &fills})
 	for _, l := range fills {
 		out.Fills = append(out.Fills, l...)
@@ -149,7 +152,7 @@ func (b *builder) inlineBox(g document.Drawing, at int) {
 }
 
 // textBox lays out the text of a box inside its insets.
-func (b *builder) textBox(a *anchor, s *document.Story, inset [4]Length, valign string) error {
+func (b *builder) textBox(a *anchor, s *document.Story, inset [4]layout.Length, valign string) error {
 	if b.boxDepth >= maxBoxDepth {
 		b.note("layout.drawing-skipped")
 		return nil
@@ -167,7 +170,7 @@ func (b *builder) textBox(a *anchor, s *document.Story, inset [4]Length, valign 
 	if err != nil {
 		return err
 	}
-	frags, height := stack(blocks, max(Point, a.w-inset[0]-inset[2]))
+	frags, height := stack(blocks, max(layout.Point, a.w-inset[0]-inset[2]))
 	free := a.h - inset[1] - inset[3] - height
 	a.frags, a.textX, a.textY = frags, inset[0], inset[1]
 	switch valign {
@@ -181,7 +184,7 @@ func (b *builder) textBox(a *anchor, s *document.Story, inset [4]Length, valign 
 
 // cssLength reads a length of a VML style, such as "12pt" or "1.5in"; def where
 // there is none. A number without a unit is in units of unit.
-func cssLength(s string, unit, def Length) Length {
+func cssLength(s string, unit, def layout.Length) layout.Length {
 	s = strings.TrimSpace(s)
 	i, neg := 0, false
 	if i < len(s) && (s[i] == '-' || s[i] == '+') {
@@ -213,17 +216,17 @@ func cssLength(s string, unit, def Length) Length {
 	}
 	switch strings.TrimSpace(s[i:]) {
 	case "pt":
-		unit = Point
+		unit = layout.Point
 	case "in":
-		unit = 72 * Point
+		unit = 72 * layout.Point
 	case "pc":
-		unit = 12 * Point
+		unit = 12 * layout.Point
 	case "cm":
 		unit = 3600000 // 1 cm is 360,000 EMUs
 	case "mm":
 		unit = 360000
 	case "px":
-		unit = Point * 3 / 4
+		unit = layout.Point * 3 / 4
 	case "emu":
 		unit = emu
 	}
@@ -231,7 +234,7 @@ func cssLength(s string, unit, def Length) Length {
 	if neg {
 		out = -out
 	}
-	return clamp(Length(out))
+	return clamp(layout.Length(out))
 }
 
 func cssStyle(n markup.Node) map[string]string {
@@ -301,7 +304,7 @@ func (b *builder) vml(n markup.Node, pos int) (anchors []*anchor, inline point, 
 			pos: pos, node: shape, w: w, h: h, inCell: true,
 			hor: place("horizontal", "margin-left", true), ver: place("vertical", "margin-top", false),
 			wrap:  document.WrapNone,
-			distL: cssLength(css["mso-wrap-distance-left"], emu, 9*Point), atR: cssLength(css["mso-wrap-distance-right"], emu, 9*Point),
+			distL: cssLength(css["mso-wrap-distance-left"], emu, 9*layout.Point), atR: cssLength(css["mso-wrap-distance-right"], emu, 9*layout.Point),
 			distT: cssLength(css["mso-wrap-distance-top"], emu, 0), distB: cssLength(css["mso-wrap-distance-bottom"], emu, 0),
 			behind: strings.HasPrefix(css["z-index"], "-"),
 		}
@@ -329,7 +332,7 @@ func (b *builder) vml(n markup.Node, pos int) (anchors []*anchor, inline point, 
 			a.watermark, _ = path.Attr("", "string")
 		}
 		if box := shape.Child(nsVML, "textbox"); !box.IsZero() {
-			inset := [4]Length{36 * Point / 5, 18 * Point / 5, 36 * Point / 5, 18 * Point / 5}
+			inset := [4]layout.Length{36 * layout.Point / 5, 18 * layout.Point / 5, 36 * layout.Point / 5, 18 * layout.Point / 5}
 			if v, ok := box.Attr("", "inset"); ok {
 				for i, part := range strings.SplitN(v, ",", 4) {
 					inset[i] = cssLength(part, emu, inset[i])
@@ -355,9 +358,9 @@ func (b *builder) vml(n markup.Node, pos int) (anchors []*anchor, inline point, 
 type region struct {
 	page *Page
 	// The page margins.
-	left, top, right, bottom Length
-	colX, colW               Length
-	paraTop, lineTop, charX  Length
+	left, top, right, bottom layout.Length
+	colX, colW               layout.Length
+	paraTop, lineTop, charX  layout.Length
 }
 
 // inText reports an object placed from the text around it.
@@ -370,8 +373,8 @@ func (a *anchor) needsLines() bool {
 	return !a.simple && (a.ver.rel == "line" || a.hor.rel == "character")
 }
 
-func (a *anchor) place(r region) Rect {
-	out := Rect{Width: a.w, Height: a.h}
+func (a *anchor) place(r region) layout.Rect {
+	out := layout.Rect{Width: a.w, Height: a.h}
 	if a.simple {
 		out.X, out.Y = a.sx, a.sy
 		return out
@@ -379,7 +382,7 @@ func (a *anchor) place(r region) Rect {
 	p := r.page
 	odd := p.printed%2 == 1
 	// span resolves an offset or an alignment within a base.
-	span := func(ax axis, from, size, of Length) Length {
+	span := func(ax axis, from, size, of layout.Length) layout.Length {
 		align := ax.align
 		switch align {
 		case "inside":
@@ -397,8 +400,8 @@ func (a *anchor) place(r region) Rect {
 		}
 		return from
 	}
-	left, right := [2]Length{0, r.left}, [2]Length{r.right, p.Width - r.right}
-	var from, size Length
+	left, right := [2]layout.Length{0, r.left}, [2]layout.Length{r.right, p.Width - r.right}
+	var from, size layout.Length
 	switch a.hor.rel {
 	case "page":
 		from, size = 0, p.Width
@@ -444,16 +447,16 @@ func (a *anchor) place(r region) Rect {
 
 // exclusion is room on a page that text keeps out of.
 type exclusion struct {
-	top, bottom, left, right Length
+	top, bottom, left, right layout.Length
 	// polygon, in page coordinates, narrows left and right line by line.
 	polygon      []point
-	distL, distR Length
+	distL, distR layout.Length
 	side         string
 	topAndBottom bool
 }
 
 // exclusionOf is what an object at r keeps text out of.
-func (a *anchor) exclusionOf(r Rect) (exclusion, bool) {
+func (a *anchor) exclusionOf(r layout.Rect) (exclusion, bool) {
 	if a.wrap == document.WrapNone || a.wrap == document.WrapInline || a.watermark != "" {
 		return exclusion{}, false
 	}
@@ -473,7 +476,7 @@ func (a *anchor) exclusionOf(r Rect) (exclusion, bool) {
 }
 
 // extent is how far the exclusion reaches sideways between y0 and y1.
-func (e *exclusion) extent(y0, y1 Length) (left, right Length, ok bool) {
+func (e *exclusion) extent(y0, y1 layout.Length) (left, right layout.Length, ok bool) {
 	if e.top >= y1 || e.bottom <= y0 {
 		return 0, 0, false
 	}
@@ -481,7 +484,7 @@ func (e *exclusion) extent(y0, y1 Length) (left, right Length, ok bool) {
 		return e.left, e.right, true
 	}
 	left, right = everything, -everything
-	add := func(x Length) { left, right = min(left, x), max(right, x) }
+	add := func(x layout.Length) { left, right = min(left, x), max(right, x) }
 	for i, p := range e.polygon {
 		q := e.polygon[(i+1)%len(e.polygon)]
 		if p.y > q.y {
@@ -497,8 +500,8 @@ func (e *exclusion) extent(y0, y1 Length) (left, right Length, ok bool) {
 			add(q.x)
 			continue
 		}
-		at := func(y Length) Length {
-			return p.x + Length(mulDiv(int64((q.x-p.x)/100), int64((y-p.y)/100), int64(max(1, (q.y-p.y)/100))))*100
+		at := func(y layout.Length) layout.Length {
+			return p.x + layout.Length(mulDiv(int64((q.x-p.x)/100), int64((y-p.y)/100), int64(max(1, (q.y-p.y)/100))))*100
 		}
 		add(at(lo))
 		add(at(hi))
@@ -509,11 +512,11 @@ func (e *exclusion) extent(y0, y1 Length) (left, right Length, ok bool) {
 	return left - e.distL, right + e.distR, true
 }
 
-type stretch struct{ from, to Length }
+type stretch struct{ from, to layout.Length }
 
 // free returns what exclusions leave of a column between y0 and y1, and whether
 // they take any of it.
-func free(list []exclusion, colX, width, y0, y1 Length) (out []stretch, taken bool) {
+func free(list []exclusion, colX, width, y0, y1 layout.Length) (out []stretch, taken bool) {
 	out = []stretch{{colX, colX + width}}
 	for i := range list {
 		e := &list[i]
@@ -551,10 +554,10 @@ func free(list []exclusion, colX, width, y0, y1 Length) (out []stretch, taken bo
 }
 
 // minStretch is the narrowest room beside an object that takes text.
-const minStretch = 12 * Point
+const minStretch = 12 * layout.Point
 
 // nextEdge is the first bottom of an exclusion below y.
-func nextEdge(list []exclusion, y Length) Length {
+func nextEdge(list []exclusion, y layout.Length) layout.Length {
 	out := everything
 	for _, e := range list {
 		if e.bottom > y {
@@ -578,13 +581,13 @@ func (f *flow) float(a *anchor, r region, wraps bool) {
 		box.Y = max(0, f.page.Height-box.Height)
 	}
 	if a.watermark != "" {
-		line := &Line{Text: a.watermark, Baseline: box.Y + box.Height}
+		line := &layout.Line{Text: a.watermark, Baseline: box.Y + box.Height}
 		f.page.Decorations = append(f.page.Decorations, Decoration{Kind: Watermark, Rect: box, Line: line})
 		return
 	}
 	out := &Float{Rect: box, Behind: a.behind, ZOrder: a.z, Node: a.node, inText: a.inText()}
 	if len(a.frags) > 0 {
-		var fills [layers][]Fill
+		var fills [layers][]layout.Fill
 		emit(a.frags, box.X+a.textX, box.Y+a.textY, sink{lines: &out.Lines, tables: &out.Tables, fills: &fills})
 		for _, l := range fills {
 			out.Fills = append(out.Fills, l...)
@@ -615,7 +618,7 @@ func (f *flow) takeBack(m floatMark) {
 
 // floatAll places the objects of a paragraph whose first line starts at top.
 // frags are its lines once they are known.
-func (f *flow) floatAll(anchors []*anchor, top Length, frags []frag) {
+func (f *flow) floatAll(anchors []*anchor, top layout.Length, frags []frag) {
 	for _, a := range anchors {
 		r := f.region()
 		r.paraTop, r.lineTop, r.charX = top, top, r.colX
@@ -635,7 +638,7 @@ func (f *flow) floatAll(anchors []*anchor, top Length, frags []frag) {
 func lineEnd(f frag) int {
 	end := 0
 	for _, r := range f.line.Runs {
-		if r.Kind != LabelRun {
+		if r.Kind != layout.LabelRun {
 			end = max(end, r.End)
 		}
 	}
@@ -654,11 +657,11 @@ func lineOf(frags []frag, pos int) int {
 }
 
 // charX is where the character at a position stands.
-func charX(f frag, pos int) Length {
-	var end Length = f.line.Left
+func charX(f frag, pos int) layout.Length {
+	var end layout.Length = f.line.Left
 	for _, part := range append(slices.Clip(f.extra), f.line) {
 		for _, r := range part.Runs {
-			if r.Kind == LabelRun {
+			if r.Kind == layout.LabelRun {
 				continue
 			}
 			if pos >= r.Start && pos < r.End {

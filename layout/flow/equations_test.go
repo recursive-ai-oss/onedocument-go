@@ -1,4 +1,4 @@
-package layout_test
+package flow_test
 
 import (
 	"testing"
@@ -6,6 +6,7 @@ import (
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/internal/testfont"
 	"recursiveai.org/go/onedocument/layout"
+	"recursiveai.org/go/onedocument/layout/flow"
 )
 
 func TestEquationsInParagraphs(t *testing.T) {
@@ -26,7 +27,7 @@ func TestEquationsInParagraphs(t *testing.T) {
 	if _, err := p.AppendDisplayEquation("a+b+c+d+e+f+g+h+i+j+k+l+m+n+o+p+q+r+s+t+u+v+w+x+y+z+a+b+c+d+e+f+g+h", ""); err != nil {
 		t.Fatal(err)
 	}
-	r, err := layout.Layout(d, layout.WithFonts(fonts))
+	r, err := flow.Layout(d, flow.WithFonts(fonts))
 	if err != nil {
 		t.Fatal(err)
 	}

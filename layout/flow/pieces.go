@@ -1,4 +1,4 @@
-package layout
+package flow
 
 import "recursiveai.org/go/onedocument/document"
 

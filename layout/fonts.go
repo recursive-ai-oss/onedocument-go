@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"strings"
 	"sync"
 
@@ -220,8 +219,25 @@ func (f *Fonts) AddSystem() error {
 }
 
 // with returns a set in which the entries come before those of f.
-func (f *Fonts) with(first []*fontEntry) *Fonts {
-	return &Fonts{entries: append(slices.Clip(first), f.entries...), fallback: f.fallback}
+// FontFace is a font file to be known by a family name and style of its own, as
+// a font that a document embeds is.
+type FontFace struct {
+	Data         []byte
+	Family       string
+	Bold, Italic bool
+}
+
+// Preferring returns a set that looks in the given fonts before those of f,
+// which is not changed. Data that is not a font is passed over.
+func (f *Fonts) Preferring(faces ...FontFace) *Fonts {
+	var first []*fontEntry
+	for _, face := range faces {
+		if got, err := parseFaces(face.Data, face.Family); err == nil && len(got) > 0 {
+			got[0].bold, got[0].italic = face.Bold, face.Italic
+			first = append(first, got[0])
+		}
+	}
+	return &Fonts{entries: append(first, f.entries...), fallback: f.fallback}
 }
 
 // find returns the face of a family that is closest in weight and slant.

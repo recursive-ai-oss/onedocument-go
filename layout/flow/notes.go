@@ -1,6 +1,7 @@
-package layout
+package flow
 
 import (
+	"recursiveai.org/go/onedocument/layout"
 	"slices"
 	"strings"
 
@@ -129,8 +130,8 @@ func (b *builder) separatorBlock(endnote, continuation bool) (*paraBlock, error)
 		}
 	}
 	if pb == nil {
-		mark := &Style{}
-		s, err := b.shape(Paragraph{Mark: mark})
+		mark := &layout.Style{}
+		s, err := b.shape(layout.Paragraph{Mark: mark})
 		if err != nil {
 			return nil, err
 		}
@@ -144,7 +145,7 @@ func (b *builder) separatorBlock(endnote, continuation bool) (*paraBlock, error)
 // what is carried to the next.
 type noteArea struct {
 	frags   []frag
-	height  Length
+	height  layout.Length
 	carried []frag
 }
 
@@ -163,7 +164,7 @@ func (a *noteArea) add(frags []frag) {
 }
 
 // fitting is the number of fragments that fit in room.
-func fitting(frags []frag, room Length) int {
+func fitting(frags []frag, room layout.Length) int {
 	k := 0
 	for k < len(frags) && frags[k].y+frags[k].h-frags[0].y <= room {
 		k++
@@ -173,7 +174,7 @@ func fitting(frags []frag, room Length) int {
 
 type noteKey struct {
 	index int
-	width Length
+	width layout.Length
 }
 
 func (f *flow) noteFrags(info *noteInfo) []frag {
@@ -205,7 +206,7 @@ func (f *flow) separatorFrags(continuation bool) []frag {
 // Part 1, 17.11.1: a note that does not fit goes on over the page). It fails
 // when a reference cannot stay with at least the first line of its note;
 // forced, it places what it can.
-func (f *flow) reserve(a noteArea, refs []noteRef, room Length, force bool) (noteArea, bool) {
+func (f *flow) reserve(a noteArea, refs []noteRef, room layout.Length, force bool) (noteArea, bool) {
 	for _, ref := range refs {
 		if ref.info.endnote {
 			continue
@@ -219,7 +220,7 @@ func (f *flow) reserve(a noteArea, refs []noteRef, room Length, force bool) (not
 			continue
 		}
 		var sep []frag
-		var sepH Length
+		var sepH layout.Length
 		if a.height == 0 {
 			sep = f.separatorFrags(false)
 			for _, s := range sep {
@@ -248,7 +249,7 @@ func (f *flow) startNotes() {
 		return
 	}
 	sep := f.separatorFrags(true)
-	var sepH Length
+	var sepH layout.Length
 	for _, s := range sep {
 		sepH += s.h
 	}
@@ -278,14 +279,14 @@ func (f *flow) flushNotes() {
 
 // separatorRule draws the rule of a separator fragment: a short one above the
 // notes of a page, a full one above a note carried over.
-func (s sink) separatorRule(f *frag, x, top Length) {
+func (s sink) separatorRule(f *frag, x, top layout.Length) {
 	width := s.colWidth
 	if f.separator == NoteSeparator {
-		width = min(width, 144*Point)
+		width = min(width, 144*layout.Point)
 	}
-	r := Rect{x, top + f.h/2, width, Point / 2}
+	r := layout.Rect{X: x, Y: top + f.h/2, Width: width, Height: layout.Point / 2}
 	*s.decorations = append(*s.decorations, Decoration{Kind: f.separator, Rect: r})
-	s.fill(layered{Fill{Rect: r, Color: "000000"}, layerBorder}, 0, 0)
+	s.fill(layered{layout.Fill{Rect: r, Color: "000000"}, layerBorder}, 0, 0)
 }
 
 // endnotes returns the blocks of the endnotes that are due after section i:

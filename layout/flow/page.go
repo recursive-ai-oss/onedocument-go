@@ -1,6 +1,7 @@
-package layout
+package flow
 
 import (
+	"recursiveai.org/go/onedocument/layout"
 	"slices"
 	"strconv"
 
@@ -14,22 +15,22 @@ type section struct {
 	index int
 	setup document.PageSetup
 
-	width, height, left, right Length
+	width, height, left, right layout.Length
 	// cols are the columns, x from the left margin.
 	cols  []Column
-	textW Length
-	pitch Length
+	textW layout.Length
+	pitch layout.Length
 
 	// Line numbering (ECMA-376 Part 1, 17.6.8).
 	countBy, skip int
 	restart       string
-	distance      Length
+	distance      layout.Length
 	borders       markup.Node
 	footnotes     document.NoteNumbering
 }
 
-func clampTwips(t document.Twips, lo, hi int) Length {
-	return Length(max(lo, min(int(t), hi))) * twip
+func clampTwips(t document.Twips, lo, hi int) layout.Length {
+	return layout.Length(max(lo, min(int(t), hi))) * twip
 }
 
 // maxPage is the largest page side, 22 inches being the largest Word offers.
@@ -41,22 +42,22 @@ func newSection(s *document.Section) *section {
 		width: clampTwips(p.Width, 144, maxPage), height: clampTwips(p.Height, 144, maxPage),
 		left: clampTwips(p.Margins.Left, -maxPage, maxPage), right: clampTwips(p.Margins.Right, -maxPage, maxPage),
 	}
-	sec.textW = max(Point, sec.width-sec.left-sec.right-clampTwips(p.Margins.Gutter, 0, maxPage))
+	sec.textW = max(layout.Point, sec.width-sec.left-sec.right-clampTwips(p.Margins.Gutter, 0, maxPage))
 	switch p.GridType {
 	case "lines", "linesAndChars", "snapToChars":
 		sec.pitch = clampTwips(p.LinePitch, 0, maxPage)
 	}
 	if len(p.Unequal) > 0 {
-		var x Length
+		var x layout.Length
 		for _, c := range p.Unequal[:min(len(p.Unequal), 45)] {
 			w := clampTwips(c.Width, 0, maxPage)
-			sec.cols = append(sec.cols, Column{x, max(Point, w)})
+			sec.cols = append(sec.cols, Column{x, max(layout.Point, w)})
 			x += w + clampTwips(c.Space, 0, maxPage)
 		}
 	} else {
-		n := Length(max(1, min(p.Columns, 45)))
+		n := layout.Length(max(1, min(p.Columns, 45)))
 		space := clampTwips(p.ColumnSpace, 0, maxPage)
-		w := max(Point, (sec.textW-space*(n-1))/n)
+		w := max(layout.Point, (sec.textW-space*(n-1))/n)
 		for i := range n {
 			sec.cols = append(sec.cols, Column{i * (w + space), w})
 		}
@@ -87,7 +88,7 @@ func newSection(s *document.Section) *section {
 		// start is the number of line numbers skipped ([MS-OI29500] 2.1.215).
 		sec.skip = number(ln, "start", 0)
 		sec.restart = attr(ln, "restart")
-		sec.distance = Length(number(ln, "distance", 360)) * twip
+		sec.distance = layout.Length(number(ln, "distance", 360)) * twip
 	}
 	sec.borders = node.Child(space, "pgBorders")
 	sec.footnotes = s.FootnoteNumbering()
@@ -97,15 +98,15 @@ func newSection(s *document.Section) *section {
 // story is a header or footer laid out.
 type story struct {
 	frags  []frag
-	height Length
+	height layout.Length
 }
 
 type storyKey struct {
 	node  markup.Node
-	width Length
+	width layout.Length
 }
 
-func (b *builder) story(s *document.Story, width Length) (*story, error) {
+func (b *builder) story(s *document.Story, width layout.Length) (*story, error) {
 	key := storyKey{s.Node(), width}
 	if st := b.stories[key]; st != nil {
 		return st, nil
@@ -145,17 +146,17 @@ type flow struct {
 
 	page *Page
 	// fills are those of the body of the page.
-	fills [layers][]Fill
+	fills [layers][]layout.Fill
 	sec   *section
 	// left is the left margin of the page, and first whether it is the first of
 	// its section.
-	left      Length
+	left      layout.Length
 	printedNo int
 	closed    *Page
 
 	// The region of the columns being filled: it starts below any section
 	// above it on the page.
-	y, regionTop, bottom, regionMax Length
+	y, regionTop, bottom, regionMax layout.Length
 	col                             int
 
 	prev spacing
@@ -169,7 +170,7 @@ type flow struct {
 	excl []exclusion
 	area noteArea
 	// The page margins, which objects are placed from.
-	marginTop, marginBottom Length
+	marginTop, marginBottom layout.Length
 }
 
 func (f *flow) stopped() bool { return f.failed || f.full || f.err != nil }
@@ -279,7 +280,7 @@ func (f *flow) restartLines(when string) {
 	}
 }
 
-func (f *flow) marginLeft(sec *section, printed int) Length {
+func (f *flow) marginLeft(sec *section, printed int) layout.Length {
 	left := sec.left
 	if f.b.settings.MirrorMargins && printed%2 == 0 {
 		left = sec.right
@@ -320,12 +321,12 @@ func (f *flow) startPage(printed int, first, blank bool) {
 	bodyTop, bodyBottom := max(top, -top), sec.height-max(bottom, -bottom)
 	f.excl, f.col = nil, 0
 	f.marginTop, f.marginBottom = bodyTop, bodyBottom
-	var under [layers][]Fill
+	var under [layers][]layout.Fill
 	typ := sec.s.PageType(first, printed)
 	f.b.header = &headerContext{printed: printed, text: p.Printed, section: sec.index}
-	into := func(lines *[]*Line, tables *[]*Table) sink {
+	into := func(lines *[]*layout.Line, tables *[]*Table) sink {
 		return sink{lines: lines, tables: tables, fills: &under, colWidth: sec.textW,
-			place: func(a *anchor, x, top, width Length) {
+			place: func(a *anchor, x, top, width layout.Length) {
 				r := f.region()
 				r.colX, r.colW, r.paraTop, r.lineTop, r.charX = x, width, top, top, x
 				f.float(a, r, false)
@@ -354,11 +355,11 @@ func (f *flow) startPage(printed int, first, blank bool) {
 		p.Fills = append(p.Fills, l...)
 	}
 	bodyBottom = max(bodyBottom, bodyTop)
-	p.Content = Rect{f.left, bodyTop, sec.textW, bodyBottom - bodyTop}
+	p.Content = layout.Rect{X: f.left, Y: bodyTop, Width: sec.textW, Height: bodyBottom - bodyTop}
 	for _, c := range sec.cols {
 		p.Columns = append(p.Columns, Column{f.left + c.X, c.Width})
 	}
-	f.fills = [layers][]Fill{}
+	f.fills = [layers][]layout.Fill{}
 	f.y, f.regionTop, f.regionMax, f.bottom = bodyTop, bodyTop, bodyTop, bodyBottom
 	f.col, f.atTop = 0, true
 	if sec.restart == "" || sec.restart == "newPage" {
@@ -367,7 +368,7 @@ func (f *flow) startPage(printed int, first, blank bool) {
 	f.startNotes()
 }
 
-func (f *flow) story(s *document.Story, width Length) *story {
+func (f *flow) story(s *document.Story, width layout.Length) *story {
 	st, err := f.b.story(s, width)
 	if err != nil {
 		f.err = err
@@ -387,9 +388,9 @@ func (f *flow) endRegion() {
 			a, b = b, a
 		}
 		x := f.left + (a.X+a.Width+b.X)/2
-		r := Rect{x - Point/4, f.regionTop, Point / 2, f.regionMax - f.regionTop}
+		r := layout.Rect{X: x - layout.Point/4, Y: f.regionTop, Width: layout.Point / 2, Height: f.regionMax - f.regionTop}
 		f.page.Decorations = append(f.page.Decorations, Decoration{Kind: ColumnSeparator, Rect: r})
-		f.fills[layerBorder] = append(f.fills[layerBorder], Fill{Rect: r, Color: "000000"})
+		f.fills[layerBorder] = append(f.fills[layerBorder], layout.Fill{Rect: r, Color: "000000"})
 	}
 }
 
@@ -401,7 +402,7 @@ func (f *flow) closePage() {
 	}
 	f.closed = p
 	f.endRegion()
-	var down Length
+	var down layout.Length
 	switch f.sec.setup.VerticalAlign {
 	case "both":
 		f.b.note("layout.valign-both")
@@ -412,10 +413,10 @@ func (f *flow) closePage() {
 	}
 	if down > 0 {
 		for _, l := range p.Body {
-			l.move(0, down)
+			l.Shift(0, down)
 		}
 		for _, l := range p.Endnotes {
-			l.move(0, down)
+			l.Shift(0, down)
 		}
 		for _, t := range p.Tables {
 			moveTable(t, down)
@@ -432,7 +433,7 @@ func (f *flow) closePage() {
 			}
 			d.Y += down
 			if d.Line != nil {
-				d.Line.move(0, down)
+				d.Line.Shift(0, down)
 			}
 		}
 		for _, l := range f.fills {
@@ -446,21 +447,21 @@ func (f *flow) closePage() {
 	for _, l := range f.fills {
 		p.Fills = append(p.Fills, l...)
 	}
-	f.fills = [layers][]Fill{}
+	f.fills = [layers][]layout.Fill{}
 	if !p.Blank {
 		f.pageBorders(p)
 	}
 }
 
 // moveTable moves a table down the page; nesting is bounded by maxTableDepth.
-func moveTable(t *Table, dy Length) {
+func moveTable(t *Table, dy layout.Length) {
 	t.Y += dy
 	for _, r := range t.Rows {
 		r.Y += dy
 		for _, c := range r.Cells {
 			c.Y += dy
 			for _, l := range c.Lines {
-				l.move(0, dy)
+				l.Shift(0, dy)
 			}
 			for _, inner := range c.Tables {
 				moveTable(inner, dy)
@@ -469,10 +470,10 @@ func moveTable(t *Table, dy Length) {
 	}
 }
 
-func (o *Float) move(dy Length) {
+func (o *Float) move(dy layout.Length) {
 	o.Y += dy
 	for _, l := range o.Lines {
-		l.move(0, dy)
+		l.Shift(0, dy)
 	}
 	for _, t := range o.Tables {
 		moveTable(t, dy)
@@ -512,15 +513,15 @@ func (f *flow) newColumn(forced bool) {
 // balanced fills the columns of a section that another follows on the same
 // page to the least height that holds it.
 func (f *flow) balanced(blocks []block) {
-	fits := func(h Length) bool {
+	fits := func(h layout.Length) bool {
 		trial := *f
-		trial.probe, trial.page, trial.fills = true, &Page{Content: f.page.Content, Width: f.page.Width, Height: f.page.Height}, [layers][]Fill{}
+		trial.probe, trial.page, trial.fills = true, &Page{Content: f.page.Content, Width: f.page.Width, Height: f.page.Height}, [layers][]layout.Fill{}
 		trial.excl = slices.Clip(f.excl)
 		trial.bottom = f.regionTop + h
 		trial.place(blocks)
 		return !trial.failed
 	}
-	lo, hi := Length(0), f.bottom-f.regionTop
+	lo, hi := layout.Length(0), f.bottom-f.regionTop
 	if !fits(hi) {
 		f.place(blocks)
 		return
@@ -577,7 +578,7 @@ func (f *flow) place(blocks []block) {
 	}
 }
 
-func (f *flow) gap(p *paraBlock) Length {
+func (f *flow) gap(p *paraBlock) layout.Length {
 	if !f.atTop {
 		return f.prev.gap(p)
 	}
@@ -590,15 +591,15 @@ func (f *flow) gap(p *paraBlock) Length {
 // canMove reports whether a new column would give more room than is left.
 func (f *flow) canMove() bool { return f.y > f.page.Content.Y || f.area.height > 0 || f.probe }
 
-func (f *flow) width() Length { return f.sec.cols[f.col].Width }
+func (f *flow) width() layout.Length { return f.sec.cols[f.col].Width }
 
 // maxChain bounds the paragraphs kept with the next.
 const maxChain = 100
 
 // chain is the height that the paragraphs kept together from blocks[0] need,
 // with the start of what follows them.
-func (f *flow) chain(blocks []block, width Length) Length {
-	var h Length
+func (f *flow) chain(blocks []block, width layout.Length) layout.Length {
+	var h layout.Length
 	var prev spacing
 	for i, bl := range blocks[:min(len(blocks), maxChain)] {
 		if h > f.bottom-f.regionTop {
@@ -659,7 +660,7 @@ func (f *flow) paragraph(blocks []block, i int, p *paraBlock) {
 	// The objects of the paragraph that are not yet placed.
 	pending := p.anchors
 	for !done && !f.stopped() {
-		gap := Length(0)
+		gap := layout.Length(0)
 		if at == 0 || f.atTop {
 			gap = f.gap(p)
 		}
@@ -691,7 +692,7 @@ func (f *flow) paragraph(blocks []block, i int, p *paraBlock) {
 			area = next
 			areas = append(areas, area)
 			brk := frags[k].line.Break
-			forced = brk == PageBreak || brk == ColumnBreak
+			forced = brk == layout.PageBreak || brk == layout.ColumnBreak
 			k++
 		}
 		if (k < len(frags) || !all) && !forced {
@@ -747,7 +748,7 @@ func (f *flow) paragraph(blocks []block, i int, p *paraBlock) {
 		if !done {
 			at = last.Next
 			switch {
-			case forced && last.Break == PageBreak:
+			case forced && last.Break == layout.PageBreak:
 				f.newPage(true)
 			case forced:
 				f.newColumn(true)
@@ -763,7 +764,7 @@ func (f *flow) paragraph(blocks []block, i int, p *paraBlock) {
 
 // cut breaks a paragraph from a position on for the column, around what text
 // keeps out of when its first line would start at y.
-func (f *flow) cut(p *paraBlock, at int, y Length) ([]frag, bool) {
+func (f *flow) cut(p *paraBlock, at int, y layout.Length) ([]frag, bool) {
 	if len(f.excl) == 0 {
 		return paraLines(p, at, f.width(), f.bottom-y)
 	}
@@ -771,7 +772,7 @@ func (f *flow) cut(p *paraBlock, at int, y Length) ([]frag, bool) {
 }
 
 // lines puts lines of a paragraph in the current column from y.
-func (f *flow) lines(p *paraBlock, frags []frag, y Length) {
+func (f *flow) lines(p *paraBlock, frags []frag, y layout.Length) {
 	x := f.left + f.sec.cols[f.col].X
 	dest := &f.page.Body
 	if p.endnote {
@@ -793,20 +794,20 @@ func (f *flow) lines(p *paraBlock, frags []frag, y Length) {
 	}
 }
 
-func (f *flow) lineNumber(p *paraBlock, l *Line, x Length) {
+func (f *flow) lineNumber(p *paraBlock, l *layout.Line, x layout.Length) {
 	f.lineNo++
 	if f.lineNo%f.sec.countBy != 0 {
 		return
 	}
 	l.Number = f.lineNo
-	s, err := f.b.shape(Paragraph{Mark: p.mark, Spans: []Span{{Text: strconv.Itoa(f.lineNo), Style: p.mark}}})
+	s, err := f.b.shape(layout.Paragraph{Mark: p.mark, Spans: []layout.Span{{Text: strconv.Itoa(f.lineNo), Style: p.mark}}})
 	if err != nil {
 		f.err = err
 		return
 	}
 	n := s.Line(0, 1<<40)
-	n.move(x-f.sec.distance-n.Right, l.Baseline-n.Baseline)
-	f.page.Decorations = append(f.page.Decorations, Decoration{Kind: LineNumber, Rect: Rect{n.X, n.Top, n.Right - n.X, n.Height}, Line: &n})
+	n.Shift(x-f.sec.distance-n.Right, l.Baseline-n.Baseline)
+	f.page.Decorations = append(f.page.Decorations, Decoration{Kind: LineNumber, Rect: layout.Rect{X: n.X, Y: n.Top, Width: n.Right - n.X, Height: n.Height}, Line: &n})
 }
 
 func (f *flow) table(tb *tableBlock) {
@@ -818,7 +819,7 @@ func (f *flow) table(tb *tableBlock) {
 	}
 	t := tb.layout(f.width())
 	headers := 0
-	var headerH Length
+	var headerH layout.Length
 	for headers < len(t.rows) && t.rows[headers].header {
 		headerH += t.rows[headers].height
 		headers++
@@ -843,7 +844,7 @@ func (f *flow) table(tb *tableBlock) {
 		f.atTop = false
 	}
 	// next moves to a new column and repeats the header rows there.
-	fresh := Length(-1)
+	fresh := layout.Length(-1)
 	next := func(r int) {
 		f.newColumn(false)
 		if f.stopped() {
@@ -862,7 +863,7 @@ func (f *flow) table(tb *tableBlock) {
 	for r := 0; r < len(t.rows) && !f.stopped(); {
 		row := t.rows[r]
 		end := min(len(t.rows), r+max(1, row.span))
-		var h Length
+		var h layout.Length
 		for _, x := range t.rows[r:end] {
 			h += x.height
 		}
@@ -927,7 +928,7 @@ func (f *flow) pageBorders(p *Page) {
 	}
 	fromPage := attr(node, "offsetFrom") == "page"
 	type side struct {
-		w, gap Length
+		w, gap layout.Length
 		color  string
 	}
 	var sides [4]side
@@ -947,7 +948,7 @@ func (f *flow) pageBorders(p *Page) {
 		if len(color) != 6 {
 			color = "000000"
 		}
-		sides[i] = side{Length(max(0, min(sz, 96))) * eighth, Length(max(0, min(gap, 31))) * Point, color}
+		sides[i] = side{layout.Length(max(0, min(sz, 96))) * eighth, layout.Length(max(0, min(gap, 31))) * layout.Point, color}
 	}
 	top, left, bottom, right := sides[0], sides[1], sides[2], sides[3]
 	// The outer edges of the four borders.
@@ -957,13 +958,13 @@ func (f *flow) pageBorders(p *Page) {
 		x0, y0 = c.X-left.gap-left.w, c.Y-top.gap-top.w
 		x1, y1 = c.X+c.Width+right.gap+right.w, c.Y+c.Height+bottom.gap+bottom.w
 	}
-	for i, r := range [...]Rect{
-		{x0, y0, x1 - x0, top.w}, {x0, y0, left.w, y1 - y0},
-		{x0, y1 - bottom.w, x1 - x0, bottom.w}, {x1 - right.w, y0, right.w, y1 - y0},
+	for i, r := range [...]layout.Rect{
+		{X: x0, Y: y0, Width: x1 - x0, Height: top.w}, {X: x0, Y: y0, Width: left.w, Height: y1 - y0},
+		{X: x0, Y: y1 - bottom.w, Width: x1 - x0, Height: bottom.w}, {X: x1 - right.w, Y: y0, Width: right.w, Height: y1 - y0},
 	} {
 		if s := sides[i]; s.w > 0 {
 			p.Decorations = append(p.Decorations, Decoration{Kind: PageBorder, Rect: r})
-			p.Fills = append(p.Fills, Fill{Rect: r, Color: s.color})
+			p.Fills = append(p.Fills, layout.Fill{Rect: r, Color: s.color})
 		}
 	}
 }

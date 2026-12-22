@@ -1,10 +1,6 @@
 package layout
 
-import (
-	"math"
-
-	"recursiveai.org/go/onedocument/document"
-)
+import "math"
 
 // Length is a distance or a position in units of 1/127000 of a point, chosen so
 // that twips, EMUs, half points and eighths of a point are all whole.
@@ -38,10 +34,6 @@ func Pt(p float64) Length {
 
 // maxTwips bounds any measure taken from a file, some 5,000 inches.
 const maxTwips = 1 << 23
-
-func twips(t document.Twips) Length {
-	return Length(max(-maxTwips, min(maxTwips, int64(t)))) * twip
-}
 
 // mulDiv returns a*b/c rounded to the nearest, half away from zero. c is
 // positive.

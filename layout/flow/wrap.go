@@ -1,56 +1,15 @@
-package layout
+package flow
+
+import "recursiveai.org/go/onedocument/layout"
 
 // Lines beside floating objects: a row is cut into the stretches of free room,
 // each filled like a line of its own.
 
-// inStretch breaks the line that starts at position at into the room from and
-// to of a column of the given width. ok is false when not even a word fits.
-func inStretch(s *Shaped, at int, width, from, to Length) (l Line, ok bool) {
-	p := &s.p
-	// The indents at the left and right of this line.
-	first := p.IndentStart
-	if at == 0 {
-		first += p.FirstLine
-	}
-	leftIndent, rightIndent := first, p.IndentEnd
-	if p.RightToLeft {
-		leftIndent, rightIndent = p.IndentEnd, first
-	}
-	lo, hi := max(from, leftIndent), min(to, width-rightIndent)
-	if hi-lo < minStretch {
-		return Line{}, false
-	}
-	tmp := *s
-	// The edge where lines start: keep the indents while the stretch reaches
-	// it, else start at the stretch.
-	start, end := lo, width-hi
-	if p.RightToLeft {
-		start, end = width-hi, lo
-	}
-	if start == first {
-		tmp.p.IndentEnd = end
-	} else {
-		tmp.p.IndentStart, tmp.p.FirstLine, tmp.p.IndentEnd = start, 0, end
-	}
-	l = tmp.Line(at, width)
-	if from <= leftIndent && to >= width-rightIndent {
-		return l, true
-	}
-	if len(l.Words) > 0 && l.Right-l.X > hi-lo {
-		return l, false
-	}
-	// A word cut in two does not belong here.
-	if n := l.Next; !l.Last && n > 0 && n < len(s.clusters) && !s.clusters[n].brk && !s.clusters[n-1].kind.isBreak() {
-		return l, false
-	}
-	return l, true
-}
-
 // around breaks a paragraph from a position on into the lines that start at
 // top, keeping out of the exclusions of the page. Like paraLines it stops soon
 // after what fits in room.
-func around(p *paraBlock, excl []exclusion, at int, colX, width, top, room Length) (out []frag, all bool) {
-	var y Length
+func around(p *paraBlock, excl []exclusion, at int, colX, width, top, room layout.Length) (out []frag, all bool) {
+	var y layout.Length
 	for over := 0; over < 2; {
 		plain := p.shaped.Line(at, width)
 		f := decorate(p, &plain, width)
@@ -106,19 +65,19 @@ func around(p *paraBlock, excl []exclusion, at int, colX, width, top, room Lengt
 }
 
 // row fills the stretches of one row. The lines share a baseline and a height.
-func row(p *paraBlock, stretches []stretch, at int, colX, width Length) (out frag, next int, ok bool) {
-	var parts []Line
+func row(p *paraBlock, stretches []stretch, at int, colX, width layout.Length) (out frag, next int, ok bool) {
+	var parts []layout.Line
 	var frags []frag
-	var baseline Length
+	var baseline layout.Length
 	for _, s := range stretches {
-		l, fits := inStretch(p.shaped, at, width, s.from-colX, s.to-colX)
+		l, fits := p.shaped.LineBeside(at, width, s.from-colX, s.to-colX, minStretch)
 		if !fits {
 			continue
 		}
-		l.Paragraph = p.para
+		l.Source = p.para
 		parts = append(parts, l)
 		at = l.Next
-		if l.Last || l.Break != SoftBreak {
+		if l.Last || l.Break != layout.SoftBreak {
 			break
 		}
 	}
@@ -130,7 +89,7 @@ func row(p *paraBlock, stretches []stretch, at int, colX, width Length) (out fra
 		baseline = max(baseline, parts[i].Baseline)
 		frags = append(frags, f)
 	}
-	var h Length
+	var h layout.Length
 	for i := range parts {
 		down := baseline - parts[i].Baseline
 		parts[i].Baseline += down

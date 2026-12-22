@@ -1,6 +1,7 @@
-package layout
+package flow
 
 import (
+	"recursiveai.org/go/onedocument/layout"
 	"strconv"
 
 	"recursiveai.org/go/onedocument/document"
@@ -13,7 +14,7 @@ import (
 // frameProps are the attributes of a w:framePr.
 type frameProps struct {
 	dropCap, wrap, hAnchor, vAnchor, xAlign, yAlign, hRule string
-	w, h, x, y, hSpace, vSpace                             Length
+	w, h, x, y, hSpace, vSpace                             layout.Length
 	hasY                                                   bool
 }
 
@@ -23,7 +24,7 @@ func attributes(n markup.Node) func(string) (string, bool) {
 	return func(local string) (string, bool) { return n.Attr(space, local) }
 }
 
-func twipsAttr(get func(string) (string, bool), name string) Length {
+func twipsAttr(get func(string) (string, bool), name string) layout.Length {
 	s, _ := get(name)
 	v, err := strconv.Atoi(s)
 	if err != nil {
@@ -73,8 +74,8 @@ func (f *flow) frame(paras []*paraBlock) {
 		}
 		width = min(width, f.width())
 	}
-	width = max(width, Point)
-	var y Length
+	width = max(width, layout.Point)
+	var y layout.Length
 	var prev spacing
 	var frags []frag
 	for _, pb := range paras {
@@ -110,7 +111,7 @@ func (f *flow) frame(paras []*paraBlock) {
 	}
 	page := f.page
 	colX := f.left + f.sec.cols[f.col].X
-	var x Length
+	var x layout.Length
 	from, size := colX, f.width()
 	switch p.hAnchor {
 	case "page":
@@ -166,8 +167,8 @@ func (f *flow) frame(paras []*paraBlock) {
 // tableFloat places a floating table.
 type tableFloat struct {
 	horz, vert, xSpec, ySpec string
-	x, y                     Length
-	left, right, top, bottom Length
+	x, y                     layout.Length
+	left, right, top, bottom layout.Length
 }
 
 // floatingTable reads w:tblpPr, nil where the table is in the flow. Word
@@ -206,7 +207,7 @@ func (f *flow) floatTable(tb *tableBlock) {
 	}
 	p := tb.float
 	t := tb.layout(f.width())
-	var height Length
+	var height layout.Length
 	for _, r := range t.rows {
 		height += r.height
 	}
@@ -230,7 +231,7 @@ func (f *flow) floatTable(tb *tableBlock) {
 	case "margin":
 		from, size = f.left, f.sec.textW
 	}
-	var x Length
+	var x layout.Length
 	switch p.xSpec {
 	case "center":
 		x = from + (size-t.width)/2
@@ -248,7 +249,7 @@ func (f *flow) floatTable(tb *tableBlock) {
 	case "text":
 		from, size = at, 0
 	}
-	var top Length
+	var top layout.Length
 	switch p.ySpec {
 	case "center":
 		top = from + (size-height)/2
@@ -278,7 +279,7 @@ func (f *flow) floatTable(tb *tableBlock) {
 
 // placeInCell places the objects of a paragraph in a table cell, which the
 // text of the cell does not go around.
-func (f *flow) placeInCell(a *anchor, x, top, width Length) {
+func (f *flow) placeInCell(a *anchor, x, top, width layout.Length) {
 	r := f.region()
 	r.paraTop, r.lineTop, r.charX = top, top, x
 	if a.inCell {
@@ -288,7 +289,7 @@ func (f *flow) placeInCell(a *anchor, x, top, width Length) {
 }
 
 // under returns the lowest bottom of the exclusions that meet the rectangle.
-func under(list []exclusion, left, right, top, bottom Length) (edge Length, ok bool) {
+func under(list []exclusion, left, right, top, bottom layout.Length) (edge layout.Length, ok bool) {
 	for i := range list {
 		if l, r, meets := list[i].extent(top, bottom); meets && r > left && l < right {
 			edge, ok = max(edge, list[i].bottom), true

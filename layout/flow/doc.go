@@ -1,0 +1,29 @@
+// Package flow turns word-processing documents into pages: where every line,
+// table, rule and filled rectangle goes.
+//
+// [Layout] lays out sections, columns, headers and footers, lists, tables,
+// footnotes and endnotes, floating objects with the text that goes around them,
+// text boxes, frames and watermarks, and the rules that decide where pages
+// break. The result is a tree of [Page], [layout.Line], [Table] and [Float]
+// values that leads back to the document it came from; the Source of a line is
+// its document.Paragraph. Equations are set by package mathbox: their
+// glyphs are runs of their line and their rules fills of the page. What was
+// left out or approximated is listed in [Result.Notes].
+//
+// # Fields
+//
+// PAGE, NUMPAGES, SECTION and SECTIONPAGES show the values of the layout. Other
+// fields show the result the document stores, unless the document asks for its
+// fields to be updated or [WithUpdatedFields] does: then PAGEREF, REF, SEQ, TOC
+// and INDEX are computed as well. A locked field always shows its stored
+// result. A value that depends on where things land makes layout run again, at
+// most five times; a layout that has not settled by then is returned as the
+// last run made it, with the note "layout.fields-unsettled".
+//
+// # Fonts and concurrency
+//
+// Layout uses only the fonts of [WithFonts] and, with [WithEmbeddedFonts],
+// those the document embeds. A document that is not being edited may be laid
+// out by several goroutines at once. A [Result] is not changed after it is
+// returned.
+package flow

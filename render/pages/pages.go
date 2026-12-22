@@ -14,6 +14,7 @@ import (
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/internal/rtfread"
 	"recursiveai.org/go/onedocument/layout"
+	"recursiveai.org/go/onedocument/layout/flow"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
 	"recursiveai.org/go/onedocument/render"
@@ -39,7 +40,7 @@ func PaintContext(ctx context.Context, d *document.Document, options ...render.O
 		return nil, errors.New("pages: nil document")
 	}
 	c := render.NewConfig(options...)
-	laid, err := layout.LayoutContext(ctx, d, layout.WithFonts(c.Fonts), layout.WithMaxPages(c.MaxPages))
+	laid, err := flow.LayoutContext(ctx, d, flow.WithFonts(c.Fonts), flow.WithMaxPages(c.MaxPages))
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +96,7 @@ func PaintContext(ctx context.Context, d *document.Document, options ...render.O
 
 type builder struct {
 	p       *render.Painter
-	laid    *layout.Result
+	laid    *flow.Result
 	objects render.Objects
 	parts   map[*markup.Document]*opc.Part
 	// drawn counts the objects painted of each run of the page, which tells
@@ -139,14 +140,14 @@ func (b *builder) on(n markup.Node) *render.Objects {
 	return &o
 }
 
-func (b *builder) page(page *layout.Page, background string) {
+func (b *builder) page(page *flow.Page, background string) {
 	b.p.AddPage(page.Width, page.Height)
 	if len(background) == 6 {
 		b.p.FillRect(layout.Rect{Width: page.Width, Height: page.Height}, background)
 	}
 	b.drawn = map[markup.Node]int{}
 	floats := slices.Clone(page.Floats)
-	slices.SortStableFunc(floats, func(x, y *layout.Float) int { return cmp.Compare(x.ZOrder, y.ZOrder) })
+	slices.SortStableFunc(floats, func(x, y *flow.Float) int { return cmp.Compare(x.ZOrder, y.ZOrder) })
 	for _, f := range floats {
 		if f.Behind {
 			b.float(f)
@@ -198,7 +199,7 @@ func (b *builder) page(page *layout.Page, background string) {
 
 // before reports whether the table comes before the line: it starts higher, in
 // the columns the line is in or left of it.
-func before(t *layout.Table, l *layout.Line) bool {
+func before(t *flow.Table, l *layout.Line) bool {
 	if t.X+t.Width <= l.Left {
 		return true
 	}
@@ -211,7 +212,7 @@ type cell func(paint func())
 // inStructure says that tables are part of the structure.
 func (b *builder) inStructure() cell { return func(paint func()) { paint() } }
 
-func (b *builder) tables(tables []*layout.Table, within cell) {
+func (b *builder) tables(tables []*flow.Table, within cell) {
 	for _, t := range tables {
 		node := t.Table.Node()
 		headers, ok := b.headers[node]
@@ -257,7 +258,7 @@ func (b *builder) tables(tables []*layout.Table, within cell) {
 	}
 }
 
-func (b *builder) float(f *layout.Float) {
+func (b *builder) float(f *flow.Float) {
 	if !f.Node.IsZero() {
 		if f.Node.LocalName() == "anchor" {
 			b.p.Graphic(b.on(f.Node), f.Node, f.Rect)
@@ -276,7 +277,7 @@ func (b *builder) float(f *layout.Float) {
 // line paints the text of a line, in the structure when it is content, and the
 // objects set in it.
 func (b *builder) line(l *layout.Line, content bool) {
-	para := l.Paragraph
+	para, _ := l.Source.(document.Paragraph)
 	node := para.Node()
 	for _, name := range b.bookmarks[node] {
 		b.p.Anchor(name, l.Top)

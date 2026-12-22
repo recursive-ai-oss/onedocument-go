@@ -1,11 +1,11 @@
-package layout_test
+package flow_test
 
 import (
 	"strconv"
 	"strings"
 	"testing"
 
-	"recursiveai.org/go/onedocument/layout"
+	"recursiveai.org/go/onedocument/layout/flow"
 )
 
 // A long document: headings kept with the next, justified paragraphs of a few
@@ -31,7 +31,7 @@ func BenchmarkLongDocument(b *testing.B) {
 	b.ReportAllocs()
 	pages := 0
 	for b.Loop() {
-		r, err := layout.Layout(d, layout.WithFonts(f))
+		r, err := flow.Layout(d, flow.WithFonts(f))
 		if err != nil {
 			b.Fatal(err)
 		}

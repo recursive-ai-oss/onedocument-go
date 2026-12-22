@@ -1,4 +1,4 @@
-package layout_test
+package flow_test
 
 import (
 	"reflect"
@@ -9,6 +9,7 @@ import (
 
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/layout"
+	"recursiveai.org/go/onedocument/layout/flow"
 )
 
 // anchored is a run holding a floating shape, placed in points from the column
@@ -48,7 +49,7 @@ func TestFloatsWithoutRoom(t *testing.T) {
 		for _, size := range [][4]int{{0, 0, 100, 100}, {0, 0, 10000000, 10000000}, {-500, -500, 50, 1000}} {
 			shape := anchored(size[0], size[1], size[2], size[3], wrap)
 			body := withRun(para("some words here", "<w:keepLines/>"), shape+shape) + "<w:tbl>" + row("", para("cell", "")) + "</w:tbl>"
-			if r := lay(t, body, layout.WithMaxPages(10)); len(r.Pages) == 0 {
+			if r := lay(t, body, flow.WithMaxPages(10)); len(r.Pages) == 0 {
 				t.Fatal("no pages")
 			}
 		}
@@ -64,9 +65,9 @@ func footnoted(t *testing.T, d *document.Document, paragraph int, text string) {
 	}
 }
 
-func layDoc(t *testing.T, d *document.Document, opts ...layout.Option) *layout.Result {
+func layDoc(t *testing.T, d *document.Document, opts ...flow.Option) *flow.Result {
 	t.Helper()
-	r, err := layout.Layout(d, append([]layout.Option{layout.WithFonts(fonts(t))}, opts...)...)
+	r, err := flow.Layout(d, append([]flow.Option{flow.WithFonts(fonts(t))}, opts...)...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +132,7 @@ func TestUpdatedFields(t *testing.T) {
 	if got := layDoc(t, d).Pages[0].Body[0].Text; got != "see 9" {
 		t.Errorf("stored: %q", got)
 	}
-	if got := layDoc(t, d, layout.WithUpdatedFields()).Pages[0].Body[0].Text; got != "see 2" {
+	if got := layDoc(t, d, flow.WithUpdatedFields()).Pages[0].Body[0].Text; got != "see 2" {
 		t.Errorf("updated: %q", got)
 	}
 }
@@ -156,7 +157,7 @@ func TestBrokenReferences(t *testing.T) {
 	body := `<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> TOC </w:instrText></w:r></w:p>` +
 		`<w:p><w:r><w:fldChar w:fldCharType="end"/></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r><w:r><w:footnoteReference w:id="7"/></w:r></w:p>` +
 		para("framed", `<w:framePr w:w="99999999" w:h="99999999" w:hRule="exact" w:wrap="around" w:vAnchor="text"/>`) + para("after", "")
-	r := lay(t, body, layout.WithUpdatedFields(), layout.WithMaxPages(5))
+	r := lay(t, body, flow.WithUpdatedFields(), flow.WithMaxPages(5))
 	var texts []string
 	for _, p := range r.Pages {
 		for _, l := range p.Body {
