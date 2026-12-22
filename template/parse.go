@@ -33,7 +33,7 @@ type tagPlace struct {
 func (p tagPlace) pos() int      { return p.unit.lo + p.at }
 func (p tagPlace) token() *token { return &p.unit.tokens[p.at] }
 
-var scopeNames = []string{"inline", "paragraph", "row", "table-row", "table", "section", "column", "cell", "sheet", "slide", "shape"}
+var scopeNames = []string{"inline", "paragraph", "row", "table-row", "table", "section", "column", "cell", "sheet", "slide", "shape", "list-item"}
 
 // parser reads the tags of one story.
 type parser struct {
@@ -238,7 +238,7 @@ func (p *parser) tag(n *node, i int) {
 		t.expr = p.expression(n, t, p.options(n, t, rest, known...), false)
 		for name, v := range t.opts {
 			_, ok := parseLength(v)
-			if (name == "width" || name == "height") && !ok || name == "fit" && v != "contain" && v != "stretch" {
+			if (name == "width" || name == "height") && !ok || name == "fit" && v != "contain" && v != "stretch" && (v != "cover" || !p.crops()) {
 				p.fatal(n, codeBadOption, t.off, "not a value of "+name+": "+v)
 			}
 		}
@@ -247,6 +247,12 @@ func (p *parser) tag(n *node, i int) {
 	default:
 		p.fatal(n, codeUnknownTag, t.off, "there is no tag "+name)
 	}
+}
+
+// crops reports whether a picture can be cut to fill its box.
+func (p *parser) crops() bool {
+	_, deck := p.bind.(*deckBinder)
+	return deck
 }
 
 // options splits name=value options off the end of a tag, from the first
@@ -345,7 +351,19 @@ func (p *parser) place() {
 		s := span{inline: first.unit == last.unit}
 		if p.bind != nil {
 			var ok bool
-			if s, ok = p.bind.span(hint, first.unit, last.unit); !ok {
+			s, ok = p.bind.span(hint, first.unit, last.unit)
+			if ref, is := p.bind.(scopeRefuser); is && !ok {
+				code, msg, confine := ref.refuse(hint, first.unit, last.unit)
+				p.report(first.unit, code, diag.Dropped, first.token().off, msg)
+				if confine && len(b.tags) == 2 {
+					dropUpTo(first.unit, last)
+					b.inline, b.from, b.to = true, first.pos(), first.unit.hi-1
+					anchors[b] = first.unit
+					placed = append(placed, b)
+					continue
+				}
+				s, _ = p.bind.span("", first.unit, last.unit)
+			} else if !ok {
 				p.report(first.unit, codeScopeUnusable, diag.Repaired, first.token().off,
 					"the scope "+hint+" is not possible here: the paragraphs between the tags repeat")
 				if first.unit == last.unit {
@@ -393,6 +411,39 @@ func (p *parser) place() {
 		around = append(around, b)
 		anchors[b].blocks = append(anchors[b].blocks, b)
 	}
+}
+
+// dropUpTo makes the units after first write nothing of what stands before
+// the closing tag.
+func dropUpTo(first *node, end tagPlace) {
+	root := first
+	for root.parent != nil {
+		root = root.parent
+	}
+	after, done := false, false
+	var walk func(*node)
+	walk = func(n *node) {
+		for _, k := range n.kids {
+			if !done {
+				walk(k)
+			}
+		}
+		if !n.unit || done {
+			return
+		}
+		if !after {
+			after = n == first
+			return
+		}
+		limit := len(n.tokens)
+		if n == end.unit {
+			limit, done = end.at+1, true
+		}
+		for i := range limit {
+			n.tokens[i].kind = tokComment
+		}
+	}
+	walk(root)
 }
 
 // takes reports whether b, which starts inside the range of o, can stand

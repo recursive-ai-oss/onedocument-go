@@ -65,15 +65,30 @@ func (t *Template) parse(b binder) (*Template, error) {
 // binderFor binds a document according to what its content says it is.
 func (t *Template) binderFor(document []byte) (binder, error) {
 	info, err := format.Detect(bytes.NewReader(document), int64(len(document)), t.cfg.lim.File)
-	if err == nil && info.Format.Kind() == format.Spreadsheet {
-		return newSheetBinder(t, document)
+	if err == nil {
+		switch info.Format.Kind() {
+		case format.Spreadsheet:
+			return newSheetBinder(t, document)
+		case format.Presentation:
+			return newDeckBinder(t, document)
+		}
 	}
 	return newWordBinder(t, document)
 }
 
 // New reads a template held in memory, which must not be changed while the
 // Template is in use. It takes word-processing documents (DOCX, DOCM, DOTX and
-// DOTM) and workbooks (XLSX, XLSM, XLTX, XLTM and XLAM).
+// DOTM), workbooks (XLSX, XLSM, XLTX, XLTM and XLAM) and presentations (PPTX,
+// PPTM, POTX, POTM, PPSX and PPSM).
+//
+// In a presentation the text of the slides and their notes is filled, table
+// cells included, and the targets of links. A block repeats or drops the
+// paragraphs, table rows, shapes or whole slides between its tags, whichever
+// its tags stand in; scope=slide, table-row, table, shape, paragraph,
+// list-item or inline overrides this. An image tag that is all a shape holds
+// puts the picture in the shape's place (fit=contain, the default, cover or
+// stretch). Charts are left as they are, and html and markdown values are
+// inserted as plain text.
 //
 // In a workbook a tag stands in the text of a cell, a sheet name, a comment, a
 // header or footer, or a text box. A block whose tags are in different cells
@@ -145,6 +160,11 @@ func (t *Template) Fields() []string {
 // hides it), maps with string keys, values that are a [Record], slices, arrays
 // and iter.Seq functions as sequences, []byte, io.Reader and time.Time,
 // numbers, strings, booleans, json.RawMessage, and [Data].
+//
+// The rows of a database query, such as *sql.Rows ([spreadsheet.SQLRows]), are
+// a sequence of records with a member for each column; NULL is null, and
+// bytes that are UTF-8 are text. They are read once, so they serve one
+// rendering, and are not closed.
 //
 // In strict mode the first problem with the data fails with a [*diag.Error]
 // matching [diag.ErrInvalid]. A limit fails with [diag.ErrLimit]. An

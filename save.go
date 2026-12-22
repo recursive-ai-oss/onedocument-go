@@ -179,7 +179,8 @@ func RenderTemplateContext(ctx context.Context, path string, data any, out strin
 	switch to {
 	case format.Unknown:
 	case format.DOCX, format.DOCM, format.DOTX, format.DOTM,
-		format.XLSX, format.XLSM, format.XLTX, format.XLTM:
+		format.XLSX, format.XLSM, format.XLTX, format.XLTM,
+		format.PPTX, format.PPTM, format.POTX, format.POTM, format.PPSX, format.PPSM:
 		topts = append(topts, template.WithOutputFormat(to))
 	default:
 		return nil, unsupported(to, "rendered from a template")

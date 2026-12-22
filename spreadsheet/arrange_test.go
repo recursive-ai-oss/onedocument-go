@@ -3,7 +3,9 @@ package spreadsheet_test
 import (
 	"bytes"
 	"fmt"
+	"regexp"
 	"slices"
+	"strings"
 	"testing"
 
 	"recursiveai.org/go/onedocument/markup"
@@ -199,4 +201,74 @@ func ExampleWorkbook_UpdateChartCaches() {
 	fmt.Println(w.UpdateChartCaches(w.SheetAt(0)))
 	// Output:
 	// <nil>
+}
+
+func TestArrangeThreads(t *testing.T) {
+	w, s := band(t)
+	at := spreadsheet.Ref{Row: 2, Col: 2}
+	for _, text := range []string{"why?", "because"} {
+		if err := s.AddThreadEntry(at, spreadsheet.ThreadEntry{Author: "Ada", Text: text}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.ArrangeRows(3, thrice()); err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if _, err := w.WriteTo(&buf); err != nil {
+		t.Fatal(err)
+	}
+	w, err := spreadsheet.OpenBytes(buf.Bytes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s = w.SheetAt(0)
+	var got []string
+	for _, th := range s.Threads() {
+		line := th.Ref.String()
+		for _, e := range th.Entries {
+			line += " " + e.Author + ":" + e.Text
+		}
+		got = append(got, line)
+	}
+	want := "[B2 Ada:why? Ada:because B3 Ada:why? Ada:because B4 Ada:why? Ada:because]"
+	if fmt.Sprint(got) != want {
+		t.Error(got)
+	}
+	// Every entry has an id of its own, a reply names the head of its thread
+	// and the note of each thread names that head as its author.
+	var threads, notes []byte
+	for p := range w.Package().Parts() {
+		switch {
+		case strings.Contains(p.ContentType(), "threadedcomments"):
+			threads, _ = p.Data()
+		case strings.HasSuffix(p.ContentType(), "spreadsheetml.comments+xml"):
+			notes, _ = p.Data()
+		}
+	}
+	ids := map[string]bool{}
+	head := ""
+	for _, m := range regexp.MustCompile(`<(?:\w+:)?threadedComment [^>]*>`).FindAll(threads, -1) {
+		attr := func(name string) string {
+			if v := regexp.MustCompile(` ` + name + `="([^"]*)"`).FindSubmatch(m); v != nil {
+				return string(v[1])
+			}
+			return ""
+		}
+		if ids[attr("id")] {
+			t.Error("id used twice", attr("id"))
+		}
+		ids[attr("id")] = true
+		if parent := attr("parentId"); parent == "" {
+			head = attr("id")
+			if !bytes.Contains(notes, []byte("tc="+head)) {
+				t.Error("no note for", head)
+			}
+		} else if parent != head {
+			t.Error("reply to", parent, "not", head)
+		}
+	}
+	if len(ids) != 6 {
+		t.Error(len(ids), "entries")
+	}
 }

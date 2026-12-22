@@ -38,5 +38,7 @@
 // block tags leaves nothing behind.
 //
 // In a workbook the text of cells, sheet names, comments, headers, footers and
-// text boxes is filled, and formulas are moved rather than filled. See [New].
+// text boxes is filled, and formulas are moved rather than filled. In a
+// presentation the slides and their notes are filled, and a block can repeat
+// whole slides. See [New].
 package template

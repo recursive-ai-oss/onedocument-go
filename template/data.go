@@ -13,9 +13,11 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
 // Record is data with named members. A value that implements it is read
@@ -167,6 +169,11 @@ func (s *source) convert(x any, depth int) value {
 		return number(f)
 	case Data:
 		return s.xmlValue(&xmlElement{x.Root()})
+	case spreadsheet.SQLRows:
+		if isNil(x) {
+			return value{}
+		}
+		return s.rows(x)
 	case *xmlElement:
 		return s.xmlValue(x)
 	case Record:
@@ -332,6 +339,58 @@ func structField(v reflect.Value, name string) (any, bool) {
 		return nil, true // a nil embedded pointer: the member is null
 	}
 	return f.Interface(), true
+}
+
+// rows reads the rows of a query as a sequence of records with a member for
+// each column.
+func (s *source) rows(rows spreadsheet.SQLRows) value {
+	fail := func(err error) value {
+		s.fail(fmt.Errorf("onedocument: reading template data: %w", err))
+		return value{}
+	}
+	names, err := rows.Columns()
+	if err != nil {
+		return fail(err)
+	}
+	columns := make(map[string]int, len(names))
+	for i, n := range names {
+		if _, taken := columns[n]; !taken {
+			columns[n] = i
+		}
+	}
+	list := []value{}
+	for rows.Next() {
+		if len(list) >= s.maxRows {
+			return s.tooLong()
+		}
+		values, dest := make([]any, len(names)), make([]any, len(names))
+		for i := range dest {
+			dest[i] = &values[i]
+		}
+		if err := rows.Scan(dest...); err != nil {
+			return fail(err)
+		}
+		// Some drivers give text as bytes.
+		for i, v := range values {
+			if b, ok := v.([]byte); ok && utf8.Valid(b) {
+				values[i] = string(b)
+			}
+		}
+		list = append(list, value{kind: vRecord, rec: &record{get: func(name string) (any, bool) {
+			i, ok := columns[name]
+			for j := 0; !ok && j < len(names); j++ {
+				i, ok = j, strings.EqualFold(names[j], name)
+			}
+			if !ok {
+				return nil, false
+			}
+			return values[i], true
+		}}})
+	}
+	if err := rows.Err(); err != nil {
+		return fail(err)
+	}
+	return value{kind: vList, list: list}
 }
 
 // sequence reads an iter.Seq.

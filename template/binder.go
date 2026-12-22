@@ -21,6 +21,14 @@ type binder interface {
 	render(r *run, w io.Writer) error
 }
 
+// A binder that is a scopeRefuser chooses what is reported for a scope it
+// cannot use. The scope the structure implies is then used; with confine the
+// block stays in the unit of its opening tag, and the text of the other units
+// up to its closing tag is left out.
+type scopeRefuser interface {
+	refuse(hint string, a, b *node) (code, message string, confine bool)
+}
+
 type role uint8
 
 const (
