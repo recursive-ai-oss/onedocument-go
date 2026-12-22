@@ -3,6 +3,8 @@ package calc
 import (
 	"math"
 	"strings"
+
+	"recursiveai.org/go/onedocument/internal/special"
 )
 
 // Complex numbers, which Excel holds as text such as "3+4i".
@@ -172,24 +174,45 @@ func quotient(a, b, c, d float64) (re, im float64, ok bool) {
 	return (float64(a*c) + float64(b*d)) / n, (float64(b*c) - float64(a*d)) / n, true
 }
 
-func complexSin(a, b float64) (float64, float64) {
-	s, c := sincos(a)
-	return float64(s * math.Cosh(b)), float64(c * math.Sinh(b))
+// The sines and cosines work in double-double and round once, so that both
+// parts are good to the last bit.
+func angle(x float64) (sin, cos special.DD) {
+	if math.Abs(x) < 1<<20 {
+		return special.Sincos(special.D(x))
+	}
+	s, c := sincos(x)
+	return special.D(s), special.D(c)
 }
 
-func complexCos(a, b float64) (float64, float64) {
-	s, c := sincos(a)
-	return float64(c * math.Cosh(b)), float64(-s * math.Sinh(b))
+func sineParts(a, b float64) (re, im special.DD) {
+	s, c := angle(a)
+	sh, ch := special.Sinhcosh(special.D(b))
+	return s.Mul(ch), c.Mul(sh)
 }
 
-func complexSinh(a, b float64) (float64, float64) {
-	s, c := sincos(b)
-	return float64(math.Sinh(a) * c), float64(math.Cosh(a) * s)
+func cosineParts(a, b float64) (re, im special.DD) {
+	s, c := angle(a)
+	sh, ch := special.Sinhcosh(special.D(b))
+	return c.Mul(ch), s.Mul(sh).Neg()
 }
 
-func complexCosh(a, b float64) (float64, float64) {
-	s, c := sincos(b)
-	return float64(math.Cosh(a) * c), float64(math.Sinh(a) * s)
+func sinhParts(a, b float64) (re, im special.DD) {
+	s, c := angle(b)
+	sh, ch := special.Sinhcosh(special.D(a))
+	return sh.Mul(c), ch.Mul(s)
+}
+
+func coshParts(a, b float64) (re, im special.DD) {
+	s, c := angle(b)
+	sh, ch := special.Sinhcosh(special.D(a))
+	return ch.Mul(c), sh.Mul(s)
+}
+
+func rounded(parts func(a, b float64) (special.DD, special.DD)) func(a, b float64) (float64, float64) {
+	return func(a, b float64) (float64, float64) {
+		re, im := parts(a, b)
+		return re.Hi, im.Hi
+	}
 }
 
 // modulus is the absolute value as Excel computes it, which overflows for very
@@ -202,41 +225,42 @@ func modulus(a, b float64) float64 { return math.Sqrt(float64(a*a) + float64(b*b
 
 func tangents(name string, sign float64) Function {
 	return ofComplex(name, func(z complexNumber) Value {
-		s, c := sincos(float64(2 * z.re))
+		s, c := angle(float64(2 * z.re))
 		y := float64(2 * z.im)
-		ch := math.Cosh(y)
-		if math.IsInf(ch, 0) {
+		sh, ch := special.Sinhcosh(special.D(y))
+		if math.IsInf(ch.Hi, 0) {
 			z.re, z.im = 0, math.Copysign(1, y)*sign
 			return z.value()
 		}
-		d := ch + float64(sign*c)
-		if d == 0 {
+		d := ch.Add(c.Times(sign))
+		if d.Hi == 0 {
 			return numError
 		}
-		z.re, z.im = s/d, sign*math.Sinh(y)/d
+		z.re, z.im = s.Div(d).Hi, sign*sh.Div(d).Hi
 		return z.value()
 	})
 }
 
 // reciprocals are 1/f for the sines and cosines: num gives the parts over
 // cosh(double)+sign*cos(other).
-func reciprocals(name string, sign float64, hyperbolic bool, num func(a, b float64) (float64, float64)) Function {
+func reciprocals(name string, sign float64, hyperbolic bool, num func(a, b float64) (re, im special.DD)) Function {
 	return ofComplex(name, func(z complexNumber) Value {
 		wide, turn := float64(2*z.im), float64(2*z.re)
 		if hyperbolic {
 			wide, turn = turn, wide
 		}
-		ch := math.Cosh(wide)
-		if math.IsInf(ch, 0) {
+		_, ch := special.Sinhcosh(special.D(wide))
+		if math.IsInf(ch.Hi, 0) {
 			z.re, z.im = 0, 0
 			return z.value()
 		}
-		d := ch + float64(sign*cosine(turn))
-		if d == 0 {
+		_, c := angle(turn)
+		d := ch.Add(c.Times(sign))
+		if d.Hi == 0 {
 			return numError
 		}
 		re, im := num(z.re, z.im)
-		z.re, z.im = 2*re/d, 2*im/d
+		z.re, z.im = re.Times(2).Div(d).Hi, im.Times(-2).Div(d).Hi
 		return z.value()
 	})
 }
@@ -246,11 +270,20 @@ func logarithm(name string, base float64) Function {
 		if z.re == 0 && z.im == 0 {
 			return numError
 		}
-		scale := 1.0
-		if base != 0 {
-			scale = 1 / math.Log(base)
+		// A modulus whose square is out of range is so in Excel as well.
+		square := special.Prod(z.re, z.re).Add(special.Prod(z.im, z.im))
+		re, im := special.Log(square).Times(0.5), special.Atan2(z.im, z.re)
+		if math.IsInf(square.Hi, 0) || square.Hi == 0 {
+			re = special.D(math.Log(modulus(z.re, z.im)))
 		}
-		z.re, z.im = float64(math.Log(modulus(z.re, z.im))*scale), float64(math.Atan2(z.im, z.re)*scale)
+		if base != 0 {
+			scale := special.Log(special.D(base))
+			if !math.IsInf(re.Hi, 0) {
+				re = re.Div(scale)
+			}
+			im = im.Div(scale)
+		}
+		z.re, z.im = re.Hi, im.Hi
 		return z.value()
 	})
 }
@@ -370,32 +403,20 @@ func init() {
 			return NumberValue(math.Atan2(z.im, z.re))
 		}),
 		complexMap("IMCONJUGATE", func(a, b float64) (float64, float64) { return a, -b }),
-		complexMap("IMSIN", complexSin),
-		complexMap("IMCOS", complexCos),
-		complexMap("IMSINH", complexSinh),
-		complexMap("IMCOSH", complexCosh),
+		complexMap("IMSIN", rounded(sineParts)),
+		complexMap("IMCOS", rounded(cosineParts)),
+		complexMap("IMSINH", rounded(sinhParts)),
+		complexMap("IMCOSH", rounded(coshParts)),
 		complexMap("IMEXP", func(a, b float64) (float64, float64) {
 			e := math.Exp(a)
 			return float64(e * math.Cos(b)), float64(e * math.Sin(b))
 		}),
 		tangents("IMTAN", 1),
 		tangents("IMCOT", -1),
-		reciprocals("IMSEC", 1, false, func(a, b float64) (float64, float64) {
-			re, im := complexCos(a, b)
-			return re, -im
-		}),
-		reciprocals("IMCSC", -1, false, func(a, b float64) (float64, float64) {
-			re, im := complexSin(a, b)
-			return re, -im
-		}),
-		reciprocals("IMSECH", 1, true, func(a, b float64) (float64, float64) {
-			re, im := complexCosh(a, b)
-			return re, -im
-		}),
-		reciprocals("IMCSCH", -1, true, func(a, b float64) (float64, float64) {
-			re, im := complexSinh(a, b)
-			return re, -im
-		}),
+		reciprocals("IMSEC", 1, false, cosineParts),
+		reciprocals("IMCSC", -1, false, sineParts),
+		reciprocals("IMSECH", 1, true, coshParts),
+		reciprocals("IMCSCH", -1, true, sinhParts),
 		logarithm("IMLN", 0),
 		logarithm("IMLOG10", 10),
 		logarithm("IMLOG2", 2),

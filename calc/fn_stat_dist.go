@@ -53,8 +53,8 @@ func normal(x []float64) Value {
 	if x[2] <= 0 {
 		return numError
 	}
-	z := (x[0] - x[1]) / x[2]
-	return either(x[3], func() float64 { return special.NormalCDF(z) }, func() float64 { return special.NormalDensity(z) / x[2] })
+	z := special.Sum(x[0], -x[1]).Over(x[2])
+	return either(x[3], func() float64 { return special.NormalCDFOf(z).Hi }, func() float64 { return special.NormalDensityOf(z).Over(x[2]).Hi })
 }
 
 func normalInv(x []float64) Value {
@@ -71,9 +71,9 @@ func lognormal(x []float64) Value {
 	if x[0] <= 0 || x[2] <= 0 {
 		return numError
 	}
-	z := (math.Log(x[0]) - x[1]) / x[2]
-	return either(arg(x, 3, 1), func() float64 { return special.NormalCDF(z) }, func() float64 {
-		return special.NormalDensity(z) / float64(x[0]*x[2])
+	z := special.Log(special.D(x[0])).Plus(-x[1]).Over(x[2])
+	return either(arg(x, 3, 1), func() float64 { return special.NormalCDFOf(z).Hi }, func() float64 {
+		return special.NormalDensityOf(z).Div(special.Prod(x[0], x[2])).Hi
 	})
 }
 
@@ -107,10 +107,11 @@ func gammaDist(x []float64) Value {
 	if v < 0 || a <= 0 || b <= 0 {
 		return numError
 	}
-	return either(x[3], func() float64 { return special.GammaP(a, v/b) }, func() float64 {
+	w := special.D(v).Over(b)
+	return either(x[3], func() float64 { return special.GammaPOf(a, w) }, func() float64 {
 		switch {
 		case v > 0:
-			return special.GammaDensity(a, v/b) / b
+			return special.GammaDensity(a, w).Over(b).Hi
 		case a == 1:
 			return 1 / b
 		case a < 1:
@@ -141,13 +142,21 @@ func weibull(x []float64) Value {
 	if v < 0 || a <= 0 || b <= 0 {
 		return numError
 	}
-	power := math.Pow(v/b, a)
-	return either(x[3], func() float64 { return -math.Expm1(-power) }, func() float64 {
+	var w, power special.DD
+	if v > 0 {
+		w = special.D(v).Over(b)
+		power = special.Pow(w, a)
+	}
+	return either(x[3], func() float64 { return -special.Expm1(power.Neg()).Hi }, func() float64 {
 		// Excel gives 0 at 0 for every shape.
 		if v == 0 {
 			return 0
 		}
-		return float64(a / b * math.Exp(float64((a-1)*math.Log(v/b))-power))
+		e := special.Exp(special.Log(w).Mul(special.Sum(a, -1)).Sub(power))
+		if e.Hi == 0 {
+			return 0
+		}
+		return special.D(a).Over(b).Mul(e).Hi
 	})
 }
 
@@ -162,7 +171,7 @@ func chiSquare(x []float64) Value {
 	return either(x[2], func() float64 { return special.GammaP(df/2, v/2) }, func() float64 {
 		switch {
 		case v > 0:
-			return special.GammaDensity(df/2, v/2) / 2
+			return special.GammaDensity(df/2, special.D(v/2)).Hi / 2
 		case df == 2:
 			return 0.5
 		case df < 2:
@@ -190,8 +199,19 @@ func chiSquareInv(x []float64) Value {
 
 func chiSquareRightInv(x []float64) Value {
 	p, df := x[0], math.Trunc(x[1])
-	if p <= 0 || p > 1 || !freedom(df) {
+	if p <= 0 || p > 1 || !(df >= 1) {
 		return numError
+	}
+	// Excel does not apply the limit on the degrees of freedom here. Past it
+	// the quantile is its Cornish-Fisher expansion (Abramowitz and Stegun
+	// 26.4.17 and 26.2.49), whose further terms are below the last bit.
+	if df > 1e10 {
+		if p == 1 {
+			return NumberValue(0)
+		}
+		z := -special.NormalInv(p)
+		s := math.Sqrt(2 * df)
+		return NumberValue(df + (float64(z*s) + float64(2.0/3*(float64(z*z)-1)) + float64(z*(float64(z*z)-7))/(9*s)))
 	}
 	return NumberValue(2 * special.GammaQInv(df/2, p))
 }
@@ -271,7 +291,7 @@ func fisherF(x []float64) Value {
 	if v < 0 || !freedom(a) || !freedom(b) {
 		return numError
 	}
-	return either(x[3], func() float64 { l, _ := special.FCDF(v, a, b); return l }, func() float64 {
+	return either(x[3], func() float64 { l, _ := special.FCDF(special.D(v), a, b); return l }, func() float64 {
 		switch {
 		case v > 0:
 			return special.FDensity(v, a, b)
@@ -289,7 +309,7 @@ func fisherRight(x []float64) Value {
 	if v < 0 || !freedom(a) || !freedom(b) {
 		return numError
 	}
-	_, upper := special.FCDF(v, a, b)
+	_, upper := special.FCDF(special.D(v), a, b)
 	return NumberValue(upper)
 }
 
@@ -314,17 +334,21 @@ func beta(v, a, b, lo, hi, cumulative float64) Value {
 	if a <= 0 || b <= 0 || v < lo || v > hi || lo == hi {
 		return numError
 	}
-	z := (v - lo) / (hi - lo)
+	width := special.Sum(hi, -lo)
+	z, rest := special.Sum(v, -lo).Div(width), special.Sum(hi, -v).Div(width)
 	// At the ends Excel gives 0 for the density, even where it is infinite,
 	// except for some small parameters.
-	if cumulative == 0 && (z == 0 && a <= 1 && b <= 1 || z == 1 && b <= 1) {
+	if cumulative == 0 && (z.Hi == 0 && a <= 1 && b <= 1 || rest.Hi == 0 && b <= 1) {
 		return numError
 	}
-	return either(cumulative, func() float64 { return special.BetaI(a, b, z) }, func() float64 {
-		if z == 0 || z == 1 {
+	return either(cumulative, func() float64 {
+		i, _ := special.BetaBoth(a, b, z, rest)
+		return i.Hi
+	}, func() float64 {
+		if z.Hi == 0 || rest.Hi == 0 {
 			return 0
 		}
-		return special.BetaDensity(a, b, z) / (hi - lo)
+		return special.BetaDensity(a, b, z, rest).Div(width).Hi
 	})
 }
 
@@ -345,7 +369,7 @@ func binomial(x []float64) Value {
 	if x[3] == 0 && p == 1 && k == 0 && n > 0 {
 		return numError
 	}
-	return either(x[3], func() float64 { return special.BinomialCDF(k, n, p) }, func() float64 { return special.Binomial(k, n, p) })
+	return either(x[3], func() float64 { return special.BinomialCDF(k, n, p) }, func() float64 { return special.Binomial(k, n, p).Hi })
 }
 
 func binomialRange(c *Call, x []float64) Value {
@@ -355,15 +379,15 @@ func binomialRange(c *Call, x []float64) Value {
 		return numError
 	}
 	if to == from {
-		return NumberValue(special.Binomial(from, n, p))
+		return NumberValue(special.Binomial(from, n, p).Hi)
 	}
 	if to-from < 1000 {
-		s := 0.0
+		var s special.DD
 		for k := from; k <= to; k++ {
 			c.Step(1)
-			s += special.Binomial(k, n, p)
+			s = s.Add(special.Binomial(k, n, p))
 		}
-		return NumberValue(s)
+		return NumberValue(s.Hi)
 	}
 	return NumberValue(special.BinomialCDF(to, n, p) - special.BinomialCDF(from-1, n, p))
 }
@@ -376,7 +400,9 @@ func binomialInv(x []float64) Value {
 	lo, hi := -1.0, n
 	for hi-lo > 1 {
 		mid := math.Floor((lo + hi) / 2)
-		if special.BinomialCDF(mid, n, p) >= alpha {
+		// Where the probability equals the criterion, Excel's own sum falls
+		// just short of it, so a tie within rounding does not reach it.
+		if special.BinomialCDF(mid, n, p) > alpha*(1+0x1p-50) {
 			hi = mid
 		} else {
 			lo = mid
@@ -391,7 +417,7 @@ func negativeBinomial(x []float64) Value {
 		return numError
 	}
 	return either(arg(x, 3, 0), func() float64 { return special.BetaI(s, f+1, p) }, func() float64 {
-		return float64(s / (s + f) * special.Binomial(s, s+f, p))
+		return special.NegativeBinomial(f, s, p)
 	})
 }
 
@@ -424,25 +450,24 @@ func (c *Call) hypergeometric(x []float64, cumulative bool) Value {
 		return numError
 	}
 	lowest, highest := max(0, n-(size-successes)), min(n, successes)
-	density := func(k float64) float64 {
+	density := func(k float64) special.DD {
 		switch {
 		case k < lowest || k > highest:
-			return 0
+			return special.D(0)
 		case n == 0 || n == size:
-			return 1
+			return special.D(1)
 		}
-		p := n / size
-		return special.Binomial(k, successes, p) * special.Binomial(n-k, size-successes, p) / special.Binomial(n, size, p)
+		return special.Hypergeometric(k, n, successes, size)
 	}
 	if !cumulative {
-		return NumberValue(density(k))
+		return NumberValue(density(k).Hi)
 	}
-	s := 0.0
+	var s special.DD
 	for i := lowest; i <= min(k, highest); i++ {
 		c.Step(1)
-		s += density(i)
+		s = s.Add(density(i))
 	}
-	return NumberValue(min(s, 1))
+	return NumberValue(min(s.Hi, 1))
 }
 
 func init() {

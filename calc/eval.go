@@ -340,6 +340,11 @@ func (c *Call) result(v Value) Value {
 	if a := v.Areas(); len(a) == 1 && !c.fits(a[0].Rows(), a[0].Cols()) {
 		return ErrorValue(ErrorSpill)
 	}
+	// Before dynamic arrays a formula that names a range showed one cell of
+	// it.
+	if v.kind == KindReference && c.e.legacy && !c.array {
+		v = c.intersect(v)
+	}
 	v = c.Value(v)
 	if a := v.Array(); a != nil && !c.fits(a.rows, a.cols) {
 		return ErrorValue(ErrorSpill)
@@ -624,6 +629,12 @@ func (c *Call) name(n *NameNode) Value {
 	}
 	if v, ok := c.definedName(n.Sheet, n.Name); ok {
 		return v
+	}
+	// The name of a table stands for its rows of data.
+	if n.Sheet.IsZero() && c.e.tables != nil {
+		if _, ok := c.e.tables.Table(c.at, n.Name); ok {
+			return c.table(&TableNode{Table: n.Name})
+		}
 	}
 	if f, ok := c.e.functions.Lookup(n.Name); ok && n.Sheet.IsZero() {
 		return lambdaValue(&Lambda{builtin: f})

@@ -207,6 +207,13 @@ func convert(c *Call, args []Value) Value {
 		if fromSymbol == toSymbol && fromMultiplier == toMultiplier {
 			return NumberValue(x)
 		}
+		// Kelvin and Rankine share their zero, so only the size differs.
+		if fromSymbol == "Rank" && (toSymbol == "K" || toSymbol == "kel") {
+			return NumberValue(float64(x*fromMultiplier) * 5 / 9 / toMultiplier)
+		}
+		if toSymbol == "Rank" && (fromSymbol == "K" || fromSymbol == "kel") {
+			return NumberValue(float64(x*fromMultiplier) * 9 / 5 / toMultiplier)
+		}
 		base := celsius(fromSymbol, float64(x*fromMultiplier), false)
 		return NumberValue(celsius(toSymbol, base, true) / toMultiplier)
 	}

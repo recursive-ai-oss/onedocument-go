@@ -281,6 +281,9 @@ func TestImplicitIntersectionMode(t *testing.T) {
 	if got := evalText(t, b, at, "A1:A3*2", calc.ImplicitIntersection()); got != "6" {
 		t.Errorf("legacy formula: %s, want 6", got)
 	}
+	if got := evalText(t, b, calc.Cell{Sheet: "Sheet1", Row: 2, Col: 4}, "A1:A3", calc.ImplicitIntersection()); got != "2" {
+		t.Errorf("legacy range: %s, want 2", got)
+	}
 	if got := evalText(t, b, at, "{=A1:A3*2}", calc.ImplicitIntersection()); got != "{2;4;6}" {
 		t.Errorf("legacy array formula: %s", got)
 	}

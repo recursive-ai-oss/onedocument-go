@@ -8,6 +8,10 @@ grid008 fn362
 grid009 pr222
 
 # Random numbers: Excel drew others.
+look015 look015.t9560
+look015 look015.t9561
+look015 look015.t9563
+look016 look016.t9619
 math ma4105
 math ma4108
 math ma4111
@@ -26,6 +30,19 @@ math ma4177
 math ma4183
 math ma4185
 math ma4188
+math ma4192
+math ma4196
+math ma4204
+math ma4205
+math ma4223
+math ma4243
+math ma4252
+math ma4254
+math ma4261
+math ma4273
+math ma4278
+math ma4304
+math ma4309
 
 # Excel reports #SPILL! because of where the formula sat on its sheet; the
 # larger one is also above the limit on array cells.
@@ -33,26 +50,20 @@ math ma4103
 math ma4104
 
 # The degrees of freedom are past the documented limit of 10^10, which Excel
-# does not apply to these inverses; what it answers is not accurate.
+# does not apply to these inverses. Its answers there are about 2.7 parts in
+# 10^4 from the true quantile, which is what is computed.
 statistical st9053
 statistical st9062
 statistical st9071
 statistical st9080
 statistical st9089
-statistical st9098
 statistical st9125
 statistical st9143
 statistical st9152
 statistical st9161
 statistical st9170
 statistical st9179
-statistical st9188
 statistical st9215
-
-# The cumulative probability equals the criterion exactly; Excel's own sum
-# falls just short of it.
-statistical st11446
-statistical st11546
 
 # BESSELI, BESSELJ, BESSELK and BESSELY: Excel approximates them to about eight
 # digits. The values here are the accurate ones.
@@ -100,24 +111,15 @@ engineering eng.BESSELY.10
 engineering eng.BESSELY.x3
 engineering eng.BESSELY.x5
 
-# The last digits differ. Excel's iterations and powers stop short of full
-# precision. By at most 2 parts in 10^11; where exact arithmetic was worked
-# out (F.DIST.RT with 2 degrees of freedom) the value here is the closer.
-engineering eng.IMCOT.x3
-engineering eng.IMSEC.10
-engineering eng.IMCSC.1
-engineering eng.IMCSC.18
-engineering eng.IMCSC.x3
-engineering eng.IMSINH.10
-engineering eng.IMSECH.0
-engineering eng.IMSECH.16
-engineering eng.IMCSCH.16
-engineering eng.IMLOG10.2
-engineering eng.IMLOG2.16
+# Excel's last digits differ from the exact value of the formula. The value
+# here is that exact value, rounded once.
+financial fin.FV.0
+financial fin.CUMPRINC.x3
+financial fin.EFFECT.0
+financial fin.EFFECT.6
 math ma2698
 statistical st5977
 statistical st5992
-statistical st6002
 statistical st6007
 statistical st6107
 statistical st6112
@@ -125,24 +127,13 @@ statistical st6117
 statistical st6142
 statistical st6202
 statistical st6205
-statistical st6469
-statistical st6724
-statistical st6769
-statistical st6869
-statistical st6914
 statistical st7388
-statistical st7467
+statistical st7460
 statistical st7469
 statistical st7485
-statistical st8010
 statistical st8052
-statistical st8100
 statistical st8118
-statistical st8154
-statistical st8190
 statistical st8208
-statistical st8244
-statistical st8291
 statistical st8315
 statistical st8379
 statistical st8397
@@ -164,18 +155,16 @@ statistical st8580
 statistical st8609
 statistical st8610
 statistical st8613
-statistical st8831
-statistical st8921
+statistical st8725
+statistical st8726
+statistical st8829
+statistical st8919
 statistical st8994
 statistical st9083
 statistical st9084
 statistical st9173
 statistical st9174
-statistical st9310
-statistical st9397
-statistical st9412
 statistical st9436
-statistical st9443
 statistical st9445
 statistical st9448
 statistical st9451
@@ -201,27 +190,35 @@ statistical st9798
 statistical st9807
 statistical st9810
 statistical st9825
+statistical st9828
 statistical st9834
 statistical st9845
 statistical st9906
+statistical st9909
 statistical st9915
 statistical st9933
 statistical st9942
 statistical st9945
 statistical st9960
+statistical st9963
 statistical st9969
 statistical st9980
 statistical st10041
+statistical st10044
 statistical st10050
 statistical st10337
 statistical st10417
-statistical st10540
-statistical st10543
-statistical st11029
-statistical st11175
-statistical st11371
 statistical st11668
 statistical st11669
+statistical st11683
+statistical st11684
+statistical st11685
+statistical st11686
+statistical st11687
+statistical st11774
+statistical st11776
+statistical st11784
+statistical st11786
 statistical st12012
 statistical st12027
 statistical st12042
@@ -244,16 +241,24 @@ statistical st12207
 statistical st12216
 statistical st12217
 statistical st12555
-statistical st12557
 statistical st12573
-statistical st12594
-statistical st12612
-statistical st12623
 statistical st12646
 statistical st12648
 statistical st12720
 statistical st12722
 statistical st12735
+
+# The parts of a complex number are written with 15 digits. Each part here is
+# the float64 nearest the exact value, written so; the last digit Excel
+# writes differs.
+engineering eng.IMCSC.1
+engineering eng.IMCSC.18
+engineering eng.IMSECH.0
+engineering eng.IMSECH.16
+engineering eng.IMCSCH.1
+engineering eng.IMCSCH.16
+engineering eng.IMCSCH.18
+engineering eng.IMLOG2.16
 
 # DETECTLANGUAGE asks an online service. Nothing is fetched here, so the
 # answer is that of Excel without a connection.
@@ -309,42 +314,15 @@ financial fin.YIELD.12
 financial fin.YIELD.13
 financial fin.YIELD.14
 financial fin.YIELD.15
-financial fin.YIELD.18
 financial fin.ODDFYIELD.0
 financial fin.ODDFYIELD.1
 financial fin.ODDFYIELD.2
 financial fin.ODDFYIELD.3
 financial fin.ODDFYIELD.4
 financial fin.ODDFYIELD.5
-financial fin.ODDFYIELD.8
-
-# Excel's last digits differ from the exact value of the formula.
-financial fin.FV.0
-financial fin.CUMPRINC.0
-financial fin.CUMPRINC.x3
-financial fin.EFFECT.6
 
 # NOW was recorded at a time of day the test clock does not repeat.
 datetime dt1
-
-# Excel drew its own random numbers.
-look015 look015.t9560
-look015 look015.t9561
-look015 look015.t9563
-look016 look016.t9619
-math ma4192
-math ma4196
-math ma4204
-math ma4205
-math ma4223
-math ma4243
-math ma4252
-math ma4254
-math ma4261
-math ma4273
-math ma4278
-math ma4304
-math ma4309
 
 # A list of sort orders for one SORTBY key answers {"a",0} in Excel, which no
 # reading of the arguments explains; it is refused here.

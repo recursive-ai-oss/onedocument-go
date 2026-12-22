@@ -20,7 +20,7 @@ func init() {
 		if !r.ok() {
 			return 0
 		}
-		return r.solveYield(price, int(b.frequency), b.price)
+		return r.solveYield(price, b.payment*b.frequency/100, int(b.frequency), b.price)
 	})
 	toolPak("ODDLPRICE", 7, 8, func(r *argReader) float64 {
 		b, yld := oddLast(r)

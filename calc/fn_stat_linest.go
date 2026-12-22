@@ -1,6 +1,10 @@
 package calc
 
-import "math"
+import (
+	"math"
+
+	"recursiveai.org/go/onedocument/internal/special"
+)
 
 // LINEST, LOGEST, TREND and GROWTH: least squares with any number of
 // variables.
@@ -90,25 +94,33 @@ func (c *Call) designOf(args []Value, logs bool) (design, ErrorCode) {
 	return d, 0
 }
 
-// fit is a least squares solution.
+// fit is a least squares solution, worked in double-double so that what is
+// derived from it is good to the last bit.
 type fit struct {
-	b    float64
-	m    []float64 // by variable
-	used int       // variables that are no combination of others
+	b    special.DD
+	m    []special.DD // by variable
+	used int          // variables that are no combination of others
 	// inverse of the triangle R with X = QR, for the standard errors; a
 	// column of a dropped variable is zero.
-	inverse [][]float64
-	means   []float64
+	inverse [][]special.DD
+	means   []special.DD
 	// sums of squares of the regression and of what is left
-	explained, residual float64
+	explained, residual special.DD
 }
 
-func dot(a, b []float64) float64 {
-	s := 0.0
+func dot(a, b []special.DD) special.DD {
+	var s special.DD
 	for i := range a {
-		s += float64(a[i] * b[i])
+		s = s.Add(a[i].Mul(b[i]))
 	}
 	return s
+}
+
+// less takes p times q from v.
+func less(v []special.DD, p special.DD, q []special.DD) {
+	for t := range v {
+		v[t] = v[t].Sub(p.Mul(q[t]))
+	}
 }
 
 // solve fits d by the modified Gram-Schmidt process. With a constant term the
@@ -117,91 +129,87 @@ func dot(a, b []float64) float64 {
 func (c *Call) solveFit(d design, constant bool) fit {
 	n, k := len(d.y), len(d.x)
 	c.cube(n, k, 2*k)
-	f := fit{m: make([]float64, k), means: make([]float64, k)}
-	meanY := 0.0
+	f := fit{m: make([]special.DD, k), means: make([]special.DD, k)}
+	var meanY special.DD
 	if constant {
-		meanY = meanOf(d.y)
+		meanY, _ = special.Moments(d.y)
 	}
-	q := make([][]float64, k)
-	r := make([][]float64, k)
+	q := make([][]special.DD, k)
+	r := make([][]special.DD, k)
 	used := make([]bool, k)
 	for j := range k {
-		v := make([]float64, n)
+		v := make([]special.DD, n)
 		if constant {
-			f.means[j] = meanOf(d.x[j])
+			f.means[j], _ = special.Moments(d.x[j])
 		}
 		for i, x := range d.x[j] {
-			v[i] = x - f.means[j]
+			v[i] = special.D(x).Sub(f.means[j])
 		}
-		size := math.Sqrt(dot(v, v))
-		r[j] = make([]float64, k)
+		size := math.Sqrt(dot(v, v).Hi)
+		r[j] = make([]special.DD, k)
 		for range 2 { // a second pass restores orthogonality
 			for i := range j {
 				if used[i] {
 					p := dot(q[i], v)
-					r[i][j] += p
-					for t := range v {
-						v[t] -= float64(p * q[i][t])
-					}
+					r[i][j] = r[i][j].Add(p)
+					less(v, p, q[i])
 				}
 			}
 		}
-		norm := math.Sqrt(dot(v, v))
-		if norm <= size*1e-10 || norm == 0 {
+		norm := dot(v, v).Sqrt()
+		if norm.Hi <= size*1e-10 || norm.Hi == 0 {
 			continue
 		}
 		used[j] = true
 		f.used++
 		r[j][j] = norm
 		for t := range v {
-			v[t] /= norm
+			v[t] = v[t].Div(norm)
 		}
 		q[j] = v
 	}
-	rest := make([]float64, n)
+	rest := make([]special.DD, n)
 	for i, y := range d.y {
-		rest[i] = y - meanY
+		rest[i] = special.D(y).Sub(meanY)
 	}
 	total := dot(rest, rest)
-	z := make([]float64, k)
+	z := make([]special.DD, k)
 	for j := range k {
 		if used[j] {
 			z[j] = dot(q[j], rest)
-			for t := range rest {
-				rest[t] -= float64(z[j] * q[j][t])
-			}
+			less(rest, z[j], q[j])
 		}
 	}
 	f.residual = dot(rest, rest)
-	if f.residual <= total*1e-30 {
-		f.residual = 0
+	if f.residual.Hi <= total.Hi*1e-30 {
+		f.residual = special.D(0)
 	}
-	f.explained = total - f.residual
-	f.inverse = make([][]float64, k)
+	f.explained = total.Sub(f.residual)
+	f.inverse = make([][]special.DD, k)
 	for i := range k {
-		f.inverse[i] = make([]float64, k)
+		f.inverse[i] = make([]special.DD, k)
 	}
 	for j := range k {
 		if !used[j] {
 			continue
 		}
-		f.inverse[j][j] = 1 / r[j][j]
+		f.inverse[j][j] = special.D(1).Div(r[j][j])
 		for i := j - 1; i >= 0; i-- {
 			if !used[i] {
 				continue
 			}
-			s := 0.0
+			var s special.DD
 			for t := i + 1; t <= j; t++ {
-				s += float64(r[i][t] * f.inverse[t][j])
+				s = s.Add(r[i][t].Mul(f.inverse[t][j]))
 			}
-			f.inverse[i][j] = -s / r[i][i]
+			f.inverse[i][j] = s.Neg().Div(r[i][i])
 		}
 	}
 	for i := range k {
 		f.m[i] = dot(f.inverse[i], z)
 	}
 	if constant {
-		f.b = meanY - dot(f.m, f.means)
+		f.b = meanY.Sub(dot(f.m, f.means))
 	}
 	return f
 }
@@ -250,9 +258,9 @@ func estimate(logs bool) func(*Call, []Value) Value {
 		}
 		// The coefficients stand in the reverse order of the variables.
 		for j := range k {
-			out.data[j] = back(f.m[k-1-j])
+			out.data[j] = back(f.m[k-1-j].Hi)
 		}
-		out.data[k] = back(f.b)
+		out.data[k] = back(f.b.Hi)
 		if !statistics {
 			return ArrayValue(out)
 		}
@@ -260,42 +268,42 @@ func estimate(logs bool) func(*Call, []Value) Value {
 		if constant {
 			df--
 		}
-		variance := 0.0
+		var variance special.DD
 		if df > 0 {
-			variance = f.residual / float64(df)
+			variance = f.residual.Over(float64(df))
 		}
 		width := k + 1
 		for j := range k {
 			row := f.inverse[k-1-j]
-			out.data[width+j] = NumberValue(math.Sqrt(float64(variance * dot(row, row))))
+			out.data[width+j] = NumberValue(variance.Mul(dot(row, row)).Sqrt().Hi)
 		}
 		if constant {
 			// se² of b = s² (1/n + m' (X'X)⁻¹ m) over the means m.
-			sum := 1 / float64(len(d.y))
+			sum := special.D(1).Over(float64(len(d.y)))
 			for j := range k {
-				p := 0.0
+				var p special.DD
 				for i := range k {
-					p += float64(f.means[i] * f.inverse[i][j])
+					p = p.Add(f.means[i].Mul(f.inverse[i][j]))
 				}
-				sum += float64(p * p)
+				sum = sum.Add(p.Mul(p))
 			}
-			out.data[width+k] = NumberValue(math.Sqrt(float64(variance * sum)))
+			out.data[width+k] = NumberValue(variance.Mul(sum).Sqrt().Hi)
 		}
-		total := f.explained + f.residual
+		total := f.explained.Add(f.residual)
 		r2 := 1.0
-		if total != 0 {
-			r2 = f.explained / total
+		if total.Hi != 0 {
+			r2 = f.explained.Div(total).Hi
 		}
 		out.data[2*width] = NumberValue(r2)
-		out.data[2*width+1] = NumberValue(math.Sqrt(variance))
-		if f.used > 0 && variance > 0 {
-			out.data[3*width] = NumberValue(f.explained / float64(f.used) / variance)
+		out.data[2*width+1] = NumberValue(variance.Sqrt().Hi)
+		if f.used > 0 && variance.Hi > 0 {
+			out.data[3*width] = NumberValue(f.explained.Over(float64(f.used)).Div(variance).Hi)
 		} else {
 			out.data[3*width] = numError
 		}
 		out.data[3*width+1] = NumberValue(float64(df))
-		out.data[4*width] = NumberValue(f.explained)
-		out.data[4*width+1] = NumberValue(f.residual)
+		out.data[4*width] = NumberValue(f.explained.Hi)
+		out.data[4*width+1] = NumberValue(f.residual.Hi)
 		return ArrayValue(out)
 	}
 }
@@ -360,7 +368,11 @@ func trend(logs bool) func(*Call, []Value) Value {
 		f := c.solveFit(d, constant)
 		out := c.NewArray(rows, cols)
 		for i, x := range at {
-			y := f.b + dot(f.m, x)
+			sum := f.b
+			for j, v := range x {
+				sum = sum.Add(f.m[j].Times(v))
+			}
+			y := sum.Hi
 			if logs {
 				y = math.Exp(y)
 			}

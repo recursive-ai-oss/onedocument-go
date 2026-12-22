@@ -162,13 +162,16 @@ func aggregate(c *Call, args []Value) Value {
 	s.filtered = true
 	if n <= 13 {
 		for _, a := range args[2:] {
-			if a.kind != KindReference && a.kind != KindError {
+			if a.kind != KindReference && a.kind != KindError || threeDimensional(a) {
 				return ErrorValue(ErrorValueError)
 			}
 		}
 		return c.summarize(n, args[2:], s)
 	}
 	if len(args) != 4 {
+		return ErrorValue(ErrorValueError)
+	}
+	if threeDimensional(args[2]) {
 		return ErrorValue(ErrorValueError)
 	}
 	var x []float64
@@ -204,6 +207,18 @@ func aggregate(c *Call, args []Value) Value {
 		}
 		return quartile(x, k, true)
 	}, args[3])
+}
+
+// threeDimensional reports a reference across sheets, which AGGREGATE
+// refuses where SUBTOTAL takes it.
+func threeDimensional(v Value) bool {
+	areas := v.Areas()
+	for _, a := range areas {
+		if a.Sheet != areas[0].Sheet {
+			return true
+		}
+	}
+	return false
 }
 
 func cmpError(a, b ErrorCode) ErrorCode {

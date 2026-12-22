@@ -1,6 +1,10 @@
 package calc
 
-import "math"
+import (
+	"math"
+
+	"recursiveai.org/go/onedocument/internal/special"
+)
 
 // The time value of money. Every function here follows the annuity equation
 //
@@ -17,15 +21,15 @@ func init() {
 			return -(fv + float64(pmt*n))
 		}
 		q, q1 := compound(rate, n)
-		if q == 0 || rate == -1 {
+		if q.Hi == 0 || rate == -1 {
 			r.fail(ErrorDiv0)
 			return 0
 		}
-		return -(fv + pmt*(1+float64(rate*t))*q1/rate) / q
+		return -special.Prod(rate, t).Plus(1).Times(pmt).Mul(q1).Over(rate).Plus(fv).Div(q).Hi
 	})
 	classic("PMT", 3, 5, func(r *argReader) float64 {
 		rate, n, pv, fv, t := r.num(0), r.num(1), r.num(2), r.num(3), paymentType(r.num(4))
-		return payment(r, rate, n, pv, fv, t)
+		return payment(r, rate, n, pv, fv, t).Hi
 	})
 	classic("NPER", 3, 5, func(r *argReader) float64 {
 		rate, pmt, pv, fv, t := r.num(0), r.num(1), r.num(2), r.num(3), paymentType(r.num(4))
@@ -46,11 +50,11 @@ func init() {
 	})
 	classic("IPMT", 4, 6, func(r *argReader) float64 {
 		pmt, principal := periodPayment(r)
-		return pmt - principal
+		return pmt.Sub(principal).Hi
 	})
 	classic("PPMT", 4, 6, func(r *argReader) float64 {
 		_, principal := periodPayment(r)
-		return principal
+		return principal.Hi
 	})
 	classic("ISPMT", 4, 4, func(r *argReader) float64 {
 		rate, per, n, pv := r.num(0), r.num(1), r.num(2), r.num(3)
@@ -70,7 +74,7 @@ func init() {
 	toolPak("EFFECT", 2, 2, func(r *argReader) float64 {
 		nominal, periods := r.num(0), r.whole(1)
 		r.require(nominal > 0 && periods >= 1)
-		return power(1+nominal/periods, periods) - 1
+		return special.Expm1(special.Log1p(special.D(nominal).Over(periods)).Times(periods)).Hi
 	})
 	toolPak("NOMINAL", 2, 2, func(r *argReader) float64 {
 		effective, periods := r.num(0), r.whole(1)
@@ -102,18 +106,15 @@ func paymentType(t float64) float64 {
 // Products are wrapped in float64 so that no processor fuses them with the
 // addition that follows, which would change the last digit.
 
-// compound returns (1+rate)^n and that less one. While the growth is small
-// the second is computed directly, which keeps the digits a subtraction from
-// the first would lose.
-func compound(rate, n float64) (q, q1 float64) {
+// compound returns (1+rate)^n and that less one, without the rounding of
+// 1+rate, which would be multiplied by the number of periods.
+func compound(rate, n float64) (q, q1 special.DD) {
 	if rate > -1 {
-		if e := n * math.Log1p(rate); e < math.Ln2 {
-			q1 = math.Expm1(e)
-			return q1 + 1, q1
-		}
+		e := special.Log1p(special.D(rate)).Times(n)
+		return special.Exp(e), special.Expm1(e)
 	}
-	q = power(1+rate, n)
-	return q, q - 1
+	q = special.D(power(1+rate, n))
+	return q, q.Plus(-1)
 }
 
 func futureValue(rate, n, pmt, pv, t float64) float64 {
@@ -121,44 +122,45 @@ func futureValue(rate, n, pmt, pv, t float64) float64 {
 		return -(pv + float64(pmt*n))
 	}
 	q, q1 := compound(rate, n)
-	return -(float64(pv*q) + pmt*(1+float64(rate*t))*q1/rate)
+	annuity := special.Prod(rate, t).Plus(1).Times(pmt).Mul(q1).Over(rate)
+	return -q.Times(pv).Add(annuity).Hi
 }
 
-func payment(r *argReader, rate, n, pv, fv, t float64) float64 {
+func payment(r *argReader, rate, n, pv, fv, t float64) special.DD {
 	if !r.ok() {
-		return 0
+		return special.D(0)
 	}
 	if rate == 0 {
 		r.require(n != 0)
-		return -(fv + pv) / n
+		return special.Sum(fv, pv).Over(n).Neg()
 	}
 	q, q1 := compound(rate, n)
-	den := (1 + float64(rate*t)) * q1
-	r.require(den != 0)
-	return -(fv + float64(pv*q)) * rate / den
+	den := special.Prod(rate, t).Plus(1).Mul(q1)
+	r.require(den.Hi != 0)
+	return q.Times(pv).Plus(fv).Times(rate).Div(den).Neg()
 }
 
 // principalPart is what the payment of one period repays. It is computed on
 // its own, not as the payment less the interest, which would cancel to noise
 // when nearly all of a payment is interest.
-func principalPart(rate, per, n, pmt, pv, fv, t float64) float64 {
+func principalPart(rate, per, n float64, pmt special.DD, pv, fv, t float64) special.DD {
 	switch {
 	case rate == 0 || t == 1 && per == 1:
 		return pmt
 	}
 	_, q1 := compound(rate, n)
 	grown, _ := compound(rate, per-1-t)
-	return -(pv + fv) * rate * grown / q1
+	return special.Sum(pv, fv).Neg().Times(rate).Mul(grown).Div(q1)
 }
 
 // periodPayment returns one payment and the principal in it, for IPMT and PPMT.
-func periodPayment(r *argReader) (pmt, principal float64) {
+func periodPayment(r *argReader) (pmt, principal special.DD) {
 	rate, per, n := r.num(0), r.num(1), r.num(2)
 	pv, fv, t := r.num(3), r.num(4), paymentType(r.num(5))
 	r.require(per >= 1 && per < n+1)
 	pmt = payment(r, rate, n, pv, fv, t)
 	if !r.ok() {
-		return 0, 0
+		return special.D(0), special.D(0)
 	}
 	return pmt, principalPart(rate, per, n, pmt, pv, fv, t)
 }
@@ -173,14 +175,16 @@ func cumulative(r *argReader) (interest, principal float64) {
 	if !r.ok() {
 		return 0, 0
 	}
+	var paidInterest, repaid special.DD
 	for per := first; per <= last; per++ {
 		r.c.Step(1)
 		part := principalPart(rate, per, n, pmt, pv, 0, t)
 		if t == 0 || per > 1 {
-			interest += pmt - part
+			paidInterest = paidInterest.Add(pmt.Sub(part))
 		}
-		principal += part
+		repaid = repaid.Add(part)
 	}
+	interest, principal = paidInterest.Hi, repaid.Hi
 	// Over the whole life the loan is repaid exactly.
 	if first == 1 && last == n {
 		principal = -pv

@@ -67,6 +67,19 @@ func TestFamilies(t *testing.T) {
 		{plain, `ARRAYTOTEXT(TRANSPOSE({1,2;3,4}),1)`, `"{1,3;2,4}"`},
 		{plain, `ARRAYTOTEXT(TEXTSPLIT("a=1;b","=",";"),1)`, `"{""a"",""1"";""b"",#N/A}"`},
 
+		// The name of a table is its data, and only SUBTOTAL takes a
+		// reference across sheets.
+		{plain, `ROWS(Sales)`, "3"},
+		{plain, `AGGREGATE(9,4,Sheet1:Sheet3!A1)`, "#VALUE!"},
+		{plain, `SUBTOTAL(9,Sheet1:Sheet3!A1)`, "1101"},
+
+		// A tie falls short, and 1/b is read at 15 digits.
+		{plain, `BINOM.INV(5,0.5,0.5)`, "3"},
+		{plain, `ROUND((-8)^0.333333333333333,9)`, "-2"},
+		{plain, `(-8)^0.333333333`, "#NUM!"},
+		{plain, `CHISQ.INV.RT(0.5,1E+11)`, "99999999999.3333"},
+		{plain, `CHISQ.INV(0.5,1E+11)`, "#NUM!"},
+
 		// Lookups and references.
 		{plain, `SUM(XLOOKUP(2,A1:A3,A1:B3))`, "22"},
 		{plain, `SUM(XLOOKUP(1,A1:A3,B1:B3):XLOOKUP(3,A1:A3,B1:B3))`, "60"},
@@ -95,7 +108,9 @@ func TestFamilies(t *testing.T) {
 
 		// Services give Excel's offline answer unless the resolver has one.
 		{plain, `WEBSERVICE("https://example.com")`, "#VALUE!"},
-		{plain, `FILTERXML("<a/>","/a")`, "#VALUE!"},
+		{plain, `FILTERXML("<a><b>2</b><b>x</b></a>","//b")`, `{2;"x"}`},
+		{plain, `FILTERXML("<a/>","//b")`, "#VALUE!"},
+		{plain, `FILTERXML("<a/>","count(/a)")`, "#VALUE!"},
 		{plain, `RTD("p","","t")`, "#N/A"},
 		{plain, `TRANSLATE("cat","en","fr")`, "#CONNECT!"},
 		{plain, `STOCKHISTORY("X",1)`, "#CONNECT!"},

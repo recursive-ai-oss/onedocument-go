@@ -38,9 +38,9 @@ func TestInverses(t *testing.T) {
 		near(t, "GammaQInv", GammaQ(3.5, GammaQInv(3.5, p)), p, 1e-11)
 		near(t, "BetaInv", BetaI(2, 7, BetaInv(2, 7, p)), p, 1e-11)
 		near(t, "TTailsInv", TTails(TTailsInv(p, 9), 9), p, 1e-11)
-		_, upper := FCDF(FUpperInv(p, 4, 12), 4, 12)
+		_, upper := FCDF(D(FUpperInv(p, 4, 12)), 4, 12)
 		near(t, "FUpperInv", upper, p, 1e-11)
-		lower, _ := FCDF(FLowerInv(p, 4, 12), 4, 12)
+		lower, _ := FCDF(D(FLowerInv(p, 4, 12)), 4, 12)
 		near(t, "FLowerInv", lower, p, 1e-11)
 	}
 }
@@ -50,7 +50,7 @@ func TestDiscrete(t *testing.T) {
 	for _, n := range []float64{20, 5000} {
 		sum := 0.0
 		for k := 0.0; k <= 12; k++ {
-			sum += Binomial(k, n, 0.002)
+			sum += Binomial(k, n, 0.002).Hi
 		}
 		near(t, "BinomialCDF", BinomialCDF(12, n, 0.002), sum, 1e-12)
 	}
@@ -59,4 +59,26 @@ func TestDiscrete(t *testing.T) {
 		sum += Poisson(k, 30)
 	}
 	near(t, "PoissonCDF", PoissonCDF(40, 30), sum, 1e-12)
+}
+
+// The distribution is whole at the largest degrees of freedom Excel takes.
+func TestLargeShape(t *testing.T) {
+	// P(a,a) = 1/2 + 1/(3 sqrt(2 pi a)) + ... (DLMF 8.11.12).
+	a := 5e9
+	near(t, "GammaP(a,a)", GammaP(a, a), 0.5+1/(3*math.Sqrt(2*math.Pi*a)), 1e-9)
+}
+
+// Values from a computation at 50 digits, which the double-double forms must
+// reach to the last bit or the one beside it.
+func TestPrecision(t *testing.T) {
+	near(t, "BetaI(2.5, 4, 0.3)", BetaI(2.5, 4, 0.3), 0.3521975859067672, 0x1p-52)
+	near(t, "BetaI(1000, 1000, 0.5)", BetaI(1000, 1000, 0.5), 0.5, 0x1p-52)
+	near(t, "GammaQ(5.35, 9.15)", GammaQ(5.35, 9.15), 0.0667121648983043, 0x1p-52)
+	near(t, "GammaP(9, 0.05)", GammaP(9, 0.05), 5.145507386761035e-18, 0x1p-52)
+	near(t, "TTails(2, 1000)", TTails(2, 1000), 0.04577034649325164, 0x1p-52)
+	near(t, "TDensity(10, 1e11)", TDensity(10, 1e11), 7.694598815204851e-23, 0x1p-52)
+	near(t, "NormalCDF(-3.5)", NormalCDF(-3.5), 0.00023262907903552504, 0x1p-52)
+	near(t, "Poisson(60, 0.5)", Poisson(60, 0.5), 6.322344693288229e-101, 0x1p-52)
+	near(t, "Binomial(30, 100, 0.25).Hi", Binomial(30, 100, 0.25).Hi, 0.045753807610486724, 0x1p-52)
+	near(t, "Lgamma(D(0.3)).Hi", Lgamma(D(0.3)).Hi, 1.0957979948180756, 0x1p-52)
 }

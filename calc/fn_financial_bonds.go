@@ -251,12 +251,19 @@ func yield(r *argReader) float64 {
 		paid := pr/100 + float64(b.a/b.e*rate/b.frequency)
 		return (redemption/100 + rate/b.frequency - paid) / paid * b.frequency * b.e / (b.e - b.a)
 	}
-	return r.solveYield(pr, frequency, func(y float64) float64 { return b.price(r.c, y) })
+	return r.solveYield(pr, rate, frequency, func(y float64) float64 { return b.price(r.c, y) })
 }
 
 // solveYield finds the yield at which a price, which falls as the yield rises,
-// is the one given, to the last digit.
-func (r *argReader) solveYield(target float64, frequency int, price func(float64) float64) float64 {
+// is the one given, to the last digit. Excel looks for it by Newton's method
+// from the coupon rate, and gives #NUM! for a price so far above the bond's
+// that the first step leaves the yields there are.
+func (r *argReader) solveYield(target, rate float64, frequency int, price func(float64) float64) float64 {
+	at := price(rate)
+	if slope := (price(rate+1e-6) - at) / 1e-6; !(rate+(target-at)/slope > -float64(frequency)) {
+		r.fail(ErrorNum)
+		return 0
+	}
 	low, high := -float64(frequency), 1.0
 	for price(high) > target {
 		r.c.Step(1)

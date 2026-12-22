@@ -11,104 +11,131 @@ package special
 import "math"
 
 const (
-	lnSqrt2Pi = 0.91893853320467274178032973640562
-	sqrt2Pi   = 2.5066282746310005024157652848110
-	epsilon   = 0x1p-53
+	sqrt2Pi = 2.5066282746310005024157652848110
+	epsilon = 0x1p-53
 	// maxTerms bounds every series and continued fraction. Those here need
 	// about the square root of their largest parameter.
 	maxTerms = 200000
+	// Past this parameter a series or fraction has thousands of terms, and
+	// they are summed in float64 to bound the time taken.
+	preciseLimit = 1e5
+	// converged is where a double-double series or fraction stops.
+	converged = 1e-22
 )
 
-// stirlingError is ln Γ(x) - (x-1/2) ln x + x - ln √(2π), the correction to
-// Stirling's approximation (DLMF 5.11.1), for x > 0.
-func stirlingError(x float64) float64 {
-	if x < 15 {
-		g, _ := math.Lgamma(x)
-		return g - float64((x-0.5)*math.Log(x)) + x - lnSqrt2Pi
-	}
-	// The terms of DLMF 5.11.1 are B2k / (2k (2k-1) x^(2k-1)).
-	y := 1 / float64(x*x)
-	s := 1.0 / 156
-	s = float64(s*y) - 691.0/360360
-	s = float64(s*y) + 1.0/1188
-	s = float64(s*y) - 1.0/1680
-	s = float64(s*y) + 1.0/1260
-	s = float64(s*y) - 1.0/360
-	s = float64(s*y) + 1.0/12
-	return s / x
+// gammaKernel is x^a e^-x / Γ(a).
+func gammaKernel(a float64, x DD) DD {
+	return Exp(Log(x).Times(a).Sub(x).Sub(Lgamma(D(a))))
 }
 
-// gammaKernel is x^a e^-x / Γ(a), computed without the cancellation that the
-// logarithms of large values would bring.
-func gammaKernel(a, x float64) float64 {
-	if a < 10 {
-		g, _ := math.Lgamma(a)
-		return math.Exp(float64(a*math.Log(x)) - x - g)
+// gammaBoth returns the regularised incomplete gamma functions P(a,x) and
+// Q(a,x) = 1-P(a,x); the smaller of the two is the accurate one.
+func gammaBoth(a float64, x DD) (p, q DD) {
+	switch {
+	case x.Hi <= 0:
+		return D(0), D(1)
+	case math.IsInf(x.Hi, 0):
+		return D(1), D(0)
+	case x.Hi < a+1:
+		p = gammaSeries(a, x)
+		return p, D(1).Sub(p)
 	}
-	return math.Exp(-deviance(a, x)-stirlingError(a)) * math.Sqrt(a) / sqrt2Pi
-}
-
-// deviance is a ln(a/x) + x - a, the term Loader calls bd0 ("Fast and accurate
-// computation of binomial probabilities", 2000). Near a = x it uses his series.
-func deviance(a, x float64) float64 {
-	if math.Abs(a-x) < 0.1*(a+x) {
-		v := (a - x) / (a + x)
-		s := float64((a - x) * v)
-		e := 2 * a * v
-		v2 := float64(v * v)
-		for j := 1; j < 1000; j++ {
-			e = float64(e * v2)
-			next := s + e/float64(2*j+1)
-			if next == s {
-				break
-			}
-			s = next
-		}
-		return s
-	}
-	return float64(a*math.Log(a/x)) + x - a
+	q = gammaFraction(a, x)
+	return D(1).Sub(q), q
 }
 
 // GammaP is the regularised lower incomplete gamma function P(a,x) for a > 0
 // and x >= 0.
 func GammaP(a, x float64) float64 {
-	if x <= 0 {
-		return 0
-	}
-	if x < a+1 {
-		return gammaSeries(a, x)
-	}
-	return 1 - gammaFraction(a, x)
+	p, _ := gammaBoth(a, D(x))
+	return p.Hi
+}
+
+// GammaPOf is GammaP of a double-double x.
+func GammaPOf(a float64, x DD) float64 {
+	p, _ := gammaBoth(a, x)
+	return p.Hi
 }
 
 // GammaQ is 1 - P(a,x), accurate when it is small.
 func GammaQ(a, x float64) float64 {
-	if x <= 0 {
-		return 1
-	}
-	if x < a+1 {
-		return 1 - gammaSeries(a, x)
-	}
-	return gammaFraction(a, x)
+	_, q := gammaBoth(a, D(x))
+	return q.Hi
+}
+
+// GammaQOf is GammaQ of a double-double x.
+func GammaQOf(a float64, x DD) float64 {
+	_, q := gammaBoth(a, x)
+	return q.Hi
 }
 
 // gammaSeries is P(a,x) by DLMF 8.11.4.
-func gammaSeries(a, x float64) float64 {
-	term := 1 / a
+func gammaSeries(a float64, x DD) DD {
+	k := gammaKernel(a, x)
+	if a > preciseLimit {
+		// Near x = a the series takes some 8.5 times the square root of a.
+		term := 1 / a
+		sum := term
+		for n := 1; n < 8*maxTerms; n++ {
+			term = float64(term * (x.Hi / (a + float64(n))))
+			sum += term
+			if term < sum*epsilon {
+				break
+			}
+		}
+		return k.Times(sum)
+	}
+	term := D(1).Over(a)
 	sum := term
 	for n := 1; n < maxTerms; n++ {
-		term = float64(term * (x / (a + float64(n))))
-		sum += term
-		if term < sum*epsilon {
+		term = term.Mul(x.Div(Sum(a, float64(n))))
+		sum = sum.Add(term)
+		if term.Hi < sum.Hi*converged {
 			break
 		}
 	}
-	return float64(sum * gammaKernel(a, x))
+	return sum.Mul(k)
 }
 
 // gammaFraction is Q(a,x) by the continued fraction DLMF 8.9.2, evaluated
 // with the modified Lentz algorithm.
-func gammaFraction(a, x float64) float64 {
+func gammaFraction(a float64, x DD) DD {
+	const tiny = 1e-300
+	k := gammaKernel(a, x)
+	if k.Hi == 0 {
+		return k
+	}
+	if a > preciseLimit {
+		return k.Times(gammaFractionFloat(a, x.Hi))
+	}
+	b := x.Plus(1 - a)
+	c := D(1 / tiny)
+	d := D(1).Div(b)
+	h := d
+	for i := 1; i < maxTerms; i++ {
+		an := Sum(float64(i), -a).Times(-float64(i))
+		b = b.Plus(2)
+		d = an.Mul(d).Add(b)
+		if math.Abs(d.Hi) < tiny {
+			d = D(tiny)
+		}
+		c = b.Add(an.Div(c))
+		if math.Abs(c.Hi) < tiny {
+			c = D(tiny)
+		}
+		d = D(1).Div(d)
+		delta := d.Mul(c)
+		h = h.Mul(delta)
+		if math.Abs(delta.Plus(-1).Hi) <= converged {
+			break
+		}
+	}
+	return h.Mul(k)
+}
+
+// gammaFractionFloat is the fraction of gammaFraction in float64, for a
+// parameter so large that it takes thousands of terms.
+func gammaFractionFloat(a, x float64) float64 {
 	const tiny = 1e-300
 	b := x + 1 - a
 	c := 1 / tiny
@@ -132,13 +159,13 @@ func gammaFraction(a, x float64) float64 {
 			break
 		}
 	}
-	return float64(h * gammaKernel(a, x))
+	return h
 }
 
 // GammaDensity is the density of the gamma distribution with shape a and
 // scale 1 at x > 0.
-func GammaDensity(a, x float64) float64 {
-	return gammaKernel(a, x) / x
+func GammaDensity(a float64, x DD) DD {
+	return Exp(Log(x).Mul(Sum(a, -1)).Sub(x).Sub(Lgamma(D(a))))
 }
 
 // GammaPInv returns x with P(a,x) = p, for 0 <= p < 1.
@@ -163,9 +190,9 @@ func GammaQInv(a, q float64) float64 {
 	return solve(func(x float64) bool { return GammaQ(a, x) <= q }, math.MaxFloat64)
 }
 
-// solve returns the least x in (0, max] for which reached is true, given that
-// it is false below some point and true above. It halves the number of floats
-// between the bounds, so it takes at most 64 steps.
+// solve returns the least x in (0, max] for which reached is true, given
+// that it is true from some point on. It halves the interval between two
+// neighbouring floating-point representations, which takes at most 63 steps.
 func solve(reached func(float64) bool, max float64) float64 {
 	lo, hi := uint64(0), math.Float64bits(max)
 	for hi-lo > 1 {

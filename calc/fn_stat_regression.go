@@ -150,8 +150,13 @@ func zTest(c *Call, args []Value) Value {
 	if sigma <= 0 {
 		return numError
 	}
-	z := (meanOf(data) - x) / (sigma / math.Sqrt(float64(len(data))))
-	return NumberValue(special.NormalCDF(-z))
+	mean, squares := special.Moments(data)
+	spread := special.D(sigma)
+	if !given {
+		spread = squares.Over(float64(len(data) - 1)).Sqrt()
+	}
+	z := mean.Plus(-x).Div(spread.Div(special.D(float64(len(data))).Sqrt()))
+	return NumberValue(special.NormalCDFOf(z.Neg()).Hi)
 }
 
 // tTest is the chance of Student's t-test: paired, of two samples with one
@@ -169,7 +174,10 @@ func tTest(c *Call, args []Value) Value {
 	if (tails != 1 && tails != 2) || kind < 1 || kind > 3 {
 		return numError
 	}
-	var t, df float64
+	var (
+		t  special.DD
+		df float64
+	)
 	if kind == 1 {
 		var d []float64
 		if _, code := c.pairs(args[0], args[1], func(a, b float64) { d = append(d, a-b) }); code != 0 {
@@ -178,12 +186,12 @@ func tTest(c *Call, args []Value) Value {
 		if len(d) < 2 {
 			return ErrorValue(ErrorDiv0)
 		}
-		mean, squares := moments(d)
-		if squares == 0 {
+		mean, squares := special.Moments(d)
+		if squares.Hi == 0 {
 			return ErrorValue(ErrorDiv0)
 		}
 		n := float64(len(d))
-		t, df = mean/math.Sqrt(squares/(n-1)/n), n-1
+		t, df = mean.Div(squares.Over(n-1).Over(n).Sqrt()), n-1
 	} else {
 		x, code := c.collect(args[:1])
 		if code != 0 {
@@ -196,29 +204,33 @@ func tTest(c *Call, args []Value) Value {
 		if len(x) < 2 || len(y) < 2 {
 			return ErrorValue(ErrorDiv0)
 		}
-		mx, sx := moments(x)
-		my, sy := moments(y)
+		mx, sx := special.Moments(x)
+		my, sy := special.Moments(y)
 		n, m := float64(len(x)), float64(len(y))
-		var se2 float64
+		var se2 special.DD
 		if kind == 2 {
 			df = n + m - 2
-			se2 = float64((sx + sy) / df * (1/n + 1/m))
+			se2 = sx.Add(sy).Over(df).Mul(special.D(1).Over(n).Add(special.D(1).Over(m)))
 		} else {
-			a, b := sx/(n-1)/n, sy/(m-1)/m
-			se2 = a + b
-			df = float64(se2*se2) / (float64(a*a)/(n-1) + float64(b*b)/(m-1))
+			a, b := sx.Over(n-1).Over(n), sy.Over(m-1).Over(m)
+			se2 = a.Add(b)
+			df = se2.Mul(se2).Div(a.Mul(a).Over(n - 1).Add(b.Mul(b).Over(m - 1))).Hi
 		}
-		if se2 == 0 {
+		if se2.Hi == 0 {
 			return ErrorValue(ErrorDiv0)
 		}
-		t = (mx - my) / math.Sqrt(se2)
+		t = mx.Sub(my).Div(se2.Sqrt())
 	}
-	return NumberValue(special.TTails(math.Abs(t), df) * tails / 2)
+	if t.Hi < 0 {
+		t = t.Neg()
+	}
+	return NumberValue(special.TTailsOf(t, df).Times(tails / 2).Hi)
 }
 
 // fTest is the two-tailed chance that two samples have the same variance.
 func fTest(c *Call, args []Value) Value {
-	var v, n [2]float64
+	var n [2]float64
+	var v [2]special.DD
 	var samples [2][]float64
 	// An error in either sample comes before a sample that does not vary.
 	for i := range 2 {
@@ -236,9 +248,11 @@ func fTest(c *Call, args []Value) Value {
 		if s.num == 0 {
 			return ErrorValue(ErrorDiv0)
 		}
-		v[i], n[i] = s.num, float64(len(x))
+		n[i] = float64(len(x))
+		_, squares := special.Moments(x)
+		v[i] = squares.Over(n[i] - 1)
 	}
-	lower, upper := special.FCDF(v[0]/v[1], n[0]-1, n[1]-1)
+	lower, upper := special.FCDF(v[0].Div(v[1]), n[0]-1, n[1]-1)
 	return NumberValue(min(1, 2*min(lower, upper)))
 }
 

@@ -1,6 +1,10 @@
 package calc
 
-import "strings"
+import (
+	"strings"
+
+	"recursiveai.org/go/onedocument/internal/xpath"
+)
 
 // Functions that Excel answers with help from outside the workbook: a web
 // request, a data feed, an online service or a connected database. Nothing is
@@ -8,7 +12,7 @@ import "strings"
 // otherwise each gives what Excel gives when it cannot reach the source.
 
 // ServiceResolver answers the functions that depend on something outside the
-// workbook: WEBSERVICE, FILTERXML, RTD, TRANSLATE, DETECTLANGUAGE,
+// workbook: WEBSERVICE, RTD, TRANSLATE, DETECTLANGUAGE,
 // STOCKHISTORY, IMAGE, PY, COPILOT, FIELDVALUE and the CUBE functions.
 type ServiceResolver interface {
 	// Service returns the result of the named function (upper case, without
@@ -48,7 +52,7 @@ func init() {
 	}
 	register(
 		scalar(service("WEBSERVICE", 1, 1, ErrorValueError, checkURL)),
-		service("FILTERXML", 2, 2, ErrorValueError, nil),
+		Function{Name: "FILTERXML", MinArgs: 2, MaxArgs: 2, Eval: filterXML},
 		service("RTD", 3, 255, ErrorNA, nil),
 		scalar(service("TRANSLATE", 1, 3, ErrorConnect, checkLanguages)),
 		scalar(Function{Name: "DETECTLANGUAGE", MinArgs: 1, MaxArgs: 1, Eval: detectLanguage}),
@@ -66,6 +70,51 @@ func init() {
 		service("CUBEVALUE", 1, 255, ErrorName, nil),
 		Function{Name: "ENCODEURL", MinArgs: 1, MaxArgs: 1, Eval: textMap(encodeURL)},
 	)
+}
+
+// filterXML is FILTERXML: the nodes of an XML text that an XPath 1.0
+// expression selects, one per row, each read as a number where it is one.
+// Nothing selected, XML that does not parse, an expression that is not one and
+// an expression whose value is not a set of nodes are all #VALUE!.
+func filterXML(c *Call, args []Value) Value {
+	var text [2]string
+	for i, a := range args {
+		s, code := ToText(a)
+		if code != 0 {
+			return ErrorValue(code)
+		}
+		// Longer than any cell holds.
+		if len(s) > MaxTextLength && textLen(s) > MaxTextLength {
+			return ErrorValue(ErrorValueError)
+		}
+		text[i] = s
+	}
+	c.Step(len(text[0]))
+	doc, err := xpath.Parse([]byte(text[0]))
+	if err != nil {
+		return ErrorValue(ErrorValueError)
+	}
+	found, err := doc.Select(text[1], c.Step)
+	if err != nil || len(found) == 0 {
+		return ErrorValue(ErrorValueError)
+	}
+	value := func(s string) Value {
+		if f, ok := ParseNumber(s, c.NumberContext()); ok {
+			return NumberValue(f)
+		}
+		return c.text(s)
+	}
+	if len(found) == 1 {
+		return value(found[0])
+	}
+	out := c.NewArray(len(found), 1)
+	if out == nil {
+		return ErrorValue(ErrorCalc)
+	}
+	for i, s := range found {
+		out.data[i] = value(s)
+	}
+	return ArrayValue(out)
 }
 
 // maxURL is the longest address WEBSERVICE takes.

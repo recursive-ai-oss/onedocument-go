@@ -2,6 +2,7 @@ package calc
 
 import (
 	"math"
+	"strconv"
 	"strings"
 )
 
@@ -261,9 +262,10 @@ func Power(a, b float64) Value {
 			}
 			break
 		}
-		inv := 1 / b
-		n := math.Round(inv)
-		if math.Abs(inv-n) > math.Abs(inv)*1e-15 || math.Mod(n, 2) == 0 {
+		// Excel reads 1/b at 15 digits: it takes the root when that is an
+		// odd whole number.
+		n, _ := strconv.ParseFloat(strconv.FormatFloat(1/b, 'g', 15, 64), 64)
+		if math.Trunc(n) != n || math.Mod(n, 2) == 0 {
 			return ErrorValue(ErrorNum)
 		}
 		return NumberValue(-math.Pow(-a, b))

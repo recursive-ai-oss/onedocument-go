@@ -121,3 +121,15 @@ func Example_workbookFacts() {
 	// "ringo"
 	// 42
 }
+
+// FILTERXML reads the XML it is given; nothing is fetched.
+func ExampleEvaluator_Eval_filterXML() {
+	f, err := calc.Parse(`SUM(FILTERXML("<order><item qty='2'/><item qty='3'/></order>","//item/@qty"))`)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	v, _ := calc.NewEvaluator(nil).Eval(context.Background(), f, calc.Cell{})
+	fmt.Println(v.Num())
+	// Output: 5
+}
