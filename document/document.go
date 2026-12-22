@@ -380,6 +380,24 @@ func (d *Document) WriteToContext(ctx context.Context, w io.Writer) (int64, erro
 	return d.pkg.WriteToContext(ctx, w)
 }
 
+// WriteZipTo is [Document.WriteTo] as a zip package, whatever form the document
+// was read from.
+func (d *Document) WriteZipTo(w io.Writer) (int64, error) {
+	if err := d.flush(); err != nil {
+		return 0, err
+	}
+	return d.pkg.WriteZipTo(w)
+}
+
+// WriteFlatTo is [Document.WriteTo] as a Flat OPC file, one XML document that
+// holds every part.
+func (d *Document) WriteFlatTo(w io.Writer) (int64, error) {
+	if err := d.flush(); err != nil {
+		return 0, err
+	}
+	return d.pkg.WriteFlatTo(w)
+}
+
 // SaveFile writes the document to a temporary file beside path and renames it
 // over path, so a failure leaves an existing file as it was.
 func (d *Document) SaveFile(path string) error {

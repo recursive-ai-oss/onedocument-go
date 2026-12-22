@@ -15,16 +15,141 @@ const maxColumns = 63
 // section. Short rows are filled with empty cells. It fails with
 // [diag.ErrInvalid] for no rows, no columns or more than 63.
 func (c container) AddTable(rows [][]string) (Table, error) {
+	fragment, style, err := c.tableXML(rows)
+	if err != nil {
+		return Table{}, err
+	}
+	t := writer(c.node)
+	var last markup.Node
+	for b := range c.Blocks() {
+		last = b.Node()
+	}
+	if sameStyle(last, style) {
+		if _, err := c.appendBlock(t.el("p", "")); err != nil {
+			return Table{}, err
+		}
+	}
+	n, err := c.appendBlock(fragment)
+	if err != nil {
+		return Table{}, err
+	}
+	// A cell ends with a paragraph.
+	if isW(c.node, "tc") {
+		if _, err := c.appendBlock(t.el("p", "")); err != nil {
+			return Table{}, err
+		}
+	}
+	return Table{c.d, c.part, n}, nil
+}
+
+// blockAt returns the elements of the blocks and checks that i is a place
+// among them or just after them.
+func (c container) blockAt(i int) ([]markup.Node, error) {
+	var blocks []markup.Node
+	for b := range c.Blocks() {
+		blocks = append(blocks, b.Node())
+	}
+	if i < 0 || i > len(blocks) {
+		return nil, invalid("docx.block-index", "no block "+itoa(i))
+	}
+	return blocks, nil
+}
+
+// InsertParagraph inserts a paragraph holding text, without formatting, before
+// the block that [Story.Blocks] yields i-th; i equal to the number of blocks
+// appends. Tabs, line feeds and form feeds in text become tabs, line breaks and
+// page breaks.
+func (c container) InsertParagraph(i int, text string) (Paragraph, error) {
+	blocks, err := c.blockAt(i)
+	if err != nil {
+		return Paragraph{}, err
+	}
+	if i == len(blocks) {
+		return c.AddParagraph(text)
+	}
+	n, err := blocks[i].InsertXMLBefore(writer(c.node).paragraph(text, ""))
+	if err != nil {
+		return Paragraph{}, err
+	}
+	return Paragraph{c.d, c.part, n}, nil
+}
+
+// InsertTable is [Story.AddTable] before the i-th block; i equal to the number
+// of blocks appends. An empty paragraph keeps the table apart from a table of
+// the same style it would otherwise touch.
+func (c container) InsertTable(i int, rows [][]string) (Table, error) {
+	blocks, err := c.blockAt(i)
+	if err != nil {
+		return Table{}, err
+	}
+	if i == len(blocks) {
+		return c.AddTable(rows)
+	}
+	fragment, style, err := c.tableXML(rows)
+	if err != nil {
+		return Table{}, err
+	}
+	empty := writer(c.node).el("p", "")
+	if i > 0 && sameStyle(blocks[i-1], style) {
+		if _, err := blocks[i].InsertXMLBefore(empty); err != nil {
+			return Table{}, err
+		}
+	}
+	n, err := blocks[i].InsertXMLBefore(fragment)
+	if err != nil {
+		return Table{}, err
+	}
+	if sameStyle(blocks[i], style) {
+		if _, err := blocks[i].InsertXMLBefore(empty); err != nil {
+			return Table{}, err
+		}
+	}
+	return Table{c.d, c.part, n}, nil
+}
+
+// sameStyle reports a table of the style. Tables of one style with no
+// paragraph between them are one table (ECMA-376 Part 1, 17.4.37).
+func sameStyle(n markup.Node, style string) bool {
+	if !isW(n, "tbl") {
+		return false
+	}
+	id, _ := childVal(child(n, "tblPr"), "tblStyle")
+	return id == style
+}
+
+// Remove deletes the table. A table cell that would no longer end with a
+// paragraph gets an empty one.
+func (t Table) Remove() error {
+	parent := t.node.Parent()
+	if err := t.node.Remove(); err != nil {
+		return err
+	}
+	if !isW(parent, "tc") {
+		return nil
+	}
+	var last markup.Node
+	for c := range parent.Elements() {
+		last = c
+	}
+	if isW(last, "p") {
+		return nil
+	}
+	_, err := parent.AppendXML(writer(parent).el("p", ""))
+	return err
+}
+
+// tableXML builds a new table and adds the style it uses.
+func (c container) tableXML(rows [][]string) (xml, styleID string, err error) {
 	cols := 0
 	for _, r := range rows {
 		cols = max(cols, len(r))
 	}
 	if cols == 0 || cols > maxColumns {
-		return Table{}, invalid("docx.table", "a table has one to 63 columns and at least one row")
+		return "", "", invalid("docx.table", "a table has one to 63 columns and at least one row")
 	}
 	style, err := c.d.Styles().AddBuiltIn("Table Grid")
 	if err != nil {
-		return Table{}, err
+		return "", "", err
 	}
 	width := Twips(9360)
 	if sections, err := c.d.Sections(); err == nil && len(sections) > 0 {
@@ -52,27 +177,7 @@ func (c container) AddTable(rows [][]string) (Table, error) {
 	}
 	tblPr := t.el("tblPr", t.el("tblStyle", "", "val", style.ID)+t.el("tblW", "", "w", "0", "type", "auto")+
 		t.el("tblLook", "", "val", "04A0", "firstRow", "1", "lastRow", "0", "firstColumn", "1", "lastColumn", "0", "noHBand", "0", "noVBand", "1"))
-	// Two tables that touch would be read as one.
-	var last markup.Node
-	for b := range c.Blocks() {
-		last = b.Node()
-	}
-	if isW(last, "tbl") {
-		if _, err := c.appendBlock(t.el("p", "")); err != nil {
-			return Table{}, err
-		}
-	}
-	n, err := c.appendBlock(t.el("tbl", tblPr+t.el("tblGrid", grid.String())+body.String()))
-	if err != nil {
-		return Table{}, err
-	}
-	// A cell ends with a paragraph.
-	if isW(c.node, "tc") {
-		if _, err := c.appendBlock(t.el("p", "")); err != nil {
-			return Table{}, err
-		}
-	}
-	return Table{c.d, c.part, n}, nil
+	return t.el("tbl", tblPr+t.el("tblGrid", grid.String())+body.String()), style.ID, nil
 }
 
 // xmlWithout returns the XML of the children of n, leaving out those named.

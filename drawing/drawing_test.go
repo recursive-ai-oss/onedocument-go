@@ -45,9 +45,9 @@ func ExampleColor_Resolve() {
 }
 
 func ExampleWordShade() {
-	// The example of ECMA-376 Part 1, 17.3.2.6, without its rounding.
+	// Accent 2 of the Office 2007 theme, darker by a quarter.
 	fmt.Println(drawing.WordShade(drawing.RGB{R: 0xC0, G: 0x50, B: 0x4D}, 0xBF).Hex())
-	// Output: 953735
+	// Output: 943634
 }
 
 func ExampleSheetTint() {

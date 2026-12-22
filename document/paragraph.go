@@ -218,15 +218,19 @@ var contentElements = map[string]bool{"r": true, "hyperlink": true, "fldSimple":
 // ranges stay.
 func (p Paragraph) SetText(text string) error {
 	rPr := ""
+	var first Run
 	for r := range p.Runs() {
 		if n := r.rPr(); !n.IsZero() {
 			rPr = string(n.XML())
 		}
+		first = r
 		break
 	}
+	// A first run of the paragraph itself is kept, with what else it says.
+	keep := text != "" && !first.IsZero() && first.node.Parent() == p.node
 	for c := range p.node.Elements() {
 		name := c.Name()
-		if name.Space == nsW && contentElements[name.Local] || name.Space == nsM || name.Space == nsMC {
+		if (!keep || c != first.node) && (name.Space == nsW && contentElements[name.Local] || name.Space == nsM || name.Space == nsMC) {
 			if err := c.Remove(); err != nil {
 				return err
 			}
@@ -234,6 +238,9 @@ func (p Paragraph) SetText(text string) error {
 	}
 	if text == "" {
 		return nil
+	}
+	if keep {
+		return first.SetText(text)
 	}
 	t := writer(p.node)
 	_, err := p.node.AppendXML(t.el("r", rPr+t.runContent(text, "t")))

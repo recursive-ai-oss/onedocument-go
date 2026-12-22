@@ -8,7 +8,8 @@ type RunFormat struct {
 	StyleID string
 
 	// The typefaces for ASCII, other high ANSI, East Asian and complex script
-	// characters.
+	// characters; "" where the document names none, which Word shows in Times
+	// New Roman.
 	ASCII, HighANSI, EastAsia, ComplexScript string
 	FontHint                                 string
 
@@ -17,7 +18,8 @@ type RunFormat struct {
 	Outline, Shadow, Emboss, Imprint                             bool
 	Hidden, WebHidden, SpecHidden, NoProof, RightToLeft, Complex bool
 
-	// Size is 20 half-points where nothing sets it.
+	// Size and SizeComplex are 0 where the document sets none, which Word
+	// shows at 10 points.
 	Size, SizeComplex HalfPoints
 	// Color is Auto where nothing sets it.
 	Color Color
@@ -217,18 +219,27 @@ func (p Paragraph) runFormat(direct *RunProperties) *RunFormat {
 	m.overlay(table)
 	m.overlay(para)
 	m.overlay(char)
-	// Toggle properties set by styles combine by exclusive or (ECMA-376 Part
-	// 1, 17.7.3): the document default counts only where no style speaks.
+	// Toggle properties set by styles combine by exclusive or, and the document
+	// default counts only where no style speaks (ECMA-376 Part 1, 17.7.3). If
+	// the default is on, Word counts the levels that turn the property off and
+	// keeps it on when their number is even ([MS-OI29500] 2.1.230).
+	defaults := sheet.docRun.toggles()
 	out := m.toggles()
 	levels := [3][12]*Opt[bool]{table.toggles(), para.toggles(), char.toggles()}
 	for i := range out {
-		set, on := false, false
+		set, on, offs := false, false, 0
 		for _, l := range levels {
 			if l[i].set {
 				set, on = true, on != l[i].v
+				if !l[i].v {
+					offs++
+				}
 			}
 		}
 		if set {
+			if defaults[i].v {
+				on = offs%2 == 0
+			}
 			*out[i] = Set(on)
 		}
 	}
@@ -251,17 +262,11 @@ func (d *Document) formatRun(m *RunProperties) *RunFormat {
 		Outline: m.Outline.v, Shadow: m.Shadow.v, Emboss: m.Emboss.v, Imprint: m.Imprint.v,
 		Hidden: m.Hidden.v, WebHidden: m.WebHidden.v, SpecHidden: m.SpecHidden.v, NoProof: m.NoProof.v,
 		RightToLeft: m.RightToLeft.v, Complex: m.Complex.v,
-		Size: m.Size.Or(20), SizeComplex: m.SizeComplex.Or(20),
+		Size: m.Size.v, SizeComplex: m.SizeComplex.v,
 		Color:     Auto,
 		Highlight: m.Highlight.v, VerticalAlign: m.VerticalAlign.v, Position: m.Position.v, Spacing: m.Spacing.v,
 		Scale: m.Scale.Or(100), Kern: m.Kern.v, Emphasis: m.Emphasis.v,
 		Language: m.Language.v, LanguageEastAsia: m.LanguageEastAsia.v, LanguageBidi: m.LanguageBidi.v,
-	}
-	if f.ASCII == "" {
-		f.ASCII = "Times New Roman"
-	}
-	if f.HighANSI == "" {
-		f.HighANSI = f.ASCII
 	}
 	if c, ok := m.Color.Get(); ok {
 		f.Color = th.color(c)

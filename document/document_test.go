@@ -158,7 +158,7 @@ func TestResolution(t *testing.T) {
 	}
 	runs := slices.Collect(ps[0].Runs())
 	a := runs[0].Format()
-	if !a.Bold || !a.Italic || !a.Caps || a.Size != 30 || a.ASCII != "Body" || a.Color != "800000" {
+	if !a.Bold || !a.Italic || !a.Caps || a.Size != 30 || a.ASCII != "Body" || a.Color != "7F0000" {
 		t.Errorf("style chain: %+v", a)
 	}
 	if runs[1].Format().Bold {

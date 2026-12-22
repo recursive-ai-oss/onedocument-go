@@ -133,7 +133,9 @@ func (t Table) info() *tableInfo {
 			ti.props.overlay(w.table)
 		}
 		ti.props.overlay(direct)
-		ti.look = direct.Look.v
+		// Without w:tblLook Word takes the look to be 0x04A0 ([MS-OI29500]
+		// 2.1.160): first row, first column and row bands.
+		ti.look = direct.Look.Or(TableLook{FirstRow: true, FirstColumn: true, BandedRows: true})
 		rows := ti.grid.Rows()
 		for r, row := range t.rowNodes() {
 			stored := cellNodes(row)
@@ -161,15 +163,7 @@ func (ti *tableInfo) conditionsOf(p cellPos, rows int) []int {
 	out := []int{wholeTable}
 	isFirstRow, isLastRow := look.FirstRow && p.row == 0, look.LastRow && p.row+p.rows == rows
 	isFirstCol, isLastCol := look.FirstColumn && p.first, look.LastColumn && p.last
-	if look.BandedColumns {
-		at := p.column
-		if look.FirstColumn {
-			at--
-		}
-		if at >= 0 && !isFirstCol {
-			out = append(out, band1Vert+(at/s.colBand)%2)
-		}
-	}
+	// Word applies column bands after row bands ([MS-OI29500] 2.1.246).
 	if look.BandedRows {
 		at := p.row
 		if look.FirstRow {
@@ -177,6 +171,15 @@ func (ti *tableInfo) conditionsOf(p cellPos, rows int) []int {
 		}
 		if at >= 0 {
 			out = append(out, band1Horz+(at/s.rowBand)%2)
+		}
+	}
+	if look.BandedColumns {
+		at := p.column
+		if look.FirstColumn {
+			at--
+		}
+		if at >= 0 && !isFirstCol {
+			out = append(out, band1Vert+(at/s.colBand)%2)
 		}
 	}
 	for _, c := range []struct {

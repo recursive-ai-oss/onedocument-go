@@ -63,17 +63,17 @@ type RunProperties struct {
 // hierarchy (ECMA-376 Part 1, 17.7.3).
 func (r *RunProperties) toggles() [12]*Opt[bool] {
 	return [12]*Opt[bool]{&r.Bold, &r.BoldComplex, &r.Italic, &r.ItalicComplex, &r.Caps, &r.SmallCaps,
-		&r.Strike, &r.DoubleStrike, &r.Outline, &r.Shadow, &r.Emboss, &r.Imprint}
+		&r.Strike, &r.Outline, &r.Shadow, &r.Emboss, &r.Imprint, &r.Hidden}
 }
 
-var toggleNames = [12]string{"b", "bCs", "i", "iCs", "caps", "smallCaps", "strike", "dstrike", "outline", "shadow", "emboss", "imprint"}
+var toggleNames = [12]string{"b", "bCs", "i", "iCs", "caps", "smallCaps", "strike", "outline", "shadow", "emboss", "imprint", "vanish"}
 
 // flags are the other on/off properties.
 func (r *RunProperties) flags() [6]*Opt[bool] {
-	return [6]*Opt[bool]{&r.Hidden, &r.WebHidden, &r.SpecHidden, &r.NoProof, &r.RightToLeft, &r.Complex}
+	return [6]*Opt[bool]{&r.DoubleStrike, &r.WebHidden, &r.SpecHidden, &r.NoProof, &r.RightToLeft, &r.Complex}
 }
 
-var flagNames = [6]string{"vanish", "webHidden", "specVanish", "noProof", "rtl", "cs"}
+var flagNames = [6]string{"dstrike", "webHidden", "specVanish", "noProof", "rtl", "cs"}
 
 // overlay lays src on r: what src sets wins. Toggle properties are overlaid
 // like any other, as within one level of the hierarchy.

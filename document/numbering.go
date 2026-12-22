@@ -168,6 +168,18 @@ func (s *numberingSheet) abstract(numID int) *abstractList {
 	return a
 }
 
+// defined is level for a level the list need not have.
+func (s *numberingSheet) defined(numID, level int) *listLevel {
+	a := s.abstract(numID)
+	if a == nil {
+		return nil
+	}
+	if l := s.instances[numID].levels[level]; l != nil {
+		return l
+	}
+	return a.levels[level]
+}
+
 // level returns the definition of a level of a list, or nil.
 func (s *numberingSheet) level(numID, level int) *listLevel {
 	a := s.abstract(numID)
@@ -528,7 +540,7 @@ func (d *Document) countLabels() map[markup.Node]Label {
 				}
 				for j := level + 1; j < 9; j++ {
 					restart := j
-					if other := sheet.level(numID, j); other != nil {
+					if other := sheet.defined(numID, j); other != nil {
 						restart = other.RestartAfter.Or(j)
 					}
 					if level < restart {

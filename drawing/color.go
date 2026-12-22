@@ -570,15 +570,33 @@ func SheetTint(c RGB, tint float64) RGB {
 	return c
 }
 
+// wordLum applies f to the luminance the way Word does for theme colours. A
+// grey is scaled exactly. For other colours Word works to a limited precision:
+// holding hue, saturation and luminance to three decimals and truncating the
+// channels gives the values Word stores beside w:themeColor, to within one unit
+// of a channel.
+func wordLum(c RGB, f func(l float64) float64) RGB {
+	h, s, l := toHSL(from8(c))
+	if s == 0 {
+		v := to255(f(l))
+		return RGB{v, v, v}
+	}
+	mil := func(v float64) float64 { return math.Round(float64(v*1000)) / 1000 }
+	l = math.Floor(float64(clamp01(f(mil(l)))*1000)+1e-9) / 1000
+	v := fromHSL(mil(h), mil(s), l, 1)
+	cut := func(x float64) uint8 { return uint8(min(math.Floor(float64(x*255)+0.1), 255)) }
+	return RGB{cut(v.r), cut(v.g), cut(v.b)}
+}
+
 // WordShade applies w:themeShade: the share of the luminance kept, out of 255.
 // ECMA-376 Part 1, 17.3.2.6.
 func WordShade(c RGB, shade uint8) RGB {
-	return scaleLum(c, func(l float64) float64 { return float64(l * (float64(shade) / 255)) })
+	return wordLum(c, func(l float64) float64 { return float64(l * (float64(shade) / 255)) })
 }
 
 // WordTint applies w:themeTint: the luminance moves towards white, keeping the
 // share tint/255 of the difference. ECMA-376 Part 1, 17.3.2.6.
 func WordTint(c RGB, tint uint8) RGB {
 	t := float64(tint) / 255
-	return scaleLum(c, func(l float64) float64 { return float64(l*t) + (1 - t) })
+	return wordLum(c, func(l float64) float64 { return float64(l*t) + (1 - t) })
 }
