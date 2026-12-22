@@ -289,10 +289,21 @@ func (i Item) writeText(b *strings.Builder) {
 
 // Items iterates over the content of the run in order.
 func (r Run) Items() iter.Seq[Item] {
+	return r.items(false)
+}
+
+// items is Items, and with deleted also the text and codes of deletions.
+func (r Run) items(deleted bool) iter.Seq[Item] {
 	return func(yield func(Item) bool) {
 		for c := range kids(r.node) {
 			it := Item{d: r.p.d, part: r.p.part, node: c}
-			switch wName(c) {
+			name := wName(c)
+			if deleted && name == "delText" {
+				name = "t"
+			} else if deleted && name == "delInstrText" {
+				name = "instrText"
+			}
+			switch name {
 			case "t":
 				it.Kind, it.Text = TextItem, c.Text()
 			case "ruby":

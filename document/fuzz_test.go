@@ -16,7 +16,14 @@ func resolveAll(d *document.Document) error {
 	if err != nil {
 		return err
 	}
+	if _, err := d.Revisions(); err != nil {
+		return err
+	}
 	for _, s := range stories {
+		for p := range s.ParagraphsIn(document.Marked) {
+			p.Segments()
+			p.TextIn(document.Original)
+		}
 		for p := range s.Paragraphs() {
 			p.Format()
 			p.MarkFormat()
@@ -61,6 +68,7 @@ func FuzzOpen(f *testing.F) {
 	f.Add(`<w:p><w:pPr><w:pStyle w:val="Loop"/><w:sectPr><w:headerReference r:id="rIdH"/><w:cols w:num="3" w:equalWidth="0"/></w:sectPr></w:pPr></w:p>`,
 		`<w:style w:styleId="Loop"><w:basedOn w:val="Loop"/><w:link w:val="Loop"/></w:style>`,
 		`<w:abstractNum w:abstractNumId="0"><w:numStyleLink w:val="N"/></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>`)
+	f.Add(tracked, "", "")
 	f.Fuzz(func(t *testing.T, body, styles, numbering string) {
 		data := parts(t, map[string]string{"body": body, "styles": styles, "numbering": numbering, "header": "<w:p/>"})
 		d, err := document.OpenBytes(data)
@@ -69,6 +77,15 @@ func FuzzOpen(f *testing.F) {
 		}
 		if err := resolveAll(d); err != nil && !errors.Is(err, diag.ErrFormat) && !errors.Is(err, diag.ErrLimit) {
 			t.Error(err)
+		}
+		// Resolving whatever is tracked must not fail the process; a file
+		// can be too odd to edit, which is an error.
+		for _, resolve := range []func(*document.Document) error{(*document.Document).AcceptAll, (*document.Document).RejectAll} {
+			if d, err := document.OpenBytes(data); err == nil && resolve(d) == nil {
+				if _, err := d.WriteTo(io.Discard); err != nil {
+					t.Error(err)
+				}
+			}
 		}
 	})
 }
