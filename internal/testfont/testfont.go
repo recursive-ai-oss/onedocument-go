@@ -3,7 +3,6 @@ package testfont
 
 import (
 	"encoding/binary"
-	"slices"
 	"unicode/utf16"
 )
 
@@ -13,13 +12,6 @@ import (
 func Build(family string) []byte {
 	const first, last, glyphs = 0x20, 0x7E, 0x7E - 0x20 + 2
 	be := binary.BigEndian
-	words := func(v ...int) []byte {
-		var b []byte
-		for _, x := range v {
-			b = be.AppendUint16(b, uint16(x))
-		}
-		return b
-	}
 	head := make([]byte, 54)
 	be.PutUint32(head, 0x00010000)
 	be.PutUint32(head[12:], 0x5F0F3CF5)
@@ -47,24 +39,5 @@ func Build(family string) []byte {
 
 	tables := map[string][]byte{"cmap": cmap, "glyf": {}, "head": head, "hhea": hhea, "hmtx": hmtx,
 		"loca": make([]byte, 2*(glyphs+1)), "maxp": maxp, "name": name}
-	tags := make([]string, 0, len(tables))
-	for t := range tables {
-		tags = append(tags, t)
-	}
-	slices.Sort(tags)
-	out := be.AppendUint32(nil, 0x00010000)
-	out = append(out, words(len(tags), 0, 0, 0)...)
-	offset := 12 + 16*len(tags)
-	var body []byte
-	for _, t := range tags {
-		out = append(out, t...)
-		out = be.AppendUint32(out, 0)
-		out = be.AppendUint32(out, uint32(offset+len(body)))
-		out = be.AppendUint32(out, uint32(len(tables[t])))
-		body = append(body, tables[t]...)
-		for len(body)%4 != 0 {
-			body = append(body, 0)
-		}
-	}
-	return append(out, body...)
+	return assemble(tables)
 }

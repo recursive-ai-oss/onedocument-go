@@ -416,7 +416,7 @@ func (f *Fonts) shape(p Paragraph, cache *fontCache) (*Shaped, error) {
 				c.kind = kObject
 				it.width = max(0, min(sp.Width, maxTwips*twip))
 				it.height = max(0, min(sp.Height, maxTwips*twip))
-				it.asc, it.desc, c.adv = it.height, 0, it.width
+				it.asc, it.desc, c.adv = it.height, max(0, min(sp.Depth, maxTwips*twip)), it.width
 			default:
 				c.kind = kSoftHyphen
 			}

@@ -92,6 +92,10 @@ type Line struct {
 	// Runs are what is drawn, from left to right.
 	Runs  []Run
 	Break BreakKind
+	// Equations are the equations on the line, from left to right, and Strokes
+	// the lines of theirs that are not along the axes.
+	Equations []Equation
+	Strokes   []Stroke
 	// First and Last mark the first and last line of the paragraph.
 	First, Last bool
 	// Next is the position the following line starts at.
@@ -124,6 +128,13 @@ func (l *Line) move(dx, dy Length) {
 	for i := range l.Runs {
 		l.Runs[i].X += dx
 	}
+	for i := range l.Equations {
+		l.Equations[i].X += dx
+	}
+	for i := range l.Strokes {
+		s := &l.Strokes[i]
+		s.X1, s.Y1, s.X2, s.Y2 = s.X1+dx, s.Y1+dy, s.X2+dx, s.Y2+dy
+	}
 }
 
 // clone is a copy that can be moved without moving l.
@@ -131,6 +142,7 @@ func (l *Line) clone() *Line {
 	c := *l
 	c.Words = slices.Clone(l.Words)
 	c.Runs = slices.Clone(l.Runs)
+	c.Equations, c.Strokes = slices.Clone(l.Equations), slices.Clone(l.Strokes)
 	if l.Label != nil {
 		w := *l.Label
 		c.Label = &w
@@ -247,6 +259,7 @@ func (s *Shaped) Len() int { return len(s.clusters) }
 func (s *Shaped) Line(at int, width Length) Line {
 	n := len(s.clusters)
 	at = max(0, min(at, n))
+	s = s.fitMath(at, width)
 	first := at == 0
 	start := s.p.IndentStart
 	if first {
@@ -396,6 +409,10 @@ func (s *Shaped) set(at, end int, brk BreakKind, width, start, room, labelX Leng
 		}
 	}
 
+	if m := s.mathAt(at); m != nil && m.options.Settings.DisplayDefaults {
+		shift = s.mathShift(m, width, start, used)
+	}
+
 	// Order the clusters as they are seen (UAX #9, L1 and L2).
 	base := uint8(0)
 	if s.p.RightToLeft {
@@ -461,6 +478,7 @@ func (s *Shaped) set(at, end int, brk BreakKind, width, start, room, labelX Leng
 	if hasLabel {
 		s.addLabel(&l, width, labelX+shift)
 	}
+	s.expandMath(&l)
 	s.measure(&l, at, end, hasLabel)
 	return l
 }
@@ -648,8 +666,9 @@ func (s *Shaped) measure(l *Line, at, end int, hasLabel bool) {
 			add(&s.label[i])
 		}
 	}
-	// The paragraph mark counts on the line that holds it.
-	if !found || l.Last {
+	// The paragraph mark counts on the line that holds it, and gives a display
+	// equation the height of a line of text at least.
+	if !found || l.Last || s.mathAt(at) != nil {
 		add(&s.markItem)
 	}
 	natural := asc + desc

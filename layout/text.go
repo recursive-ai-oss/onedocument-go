@@ -107,7 +107,8 @@ const (
 	LineBreakSpan
 	PageBreakSpan
 	ColumnBreakSpan
-	// ObjectSpan is a box of Width by Height that sits on the baseline.
+	// ObjectSpan is a box of Width by Height that sits on the baseline, and
+	// reaches Depth below it.
 	ObjectSpan
 )
 
@@ -119,6 +120,9 @@ type Span struct {
 	// Style is how the span looks; nil is the zero [Style].
 	Style         *Style
 	Width, Height Length
+	// Depth is how far an object reaches below the baseline, under the Height
+	// above it.
+	Depth Length
 	// Source and Start are the caller's: they come back on the [Run] drawn from
 	// the span, Start counted on by the characters before it in the span.
 	Source any

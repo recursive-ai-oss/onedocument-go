@@ -192,6 +192,7 @@ func decorate(p *paraBlock, l *Line, width Length) frag {
 	if below > 0 {
 		add(layerBorder, left-outL, f.h-borderWidth(bottom), right-left+outL+outR, borderWidth(bottom), borderColor(bottom))
 	}
+	paintMath(l, add)
 	for i := range l.Runs {
 		r := &l.Runs[i]
 		st := r.Style

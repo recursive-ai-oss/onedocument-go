@@ -8,6 +8,7 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/equation"
 	"recursiveai.org/go/onedocument/markup"
 )
 
@@ -88,7 +89,7 @@ func LayoutContext(ctx context.Context, d *document.Document, options ...Option)
 	// until a pass finds what it assumed.
 	for pass := 1; ; pass++ {
 		b := &builder{
-			ctx: ctx, doc: d, a: an, fonts: c.fonts, cache: cache, settings: d.LayoutSettings(),
+			ctx: ctx, doc: d, a: an, fonts: c.fonts, cache: cache, settings: d.LayoutSettings(), mathSettings: d.MathSettings(),
 			interval: twips(d.DefaultTabStop()), styles: styles,
 			notes: map[string]bool{}, subs: map[string]Substitution{}, stories: map[storyKey]*story{},
 			prev: prev, used: map[factKey]assumption{}, noteCache: map[noteKey][]frag{}, shownRuns: map[markup.Node]markup.Node{},
@@ -203,17 +204,18 @@ type paraBlock struct {
 func (*paraBlock) isBlock() {}
 
 type builder struct {
-	ctx      context.Context
-	doc      *document.Document
-	fonts    *Fonts
-	cache    *fontCache
-	settings document.LayoutSettings
-	interval Length
-	styles   map[document.RunFormat]*Style
-	notes    map[string]bool
-	subs     map[string]Substitution
-	stories  map[storyKey]*story
-	a        *analysis
+	ctx          context.Context
+	doc          *document.Document
+	fonts        *Fonts
+	cache        *fontCache
+	settings     document.LayoutSettings
+	mathSettings equation.Settings
+	interval     Length
+	styles       map[document.RunFormat]*Style
+	notes        map[string]bool
+	subs         map[string]Substitution
+	stories      map[storyKey]*story
+	a            *analysis
 	// prev holds the values of the pass before, used those this pass took.
 	prev map[factKey]string
 	used map[factKey]assumption
@@ -422,7 +424,7 @@ func (b *builder) spans(p document.Paragraph, out []Span) []Span {
 			}
 		}
 		if it.Kind == document.MathItem {
-			b.note("layout.math-skipped")
+			out = b.math(p, it.Node(), at, out)
 			continue
 		}
 		if run.IsZero() {
@@ -564,6 +566,7 @@ func (b *builder) paragraph(parts []document.Paragraph, pitch Length) (*paraBloc
 		in.Spans = b.spans(part, in.Spans)
 	}
 	b.block, b.para = outer, outerPara
+	in.Spans = splitDisplay(in.Spans)
 	if b.inBody() {
 		pb.frame = b.frameOf(p, f.StyleID)
 	}

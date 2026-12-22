@@ -16,7 +16,8 @@
 // text that goes around them, text boxes, frames and watermarks, and the rules
 // that decide where pages break. The result is a tree of [Page], [Line],
 // [Table] and [Float] values that leads back to the document it came from.
-// Equations are not laid out; what was left out or approximated is listed in
+// Equations are set by package mathbox: their glyphs are runs of their line and
+// their rules fills of the page. What was left out or approximated is listed in
 // [Result.Notes].
 //
 // # Fields
