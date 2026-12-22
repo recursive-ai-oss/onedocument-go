@@ -42,7 +42,7 @@ func (w *Workbook) scopeOf(n markup.Node) string {
 }
 
 func (w *Workbook) definedName(n markup.Node) DefinedName {
-	return DefinedName{Name: attr(n, "name"), Sheet: w.scopeOf(n), Formula: textOf(n),
+	return DefinedName{Name: attr(n, "name"), Sheet: w.scopeOf(n), Formula: shownText(textOf(n)),
 		Comment: attr(n, "comment"), Hidden: attrBool(n, "hidden", false)}
 }
 
@@ -113,7 +113,7 @@ func (w *Workbook) DefineName(d DefinedName) error {
 	if formula == "" {
 		return invalid("xlsx.empty-formula", "a name needs a formula")
 	}
-	e := textElem("definedName", formula)
+	e := textElem("definedName", storedText(formula))
 	e.set("name", d.Name).opt("comment", d.Comment)
 	if d.Sheet != "" {
 		i := slices.Index(w.sheets, w.Sheet(d.Sheet))

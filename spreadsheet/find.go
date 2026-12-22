@@ -98,7 +98,7 @@ func cellHit(cl Cell, text string) textops.Hit {
 // formulaText is the text a search sees for the formula of a cell.
 func formulaText(cl Cell, f formula) string {
 	if f.text != "" {
-		return f.text
+		return shownText(f.text)
 	}
 	got, _ := cl.Formula()
 	return got.Text

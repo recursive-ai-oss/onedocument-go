@@ -185,7 +185,7 @@ func TestRenameName(t *testing.T) {
 	must(t, s.Cell("B1").SetFormula("Rate+LET(Rate,1,Rate)"))
 	must(t, two.Cell("B1").SetFormula("Rate+Sheet1!A1"))
 	must(t, w.RenameName("Rate", "", "Tax"))
-	check(t, "global", append(column(s, "B1"), column(two, "B1")...), []string{"Tax+_xlfn.LET(_xlpm.Rate,1,_xlpm.Rate)", "Rate+Sheet1!A1"})
+	check(t, "global", append(column(s, "B1"), column(two, "B1")...), []string{"Tax+LET(Rate,1,Rate)", "Rate+Sheet1!A1"})
 	name, _ := w.LookupName("Double", "")
 	check(t, "in a name", name.Formula, "Tax*2")
 	must(t, w.RenameName("Rate", "Two", "Local"))

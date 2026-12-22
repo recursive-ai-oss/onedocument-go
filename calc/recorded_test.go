@@ -360,10 +360,22 @@ func clip(s string) string {
 }
 
 func TestStoragePrefixes(t *testing.T) {
+	// Functions the recorded list lacks: Excel saves them so, and [MS-XLSX]
+	// 2.2.2 lists most of them.
+	for _, name := range strings.Fields("BETA.INV FORMULATEXT HYPGEOM.DIST ISFORMULA MAXIFS MINIFS RANK.AVG RANK.EQ") {
+		if got := calc.StoragePrefix(name); got != "_xlfn." {
+			t.Errorf("StoragePrefix(%s) = %q, want _xlfn.", name, got)
+		}
+	}
 	for _, row := range readTSV(t, "testdata/excel/function-prefixes.tsv") {
 		want := ""
 		if len(row) > 1 {
 			want = row[1]
+		}
+		switch row[0] {
+		case "COPILOT", "LONGTEXT", "PYTHON_STR", "PYTHON_TYPE", "PYTHON_TYPENAME", "QUERYSTRING":
+			// The recording build did not know these; [MS-XLSX] 2.2.2 does.
+			want = "_xlfn."
 		}
 		if got := calc.StoragePrefix(row[0]); got != want {
 			t.Errorf("StoragePrefix(%s) = %q, want %q", row[0], got, want)

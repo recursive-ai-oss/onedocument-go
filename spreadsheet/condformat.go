@@ -126,6 +126,7 @@ func threshold(n markup.Node, space string) Threshold {
 	if space == nsX14 {
 		t.Value = textOf(n.Child(nsXM, "f"))
 	}
+	t.Value = shownText(t.Value)
 	return t
 }
 
@@ -143,7 +144,7 @@ func (s *Sheet) rule(n markup.Node, space string) ConditionalRule {
 	for c := range n.Elements() {
 		switch {
 		case c.Is(nsMain, "formula"), c.Is(nsXM, "f"):
-			r.Formulas = append(r.Formulas, textOf(c))
+			r.Formulas = append(r.Formulas, shownText(textOf(c)))
 		case c.Is(space, "colorScale"):
 			var points []Threshold
 			var colors []Color
@@ -193,7 +194,7 @@ func (s *Sheet) rule(n markup.Node, space string) ConditionalRule {
 }
 
 func thresholdElem(t Threshold) *elem {
-	e := el("cfvo", "type", t.Type).opt("val", t.Value)
+	e := el("cfvo", "type", t.Type).opt("val", storedText(t.Value))
 	if t.Exclusive {
 		e.set("gte", "0")
 	}
@@ -289,7 +290,7 @@ func (s *Sheet) AddConditionalFormat(ranges []Range, rules ...ConditionalRule) e
 			}
 		}
 		for _, f := range formulas {
-			x.add(textElem("formula", f))
+			x.add(textElem("formula", storedText(f)))
 		}
 		switch {
 		case r.ColorScale != nil:

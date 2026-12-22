@@ -110,7 +110,7 @@ func (t *Table) Columns() []TableColumn {
 	for _, n := range t.columnNodes() {
 		out = append(out, TableColumn{Name: decodeText(attr(n, "name")),
 			TotalsFunction: attr(n, "totalsRowFunction"), TotalsLabel: attr(n, "totalsRowLabel"),
-			Formula: textOf(n.Child(nsMain, "calculatedColumnFormula"))})
+			Formula: shownText(textOf(n.Child(nsMain, "calculatedColumnFormula")))})
 	}
 	return out
 }

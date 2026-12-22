@@ -56,8 +56,10 @@ const (
 
 // Formula is the formula of a cell.
 type Formula struct {
-	// Text is the formula as stored, without the leading "=". For a cell of a
-	// shared formula it is the text as it reads in this cell.
+	// Text is the formula without the leading "=", as a user reads it: the
+	// prefixes a file stores newer functions with (_xlfn. and the like) are not
+	// shown, and the functions that stand for @ and # are written so. For a
+	// cell of a shared formula it is the text as it reads in this cell.
 	Text string
 	Kind FormulaKind
 	// Range is the range an array or data table formula fills, or the block of
@@ -179,7 +181,8 @@ func (c Cell) Bool() (value, ok bool) {
 	return v.Bool, v.Type == Bool
 }
 
-// Formula returns the formula of the cell, if it has one.
+// Formula returns the formula of the cell, if it has one. Its text is as a
+// user reads it and as [Cell.SetFormula] takes it.
 func (c Cell) Formula() (Formula, bool) {
 	x, fid := c.get()
 	if x == nil || fid == 0 {
@@ -195,6 +198,7 @@ func (c Cell) Formula() (Formula, bool) {
 			out.Text, _ = shiftFormula(a.text, c.ref.Row-a.ref.Row, c.ref.Col-a.ref.Col)
 		}
 	}
+	out.Text = shownText(out.Text)
 	if f.kind == ArrayFormula {
 		r := c.s.data.row(c.ref.Row)
 		if r != nil && r.ext != nil {

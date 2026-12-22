@@ -67,7 +67,7 @@ func ExampleCell_SetSpillFormula() {
 	c.SetSpillFormula(rng("A1:A3"), "SEQUENCE(3)")
 	f, _ := c.Formula()
 	fmt.Println(f.Text, f.Range, f.Spill)
-	// Output: _xlfn.SEQUENCE(3) A1:A3 true
+	// Output: SEQUENCE(3) A1:A3 true
 }
 
 func ExampleSheet_InsertRows() {

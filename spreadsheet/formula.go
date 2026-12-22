@@ -22,6 +22,55 @@ func storedFormula(text string) (string, error) {
 	return text, nil
 }
 
+// storedText returns the formula of a name, a validation or a conditional
+// format as a file holds it, with the prefixes of newer functions
+// ([MS-XLSX] 2.2.2). Text that needs none, or that cannot be read, is returned
+// as it is.
+func storedText(text string) string {
+	return respell(text, func(f *calc.Formula) (string, bool) {
+		stored := f.Format(calc.Stored())
+		return stored, stored != f.Format()
+	})
+}
+
+// shownText returns the formula of a file as a user reads it: without
+// prefixes, and with @ and # for the functions that stand for them.
+func shownText(text string) string {
+	// Every prefix begins so; most formulas have none.
+	if !strings.Contains(strings.ToLower(text), "_xl") {
+		return text
+	}
+	return respell(text, func(f *calc.Formula) (string, bool) {
+		shown := f.Format()
+		return shown, shown != f.Format(calc.Stored()) || shown != text
+	})
+}
+
+// respell rewrites a formula, or each area of a list of them, leaving alone
+// what it cannot read and what f reports unchanged.
+func respell(text string, f func(*calc.Formula) (string, bool)) string {
+	if text == "" {
+		return text
+	}
+	if parsed, err := calc.Parse(text); err == nil {
+		if out, changed := f(parsed); changed && !parsed.Array {
+			return out
+		}
+		return text
+	}
+	parts := splitList(text)
+	if len(parts) < 2 {
+		return text
+	}
+	for i, p := range parts {
+		if _, err := calc.Parse(p); err != nil {
+			return text
+		}
+		parts[i] = respell(p, f)
+	}
+	return strings.Join(parts, ",")
+}
+
 // shiftFormula returns a formula as it reads dRow rows down and dCol columns
 // right of where it is written. It reports false for text it cannot read.
 func shiftFormula(text string, dRow, dCol int) (string, bool) {

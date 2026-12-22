@@ -76,7 +76,7 @@ func (s *Sheet) Validations() []Validation {
 			formula = func(name string) string { return textOf(n.Child(space, name).Child(nsXM, "f")) }
 		}
 		v.Ranges = parseList(list)
-		v.Formula1, v.Formula2 = formula("formula1"), formula("formula2")
+		v.Formula1, v.Formula2 = shownText(formula("formula1")), shownText(formula("formula2"))
 		out = append(out, v)
 	}
 	return out
@@ -108,10 +108,10 @@ func (s *Sheet) AddValidation(v Validation) error {
 	e.opt("promptTitle", encodeText(v.PromptTitle)).opt("prompt", encodeText(v.Prompt))
 	e.set("sqref", formatList(v.Ranges))
 	if v.Formula1 != "" {
-		e.add(textElem("formula1", v.Formula1))
+		e.add(textElem("formula1", storedText(v.Formula1)))
 	}
 	if v.Formula2 != "" {
-		e.add(textElem("formula2", v.Formula2))
+		e.add(textElem("formula2", storedText(v.Formula2)))
 	}
 	return s.addListed("dataValidations", true, e)
 }
