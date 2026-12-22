@@ -6,6 +6,7 @@ import (
 
 	"recursiveai.org/go/onedocument/csv"
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/docbin"
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/presentation"
@@ -26,6 +27,8 @@ var codecs = map[format.Format]codec{
 	format.DOCX: wordCodec(format.DOCX), format.DOCM: wordCodec(format.DOCM),
 	format.DOTX: wordCodec(format.DOTX), format.DOTM: wordCodec(format.DOTM),
 	format.FlatDOCX: wordCodec(format.FlatDOCX),
+
+	format.DOC: {open: openDOC},
 
 	format.XLSX: sheetCodec(format.XLSX), format.XLSM: sheetCodec(format.XLSM),
 	format.XLTX: sheetCodec(format.XLTX), format.XLTM: sheetCodec(format.XLTM),
@@ -65,6 +68,18 @@ func wordCodec(to format.Format) codec {
 				d.WriteToContext, d.WriteZipTo, d.WriteFlatTo)
 		},
 	}
+}
+
+func openDOC(f *File, r io.ReaderAt, size int64) error {
+	opts := []docbin.Option{docbin.WithLimits(f.lim)}
+	if f.password != "" {
+		opts = append(opts, docbin.WithPassword(f.password))
+	}
+	d, losses, err := docbin.Read(r, size, opts...)
+	if err == nil {
+		f.model, f.losses = d, losses
+	}
+	return err
 }
 
 func sheetCodec(to format.Format) codec {

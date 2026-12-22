@@ -137,7 +137,16 @@ func ConvertContext(ctx context.Context, in, out string, opts ...Option) (*diag.
 		return nil, err
 	}
 	defer f.Close()
-	return f.SaveFileContext(ctx, out, opts...)
+	saved, err := f.SaveFileContext(ctx, out, opts...)
+	if err != nil || f.losses == nil || f.losses.Lossless() {
+		return saved, err
+	}
+	report := &diag.LossReport{}
+	report.Merge(f.losses)
+	if saved != nil {
+		report.Merge(saved)
+	}
+	return report, nil
 }
 
 // RenderTemplate fills the template at path with data and writes the document
@@ -169,7 +178,8 @@ func RenderTemplateContext(ctx context.Context, path string, data any, out strin
 	}
 	switch to {
 	case format.Unknown:
-	case format.DOCX, format.DOCM, format.DOTX, format.DOTM:
+	case format.DOCX, format.DOCM, format.DOTX, format.DOTM,
+		format.XLSX, format.XLSM, format.XLTX, format.XLTM:
 		topts = append(topts, template.WithOutputFormat(to))
 	default:
 		return nil, unsupported(to, "rendered from a template")

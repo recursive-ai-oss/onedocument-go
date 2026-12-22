@@ -68,7 +68,7 @@ func WithFormat(f format.Format) Option { return option(func(c *config) { c.inpu
 // shows.
 func WithOutputFormat(f format.Format) Option { return option(func(c *config) { c.output = f }) }
 
-// WithPassword opens an encrypted Office Open XML file.
+// WithPassword opens an encrypted Office Open XML or Word binary file.
 func WithPassword(password string) Option { return option(func(c *config) { c.password = password }) }
 
 // WithTemplateOptions passes options to [template.Open] in [RenderTemplate].
@@ -94,6 +94,8 @@ type File struct {
 	encrypted bool
 	delimiter rune // of delimited text
 	defects   []diag.Defect
+	losses    *diag.LossReport // of reading, or nil
+	password  string           // while the file is being opened
 }
 
 // Open reads the file at path, telling its format from its content, not from
@@ -218,7 +220,9 @@ func open(ctx context.Context, r io.ReaderAt, size int64, c config) (*File, erro
 	if codec.open == nil {
 		return nil, unsupported(f.format, "read")
 	}
+	f.password = c.password
 	err = codec.open(f, input, size)
+	f.password = ""
 	if e := ctx.Err(); e != nil {
 		return nil, e
 	}
@@ -273,6 +277,11 @@ func (f *File) Presentation() *presentation.Presentation {
 
 // Defects returns what was repaired or dropped while reading, so far.
 func (f *File) Defects() []diag.Defect { return append(slices.Clone(f.defects), f.model.Defects()...) }
+
+// Losses reports what the file holds that its model does not, as when a binary
+// or other older format is read. It is nil for a format whose model keeps the
+// whole file. Saving does not report these again; [Convert] does.
+func (f *File) Losses() *diag.LossReport { return f.losses }
 
 // WriteText writes the text of the file, as the WriteText method of its model
 // does.
