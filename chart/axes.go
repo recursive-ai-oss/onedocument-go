@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/numfmt"
 )
 
@@ -78,6 +79,11 @@ type plotter struct {
 	xa      *axisState // the category axis, or the x axis of a scatter chart
 	ya      []*axisState
 	layers  []*layer
+	// date is set for a date axis, whose categories are its places; labelled
+	// are the places that carry a label and a major tick.
+	date     *dateScale
+	labelled []int
+	table    *dataTable
 }
 
 // layer is a group of the chart against its value axis.
@@ -229,8 +235,15 @@ func (l *layouter) newPlotter() *plotter {
 		if p.xa == nil {
 			p.xa = newAxisState(xAxis, xy)
 			if !xy {
-				p.cats = l.categories(series, p.xa.a)
-				p.n = len(p.cats)
+				if p.xa.a.Kind == "date" {
+					p.date = l.newDateScale(p.xa.a, series)
+				}
+				if d := p.date; d != nil {
+					p.cats, p.n, p.labelled = l.dateLabels(d, p.xa.a, series), d.n, d.major
+				} else {
+					p.cats = l.categories(series, p.xa.a)
+					p.n = len(p.cats)
+				}
 			}
 		}
 		var y *axisState
@@ -254,6 +267,8 @@ func (l *layouter) newPlotter() *plotter {
 	}) {
 		p.between = false
 	}
+	// The columns of a data table stand under the categories.
+	p.between = p.between || c.DataTable && !xy
 	for _, ly := range p.layers {
 		p.prepare(ly)
 	}
@@ -312,8 +327,16 @@ func (p *plotter) prepare(ly *layer) {
 	if stacked {
 		up, down, total = make([]float64, p.n), make([]float64, p.n), make([]float64, p.n)
 		for _, s := range g.Series {
-			for i := range s.Values.Len() {
-				if v := s.value(i); !math.IsNaN(v) && i < p.n {
+			n := s.Values.Len()
+			if p.date != nil {
+				n = p.date.n
+			}
+			for i := range min(n, p.n) {
+				k := i
+				if p.date != nil {
+					k = p.date.source[i]
+				}
+				if v := s.value(k); !math.IsNaN(v) {
 					total[i] += math.Abs(v)
 				}
 			}
@@ -326,6 +349,9 @@ func (p *plotter) prepare(ly *layer) {
 		}
 		n := s.Values.Len()
 		ps := &plotSeries{s: s}
+		if p.date != nil {
+			ps.source, n = p.date.source, p.date.n
+		}
 		if p.xa.values {
 			ps.x = make([]float64, n)
 			for i := range n {
@@ -344,8 +370,15 @@ func (p *plotter) prepare(ly *layer) {
 		}
 		ps.value, ps.top, ps.base = make([]float64, n), make([]float64, n), make([]float64, n)
 		for i := range n {
-			v := s.value(i)
+			k := ps.index(i)
+			v := s.value(k)
 			ps.value[i], ps.base[i] = v, math.NaN()
+			// A date without a point is not a blank value: a line runs past it,
+			// and only an area falls to zero.
+			if k < 0 && g.Type == Line {
+				ps.top[i] = math.NaN()
+				continue
+			}
 			if !stacked || p.xa.values {
 				ps.top[i] = p.plotted(v)
 				ly.y.include(ps.top[i])
@@ -370,7 +403,7 @@ func (p *plotter) prepare(ly *layer) {
 		}
 		for _, b := range s.ErrorBars {
 			if b.Direction == "y" || p.horizontal {
-				minus, plus := errorAmounts(b, ps.value)
+				minus, plus := errorAmounts(b, ps.value, ps.index)
 				for i := range ps.top {
 					ly.y.include(ps.top[i]-minus(i), ps.top[i]+plus(i))
 				}
@@ -475,6 +508,10 @@ func (p *plotter) lineFrac(s *axisState) float64 {
 	high := s.a.Crosses == "max"
 	if s.a.CrossesAt.Set {
 		high = s.a.CrossesAt.Value >= float64(p.n)
+		if p.date != nil {
+			// On a date axis the value is a date.
+			high = s.a.CrossesAt.Value >= float64(x.a.lastDay(p.date))
+		}
 	}
 	if high != x.a.Reverse {
 		return 1
@@ -502,16 +539,26 @@ type categoryLabels struct {
 
 // arrange sets the category labels in slots of the given size.
 func (p *plotter) arrange(slot, room float64) categoryLabels {
-	st := p.c.with(p.base, p.xa.a.Text)
+	st := p.textOf(elCategoryAxis, p.xa.a.Text)
 	line := p.lineHeight(st)
 	n := len(p.cats)
 	out := categoryLabels{lines: make([][]string, n)}
 	if n == 0 {
 		return out
 	}
+	// count labels stand at the places at(0), at(1), and so on.
+	count, at := n, func(k int) int { return k }
+	if p.labelled != nil {
+		count, at = len(p.labelled), func(k int) int { return p.labelled[k] }
+		if count == 0 {
+			return out
+		}
+		slot = float64(slot*float64(n)) / float64(count)
+	}
 	// The widest of a spread sample stands for all of them.
 	widest, word := 0.0, 0.0
-	for i := 0; i < n; i += max(1, n/500) {
+	for k := 0; k < count; k += max(1, count/500) {
+		i := at(k)
 		widest = max(widest, p.width(p.cats[i], st))
 		for w := range strings.FieldsSeq(p.cats[i]) {
 			word = max(word, p.width(w, st))
@@ -532,7 +579,7 @@ func (p *plotter) arrange(slot, room float64) categoryLabels {
 		out.rotation = -90
 	}
 	// No axis has room for more than a couple of thousand labels.
-	few := (n + 1999) / 2000
+	few := (count + 1999) / 2000
 	if skip == 0 {
 		switch {
 		case p.horizontal || out.rotation == 0 && wrapAt == 0:
@@ -540,10 +587,10 @@ func (p *plotter) arrange(slot, room float64) categoryLabels {
 			if p.horizontal {
 				need = line
 			}
-			skip = LabelSkip(n, slot, need)
+			skip = LabelSkip(count, slot, need)
 		case out.rotation != 0:
 			sin := math.Abs(math.Sin(out.rotation * math.Pi / 180))
-			skip = LabelSkip(n, slot, line/max(sin, line/max(widest, line)))
+			skip = LabelSkip(count, slot, line/max(sin, line/max(widest, line)))
 		default:
 			skip = 1
 		}
@@ -551,7 +598,8 @@ func (p *plotter) arrange(slot, room float64) categoryLabels {
 	skip = max(skip, few)
 	// Turned and wrapped labels must leave the plot most of the room.
 	limit := float64(room * 0.35)
-	for i := 0; i < n; i += skip {
+	for k := 0; k < count; k += skip {
+		i := at(k)
 		s := p.cats[i]
 		if wrapAt > 0 {
 			out.lines[i] = p.wrap(s, st, wrapAt, 3)
@@ -571,7 +619,7 @@ func (p *plotter) arrange(slot, room float64) categoryLabels {
 }
 
 func (p *plotter) widest(s *axisState) float64 {
-	st := p.c.with(p.base, s.a.Text)
+	st := p.textOf(axisElement(s.a), s.a.Text)
 	w := 0.0
 	for _, t := range s.labels {
 		w = max(w, p.width(t, st))
@@ -584,7 +632,7 @@ func (p *plotter) titleSize(a *Axis) float64 {
 	if a.Title == nil || a.Deleted {
 		return 0
 	}
-	return p.lineHeight(p.c.with(p.base, a.Title.Font)) + 4
+	return p.lineHeight(p.textOf(elAxisTitle, a.Title.Font)) + 4
 }
 
 // inner takes the room of the tick labels and axis titles out of the plot.
@@ -608,7 +656,7 @@ func (p *plotter) inner() {
 		side := y.side
 		if visible(y.a) {
 			if p.horizontal {
-				add(false, side, p.lineHeight(p.c.with(p.base, y.a.Text))+tick+2)
+				add(false, side, p.lineHeight(p.textOf(elValueAxis, y.a.Text))+tick+2)
 			} else {
 				add(true, side, p.widest(y)+tick+3)
 			}
@@ -627,10 +675,10 @@ func (p *plotter) inner() {
 	add(p.horizontal, titleSide, p.titleSize(x.a))
 	if x.values {
 		if visible(x.a) {
-			add(false, x.side, p.lineHeight(p.c.with(p.base, x.a.Text))+tick+2)
+			add(false, x.side, p.lineHeight(p.textOf(elValueAxis, x.a.Text))+tick+2)
 			right = max(right, p.widest(x)/2)
 		}
-	} else if visible(x.a) {
+	} else if visible(x.a) && p.table == nil {
 		length := p.r.Width - left - right
 		room := p.r.Height
 		if p.horizontal {
@@ -645,6 +693,10 @@ func (p *plotter) inner() {
 	if !p.horizontal && len(p.ya) > 0 && visible(p.ya[0].a) && top == 0 {
 		top = p.lineHeight(p.base) / 2
 	}
+	if t := p.table; t != nil {
+		left = max(left, t.nameWidth)
+		bottom += t.height()
+	}
 	p.r = Rect{p.r.X + left, p.r.Y + top, max(1, p.r.Width-left-right), max(1, p.r.Height-top-bottom)}
 }
 
@@ -656,6 +708,7 @@ func (l *layouter) cartesian(outer Rect, fixed bool) {
 	}
 	p := l.newPlotter()
 	p.r = outer
+	p.table = p.newTable(outer)
 	if fixed {
 		p.scaleAxes()
 		p.sides()
@@ -718,6 +771,9 @@ func (p *plotter) major(s *axisState) []float64 {
 		}
 		return out
 	}
+	if s == p.xa && p.date != nil {
+		return p.dateTicks(p.date.major)
+	}
 	n := p.n
 	if !p.between {
 		n--
@@ -735,7 +791,38 @@ func (p *plotter) major(s *axisState) []float64 {
 	return out
 }
 
+// dateTicks are the fractions of the tick marks at places of a date axis: the
+// edges before them when the dates stand between the marks, else their middles.
+func (p *plotter) dateTicks(places []int) []float64 {
+	n := p.n
+	if !p.between {
+		n--
+	}
+	length := p.r.Width
+	if p.horizontal {
+		length = p.r.Height
+	}
+	// Marks closer than two points would run together.
+	step := int(float64(2*len(places))/max(length, 1)) + 1
+	var out []float64
+	for i := 0; i < len(places); i += step {
+		out = append(out, float64(places[i])/float64(max(n, 1)))
+	}
+	if p.between && len(places) > 0 {
+		out = append(out, 1)
+	}
+	if p.xa.a.Reverse {
+		for i := range out {
+			out[i] = 1 - out[i]
+		}
+	}
+	return out
+}
+
 func (p *plotter) minor(s *axisState) []float64 {
+	if s == p.xa && p.date != nil {
+		return p.dateTicks(p.date.minor)
+	}
 	major := p.major(s)
 	div := 2
 	if s.values {
@@ -773,17 +860,17 @@ func (p *plotter) rule(s *axisState, f float64, st *Stroke) {
 }
 
 func (p *plotter) gridlines() {
-	grid, faint := p.c.scheme("tx1", 15000, 85000), p.c.scheme("tx1", 5000, 95000)
+	grid, faint := p.el(elMajorGrid).line, p.el(elMinorGrid).line
 	for _, s := range append([]*axisState{p.xa}, p.ya...) {
 		if s.a.MinorGridlines {
-			if st := p.stroke(s.a.MinorGridlineFormat, &faint, 0.75); st != nil {
+			if st := p.stroke(s.a.MinorGridlineFormat, faint, 0.75); st != nil {
 				for _, f := range p.minor(s) {
 					p.rule(s, f, st)
 				}
 			}
 		}
 		if s.a.MajorGridlines {
-			if st := p.stroke(s.a.GridlineFormat, &grid, 0.75); st != nil {
+			if st := p.stroke(s.a.GridlineFormat, grid, 0.75); st != nil {
 				for _, f := range p.major(s) {
 					p.rule(s, f, st)
 				}
@@ -807,12 +894,11 @@ func ends(mark string) (in, out float64, ok bool) {
 }
 
 func (p *plotter) axisLines() {
-	gray := p.c.scheme("tx1", 25000, 75000)
 	for _, s := range append([]*axisState{p.xa}, p.ya...) {
 		if s.a.Deleted {
 			continue
 		}
-		st := p.stroke(s.a.Format, &gray, 0.75)
+		st := p.stroke(s.a.Format, p.el(axisElement(s.a)).line, 0.75)
 		if st == nil {
 			continue
 		}
@@ -895,7 +981,7 @@ func (p *plotter) axisLabels() {
 			continue
 		}
 		vertical := (s == p.xa) == p.horizontal
-		st := p.c.with(p.base, s.a.Text)
+		st := p.textOf(axisElement(s.a), s.a.Text)
 		rotation := st.rotation.Or(0)
 		var line float64
 		if s == p.xa {
@@ -929,8 +1015,14 @@ func (p *plotter) axisLabels() {
 		depth[key(vertical, s.side)] += used + tick + 3
 	}
 	// Categories.
-	if x := p.xa; !x.values && visible(x.a) && p.n > 0 {
-		st := p.c.with(p.base, x.a.Text)
+	if t := p.table; t != nil {
+		// The table goes below the plot and what stands under it.
+		side := key(false, -1)
+		p.drawTable(depth[side])
+		depth[side] += t.height()
+	}
+	if x := p.xa; !x.values && visible(x.a) && p.n > 0 && p.table == nil {
+		st := p.textOf(elCategoryAxis, x.a.Text)
 		length, room := p.r.Width, p.d.Height
 		if p.horizontal {
 			length, room = p.r.Height, p.d.Width
@@ -980,7 +1072,7 @@ func (p *plotter) axisLabels() {
 		if side == 0 {
 			side = -1 + 2*max(0, min(i-1, 1))
 		}
-		st := p.c.with(p.base, t.Font)
+		st := p.textOf(elAxisTitle, t.Font)
 		text := t.Text
 		if text == "" {
 			text = "Axis Title"
@@ -1010,7 +1102,8 @@ func (p *plotter) axisLabels() {
 			} else {
 				unit = strings.ToUpper(unit[:1]) + unit[1:]
 			}
-			st := p.base
+			st := p.textOf(elValueAxis, y.a.Text)
+			st.rotation = drawing.Opt[float64]{}
 			at, dir := p.edge(!p.horizontal, y.side, 0)
 			at += float64(dir * (depth[key(!p.horizontal, y.side)] + float64(p.lineHeight(st)/2)))
 			if p.horizontal {
@@ -1020,6 +1113,26 @@ func (p *plotter) axisLabels() {
 			}
 		}
 	}
+}
+
+// axisElement is the kind of default formatting an axis has.
+func axisElement(a *Axis) element {
+	switch a.Kind {
+	case "value":
+		return elValueAxis
+	case "series":
+		return elSeriesAxis
+	}
+	return elCategoryAxis
+}
+
+// lastDay is the serial number of the date at the last place of a date axis.
+func (a *Axis) lastDay(d *dateScale) int {
+	day, ok := d.after(d.start, d.n-1, d.base)
+	if !ok {
+		return d.start
+	}
+	return day
 }
 
 // offset is the label distance as a factor.

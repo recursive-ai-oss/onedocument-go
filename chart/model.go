@@ -27,13 +27,20 @@ type Chart struct {
 	Groups []*Group
 	// Axes are the axes, in the order of the part.
 	Axes []*Axis
-	// Style is the built-in chart style number, 0 when the part names none.
+	// Style is the built-in chart style number of c:style, 1 to 48, or 0 when
+	// the part names none. The chart style part of the file, when there is one,
+	// goes before it; see [Chart.SetStyleParts].
 	Style int
+	// Date1904 reports that the serial numbers of dates count from 1904.
+	Date1904 bool
 	// AutoTitleDeleted reports that the automatic title was removed.
 	AutoTitleDeleted bool
-	// DataTable reports that the chart asks for a data table below the plot.
-	// It is not drawn.
+	// DataTable reports that the chart asks for a data table below the plot,
+	// which is drawn under charts with a category axis.
 	DataTable bool
+	// Table is the borders and keys of the data table; nil with DataTable set
+	// shows all of them.
+	Table *DataTable
 	// ColorMap is the colour map the chart overrides the host's with, or the
 	// host's own after [Find]; nil is the default map.
 	ColorMap *drawing.ColorMap
@@ -42,8 +49,18 @@ type Chart struct {
 	// stands for the Office theme.
 	Theme *drawing.ThemeStyles
 
-	doc  *markup.Document
-	refs []*cacheRef
+	parts styleParts
+	doc   *markup.Document
+	refs  []*cacheRef
+}
+
+// DataTable is the formatting of a data table (ECMA-376 Part 1, 21.2.2.54).
+type DataTable struct {
+	// HorizontalBorder and VerticalBorder rule the cells apart, Outline frames
+	// the table and Keys shows the legend key of each series before its name.
+	HorizontalBorder, VerticalBorder, Outline, Keys bool
+	Format                                          *Format
+	Text                                            *TextFormat
 }
 
 // Type is the kind of a [Group].
@@ -125,6 +142,12 @@ type Group struct {
 	SplitPos    float64
 	CustomSplit []int
 	SecondSize  int
+	// SizeByWidth reports that a bubble's width, not its area, stands for its
+	// size.
+	SizeByWidth bool
+	// Bands override the formatting of the bands of a surface chart, by the
+	// index of the band from the lowest.
+	Bands []*DataPoint
 	// BinCount and BinSize set the bins of a histogram; 0 is automatic.
 	BinCount                        int
 	BinSize                         float64
@@ -340,7 +363,10 @@ type Axis struct {
 	Text                        *TextFormat
 	Format                      *Format
 	BaseTimeUnit, DisplayUnit   string
-	LabelOffset                 int // percent of the usual distance
+	// MajorTimeUnit and MinorTimeUnit are the units of MajorUnit and MinorUnit
+	// on a date axis: "days", "months" or "years", "" for the base unit.
+	MajorTimeUnit, MinorTimeUnit string
+	LabelOffset                  int // percent of the usual distance
 }
 
 // Blanks says how missing values are plotted.

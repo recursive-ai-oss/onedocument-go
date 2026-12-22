@@ -112,7 +112,7 @@ func (l *layouter) circle(g *Group, s *Series, w []wedge, cx, cy, inner, radius 
 			lines = strings.Split(rich, "\n")
 		}
 		mid := (x.a + x.b) / 2
-		st := l.c.with(l.base, lb.Text)
+		st := l.textOf(elDataLabel, lb.Text)
 		at := 0.65
 		switch {
 		case inner > 0:
@@ -157,7 +157,7 @@ func (l *layouter) pie(r Rect) {
 		if labels.all != nil && labels.all.Position == "outEnd" {
 			w := 0.0
 			for _, n := range names[:min(len(names), 500)] {
-				st := l.c.with(l.base, labels.all.Text)
+				st := l.textOf(elDataLabel, labels.all.Text)
 				lines := l.labelText(labels.all, s, n, 100, 0.5)
 				bw, _ := l.block(lines, st)
 				w = max(w, bw)
@@ -240,7 +240,7 @@ func (l *layouter) ofPie(g *Group, s *Series, names []string, r Rect) {
 		l.circle(g, s, all, cx, cy, 0, radius)
 		return
 	}
-	other := l.c.auto(len(all))
+	other := l.color(len(all), len(all)+1)
 	main = append(main, wedge{point: -1, value: rest, share: share, fill: &Paint{Color: other}, stroke: &Stroke{Color: l.c.scheme("bg1", 0, 0), Width: 0.75}, name: "Other"})
 	// The slice for the rest faces the second plot.
 	turn(main, math.Pi/2+float64(share*math.Pi))
@@ -256,7 +256,7 @@ func (l *layouter) ofPie(g *Group, s *Series, names []string, r Rect) {
 	o := main[len(main)-1]
 	ax, ay := polar(cx, cy, radius, o.a)
 	bx, by := polar(cx, cy, radius, o.b)
-	line := &Stroke{Color: l.c.scheme("tx1", 35000, 65000), Width: 0.75}
+	line := l.el(elSeriesLine).line
 	x := r.right() - float64(2*r2)
 	if g.BarOfPie {
 		x = r.right() - float64(r2*1.5)
@@ -267,7 +267,7 @@ func (l *layouter) ofPie(g *Group, s *Series, names []string, r Rect) {
 			h := float64(w.share * 2 * r2)
 			l.rect(x, y, r2, h, w.fill, w.stroke)
 			if lb, _ := newSeriesLabels(g, s).at(w.point); lb != nil {
-				l.label(l.labelText(lb, s, w.name, w.value, all[w.point].share), l.c.with(l.base, lb.Text), lb, x+float64(r2/2), y+float64(h/2), 0, 0)
+				l.label(l.labelText(lb, s, w.name, w.value, all[w.point].share), l.textOf(elDataLabel, lb.Text), lb, x+float64(r2/2), y+float64(h/2), 0, 0)
 			}
 			y += h
 		}
@@ -292,7 +292,7 @@ func (l *layouter) radar(r Rect) {
 	if y.lo > y.hi {
 		y.lo, y.hi = 0, 1
 	}
-	st := l.c.with(l.base, p.xa.a.Text)
+	st := l.textOf(elCategoryAxis, p.xa.a.Text)
 	line := l.lineHeight(st)
 	widest := 0.0
 	for _, s := range p.cats[:min(len(p.cats), 500)] {
@@ -318,16 +318,16 @@ func (l *layouter) radar(r Rect) {
 		path.close()
 		return path
 	}
-	gray := l.c.scheme("tx1", 15000, 85000)
+	grid := l.el(elMajorGrid).line
 	ticks := y.scale.Ticks()
 	if y.a.MajorGridlines {
-		if s := l.stroke(y.a.GridlineFormat, &gray, 0.75); s != nil {
+		if s := l.stroke(y.a.GridlineFormat, grid, 0.75); s != nil {
 			for _, v := range ticks {
 				l.draw(polygon(float64(radius*y.frac(v))), nil, s)
 			}
 		}
 	}
-	if s := l.stroke(p.xa.a.Format, &gray, 0.75); s != nil && !p.xa.a.Deleted {
+	if s := l.stroke(p.xa.a.Format, grid, 0.75); s != nil && !p.xa.a.Deleted {
 		for i := 0; i < p.n; i += 1 + p.n/360 {
 			x, yy := polar(cx, cy, radius, angle(i))
 			l.segment(cx, cy, x, yy, s)
@@ -336,12 +336,13 @@ func (l *layouter) radar(r Rect) {
 	for _, ly := range p.layers {
 		for _, ps := range ly.series {
 			var pts []Pos
+			var at []int // the category of each point
 			for i, v := range ps.top {
 				if math.IsNaN(v) {
 					continue
 				}
 				x, yy := polar(cx, cy, float64(radius*y.frac(v)), angle(i))
-				pts = append(pts, Pos{x, yy})
+				pts, at = append(pts, Pos{x, yy}), append(at, i)
 			}
 			if len(pts) == 0 {
 				continue
@@ -356,15 +357,20 @@ func (l *layouter) radar(r Rect) {
 				continue
 			}
 			l.draw(path, nil, l.lineStroke(ly.g, ps.s))
-			if m := l.marker(ly.g, ps.s, nil); m != nil {
-				for _, q := range pts {
+			points, plain := overrides(ps.s), l.marker(ly.g, ps.s, nil)
+			for k, q := range pts {
+				m := plain
+				if o := points[ps.index(at[k])]; o != nil && (o.Marker != nil || o.Format != nil) {
+					m = l.marker(ly.g, ps.s, o)
+				}
+				if m != nil {
 					l.drawMarker(m, q.X, q.Y)
 				}
 			}
 		}
 	}
 	if visible(y.a) {
-		vs := l.c.with(l.base, y.a.Text)
+		vs := l.textOf(elValueAxis, y.a.Text)
 		for i, t := range y.labels {
 			l.text(t, vs, cx-float64(l.width(t, vs)/2)-4, cy-float64(radius*y.frac(ticks[i])), 0)
 		}
@@ -488,7 +494,7 @@ func squarify(nodes []*node, total float64, r Rect, place func(*node, Rect)) {
 }
 
 func (l *layouter) pointFill(s *Series, points map[int]*DataPoint, point, branch int) *Paint {
-	auto := l.c.auto(branch)
+	def := l.point(elDataPoint, branch, max(branch+1, 6))
 	var fill drawing.Fill
 	if s.Format != nil {
 		fill = s.Format.Fill
@@ -496,7 +502,7 @@ func (l *layouter) pointFill(s *Series, points map[int]*DataPoint, point, branch
 	if p := points[point]; p != nil && p.Format != nil && p.Format.Fill.Kind != drawing.FillUnset {
 		fill = p.Format.Fill
 	}
-	return l.paint(fill, &auto)
+	return l.paint(fill, def.fill)
 }
 
 // inside writes a label in the middle of a box when it fits.
@@ -530,7 +536,7 @@ func (l *layouter) treemap(r Rect) {
 		banner := 0.0
 		if depth == 1 && box.Height > 3*l.lineHeight(head) {
 			banner = l.lineHeight(head) + 2
-			l.rect(box.X, box.Y, box.Width, banner, &Paint{Color: l.c.auto(branch)}, border)
+			l.rect(box.X, box.Y, box.Width, banner, &Paint{Color: l.color(branch, max(branch+1, 6))}, border)
 			l.inside(n.name, Rect{box.X, box.Y, box.Width, banner}, head)
 		}
 		squarify(n.children, n.value, Rect{box.X, box.Y + banner, box.Width, box.Height - banner}, func(c *node, b Rect) { walk(c, b, branch, depth+1) })
@@ -650,7 +656,7 @@ func (l *layouter) funnel(r Rect, fixed bool) {
 			l.rect(r.X+float64((r.Width-w)/2), top, w, height, l.pointFill(s, points, i, s.Index), l.stroke(s.Format, nil, 0.75))
 		}
 		if lb, _ := labels.at(i); lb != nil && !math.IsNaN(v) {
-			l.label(l.labelText(lb, s, cats[i], s.value(i), math.NaN()), l.c.with(l.base, lb.Text), lb, r.X+float64(r.Width/2), top+float64(height/2), 0, 0)
+			l.label(l.labelText(lb, s, cats[i], s.value(i), math.NaN()), l.textOf(elDataLabel, lb.Text), lb, r.X+float64(r.Width/2), top+float64(height/2), 0, 0)
 		}
 		if labelled && s.Categories != nil && i%LabelSkip(len(cats), slot, l.lineHeight(st)) == 0 {
 			l.text(cats[i], st, r.X-4-float64(l.width(cats[i], st)/2), top+float64(height/2), 0)

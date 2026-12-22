@@ -70,3 +70,24 @@ func ExampleLabelSkip() {
 	fmt.Println(chart.LabelSkip(12, 20, 30))
 	// Output: 2
 }
+
+func ExampleChart_SetStyleParts() {
+	c, err := chart.Read(columns())
+	if err != nil {
+		panic(err)
+	}
+	// The colour part of a file; Find reads it by itself.
+	colors := `<cs:colorStyle xmlns:cs="http://schemas.microsoft.com/office/drawing/2012/chartStyle" ` +
+		`xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" meth="cycle"><a:srgbClr val="00B050"/></cs:colorStyle>`
+	if err := c.SetStyleParts(nil, []byte(colors)); err != nil {
+		panic(err)
+	}
+	// The series has a fill of its own, which still wins.
+	for _, item := range c.Layout(400, 300).Items {
+		if item.Fill != nil && item.Fill.Color.R == 0xff && item.Fill.Color.G == 0 {
+			fmt.Println("red")
+			break
+		}
+	}
+	// Output: red
+}

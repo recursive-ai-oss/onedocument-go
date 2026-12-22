@@ -125,7 +125,9 @@ type layouter struct {
 	d     *Drawing
 	base  textStyle
 	// sizes caches the measurements of repeated strings.
-	sizes   map[measureKey][3]float64
+	sizes map[measureKey][3]float64
+	// nseries is one more than the highest series index.
+	nseries int
 	formats map[string]*numfmt.Format
 }
 
@@ -229,19 +231,31 @@ func (l *layouter) block(lines []string, st textStyle) (w, h float64) {
 
 // paint turns a fill into a paint; auto is used where the fill says nothing.
 // A nil result paints nothing.
-func (l *layouter) paint(f drawing.Fill, auto *color.NRGBA) *Paint {
+func (l *layouter) paint(f drawing.Fill, auto *Paint) *Paint {
+	return l.paintWith(f, auto, drawing.Color{})
+}
+
+// paintWith is paint for a fill of a theme or style, in which phClr stands for
+// ph.
+func (l *layouter) paintWith(f drawing.Fill, auto *Paint, ph drawing.Color) *Paint {
+	resolve := func(c drawing.Color) (color.NRGBA, bool) {
+		if !c.IsSet() {
+			return color.NRGBA{}, false
+		}
+		return c.Resolve(drawing.ColorContext{Scheme: &l.c.styles().Colors, Map: l.c.ColorMap, Placeholder: ph})
+	}
 	switch f.Kind {
 	case drawing.NoFill:
 		return nil
 	case drawing.SolidFill:
-		if v, ok := l.c.Color(f.Color); ok {
+		if v, ok := resolve(f.Color); ok {
 			return &Paint{Color: v}
 		}
 	case drawing.GradientFill:
 		if g := f.Gradient; g != nil && len(g.Stops) > 0 {
 			out := &Gradient{Angle: float64(g.Angle) / 60000, Radial: g.Path != ""}
 			for _, s := range g.Stops {
-				v, _ := l.c.Color(s.Color)
+				v, _ := resolve(s.Color)
 				out.Stops = append(out.Stops, Stop{float64(s.Position) / 100000, v})
 			}
 			slices.SortStableFunc(out.Stops, func(a, b Stop) int {
@@ -256,17 +270,25 @@ func (l *layouter) paint(f drawing.Fill, auto *color.NRGBA) *Paint {
 			return &Paint{Color: out.Stops[0].Color, Gradient: out}
 		}
 	case drawing.PatternFill:
-		// Patterns are painted in their foreground colour.
 		if f.Pattern != nil {
-			if v, ok := l.c.Color(f.Pattern.Foreground); ok {
-				return &Paint{Color: v}
+			// The defaults of a pattern that gives no colours are black on
+			// white.
+			fg, ok := resolve(f.Pattern.Foreground)
+			if !ok {
+				fg = color.NRGBA{A: 0xff}
 			}
+			bg, ok := resolve(f.Pattern.Background)
+			if !ok {
+				bg = color.NRGBA{0xff, 0xff, 0xff, 0xff}
+			}
+			return &Paint{Color: fg, Pattern: &Pattern{Preset: f.Pattern.Preset, Foreground: fg, Background: bg}}
 		}
 	}
 	if auto == nil {
 		return nil
 	}
-	return &Paint{Color: *auto}
+	p := *auto
+	return &p
 }
 
 var dashes = map[string][]float64{
@@ -274,14 +296,14 @@ var dashes = map[string][]float64{
 	"lgDashDotDot": {8, 3, 1, 3, 1, 3}, "sysDash": {3, 1}, "sysDot": {1, 1}, "sysDashDot": {3, 1, 1, 1}, "sysDashDotDot": {3, 1, 1, 1, 1, 1},
 }
 
-// stroke resolves the line of a format over an automatic colour and width. A
-// nil auto draws nothing unless the format gives a line.
-func (l *layouter) stroke(f *Format, auto *color.NRGBA, width float64) *Stroke {
+// stroke resolves the line of a format over a default one. A nil def draws
+// nothing unless the format gives a line, which then has the given width.
+func (l *layouter) stroke(f *Format, def *Stroke, width float64) *Stroke {
 	s := Stroke{Width: width}
-	if auto != nil {
-		s.Color = *auto
+	if def != nil {
+		s = *def
 	}
-	drawn := auto != nil
+	drawn := def != nil
 	if f != nil && f.HasLine {
 		line := f.Line
 		if line.Width.Set {
@@ -293,6 +315,9 @@ func (l *layouter) stroke(f *Format, auto *color.NRGBA, width float64) *Stroke {
 				return nil
 			}
 			s.Color, drawn = p.Color, true
+		}
+		if line.Dash.Set {
+			s.Dash = nil
 		}
 		for _, v := range dashes[line.Dash.Value] {
 			s.Dash = append(s.Dash, float64(v*max(s.Width, 0.5)))
@@ -367,7 +392,8 @@ func (c *Chart) Layout(width, height float64, opts ...LayoutOption) *Drawing {
 	for _, o := range opts {
 		o.applyLayout(l)
 	}
-	l.base = c.with(textStyle{family: c.Typeface(""), size: 10, color: c.scheme("tx1", 65000, 35000)}, c.Text)
+	l.base = l.baseText()
+	l.nseries = c.seriesCount()
 	d.ChartArea = Rect{0, 0, width, height}
 	d.Description = c.TitleText()
 	for _, g := range c.Groups {
@@ -377,9 +403,6 @@ func (c *Chart) Layout(width, height float64, opts ...LayoutOption) *Drawing {
 		if g.ThreeD {
 			l.note("3-D charts are drawn flat.")
 		}
-	}
-	if c.DataTable {
-		l.note("Data tables are not drawn.")
 	}
 	d.PlotArea = d.ChartArea
 	l.area()
@@ -397,12 +420,12 @@ func (c *Chart) Layout(width, height float64, opts ...LayoutOption) *Drawing {
 }
 
 func (l *layouter) area() {
-	white, gray := l.c.scheme("bg1", 0, 0), l.c.scheme("tx1", 15000, 85000)
+	def := l.el(elChartArea)
 	fill := drawing.Fill{}
 	if f := l.c.AreaFormat; f != nil {
 		fill = f.Fill
 	}
-	l.draw(rectPath(0, 0, l.d.Width, l.d.Height), l.paint(fill, &white), l.stroke(l.c.AreaFormat, &gray, 0.75))
+	l.draw(rectPath(0, 0, l.d.Width, l.d.Height), l.paint(fill, def.fill), l.stroke(l.c.AreaFormat, def.line, 0.75))
 }
 
 // manual places a box of the automatic position and size where a manual layout
@@ -466,9 +489,7 @@ func (l *layouter) title(rest Rect) Rect {
 	if t == nil {
 		return rest
 	}
-	st := l.base
-	st.size = float64(l.base.size * 1.4)
-	st = l.c.with(st, t.Font)
+	st := l.textOf(elTitle, t.Font)
 	lines := l.wrap(l.c.TitleText(), st, float64(l.d.Width*0.8), 8)
 	w, h := l.block(lines, st)
 	box := Rect{(l.d.Width - w) / 2, rest.Y, w, h}
@@ -477,7 +498,7 @@ func (l *layouter) title(rest Rect) Rect {
 		// A title takes the size of its text wherever it is put.
 		box.Width, box.Height = w, h
 	}
-	l.frame(t.Format, box)
+	l.frame(elTitle, t.Format, box)
 	l.lines(lines, st, box.X+float64(box.Width/2), box.Y)
 	l.d.Title = &box
 	if !t.Overlay && t.Layout == nil {
@@ -489,10 +510,13 @@ func (l *layouter) title(rest Rect) Rect {
 }
 
 // frame draws the box of a title or legend when its format asks for one.
-func (l *layouter) frame(f *Format, box Rect) {
+func (l *layouter) frame(e element, f *Format, box Rect) {
+	def := l.el(e)
+	var fill drawing.Fill
 	if f != nil {
-		l.draw(rectPath(box.X, box.Y, box.Width, box.Height), l.paint(f.Fill, nil), l.stroke(f, nil, 0.75))
+		fill = f.Fill
 	}
+	l.draw(rectPath(box.X, box.Y, box.Width, box.Height), l.paint(fill, def.fill), l.stroke(f, def.line, 0.75))
 }
 
 // ---- the legend ----
@@ -524,10 +548,13 @@ func (l *layouter) entries() []entry {
 	}
 	if g := groups[0]; len(g.Series) > 0 && g.Type == Waterfall {
 		for i, name := range []string{"Increase", "Decrease", "Total"} {
-			v := l.c.auto(i)
+			v := l.color(i, 3)
 			out = append(out, entry{name: name, fill: &Paint{Color: v}})
 		}
 		return out
+	}
+	if g := groups[0]; g.Type == Surface {
+		return l.bandEntries(g)
 	}
 	if g := groups[0]; len(g.Series) > 0 && perPoint(g) {
 		s := g.Series[0]
@@ -545,21 +572,25 @@ func (l *layouter) entries() []entry {
 			if len(out) >= limit {
 				break
 			}
-			e := entry{name: seriesName(s)}
-			if l.lineLike(g) {
-				e.line, e.stroke = true, l.lineStroke(g, s)
-				e.marker = l.marker(g, s, nil)
-			} else {
-				e.fill, e.stroke = l.seriesStyle(g, s)
-			}
-			out = append(out, e)
+			out = append(out, l.seriesKey(g, s))
 			for _, t := range s.Trendlines {
-				black := l.c.scheme("tx1", 0, 0)
-				trend = append(trend, entry{name: trendName(t, s), line: true, stroke: l.stroke(t.Format, &black, 0.75)})
+				trend = append(trend, entry{name: trendName(t, s), line: true, stroke: l.stroke(t.Format, l.el(elTrendline).line, 0.75)})
 			}
 		}
 	}
 	return append(out, trend...)
+}
+
+// seriesKey is the legend key and name of a series.
+func (l *layouter) seriesKey(g *Group, s *Series) entry {
+	e := entry{name: seriesName(s)}
+	if l.lineLike(g) {
+		e.line, e.stroke = true, l.lineStroke(g, s)
+		e.marker = l.marker(g, s, nil)
+	} else {
+		e.fill, e.stroke = l.seriesStyle(g, s)
+	}
+	return e
 }
 
 func (l *layouter) legend(rest Rect) Rect {
@@ -567,7 +598,7 @@ func (l *layouter) legend(rest Rect) Rect {
 	if lg == nil {
 		return rest
 	}
-	st := l.c.with(l.base, lg.Text)
+	st := l.textOf(elLegend, lg.Text)
 	all := l.entries()
 	var entries []entry
 	for i, e := range all {
@@ -663,7 +694,7 @@ func (l *layouter) legend(rest Rect) Rect {
 			box = l.manual(lg.Layout, box)
 		}
 	}
-	l.frame(lg.Format, box)
+	l.frame(elLegend, lg.Format, box)
 	// Entries are spread over a box that is taller than they need.
 	step := line
 	if n := len(rows); n > 0 {
@@ -751,9 +782,13 @@ func (l *layouter) plot(rest Rect) {
 // background draws the plot area and records its box.
 func (l *layouter) background(r Rect) {
 	l.d.PlotArea = r
-	if f := l.c.PlotFormat; f != nil {
-		l.draw(rectPath(r.X, r.Y, r.Width, r.Height), l.paint(f.Fill, nil), l.stroke(f, nil, 0.75))
+	def := l.el(elPlotArea)
+	var fill drawing.Fill
+	f := l.c.PlotFormat
+	if f != nil {
+		fill = f.Fill
 	}
+	l.draw(rectPath(r.X, r.Y, r.Width, r.Height), l.paint(fill, def.fill), l.stroke(f, def.line, 0.75))
 }
 
 func (l *layouter) placeholder(r Rect) {
@@ -831,12 +866,12 @@ func overrides(s *Series) map[int]*DataPoint {
 
 // seriesStyle is the fill and outline of an area of a series.
 func (l *layouter) seriesStyle(g *Group, s *Series) (*Paint, *Stroke) {
-	auto := l.c.auto(s.Index)
+	def := l.point(elDataPoint, s.Index, l.nseries)
 	var fill drawing.Fill
 	if s.Format != nil {
 		fill = s.Format.Fill
 	}
-	return l.paint(fill, &auto), l.stroke(s.Format, nil, 0.75)
+	return l.paint(fill, def.fill), l.stroke(s.Format, def.line, 0.75)
 }
 
 // pointStyle is the style of the i-th point of a series.
@@ -849,10 +884,11 @@ func (l *layouter) pointStyle(g *Group, s *Series, i int) (*Paint, *Stroke) {
 }
 
 func (l *layouter) styleOf(g *Group, s *Series, p *DataPoint, i int) (*Paint, *Stroke) {
-	auto := l.c.auto(s.Index)
+	index, count := s.Index, l.nseries
 	if g.VaryColors {
-		auto = l.c.auto(i)
+		index, count = i, s.Values.Len()
 	}
+	def := l.point(elDataPoint, index, count)
 	var fill drawing.Fill
 	f := s.Format
 	if f != nil {
@@ -866,11 +902,12 @@ func (l *layouter) styleOf(g *Group, s *Series, p *DataPoint, i int) (*Paint, *S
 			f = p.Format
 		}
 	}
-	stroke := l.stroke(f, nil, 0.75)
-	if stroke == nil && (g.Type == Pie || g.Type == Doughnut || g.Type == OfPie) && (f == nil || !f.HasLine) {
+	stroke := l.stroke(f, def.line, 0.75)
+	// Without a style, slices are set apart by a line of the background.
+	if stroke == nil && l.c.Style == 0 && l.c.parts.entries == nil && (g.Type == Pie || g.Type == Doughnut || g.Type == OfPie) && (f == nil || !f.HasLine) {
 		stroke = &Stroke{Color: l.c.scheme("bg1", 0, 0), Width: 0.75}
 	}
-	return l.paint(fill, &auto), stroke
+	return l.paint(fill, def.fill), stroke
 }
 
 // lineLike reports that a series of the group is drawn as a line or points.
@@ -890,13 +927,16 @@ func (l *layouter) lineStroke(g *Group, s *Series) *Stroke {
 	if g.Type == Stock || g.Type == Scatter && (g.Style == "marker" || g.Style == "none") {
 		return l.stroke(s.Format, nil, 2.25)
 	}
-	auto := l.c.auto(s.Index)
+	def := l.point(elDataPointLine, s.Index, l.nseries).line
 	if s.Format != nil && s.Format.Fill.Kind == drawing.SolidFill {
 		if v, ok := l.c.Color(s.Format.Fill.Color); ok {
-			auto = v
+			if def == nil {
+				def = &Stroke{Width: 2.25}
+			}
+			def.Color = v
 		}
 	}
-	return l.stroke(s.Format, &auto, 2.25)
+	return l.stroke(s.Format, def, 2.25)
 }
 
 // ---- markers ----
@@ -916,6 +956,9 @@ func (l *layouter) marker(g *Group, s *Series, p *DataPoint) *markerStyle {
 	if p != nil && p.Marker != nil {
 		m = p.Marker
 	}
+	// The marker of the style part is the default shape of markers that are
+	// shown.
+	layout := l.c.parts.marker
 	shown := false
 	switch g.Type {
 	case Line:
@@ -934,10 +977,13 @@ func (l *layouter) marker(g *Group, s *Series, p *DataPoint) *markerStyle {
 	if m != nil {
 		out.symbol, out.size = m.Symbol, float64(m.Size)
 	}
+	if layout != nil && (m == nil || m.Symbol == "" || m.Symbol == "auto") {
+		out.symbol, out.size = layout.Symbol, float64(layout.Size)
+	}
 	if out.symbol == "" || out.symbol == "auto" {
 		out.symbol = symbols[max(s.Index, 0)%len(symbols)]
 	}
-	auto := l.c.auto(s.Index)
+	def := l.point(elDataPointMarker, s.Index, l.nseries)
 	var fill drawing.Fill
 	var format *Format
 	if m != nil && m.Format != nil {
@@ -946,7 +992,7 @@ func (l *layouter) marker(g *Group, s *Series, p *DataPoint) *markerStyle {
 	if p != nil && p.Format != nil && p.Format.Fill.Kind != drawing.FillUnset {
 		fill = p.Format.Fill
 	}
-	out.fill, out.stroke = l.paint(fill, &auto), l.stroke(format, &auto, 0.75)
+	out.fill, out.stroke = l.paint(fill, def.fill), l.stroke(format, def.line, 0.75)
 	return out
 }
 

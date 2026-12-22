@@ -229,6 +229,13 @@ func (f *finder) host(c *Chart, host, part *opc.Part) error {
 			c.ColorMap = m
 		}
 	}
+	// A damaged style or colour style part is passed over, as the theme is.
+	style, colors := f.data(related(part, "/chartStyle")), f.data(related(part, "/chartColorStyle"))
+	if c.SetStyleParts(style, colors, WithLimits(f.lim)) != nil {
+		if c.SetStyleParts(style, nil, WithLimits(f.lim)) != nil {
+			_ = c.SetStyleParts(nil, colors, WithLimits(f.lim))
+		}
+	}
 	if o := f.theme(related(part, "/themeOverride")); o != nil {
 		base := drawing.ThemeStyles{}
 		if c.Theme != nil {
@@ -240,6 +247,18 @@ func (f *finder) host(c *Chart, host, part *opc.Part) error {
 		c.Theme = &s
 	}
 	return nil
+}
+
+// data is the content of a part, nil for none or one that cannot be read.
+func (f *finder) data(q *opc.Part) []byte {
+	if q == nil {
+		return nil
+	}
+	data, err := q.Data()
+	if err != nil {
+		return nil
+	}
+	return data
 }
 
 // colorMap is the map of a slide master, or of a document's settings.

@@ -89,7 +89,7 @@ func (l *layouter) label(lines []string, st textStyle, lb *Labels, x, y, dx, dy 
 	w, h := l.block(lines, st)
 	x += float64(dx * (float64(w/2) + 3))
 	y += float64(dy * (float64(h/2) + 2))
-	l.frame(lb.Format, Rect{x - float64(w/2), y - float64(h/2), w, h})
+	l.frame(elDataLabel, lb.Format, Rect{x - float64(w/2), y - float64(h/2), w, h})
 	l.lines(lines, st, x, y-float64(h/2))
 }
 
@@ -150,7 +150,7 @@ func (p *plotter) pointLabels(ly *layer) {
 			} else if g.Type == Area && lb.Position == "" {
 				dx, dy = 0, -1
 			}
-			p.label(lines, p.c.with(p.base, lb.Text), lb, x, y, dx, dy)
+			p.label(lines, p.textOf(elDataLabel, lb.Text), lb, x, y, dx, dy)
 		}
 	}
 }
@@ -226,7 +226,7 @@ func (p *plotter) bars() {
 						position = "ctr"
 					}
 				}
-				st := p.c.with(p.base, lb.Text)
+				st := p.textOf(elDataLabel, lb.Text)
 				// The direction in which the bar grows on the page.
 				grow := 1.0
 				if ly.y.frac(top) < ly.y.frac(from) || top < from && ly.y.frac(top) == ly.y.frac(from) {
@@ -335,6 +335,10 @@ func (p *plotter) runs(y *axisState, ps *plotSeries) [][]Pos {
 		}
 	}
 	for i, v := range ps.top {
+		// A date without a point does not break the line.
+		if p.date != nil && ps.index(i) < 0 {
+			continue
+		}
 		if math.IsNaN(v) || p.xa.values && math.IsNaN(ps.x[i]) {
 			if p.c.Blanks != BlanksSpan {
 				end()
@@ -351,9 +355,8 @@ func (p *plotter) runs(y *axisState, ps *plotSeries) [][]Pos {
 func (p *plotter) lineLayer(ly *layer) {
 	g := ly.g
 	if g.Type == Line {
-		gray := p.c.scheme("tx1", 50000, 50000)
 		if g.DropLines {
-			if st := p.stroke(g.LineFormat, &gray, 0.75); st != nil {
+			if st := p.stroke(g.LineFormat, p.el(elDropLine).line, 0.75); st != nil {
 				for i := range p.n {
 					lo, ok := math.Inf(-1), false
 					for _, ps := range ly.series {
@@ -420,8 +423,7 @@ func (ly *layer) spread(i int) (lo, hi float64, ok bool) {
 }
 
 func (p *plotter) highLow(ly *layer) {
-	black := p.c.scheme("tx1", 75000, 25000)
-	st := p.stroke(ly.g.LineFormat, &black, 0.75)
+	st := p.stroke(ly.g.LineFormat, p.el(elHighLowLine).line, 0.75)
 	if st == nil {
 		return
 	}
@@ -442,14 +444,13 @@ func (p *plotter) upDown(ly *layer) {
 	}
 	first, last := ly.series[0], ly.series[len(ly.series)-1]
 	width := 1 / float64(p.n) / (1 + float64(ly.g.GapWidth)/100)
-	line := p.c.scheme("tx1", 65000, 35000)
 	for i := range p.n {
 		if i >= len(first.top) || i >= len(last.top) || math.IsNaN(first.top[i]) || math.IsNaN(last.top[i]) {
 			continue
 		}
-		format, auto := ly.g.UpBars, p.c.scheme("bg1", 0, 0)
+		format, def := ly.g.UpBars, p.el(elUpBar)
 		if last.top[i] < first.top[i] {
-			format, auto = ly.g.DownBars, p.c.scheme("tx1", 75000, 25000)
+			format, def = ly.g.DownBars, p.el(elDownBar)
 		}
 		var fill drawing.Fill
 		if format != nil {
@@ -457,7 +458,7 @@ func (p *plotter) upDown(ly *layer) {
 		}
 		x0, y0 := p.at(p.center(i)-float64(width/2), ly.y.frac(first.top[i]))
 		x1, y1 := p.at(p.center(i)+float64(width/2), ly.y.frac(last.top[i]))
-		p.rect(min(x0, x1), min(y0, y1), math.Abs(x1-x0), max(math.Abs(y1-y0), 0.5), p.paint(fill, &auto), p.stroke(format, &line, 0.75))
+		p.rect(min(x0, x1), min(y0, y1), math.Abs(x1-x0), max(math.Abs(y1-y0), 0.5), p.paint(fill, def.fill), p.stroke(format, def.line, 0.75))
 	}
 }
 
@@ -486,7 +487,11 @@ func (p *plotter) stock(ly *layer) {
 		if ly.g.UpDownBars || !open && !close {
 			continue
 		}
-		st := &Stroke{Color: p.c.scheme("tx1", 75000, 25000), Width: 1.5}
+		st := p.el(elHighLowLine).line
+		if st == nil {
+			continue
+		}
+		st.Width = max(st.Width, 1.5)
 		reach := 1 / float64(max(p.n, 1)) / 5
 		if open {
 			reach = -reach
@@ -523,7 +528,13 @@ func (p *plotter) bubbles(ly *layer) {
 			if d := ps.s.BubbleSizes; d != nil {
 				radius = 0
 				if i < len(d.Numbers) && d.Numbers[i] > 0 && largest > 0 {
-					radius = full * math.Sqrt(d.Numbers[i]/largest)
+					// 21.2.2.193: the size is the area of the bubble unless the
+					// chart says it is the width.
+					share := d.Numbers[i] / largest
+					if !ly.g.SizeByWidth {
+						share = math.Sqrt(share)
+					}
+					radius = float64(full * share)
 				}
 			}
 			if radius <= 0 {
@@ -557,17 +568,7 @@ func (l *layouter) surface(outer Rect) {
 			yAxis = a
 		}
 	}
-	y := newAxisState(yAxis, true)
-	for _, s := range series {
-		for i := range s.Values.Len() {
-			y.include(s.value(i))
-		}
-	}
-	if y.lo > y.hi {
-		y.lo, y.hi = 0, 1
-	}
-	y.scale = scaleAxis(y.a, y.lo, y.hi, false, 8)
-	ticks := y.scale.Ticks()
+	ticks := surfaceScale(yAxis, series).Ticks()
 	cats := categoryNames(series)
 	st := l.base
 	line := l.lineHeight(st)
@@ -606,7 +607,7 @@ func (l *layouter) surface(outer Rect) {
 			if g.Wireframe {
 				stroke = grid
 			} else {
-				fill = &Paint{Color: l.c.auto(max(band-1, 0))}
+				fill = l.bandPaint(g, max(band-1, 0), len(ticks)-1)
 			}
 			l.rect(r.X+float64(float64(i)*cw), r.bottom()-float64(float64(j+1)*ch), cw, ch, fill, stroke)
 		}
@@ -626,4 +627,62 @@ func (l *layouter) surface(outer Rect) {
 		name := seriesName(series[j])
 		l.text(name, st, r.right()+4+float64(l.width(name, st)/2), r.bottom()-float64(float64(j)*step), 0)
 	}
+}
+
+// surfaceScale is the value scale of a surface chart, which also sets its
+// bands: one between each pair of major ticks.
+func surfaceScale(a *Axis, series []*Series) Scale {
+	y := newAxisState(a, true)
+	for _, s := range series {
+		for i := range s.Values.Len() {
+			y.include(s.value(i))
+		}
+	}
+	if y.lo > y.hi {
+		y.lo, y.hi = 0, 1
+	}
+	return scaleAxis(y.a, y.lo, y.hi, false, 8)
+}
+
+// bandPaint is the fill of the index-th of count bands of a surface chart.
+func (l *layouter) bandPaint(g *Group, index, count int) *Paint {
+	auto := &Paint{Color: l.color(index, count)}
+	for _, b := range g.Bands {
+		if b.Index == index && b.Format != nil {
+			return l.paint(b.Format.Fill, auto)
+		}
+	}
+	return auto
+}
+
+// bandEntries are the legend entries of a surface chart, which names its bands
+// of values rather than its series.
+func (l *layouter) bandEntries(g *Group) []entry {
+	if len(g.Series) == 0 {
+		return nil
+	}
+	var a *Axis
+	for _, x := range l.c.Axes {
+		if x.Kind == "value" {
+			a = x
+		}
+	}
+	ticks := surfaceScale(a, g.Series).Ticks()
+	code := ""
+	if a != nil && !a.SourceLinked {
+		code = a.FormatCode
+	}
+	if code == "" && g.Series[0].Values != nil {
+		code = g.Series[0].Values.FormatCode
+	}
+	var out []entry
+	for i := 0; i+1 < len(ticks) && i < 512; i++ {
+		fill := l.bandPaint(g, i, len(ticks)-1)
+		e := entry{name: l.format(ticks[i], code) + "-" + l.format(ticks[i+1], code), fill: fill}
+		if g.Wireframe && fill != nil {
+			e.line, e.stroke = true, &Stroke{Color: fill.Color, Width: 0.75}
+		}
+		out = append(out, e)
+	}
+	return out
 }

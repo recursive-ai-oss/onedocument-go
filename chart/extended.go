@@ -63,7 +63,7 @@ func (p *plotter) drawWaterfall(ly *layer) {
 	s := ps.s
 	points := overrides(s)
 	width := 1 / float64(p.n) / (1 + float64(ly.g.GapWidth)/100)
-	connector := &Stroke{Color: p.c.scheme("tx1", 35000, 65000), Width: 0.75}
+	connector := p.el(elSeriesLine).line
 	labels := newSeriesLabels(ly.g, s)
 	for i := range ps.top {
 		kind := 0
@@ -72,7 +72,7 @@ func (p *plotter) drawWaterfall(ly *layer) {
 		} else if ps.top[i] < ps.base[i] {
 			kind = 1
 		}
-		auto := p.c.auto(kind)
+		def := p.point(elDataPoint, kind, 3)
 		var fill drawing.Fill
 		format := s.Format
 		if format != nil {
@@ -82,15 +82,15 @@ func (p *plotter) drawWaterfall(ly *layer) {
 			fill = o.Format.Fill
 		}
 		box := p.column(ly.y, i, width, ps.base[i], ps.top[i])
-		p.rect(box.X, box.Y, box.Width, box.Height, p.paint(fill, &auto), p.stroke(format, nil, 0.75))
-		if ly.g.ConnectorLines && i+1 < len(ps.top) {
+		p.rect(box.X, box.Y, box.Width, box.Height, p.paint(fill, def.fill), p.stroke(format, def.line, 0.75))
+		if ly.g.ConnectorLines && connector != nil && i+1 < len(ps.top) {
 			x0, y0 := p.at(p.center(i)+float64(width/2), ly.y.frac(ps.top[i]))
 			x1, y1 := p.at(p.center(i+1)-float64(width/2), ly.y.frac(ps.top[i]))
 			p.segment(x0, y0, x1, y1, connector)
 		}
 		if lb, _ := labels.at(i); lb != nil && !math.IsNaN(ps.value[i]) {
 			lines := p.labelText(lb, s, p.category(i), ps.value[i], math.NaN())
-			p.label(lines, p.c.with(p.base, lb.Text), lb, box.X+float64(box.Width/2), box.Y, 0, -1)
+			p.label(lines, p.textOf(elDataLabel, lb.Text), lb, box.X+float64(box.Width/2), box.Y, 0, -1)
 		}
 	}
 }
@@ -310,7 +310,7 @@ func (p *plotter) drawHistogram(ly *layer) {
 		box := p.column(ly.y, i, width, 0, ps.top[i])
 		p.rect(box.X, box.Y, box.Width, box.Height, p.pointFill(ps.s, points, i, ps.s.Index), border)
 		if lb, _ := labels.at(i); lb != nil {
-			p.label(p.labelText(lb, ps.s, p.category(i), ps.top[i], math.NaN()), p.c.with(p.base, lb.Text), lb, box.X+float64(box.Width/2), box.Y, 0, -1)
+			p.label(p.labelText(lb, ps.s, p.category(i), ps.top[i], math.NaN()), p.textOf(elDataLabel, lb.Text), lb, box.X+float64(box.Width/2), box.Y, 0, -1)
 		}
 	}
 }
@@ -335,8 +335,7 @@ func (p *plotter) paretoLine(ly *layer) {
 		x, y := p.at(p.center(i), share.frac(sum/total))
 		pts = append(pts, Pos{x, y})
 	}
-	auto := p.c.auto(1)
-	p.draw(through(pts, false), nil, p.stroke(ly.g.ParetoFormat, &auto, 2.25))
+	p.draw(through(pts, false), nil, p.stroke(ly.g.ParetoFormat, p.point(elDataPointLine, 1, 2).line, 2.25))
 }
 
 // ---- box and whisker ----
@@ -428,13 +427,13 @@ func (p *plotter) drawBoxes(ly *layer) {
 	for _, b := range ly.boxes {
 		s := g.Series[b.series]
 		c := p.center(b.category) + float64((float64(b.series)-float64(float64(n-1)/2))*width)
-		auto := p.c.auto(b.series)
+		def := p.point(elDataPoint, b.series, n)
 		var fill drawing.Fill
 		if s.Format != nil {
 			fill = s.Format.Fill
 		}
-		paint := p.paint(fill, &auto)
-		st := p.stroke(s.Format, &line, 0.75)
+		paint := p.paint(fill, def.fill)
+		st := p.stroke(s.Format, &Stroke{Color: line, Width: 0.75}, 0.75)
 		if st == nil {
 			st = &Stroke{Color: line, Width: 0.75}
 		}
@@ -475,13 +474,15 @@ func (p *plotter) drawBoxes(ly *layer) {
 // ---- error bars ----
 
 // errorAmounts returns how far the bar of point i reaches below and above.
-func errorAmounts(b *ErrorBars, values []float64) (minus, plus func(i int) float64) {
+// values are those the bars stand on; index maps one of them to the point of
+// the series, which custom amounts are given for.
+func errorAmounts(b *ErrorBars, values []float64, index func(int) int) (minus, plus func(i int) float64) {
 	one := func(custom []float64) func(int) float64 {
 		var fixed float64
 		switch b.ValueType {
 		case "cust":
 			return func(i int) float64 {
-				if i < len(custom) && !math.IsNaN(custom[i]) {
+				if i = index(i); i >= 0 && i < len(custom) && !math.IsNaN(custom[i]) {
 					return custom[i]
 				}
 				return 0
@@ -531,8 +532,7 @@ func (p *plotter) errorBars(ly *layer) {
 	bars := ly.g.Type == Column || ly.g.Type == Bar
 	for j, ps := range ly.series {
 		for _, b := range ps.s.ErrorBars {
-			black := p.c.scheme("tx1", 0, 0)
-			st := p.stroke(b.Format, &black, 0.75)
+			st := p.stroke(b.Format, p.el(elErrorBar).line, 0.75)
 			if st == nil {
 				continue
 			}
@@ -542,7 +542,7 @@ func (p *plotter) errorBars(ly *layer) {
 			if across {
 				values = ps.x
 			}
-			minus, plus := errorAmounts(b, values)
+			minus, plus := errorAmounts(b, values, ps.index)
 			for i, v := range ps.top {
 				if math.IsNaN(v) || p.xa.values && math.IsNaN(ps.x[i]) {
 					continue
@@ -886,9 +886,9 @@ func (p *plotter) trendlines(ly *layer) {
 			px, py := p.at(f, ly.y.frac(v))
 			return Pos{px, py}, true
 		}
-		auto := p.c.auto(ps.s.Index)
+		auto := &Stroke{Color: p.color(ps.s.Index, p.nseries), Width: 1.5}
 		for _, t := range ps.s.Trendlines {
-			st := p.stroke(t.Format, &auto, 1.5)
+			st := p.stroke(t.Format, auto, 1.5)
 			if st != nil && (t.Format == nil || !t.Format.HasLine) {
 				st.Dash = []float64{1.5, 3}
 			}
@@ -934,8 +934,9 @@ func (p *plotter) trendlines(ly *layer) {
 			p.draw(through(pts, false), nil, st)
 			if len(equation) > 0 {
 				end := pts[len(pts)-1]
-				w, h := p.block(equation, p.base)
-				p.lines(equation, p.base, max(p.r.X+float64(w/2), end.X-float64(w/2)), max(p.r.Y, end.Y-h-4))
+				text := p.textOf(elTrendlineLabel, nil)
+				w, h := p.block(equation, text)
+				p.lines(equation, text, max(p.r.X+float64(w/2), end.X-float64(w/2)), max(p.r.Y, end.Y-h-4))
 			}
 		}
 	}

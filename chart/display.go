@@ -135,11 +135,19 @@ func (p Path) Bounds() Rect {
 	return Rect{x0, y0, x1 - x0, y1 - y0}
 }
 
-// Paint fills a path: with Color, or with Gradient when that is set, in which
-// case Color is the first stop.
+// Paint fills a path: with Color, or with Gradient or Pattern when one is set,
+// in which case Color is the first stop or the foreground of the pattern.
 type Paint struct {
 	Color    color.NRGBA
 	Gradient *Gradient
+	Pattern  *Pattern
+}
+
+// Pattern is a preset pattern of DrawingML (ST_PresetPatternVal, such as
+// "dkHorz") in two colours.
+type Pattern struct {
+	Preset                 string
+	Foreground, Background color.NRGBA
 }
 
 // Gradient is a gradient across the bounds of the path it fills.

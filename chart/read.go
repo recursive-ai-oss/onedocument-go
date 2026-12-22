@@ -326,6 +326,7 @@ func (r *reader) classic(root markup.Node) {
 		c.ColorMap = &cm
 	}
 	c.AreaFormat, c.Text = spPr(root), txPr(root)
+	c.Date1904 = flag(root, "date1904", false)
 	chart := cc(root, "chart")
 	c.AutoTitleDeleted = flag(chart, "autoTitleDeleted", false)
 	if t := cc(chart, "title"); !t.IsZero() {
@@ -347,7 +348,11 @@ func (r *reader) classic(root markup.Node) {
 	plot := cc(chart, "plotArea")
 	c.PlotLayout = manualLayout(cc(plot, "layout"))
 	c.PlotFormat = spPr(plot)
-	c.DataTable = !cc(plot, "dTable").IsZero()
+	if t := cc(plot, "dTable"); !t.IsZero() {
+		c.DataTable = true
+		c.Table = &DataTable{HorizontalBorder: flag(t, "showHorzBorder", false), VerticalBorder: flag(t, "showVertBorder", false),
+			Outline: flag(t, "showOutline", false), Keys: flag(t, "showKeys", false), Format: spPr(t), Text: txPr(t)}
+	}
 	for e := range children(plot) {
 		if e.Name().Space != nsC {
 			continue
@@ -435,6 +440,12 @@ func (r *reader) group(n markup.Node, name string) *Group {
 	g.SeriesLines = !cc(n, "serLines").IsZero()
 	g.Markers = g.Type == Line && flag(n, "marker", false)
 	g.Wireframe = flag(n, "wireframe", false)
+	g.SizeByWidth = val(n, "sizeRepresents") == "w"
+	for e := range children(cc(n, "bandFmts")) {
+		if e.Is(nsC, "bandFmt") && r.extra() {
+			g.Bands = append(g.Bands, &DataPoint{Index: integer(e, "idx", 0, 0, maxPoints), Format: spPr(e)})
+		}
+	}
 	if g.Type == OfPie {
 		g.BarOfPie = val(n, "ofPieType") == "bar"
 		g.SplitType = str(n, "splitType", "auto")
@@ -774,7 +785,13 @@ func (r *reader) axis(n markup.Node, name string) *Axis {
 		Format:        spPr(n),
 		Text:          txPr(n),
 		BaseTimeUnit:  val(n, "baseTimeUnit"),
+		MajorTimeUnit: val(n, "majorTimeUnit"),
+		MinorTimeUnit: val(n, "minorTimeUnit"),
 		LabelOffset:   integer(n, "lblOffset", 100, 0, 1000),
+	}
+	// CT_TimeUnit's val defaults to days.
+	if !cc(n, "baseTimeUnit").IsZero() && a.BaseTimeUnit == "" {
+		a.BaseTimeUnit = "days"
 	}
 	if a.Position == "" {
 		a.Position = "bottom"
