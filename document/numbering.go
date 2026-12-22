@@ -17,6 +17,10 @@ type ListLevel struct {
 	// Format is the number format, such as "decimal", "upperRoman",
 	// "lowerLetter", "bullet" or "none"; "" reads as "decimal".
 	Format string
+	// CustomFormat is the pattern of the format "custom", such as
+	// "001, 002, 003, ...". Zero-padded patterns are honoured; others number
+	// in decimal.
+	CustomFormat string
 	// Text is the pattern of the label, in which %1 to %9 stand for the
 	// numbers of the levels, such as "%1." or "%1.%2". For a bullet it is the
 	// bullet character.
@@ -71,6 +75,7 @@ func parseLevel(n markup.Node) *listLevel {
 	if l.Format == "" {
 		l.Format = "decimal"
 	}
+	l.CustomFormat, _ = attr(child(n, "numFmt"), "format")
 	l.Text, _ = childVal(n, "lvlText")
 	l.Suffix, _ = childVal(n, "suff")
 	if v, ok := childVal(n, "lvlJc"); ok {
@@ -348,7 +353,11 @@ func (n Numbering) AddList(def ListDefinition) (int, error) {
 		if i >= len(def.Levels) && format != "bullet" {
 			text = "%" + itoa(i+1) + "."
 		}
-		inner := t.el("start", "", "val", itoa(l.Start)) + t.el("numFmt", "", "val", format)
+		fmtAttrs := []string{"val", format}
+		if format == "custom" && l.CustomFormat != "" {
+			fmtAttrs = append(fmtAttrs, "format", l.CustomFormat)
+		}
+		inner := t.el("start", "", "val", itoa(l.Start)) + t.el("numFmt", "", fmtAttrs...)
 		if v, ok := l.RestartAfter.Get(); ok {
 			inner += t.el("lvlRestart", "", "val", itoa(v))
 		}
@@ -606,152 +615,11 @@ func (s *numberingSheet) labelText(numID int, lv *listLevel, c *counter) string 
 		if lv.Legal && format != "decimalZero" {
 			format = "decimal"
 		}
+		if format == "custom" {
+			b.WriteString(customFormat(v, other.CustomFormat))
+			continue
+		}
 		b.WriteString(formatNumber(v, format))
 	}
 	return b.String()
-}
-
-var (
-	ones = []string{"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
-		"thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"}
-	tens     = []string{"", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"}
-	ordinals = map[string]string{"one": "first", "two": "second", "three": "third", "five": "fifth", "eight": "eighth",
-		"nine": "ninth", "twelve": "twelfth"}
-)
-
-// cardinal spells a number below a million in English.
-func cardinal(n int) string {
-	switch {
-	case n < 20:
-		return ones[n]
-	case n < 100:
-		if n%10 == 0 {
-			return tens[n/10]
-		}
-		return tens[n/10] + "-" + ones[n%10]
-	case n < 1000:
-		s := ones[n/100] + " hundred"
-		if n%100 != 0 {
-			s += " " + cardinal(n%100)
-		}
-		return s
-	}
-	s := cardinal(n/1000) + " thousand"
-	if n%1000 != 0 {
-		s += " " + cardinal(n%1000)
-	}
-	return s
-}
-
-func ordinalWords(n int) string {
-	s := cardinal(n)
-	i := strings.LastIndexAny(s, " -") + 1
-	last := s[i:]
-	switch {
-	case ordinals[last] != "":
-		last = ordinals[last]
-	case strings.HasSuffix(last, "y"):
-		last = strings.TrimSuffix(last, "y") + "ieth"
-	default:
-		last += "th"
-	}
-	return s[:i] + last
-}
-
-func capitalise(s string) string { return strings.ToUpper(s[:1]) + s[1:] }
-
-func roman(n int) string {
-	var b strings.Builder
-	for _, r := range []struct {
-		v int
-		s string
-	}{{1000, "m"}, {900, "cm"}, {500, "d"}, {400, "cd"}, {100, "c"}, {90, "xc"}, {50, "l"}, {40, "xl"}, {10, "x"}, {9, "ix"}, {5, "v"}, {4, "iv"}, {1, "i"}} {
-		for n >= r.v {
-			b.WriteString(r.s)
-			n -= r.v
-		}
-	}
-	return b.String()
-}
-
-// formatNumber writes n in a number format (ECMA-376 Part 1, 17.18.59). A
-// format that is not produced, and a value a format cannot show, give decimal.
-func formatNumber(n int, format string) string {
-	const big = 32767 // the largest number Word formats otherwise than in digits
-	ok := n > 0 && n <= big
-	switch format {
-	case "none":
-		return ""
-	case "decimalZero":
-		if n >= 0 && n < 10 {
-			return "0" + itoa(n)
-		}
-	case "upperRoman":
-		if ok {
-			return strings.ToUpper(roman(n))
-		}
-	case "lowerRoman":
-		if ok {
-			return roman(n)
-		}
-	case "upperLetter", "lowerLetter":
-		if ok && n <= 26*30 {
-			c := byte('a')
-			if format == "upperLetter" {
-				c = 'A'
-			}
-			return strings.Repeat(string(rune(c+byte((n-1)%26))), (n-1)/26+1)
-		}
-	case "ordinal":
-		if n >= 0 {
-			suffix := "th"
-			if n%100 < 11 || n%100 > 13 {
-				switch n % 10 {
-				case 1:
-					suffix = "st"
-				case 2:
-					suffix = "nd"
-				case 3:
-					suffix = "rd"
-				}
-			}
-			return itoa(n) + suffix
-		}
-	case "cardinalText":
-		if n >= 0 && n < 1_000_000 {
-			return capitalise(cardinal(n))
-		}
-	case "ordinalText":
-		if n > 0 && n < 1_000_000 {
-			return capitalise(ordinalWords(n))
-		}
-	case "decimalEnclosedCircle":
-		if n >= 1 && n <= 20 {
-			return string(rune(0x2460 + n - 1))
-		}
-	case "decimalFullWidth":
-		return strings.Map(func(r rune) rune {
-			if r >= '0' && r <= '9' {
-				return r - '0' + '０'
-			}
-			return r
-		}, itoa(n))
-	case "chicago":
-		if ok && n <= 4*30 {
-			return strings.Repeat([]string{"*", "†", "‡", "§"}[(n-1)%4], (n-1)/4+1)
-		}
-	case "hex":
-		if n >= 0 {
-			const digits = "0123456789ABCDEF"
-			out := []byte{digits[n%16]}
-			for n /= 16; n > 0; n /= 16 {
-				out = append(out, digits[n%16])
-			}
-			slices.Reverse(out)
-			return string(out)
-		}
-	case "numberInDash":
-		return "- " + itoa(n) + " -"
-	}
-	return itoa(n)
 }

@@ -64,13 +64,14 @@ func (d *Document) addNote(kind string, at Position, text string) (*Story, error
 	if err != nil {
 		return nil, err
 	}
-	id := 0
-	for c := range root.Elements() {
-		if n, ok := intAttr(c, "id"); ok {
-			id = max(id, n)
-		}
+	x, err := d.index()
+	if err != nil {
+		return nil, err
 	}
-	id++
+	id := x.footnote + 1
+	if kind == "endnote" {
+		id = x.endnote + 1
+	}
 	t := writer(root)
 	style := t.el("rPr", t.el("rStyle", "", "val", refStyle.ID))
 	var body strings.Builder

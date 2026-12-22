@@ -156,21 +156,38 @@ func (d *Document) extension(rel string) markup.Node {
 	return markup.Node{}
 }
 
-// entry returns the child of an extension part whose attribute has the value.
-func entry(root markup.Node, space, attribute, value string) markup.Node {
-	if value == "" {
-		return markup.Node{}
-	}
-	for c := range root.Elements() {
-		if v, ok := c.Attr(space, attribute); ok && strings.EqualFold(v, value) {
-			return c
+func (c *Comment) extended() markup.Node {
+	return c.d.entry(c.d.extension(relCommentsExtended), nsW15, "paraId", c.paraID())
+}
+
+// commentAround returns the comment that holds the paragraph, when it is one
+// of those the document lists, or the zero Node.
+func commentAround(n markup.Node) markup.Node {
+	for ; !n.IsZero(); n = n.Parent() {
+		if isW(n, "comment") {
+			if t := attrS(n, "type"); (t == "" || t == "normal") && inStory(n) {
+				return n
+			}
+			break
 		}
 	}
 	return markup.Node{}
 }
 
-func (c *Comment) extended() markup.Node {
-	return entry(c.d.extension(relCommentsExtended), nsW15, "paraId", c.paraID())
+// entry returns the child of an extension part whose attribute has the value.
+func (d *Document) entry(root markup.Node, space, attribute, value string) markup.Node {
+	if value == "" || root.IsZero() {
+		return markup.Node{}
+	}
+	x, err := d.index()
+	if err != nil {
+		return markup.Node{}
+	}
+	n, _ := x.find(itemKey{root.Document(), itemEntry, attribute + " " + strings.ToUpper(value)}, func(n markup.Node) bool {
+		v, ok := n.Attr(space, attribute)
+		return ok && strings.EqualFold(v, value) && n.Parent() == root
+	})
+	return n
 }
 
 // Done reports a comment marked as resolved.
@@ -184,6 +201,19 @@ func (c *Comment) Parent() (*Comment, bool) {
 	id, ok := c.extended().Attr(nsW15, "paraIdParent")
 	if !ok {
 		return nil, false
+	}
+	if x, err := c.d.index(); err == nil {
+		p, ambiguous := x.find(itemKey{kind: itemParagraph, value: strings.ToUpper(id)}, func(p markup.Node) bool {
+			v, _ := p.Attr(nsW14, "paraId")
+			n := commentAround(p)
+			return strings.EqualFold(v, id) && !n.IsZero() && n != c.node && (&Comment{c.d, c.part, n}).lastParagraph() == p
+		})
+		if p.IsZero() {
+			return nil, false
+		}
+		if !ambiguous {
+			return &Comment{c.d, c.part, commentAround(p)}, true
+		}
 	}
 	for _, other := range c.d.Comments() {
 		if strings.EqualFold(other.paraID(), id) && other.node != c.node {
@@ -210,21 +240,11 @@ func (c *Comment) SetDone(done bool) error {
 // 0x80000000, as [MS-DOCX] asks of w14:paraId, and depends only on the
 // document.
 func (d *Document) newParaID() (string, error) {
-	stories, err := d.Stories()
+	x, err := d.index()
 	if err != nil {
 		return "", err
 	}
-	largest := uint64(0x10000000)
-	for _, s := range stories {
-		for p := range s.Paragraphs() {
-			if v, ok := p.node.Attr(nsW14, "paraId"); ok {
-				if n, err := strconv.ParseUint(v, 16, 32); err == nil && n < 0x7FFFFF00 {
-					largest = max(largest, n)
-				}
-			}
-		}
-	}
-	s := strings.ToUpper(strconv.FormatUint(largest+1, 16))
+	s := strings.ToUpper(strconv.FormatUint(max(x.para, 0x10000000)+1, 16))
 	return strings.Repeat("0", 8-len(s)) + s, nil
 }
 
@@ -267,7 +287,7 @@ func (c *Comment) ensureExtended() (markup.Node, error) {
 			return root, invalid("docx.part-unreadable", "the new comments part cannot be read")
 		}
 	}
-	if e := entry(root, nsW15, "paraId", id); !e.IsZero() {
+	if e := c.d.entry(root, nsW15, "paraId", id); !e.IsZero() {
 		return e, nil
 	}
 	prefix, ok := root.LookupPrefix(nsW15)
@@ -297,11 +317,32 @@ func (c *Comment) AnchorText() string {
 }
 
 func (c *Comment) markers() (story *Story, start, end markup.Node) {
-	stories, err := c.d.Stories()
+	x, err := c.d.index()
 	if err != nil {
 		return nil, start, end
 	}
 	id := attrS(c.node, "id")
+	marker := func(kind itemKind) (markup.Node, bool) {
+		return x.find(itemKey{kind: kind, value: id}, func(n markup.Node) bool {
+			return attrS(n, "id") == id && inStory(n) && x.storyAt(c.d, n).kind != CommentStory
+		})
+	}
+	start, manyStarts := marker(itemRangeStart)
+	end, manyEnds := marker(itemRangeEnd)
+	switch {
+	case !manyStarts && !manyEnds && !end.IsZero():
+		return x.storyAt(c.d, end), start, end
+	case !manyStarts && !manyEnds && !start.IsZero():
+		return x.storyAt(c.d, start), start, end
+	case !manyStarts && !manyEnds:
+		return nil, start, end
+	}
+	// Markers that share an id are told apart by reading the stories in order.
+	start, end = markup.Node{}, markup.Node{}
+	stories, err := c.d.Stories()
+	if err != nil {
+		return nil, start, end
+	}
 	for _, s := range stories {
 		if s.kind == CommentStory {
 			continue
@@ -443,32 +484,22 @@ func (c *Comment) Reply(info CommentInfo, text string) (*Comment, error) {
 	if err := e.SetAttr(nsW15, "paraIdParent", root.paraID()); err != nil {
 		return nil, err
 	}
-	stories, err := c.d.Stories()
+	x, err := c.d.index()
 	if err != nil {
 		return nil, err
 	}
 	old := attrS(root.node, "id")
-	var start, end, ref markup.Node
-	for _, s := range stories {
-		if s.kind == CommentStory {
-			continue
-		}
-		for n := range s.node.Descendants() {
-			switch name := wName(n); name {
-			case "commentRangeStart", "commentRangeEnd", "commentReference":
-				if attrS(n, "id") != old {
-					continue
-				}
-				switch name {
-				case "commentRangeStart":
-					start = n
-				case "commentRangeEnd":
-					end = n
-				default:
-					ref = n.Parent()
-				}
+	last := func(kind itemKind) (found markup.Node) {
+		for _, n := range x.elements[itemKey{kind: kind, value: old}] {
+			if attrS(n, "id") == old && inStory(n) && x.storyAt(c.d, n).kind != CommentStory {
+				found = n
 			}
 		}
+		return found
+	}
+	start, end, ref := last(itemRangeStart), last(itemRangeEnd), last(itemReference)
+	if !ref.IsZero() {
+		ref = ref.Parent()
 	}
 	if ref.IsZero() {
 		return reply, nil
@@ -512,7 +543,7 @@ func (d *Document) dropComments(ids []string, leaving []markup.Node) error {
 		}
 	}
 	for i, c := range all {
-		if v, ok := entry(extended, nsW15, "paraId", paraIDs[i]).Attr(nsW15, "paraIdParent"); ok && removed[strings.ToUpper(v)] {
+		if v, ok := d.entry(extended, nsW15, "paraId", paraIDs[i]).Attr(nsW15, "paraIdParent"); ok && removed[strings.ToUpper(v)] {
 			gone[attrS(c.node, "id")] = true
 		}
 	}
@@ -543,14 +574,14 @@ func (d *Document) dropComments(ids []string, leaving []markup.Node) error {
 		if !gone[attrS(c.node, "id")] {
 			continue
 		}
-		if e := entry(extended, nsW15, "paraId", paraIDs[i]); !e.IsZero() {
+		if e := d.entry(extended, nsW15, "paraId", paraIDs[i]); !e.IsZero() {
 			if err := e.Remove(); err != nil {
 				return err
 			}
 		}
-		if e := entry(ids16, nsW16cid, "paraId", paraIDs[i]); !e.IsZero() {
+		if e := d.entry(ids16, nsW16cid, "paraId", paraIDs[i]); !e.IsZero() {
 			durable, _ := e.Attr(nsW16cid, "durableId")
-			if x := entry(extensible, nsW16cex, "durableId", durable); !x.IsZero() {
+			if x := d.entry(extensible, nsW16cex, "durableId", durable); !x.IsZero() {
 				if err := x.Remove(); err != nil {
 					return err
 				}

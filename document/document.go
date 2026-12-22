@@ -51,6 +51,9 @@ type Document struct {
 	cache  *cache
 
 	properties *docprops.Properties
+
+	indexMu sync.Mutex // guards items
+	items   *itemIndex
 }
 
 // tree is a parsed part.

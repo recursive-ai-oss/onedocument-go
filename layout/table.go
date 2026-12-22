@@ -162,13 +162,12 @@ func (b *builder) table(t document.Table, depth int) (*tableBlock, error) {
 			continue
 		}
 		f := lc.Format()
-		m := lc.StatedMargins()
 		d := lc.Direct().Borders
 		c := &tableCell{
 			row: lc.Row, column: lc.Column, rows: max(1, min(lc.Rows, len(tb.rows)-lc.Row)), columns: max(1, min(lc.Columns, tb.cols-lc.Column)),
 			width: f.Width, fill: rgb(f.Fill), valign: f.VerticalAlign,
-			marginTop: max(0, twips(m.Top.Or(0))), marginLeft: max(0, twips(m.Left.Or(0))),
-			marginBottom: max(0, twips(m.Bottom.Or(0))), marginRight: max(0, twips(m.Right.Or(0))),
+			marginTop: max(0, twips(f.MarginTop)), marginLeft: max(0, twips(f.MarginLeft)),
+			marginBottom: max(0, twips(f.MarginBottom)), marginRight: max(0, twips(f.MarginRight)),
 		}
 		if f.TextDirection != "lrTb" {
 			b.note("layout.table-text-direction")

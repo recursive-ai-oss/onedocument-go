@@ -269,20 +269,12 @@ func (p Paragraph) AddPicture(pic Picture) (Run, error) {
 	case h == 0:
 		h = EMU(float64(w) * float64(ph) / float64(pw))
 	}
-	root, err := p.d.mainRoot()
+	x, err := p.d.index()
 	if err != nil {
 		return Run{}, err
 	}
-	// Ids are unique in the body and in the part the picture goes to.
-	id := 0
-	for _, r := range []markup.Node{root, p.node.Document().Root()} {
-		for n := range r.Descendants() {
-			if n.Is(nsWP, "docPr") {
-				id = max(id, int(emuAttr(n, "id")))
-			}
-		}
-	}
-	id++
+	// Ids are unique in the whole document.
+	id := x.drawing + 1
 	name := ""
 	for i := 1; ; i++ {
 		name = p.d.main.Name()[:strings.LastIndexByte(p.d.main.Name(), '/')+1] + "media/image" + itoa(i) + "." + ext

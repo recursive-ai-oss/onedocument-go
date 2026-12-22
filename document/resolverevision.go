@@ -46,21 +46,77 @@ func (d *Document) settle(chosen []Revision, accept, all bool) error {
 		}
 		want[r.node] = true
 	}
+	var gone references
 	for i, p := range parts {
-		if err := resolvePart(d.scanPart(p, roots[i]), want, accept, all); err != nil {
+		if err := resolvePart(d.scanPart(p, roots[i]), want, accept, all, &gone); err != nil {
 			return err
 		}
 	}
-	return nil
+	return d.dropUnreferenced(gone)
+}
+
+// references are the ids of the notes and comments that removed content
+// referred to.
+type references struct{ footnotes, endnotes, comments []string }
+
+func (r *references) leaving(n markup.Node) {
+	visit := func(n markup.Node) {
+		switch wName(n) {
+		case "footnoteReference":
+			r.footnotes = append(r.footnotes, attrS(n, "id"))
+		case "endnoteReference":
+			r.endnotes = append(r.endnotes, attrS(n, "id"))
+		case "commentReference":
+			r.comments = append(r.comments, attrS(n, "id"))
+		}
+	}
+	visit(n)
+	for c := range n.Descendants() {
+		visit(c)
+	}
+}
+
+// dropUnreferenced removes the notes and comments whose last reference went.
+func (d *Document) dropUnreferenced(gone references) error {
+	if len(gone.footnotes) > 0 {
+		if err := d.dropNotes("footnote", gone.footnotes, nil); err != nil {
+			return err
+		}
+	}
+	if len(gone.endnotes) > 0 {
+		if err := d.dropNotes("endnote", gone.endnotes, nil); err != nil {
+			return err
+		}
+	}
+	if len(gone.comments) == 0 {
+		return nil
+	}
+	x, err := d.index()
+	if err != nil {
+		return err
+	}
+	var orphans []string
+	for _, id := range gone.comments {
+		if n, _ := x.find(itemKey{kind: itemReference, value: id}, func(n markup.Node) bool {
+			return attached(n) && attrS(n, "id") == id
+		}); n.IsZero() {
+			orphans = append(orphans, id)
+		}
+	}
+	if len(orphans) == 0 {
+		return nil
+	}
+	return d.dropComments(orphans, nil)
 }
 
 // cleanup collects what is removed once every revision has been dealt with.
 type cleanup struct {
 	joins, rows, cells []markup.Node
 	emptied            []markup.Node // property elements that may be empty now
+	gone               *references
 }
 
-func resolvePart(s scan, want map[markup.Node]bool, accept, all bool) error {
+func resolvePart(s scan, want map[markup.Node]bool, accept, all bool, gone *references) error {
 	var todo []Revision
 	open := map[markup.Node]bool{} // ranges with a revision that stays
 	used := map[markup.Node]bool{}
@@ -78,7 +134,7 @@ func resolvePart(s scan, want map[markup.Node]bool, accept, all bool) error {
 			markers = append(markers, m.start, m.end)
 		}
 	}
-	var c cleanup
+	c := cleanup{gone: gone}
 	// Last first, so that what is inside is resolved before what holds it.
 	for _, r := range slices.Backward(todo) {
 		if !attached(r.node) {
@@ -106,6 +162,7 @@ func (c *cleanup) resolve(r Revision, accept bool) error {
 		removes := (r.Kind == InsertedContent || r.Kind == MovedToContent) != accept
 		holder := parent
 		if removes {
+			c.gone.leaving(n)
 			if err := n.Remove(); err != nil {
 				return err
 			}
@@ -516,6 +573,7 @@ func (c *cleanup) finish() error {
 			continue
 		}
 		parent := n.Parent()
+		c.gone.leaving(n)
 		if err := n.Remove(); err != nil {
 			return err
 		}

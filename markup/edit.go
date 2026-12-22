@@ -31,6 +31,7 @@ func (d *Document) setTag(i uint32, tag []byte) {
 		d.tags = map[uint32][]byte{}
 	}
 	d.tags[i] = tag
+	d.retagged = append(d.retagged, i)
 	d.touch(i)
 }
 

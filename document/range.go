@@ -115,6 +115,25 @@ func (d *Document) Bookmarks() ([]*Bookmark, error) {
 
 // Bookmark returns the bookmark with the name, ignoring case as Word does.
 func (d *Document) Bookmark(name string) (*Bookmark, bool) {
+	x, err := d.index()
+	if err != nil {
+		return nil, false
+	}
+	start, ambiguous := x.find(itemKey{kind: itemBookmark, value: strings.ToLower(name)}, func(n markup.Node) bool {
+		return inStory(n) && strings.EqualFold(attrS(n, "name"), name)
+	})
+	if start.IsZero() {
+		return nil, false
+	}
+	if !ambiguous {
+		id := attrS(start, "id")
+		var end markup.Node
+		if end, ambiguous = x.find(itemKey{start.Document(), itemBookmarkEnd, id}, func(n markup.Node) bool {
+			return inStory(n) && attrS(n, "id") == id
+		}); !ambiguous {
+			return &Bookmark{Name: attrS(start, "name"), story: x.storyAt(d, start), start: start, end: end}, true
+		}
+	}
 	all, err := d.Bookmarks()
 	if err != nil {
 		return nil, false
@@ -159,26 +178,11 @@ func (b *Bookmark) Remove() error {
 // maxMarkID returns the largest id of the bookmarks, comments and editing
 // ranges of the document.
 func (d *Document) maxMarkID() (int, error) {
-	stories, err := d.Stories()
+	x, err := d.index()
 	if err != nil {
 		return 0, err
 	}
-	largest := 0
-	for _, s := range stories {
-		nodes := []markup.Node{s.node}
-		for n := range s.node.Descendants() {
-			nodes = append(nodes, n)
-		}
-		for _, n := range nodes {
-			switch wName(n) {
-			case "bookmarkStart", "commentRangeStart", "commentReference", "permStart", "comment":
-				if id, ok := intAttr(n, "id"); ok {
-					largest = max(largest, id)
-				}
-			}
-		}
-	}
-	return largest, nil
+	return x.mark, nil
 }
 
 // AddBookmark names the content between two places. It fails with
@@ -307,7 +311,7 @@ func (l *Link) SetTarget(h Hyperlink) error {
 	if h.URL != l.Target().URL {
 		l.node.RemoveAttr(nsR, "id")
 		if had {
-			if err := l.dropRelationship(old); err != nil {
+			if err := dropRelationship(l.part, l.node.Document().Root(), old); err != nil {
 				return err
 			}
 		}
@@ -338,16 +342,17 @@ func (l *Link) SetTarget(h Hyperlink) error {
 	return nil
 }
 
-// dropRelationship removes a relationship of the part that no link uses.
-func (l *Link) dropRelationship(id string) error {
-	for n := range l.node.Document().Root().Descendants() {
+// dropRelationship removes a relationship of the part that nothing below root,
+// the root of its tree, uses.
+func dropRelationship(part *opc.Part, root markup.Node, id string) error {
+	for n := range root.Descendants() {
 		for a := range n.Attrs() {
 			if a.Name.Space == nsR && a.Value == id {
 				return nil
 			}
 		}
 	}
-	rels, err := l.part.Relationships()
+	rels, err := part.Relationships()
 	if err != nil {
 		return err
 	}
@@ -373,7 +378,7 @@ func (l *Link) Unlink() error {
 	id, had := l.node.Attr(nsR, "id")
 	l.node.RemoveAttr(nsR, "id")
 	if had {
-		if err := l.dropRelationship(id); err != nil {
+		if err := dropRelationship(l.part, l.node.Document().Root(), id); err != nil {
 			return err
 		}
 	}
@@ -388,7 +393,7 @@ func (l *Link) Remove() error {
 	}
 	l.node.RemoveAttr(nsR, "id")
 	if had {
-		if err := l.dropRelationship(id); err != nil {
+		if err := dropRelationship(l.part, l.node.Document().Root(), id); err != nil {
 			return err
 		}
 	}

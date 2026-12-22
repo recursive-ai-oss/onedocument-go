@@ -86,3 +86,14 @@ func ExampleCanonical() {
 	fmt.Println(markup.Canonical("http://purl.oclc.org/ooxml/drawingml/main"))
 	// Output: http://schemas.openxmlformats.org/drawingml/2006/main
 }
+
+func ExampleDocument_Since() {
+	doc, _ := markup.Parse([]byte(`<a><b/></a>`))
+	_, mark := doc.Since(markup.Mark{})
+	_, _ = doc.Root().AppendXML(`<c/>`)
+	added, _ := doc.Since(mark)
+	for n := range added {
+		fmt.Println(n.LocalName())
+	}
+	// Output: c
+}

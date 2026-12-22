@@ -85,13 +85,13 @@ func (th *theme) font(f Font) string {
 }
 
 // color resolves a colour reference. A theme colour is taken from the theme,
-// with its tint or shade applied; without a theme the saved value stands.
+// with its tint or shade applied, the tint where it has both ([MS-OI29500],
+// 17.3.2.6); without a theme the saved value stands.
 func (th *theme) color(c ColorRef) Color {
 	if rgb, ok := th.styles.Colors.WordThemeColor(c.Theme, th.mapping); ok {
 		if v, err := strconv.ParseUint(c.Tint, 16, 8); err == nil {
 			rgb = drawing.WordTint(rgb, uint8(v))
-		}
-		if v, err := strconv.ParseUint(c.Shade, 16, 8); err == nil {
+		} else if v, err := strconv.ParseUint(c.Shade, 16, 8); err == nil {
 			rgb = drawing.WordShade(rgb, uint8(v))
 		}
 		return Color(rgb.Hex())

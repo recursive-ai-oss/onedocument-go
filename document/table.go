@@ -363,6 +363,9 @@ type TableProperties struct {
 	Borders     TableBorders
 	CellMargins Margins
 	Shading     Opt[Shading]
+	// Position floats the table; NoOverlap keeps other floating tables off it.
+	Position  Opt[TablePosition]
+	NoOverlap Opt[bool]
 }
 
 func (p *TableProperties) overlay(s TableProperties) {
@@ -374,6 +377,8 @@ func (p *TableProperties) overlay(s TableProperties) {
 	over(&p.FixedLayout, s.FixedLayout)
 	over(&p.RightToLeft, s.RightToLeft)
 	over(&p.Look, s.Look)
+	over(&p.Position, s.Position)
+	over(&p.NoOverlap, s.NoOverlap)
 	p.Borders.overlay(s.Borders)
 	p.CellMargins.overlay(s.CellMargins)
 	over(&p.Shading, s.Shading)
@@ -404,6 +409,12 @@ func parseTableProperties(tblPr markup.Node) TableProperties {
 			p.FixedLayout = Set(attrS(c, "type") == "fixed")
 		case "bidiVisual":
 			p.RightToLeft = Set(toggle(c))
+		case "tblpPr":
+			if v, ok := parsePosition(c); ok {
+				p.Position = Set(v)
+			}
+		case "tblOverlap":
+			p.NoOverlap = Set(val(c) == "never")
 		case "tblLook":
 			p.Look = Set(parseLook(c))
 		case "tblBorders":
@@ -582,6 +593,16 @@ func (t Table) SetFormat(p TableProperties) error {
 	}
 	if v, ok := p.Style.Get(); ok {
 		set("tblStyle", w.el("tblStyle", "", "val", v))
+	}
+	if v, ok := p.Position.Get(); ok {
+		set("tblpPr", w.position(v))
+	}
+	if v, ok := p.NoOverlap.Get(); ok {
+		overlap := "overlap"
+		if v {
+			overlap = "never"
+		}
+		set("tblOverlap", w.el("tblOverlap", "", "val", overlap))
 	}
 	if v, ok := p.RightToLeft.Get(); ok {
 		set("bidiVisual", w.onOff("bidiVisual", v))

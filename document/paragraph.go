@@ -246,8 +246,24 @@ func (p Paragraph) SetText(text string) error {
 	if err := p.d.release(p.part, old); err != nil {
 		return err
 	}
+	var links []string
+	for _, c := range old {
+		if id, ok := c.Attr(nsR, "id"); ok && isW(c, "hyperlink") {
+			links = append(links, id)
+		}
+		for n := range c.Descendants() {
+			if id, ok := n.Attr(nsR, "id"); ok && isW(n, "hyperlink") {
+				links = append(links, id)
+			}
+		}
+	}
 	for _, c := range old {
 		if err := c.Remove(); err != nil {
+			return err
+		}
+	}
+	for _, id := range links {
+		if err := dropRelationship(p.part, p.node.Document().Root(), id); err != nil {
 			return err
 		}
 	}

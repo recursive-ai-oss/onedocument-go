@@ -45,7 +45,7 @@ func parts(t testing.TB, content map[string]string) []byte {
 		t.Fatal(err)
 	}
 	for _, k := range []struct{ name, root, id string }{{"styles", "styles", ""}, {"numbering", "numbering", ""},
-		{"settings", "settings", ""}, {"header", "hdr", "rIdH"}, {"footer", "ftr", "rIdF"}, {"footnotes", "footnotes", ""}} {
+		{"settings", "settings", ""}, {"header", "hdr", "rIdH"}, {"footer", "ftr", "rIdF"}, {"footnotes", "footnotes", ""}, {"comments", "comments", ""}} {
 		inner, ok := content[k.name]
 		if !ok {
 			continue
@@ -344,7 +344,7 @@ func TestTable(t *testing.T) {
 		t.Errorf("layout %s", got)
 	}
 	head, _ := tbl.Cell(0, 1)
-	if f := head.Format(); f.Fill != "111111" || f.BorderTop.Width != 8 || f.BorderBottom.Style != "dotted" || f.MarginLeft != 115 {
+	if f := head.Format(); f.Fill != "111111" || f.BorderTop.Width != 8 || f.BorderBottom.Style != "dotted" || f.MarginLeft != 0 {
 		t.Errorf("header cell %+v", f)
 	}
 	for q := range head.Paragraphs() {

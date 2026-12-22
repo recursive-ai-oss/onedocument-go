@@ -45,30 +45,6 @@ func (d *Document) LayoutSettings() LayoutSettings {
 	return s
 }
 
-// StatedMargins returns the cell margins that the table style, the table or the
-// cell states. [Cell.Format] fills the others with the values of the standard;
-// Word uses none where nothing states them.
-func (c Cell) StatedMargins() Margins {
-	ti := c.t.info()
-	table := ti.props
-	row := c.node.Parent()
-	for row.Kind() == markup.ElementNode && !isW(row, "tr") {
-		row = row.Parent()
-	}
-	table.overlay(parseTableProperties(child(row, "tblPrEx")))
-	var cell CellProperties
-	cell.overlay(ti.style.base.cell)
-	for _, i := range ti.cells[c.node].conditions {
-		if l := ti.style.parts[i]; l != nil {
-			cell.overlay(l.cell)
-		}
-	}
-	cell.overlay(c.Direct())
-	m := table.CellMargins
-	m.overlay(cell.Margins)
-	return m
-}
-
 // EmbeddedFont is a font stored in the document.
 type EmbeddedFont struct {
 	// Family is the name the document uses for it.

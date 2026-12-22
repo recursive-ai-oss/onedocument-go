@@ -16,6 +16,7 @@ package markup
 import (
 	"bytes"
 	"io"
+	"iter"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/limits"
@@ -115,6 +116,7 @@ type Document struct {
 	lim      diag.Limits
 	modified bool
 	version  uint64
+	retagged []uint32 // the elements whose attributes changed, in order
 }
 
 // Parse reads an XML document. The data is retained and must not be changed
@@ -294,6 +296,35 @@ func (d *Document) Modified() bool { return d.modified }
 // from the document can be cached and checked. It is zero for a document that
 // has not been edited.
 func (d *Document) Version() uint64 { return d.version }
+
+// Mark is a point in the edit history of a document. The zero Mark is before
+// its first element.
+type Mark struct{ nodes, retagged int }
+
+// Since returns the elements created after m and those whose attributes
+// changed after it, whether or not they are still in the tree, with the mark of
+// now. An element may be yielded more than once. It lets an index of elements
+// be kept up to date without walking the document again.
+func (d *Document) Since(m Mark) (iter.Seq[Node], Mark) {
+	now := Mark{len(d.nodes), len(d.retagged)}
+	first := max(m.nodes, 2)
+	var changed []uint32
+	if m.nodes != 0 {
+		changed = d.retagged[m.retagged:now.retagged]
+	}
+	return func(yield func(Node) bool) {
+		for i := first; i < now.nodes; i++ {
+			if d.nodes[i].kind == ElementNode && !yield(Node{d, uint32(i)}) {
+				return
+			}
+		}
+		for _, i := range changed {
+			if int(i) < first && !yield(Node{d, i}) {
+				return
+			}
+		}
+	}, now
+}
 
 // Bytes returns the document. An unedited document returns the input itself,
 // which must not be modified. An edited one is returned in the encoding and

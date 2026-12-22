@@ -17,6 +17,9 @@ type TableFormat struct {
 	FixedLayout bool
 	RightToLeft bool
 	Look        TableLook
+	// Position is set for a floating table Word places as one.
+	Position  Opt[TablePosition]
+	NoOverlap bool
 	// Borders not drawn have a Style that is not [Border.Visible].
 	BorderTop, BorderLeft, BorderBottom, BorderRight, BorderInsideHorizontal, BorderInsideVertical Border
 }
@@ -26,7 +29,9 @@ type TableFormat struct {
 type CellFormat struct {
 	Width                                            Width
 	BorderTop, BorderLeft, BorderBottom, BorderRight Border
-	// Margins are 115 twips at the left and right where nothing sets them.
+	// Margins are 0 where neither the table style, the table nor the cell
+	// states one, as Word has them; the tables Word creates take 108 twips at
+	// the left and right from its default table style.
 	MarginTop, MarginLeft, MarginBottom, MarginRight Twips
 	// Fill is the shading colour of the cell, "" for none.
 	Fill          Color
@@ -231,6 +236,15 @@ func (t Table) Format() TableFormat {
 		Width: p.Width.Or(Width{Type: "auto"}), Alignment: p.Alignment.v, Indent: p.Indent.v,
 		CellSpacing: p.CellSpacing.v, FixedLayout: p.FixedLayout.v, RightToLeft: p.RightToLeft.v, Look: ti.look,
 	}
+	// Word reads a width of nothing, or of "nil", as automatic
+	// ([MS-OI29500] 2.1.166).
+	if f.Width.Value == 0 || f.Width.Type == "nil" || f.Width.Type == "auto" {
+		f.Width = Width{Type: "auto"}
+	}
+	if t.floats() {
+		f.Position = p.Position
+	}
+	f.NoOverlap = p.NoOverlap.v
 	if s := t.d.styleRef(p.Style.v, TableStyle); s != nil {
 		f.StyleID = s.id
 	}
@@ -288,7 +302,7 @@ func (c Cell) Format() CellFormat {
 	f := CellFormat{
 		Width:     cell.Width.Or(Width{Type: "auto"}),
 		BorderTop: c.d.border(borders[0]), BorderLeft: c.d.border(borders[1]), BorderBottom: c.d.border(borders[2]), BorderRight: c.d.border(borders[3]),
-		MarginTop: margins.Top.v, MarginLeft: margins.Left.Or(115), MarginBottom: margins.Bottom.v, MarginRight: margins.Right.Or(115),
+		MarginTop: margins.Top.v, MarginLeft: margins.Left.v, MarginBottom: margins.Bottom.v, MarginRight: margins.Right.v,
 		VerticalAlign: cell.VerticalAlign.Or("top"), TextDirection: cell.TextDirection.Or("lrTb"), NoWrap: cell.NoWrap.v,
 	}
 	shade := table.Shading

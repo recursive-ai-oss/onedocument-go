@@ -675,19 +675,11 @@ func (d *Document) wrapControl(part *opc.Part, parent, first, last markup.Node, 
 			}
 		}
 	}
-	stories, err := d.Stories()
+	x, err := d.index()
 	if err != nil {
 		return nil, err
 	}
-	id := 0
-	for _, s := range stories {
-		for n := range s.node.Descendants() {
-			if isW(n, "sdt") {
-				v, _ := childInt(n.Child(nsW, "sdtPr"), "id")
-				id = max(id, v)
-			}
-		}
-	}
+	id := x.control
 	root := parent.Document().Root()
 	t := writer(parent)
 	var pr strings.Builder
@@ -759,15 +751,7 @@ func (d *Document) wrapControl(part *opc.Part, parent, first, last markup.Node, 
 			return nil, err
 		}
 	}
-	c := &ContentControl{d, nil, n}
-	for _, s := range stories {
-		if s.part == part && within(n, []markup.Node{s.node}) {
-			c.story = s
-		}
-	}
-	if c.story == nil {
-		c.story = &Story{container{d, part, parent}, BodyStory, 0}
-	}
+	c := &ContentControl{d, d.storyOf(Paragraph{d, part, n}), n}
 	if def.Binding.XPath != "" {
 		if err := c.SetBinding(def.Binding); err != nil {
 			return nil, err

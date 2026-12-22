@@ -28,8 +28,10 @@ func resolveAll(d *document.Document) error {
 			p.Format()
 			p.MarkFormat()
 			p.ListLabel()
+			_, _ = p.Origin("Alignment")
 			for r := range p.Runs() {
 				r.Format()
+				_, _ = r.Origin("Bold")
 			}
 			for _, it := range p.Items() {
 				it.Drawing()
@@ -38,6 +40,9 @@ func resolveAll(d *document.Document) error {
 		var tables func(document.Table)
 		tables = func(t document.Table) {
 			t.Format()
+			for r := range t.Rows() {
+				r.Deleted()
+			}
 			for c := range t.Logical().Cells() {
 				c.Format()
 				for inner := range c.Tables() {
@@ -80,7 +85,12 @@ func readItems(d *document.Document) error {
 	if err != nil {
 		return err
 	}
+	if _, err := d.TextBoxes(); err != nil {
+		return err
+	}
+	d.Styles().Latent()
 	for _, b := range bookmarks {
+		d.Bookmark(b.Name)
 		b.Text()
 		b.Range()
 	}
@@ -111,6 +121,10 @@ func readItems(d *document.Document) error {
 }
 
 func FuzzOpen(f *testing.F) {
+	f.Add(`<w:tbl><w:tblPr><w:tblpPr w:tblpX="1"/></w:tblPr><w:tr><w:trPr><w:del w:id="1"/></w:trPr><w:tc><w:p/></w:tc></w:tr></w:tbl>`+
+		`<w:p><w:r><w:pict xmlns:v="urn:schemas-microsoft-com:vml"><v:shape id="a"><v:textbox style="mso-next-textbox:#a"><w:txbxContent><w:p/></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>`+
+		`<w:sectPr><w:pgBorders><w:top w:val="single"/></w:pgBorders><w:lnNumType w:countBy="5"/><w:docGrid w:charSpace="-1"/></w:sectPr>`,
+		`<w:latentStyles w:count="1" w:defQFormat="1"><w:lsdException w:name="a" w:uiPriority="x"/></w:latentStyles>`, "")
 	f.Add(`<w:p><w:r><w:t>a</w:t></w:r></w:p>`, styled, listed)
 	f.Add(sample+"<w:tr>"+tc(`<w:vMerge/><w:gridSpan w:val="2"/>`, "a")+tc(`<w:hMerge/>`, "b")+"</w:tr></w:tbl>"+item(1, 2), tableStyles, listed)
 	f.Add(`<w:p><w:pPr><w:pStyle w:val="Loop"/><w:sectPr><w:headerReference r:id="rIdH"/><w:cols w:num="3" w:equalWidth="0"/></w:sectPr></w:pPr></w:p>`,

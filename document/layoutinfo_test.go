@@ -19,14 +19,3 @@ func ExampleDocument_EmbeddedFonts() {
 	fmt.Println("done")
 	// Output: done
 }
-
-func ExampleCell_StatedMargins() {
-	d := document.New()
-	body, _ := d.Body()
-	table, _ := body.AddTable([][]string{{"a"}})
-	cell, _ := table.Cell(0, 0)
-	// The Table Grid style states them.
-	left, stated := cell.StatedMargins().Left.Get()
-	fmt.Println(left.Points(), stated)
-	// Output: 5.4 true
-}

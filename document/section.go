@@ -86,14 +86,20 @@ type PageSetup struct {
 	PageNumberStart  Opt[int]
 	PageNumberFormat string
 
-	// GridType is the document grid: "default", "lines", "linesAndChars" or
-	// "snapToChars"; LinePitch is the distance between grid lines.
+	// HasGrid reports a section with a document grid. GridType is "default",
+	// "lines", "linesAndChars" or "snapToChars", LinePitch the distance
+	// between grid lines, and CharSpace the extra room of each character in
+	// 4096ths of a point.
+	HasGrid   bool
 	GridType  string
 	LinePitch Twips
-	CharSpace int
-	// LineNumberEvery numbers every n-th line; 0 numbers none.
-	LineNumberEvery int
-	NoEndnotes      bool
+	CharSpace Opt[int]
+	// LineNumbering is set for a section that says how its lines are numbered.
+	LineNumbering Opt[LineNumbering]
+	// Borders are those around the pages; no side is visible where the section
+	// sets none.
+	Borders    PageBorders
+	NoEndnotes bool
 }
 
 // Section is a run of the body that shares a page setup. A list of sections is
@@ -224,13 +230,18 @@ func (s *Section) Setup() PageSetup {
 				p.PageNumberFormat = f
 			}
 		case "docGrid":
+			p.HasGrid = true
 			if t, ok := attr(c, "type"); ok {
 				p.GridType = t
 			}
 			p.LinePitch = twipsAttr(c, "linePitch").v
-			p.CharSpace, _ = intAttr(c, "charSpace")
+			if v, ok := intAttr(c, "charSpace"); ok {
+				p.CharSpace = Set(v)
+			}
 		case "lnNumType":
-			p.LineNumberEvery, _ = intAttr(c, "countBy")
+			p.LineNumbering = Set(parseLineNumbering(c))
+		case "pgBorders":
+			p.Borders = s.d.pageBorders(c)
 		case "noEndnote":
 			p.NoEndnotes = toggle(c)
 		}
