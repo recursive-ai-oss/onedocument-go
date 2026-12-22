@@ -10,6 +10,19 @@
 // [File.Defects]. A file that is not changed is written back byte for byte; a
 // changed one is laid out anew, keeping every name, content, class, state bit
 // and time.
+//
+// The package also handles OLE objects ([MS-OLEDS]), which are storages of
+// streams. [File.ObjectStorage] and [File.ObjectStorages] give the objects of
+// a binary Office file, and [ObjectStorage.Compound] copies one out. For an
+// OOXML document, [Objects] lists the objects its parts refer to,
+// [Object.File] gets the embedded file out, [Object.Replace] and
+// [Object.Remove] change them, and [NewEmbedding] makes new ones, which the
+// document, spreadsheet and presentation packages add. The property sets that
+// compound files keep are in the package propset.
+//
+// Nothing is run, activated or fetched: an object is only bytes, and the target
+// of a link is only text. Names and paths that come from a file are whatever
+// its author wrote; check them before using one as a file name.
 package ole
 
 import (

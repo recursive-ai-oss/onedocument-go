@@ -1,0 +1,157 @@
+package spreadsheet
+
+import (
+	"bytes"
+	"fmt"
+	"strconv"
+	"strings"
+
+	"recursiveai.org/go/onedocument/markup"
+	"recursiveai.org/go/onedocument/ole"
+)
+
+const pictureShape = "_x0000_t75"
+
+// AddObject puts an embedded object with its top-left corner at a cell, shown
+// as its preview picture in a box of width by height EMUs, 914400 to the inch;
+// a zero size is an inch. It moves and sizes with nothing: its anchor is that
+// of the cells it covered when added. It fails with [diag.ErrInvalid] if the
+// cell is not valid, the embedding has no data, or its preview is not a PNG or
+// JPEG picture. [ole.Objects] lists the objects of [Workbook.Package].
+func (s *Sheet) AddObject(at Ref, e ole.Embedding, width, height int64) error {
+	comments, err := s.comments()
+	if err != nil {
+		return err
+	}
+	if width == 0 {
+		width = 914400
+	}
+	if height == 0 {
+		height = 914400
+	}
+	picture := Picture{Data: e.Picture(), ContentType: "image/png", Extension: "png"}
+	if bytes.HasPrefix(picture.Data, []byte("\xff\xd8\xff")) {
+		picture.ContentType, picture.Extension = "image/jpeg", "jpeg"
+	} else if !bytes.HasPrefix(picture.Data, []byte("\x89PNG\r\n\x1a\n")) {
+		return invalid("xlsx.object", "the preview of an object is a PNG or JPEG picture")
+	}
+	if !at.Valid() || width < 0 || height < 0 || len(e.Data) == 0 {
+		return invalid("xlsx.object", "an object needs a cell, data and a size")
+	}
+	rels, err := s.part.Relationships()
+	if err != nil {
+		return err
+	}
+	drawing := comments.drawing
+	if drawing == nil {
+		if _, ok := rels.First(relType(s.wb.pkg, relVML)); ok {
+			return invalid("xlsx.drawing-unreadable", "the sheet's legacy drawing cannot be read")
+		}
+		block := strconv.Itoa(s.wb.nextShapeBlock())
+		data := `<xml xmlns:v="` + nsVML + `" xmlns:o="` + nsVMLo + `" xmlns:x="` + nsVMLx + `">` +
+			`<o:shapelayout v:ext="edit"><o:idmap v:ext="edit" data="` + block + `"/></o:shapelayout></xml>`
+		if drawing, err = s.newRelated("drawings/vmlDrawing#", ".vml", ctVML, relVML, []byte(data)); err != nil {
+			return err
+		}
+		comments.drawing = drawing
+	}
+	media, err := s.wb.media(picture)
+	if err != nil {
+		return err
+	}
+	object, err := e.AddPart(s.wb.pkg, "/xl/embeddings")
+	if err != nil {
+		return err
+	}
+	drawingRels, err := drawing.part.Relationships()
+	if err != nil {
+		return err
+	}
+	shown := drawingRels.Add(relType(s.wb.pkg, relImage), media)
+	preview := rels.Add(relType(s.wb.pkg, relImage), media)
+	data := rels.Add(e.RelationshipType(s.wb.pkg.Strict()), object)
+
+	root := drawing.root()
+	block, used, hasType := 1, 0, false
+	for n := range root.Descendants() {
+		if n.Is(nsVMLo, "idmap") {
+			first, _, _ := strings.Cut(attr(n, "data"), ",")
+			if v, err := strconv.Atoi(first); err == nil {
+				block = v
+			}
+		}
+		if id, ok := strings.CutPrefix(attr(n, "id"), "_x0000_s"); ok {
+			if v, err := strconv.Atoi(id); err == nil {
+				used = max(used, v)
+			}
+		}
+		hasType = hasType || n.Is(nsVML, "shapetype") && attr(n, "id") == pictureShape
+	}
+	id := max(used+1, block*1024+1)
+	if !hasType {
+		if _, err := root.AppendXML(`<v:shapetype xmlns:v="` + nsVML + `" xmlns:o="` + nsVMLo + `" id="` + pictureShape +
+			`" coordsize="21600,21600" o:spt="75" o:preferrelative="t" path="m@4@5l@4@11@9@11@9@5xe" filled="f" stroked="f">` +
+			`<v:stroke joinstyle="miter"/><v:path o:extrusionok="f" gradientshapeok="t" o:connecttype="rect"/></v:shapetype>`); err != nil {
+			return err
+		}
+	}
+	// The far corner, counting the sizes of the columns and rows covered.
+	corner := func(n int, left int64, size func(int) int64, limit int) (int, int64) {
+		for n < limit && left >= size(n) {
+			left -= size(n)
+			n++
+		}
+		return n, min(left, size(n))
+	}
+	col, colOff := corner(at.Col, width, s.columnEMU, MaxCols)
+	row, rowOff := corner(at.Row, height, s.rowEMU, MaxRows)
+	points := func(v int64) string { return strconv.FormatFloat(float64(v)/12700, 'f', -1, 64) + "pt" }
+	shape := `<v:shape xmlns:v="` + nsVML + `" xmlns:o="` + nsVMLo + `" xmlns:x="` + nsVMLx + `" id="_x0000_s` +
+		strconv.Itoa(id) + `" type="#` + pictureShape + `" style="position:absolute;width:` + points(width) + `;height:` +
+		points(height) + `;z-index:1" o:ole=""><v:imagedata o:relid="` + markup.Escape(shown.ID) + `" o:title=""/>` +
+		`<x:ClientData ObjectType="Pict"><x:SizeWithCells/><x:Anchor>` +
+		fmt.Sprintf("%d, 0, %d, 0, %d, %d, %d, %d", at.Col-1, at.Row-1, col-1, colOff/emuPixel, row-1, rowOff/emuPixel) +
+		`</x:Anchor><x:CF>Pict</x:CF><x:AutoPict/></x:ClientData></v:shape>`
+	if _, err := root.AppendXML(shape); err != nil {
+		return err
+	}
+	drawing.touch()
+
+	prefix := relPrefix(s.frame.Root(), s.wb.pkg.Strict())
+	if s.frame.Root().Child(nsMain, "legacyDrawing").IsZero() {
+		rel, _ := rels.First(relType(s.wb.pkg, relVML))
+		if _, err := insert(s.frame.Root(), worksheetOrder, el("legacyDrawing", prefix+":id", rel.ID)); err != nil {
+			return err
+		}
+	}
+	list, err := ensure(s.frame.Root(), worksheetOrder, "oleObjects")
+	if err != nil {
+		return err
+	}
+	space := nsSD
+	if s.wb.pkg.Strict() {
+		space = strictSD
+	}
+	tag := func(name string) string {
+		if p := list.Prefix(); p != "" {
+			return p + ":" + name
+		}
+		return name
+	}
+	marker := func(name string, col int, colOff int64, row int, rowOff int64) string {
+		return "<xdr:" + name + "><xdr:col>" + itoa(col-1) + "</xdr:col><xdr:colOff>" + strconv.FormatInt(colOff, 10) +
+			"</xdr:colOff><xdr:row>" + itoa(row-1) + "</xdr:row><xdr:rowOff>" + strconv.FormatInt(rowOff, 10) +
+			"</xdr:rowOff></xdr:" + name + ">"
+	}
+	var progID bytes.Buffer
+	escapeAttr(&progID, e.ProgID)
+	if _, err := list.AppendXML("<" + tag("oleObject") + ` progId="` + progID.String() + `" shapeId="` + itoa(id) + `" ` +
+		prefix + `:id="` + markup.Escape(data.ID) + `"><` + tag("objectPr") + ` defaultSize="0" ` + prefix + `:id="` +
+		markup.Escape(preview.ID) + `"><` + tag("anchor") + ` xmlns:xdr="` + space + `" moveWithCells="1">` +
+		marker("from", at.Col, 0, at.Row, 0) + marker("to", col, colOff, row, rowOff) +
+		"</" + tag("anchor") + "></" + tag("objectPr") + "></" + tag("oleObject") + ">"); err != nil {
+		return err
+	}
+	s.changed()
+	return nil
+}
