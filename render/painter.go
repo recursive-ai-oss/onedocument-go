@@ -28,14 +28,19 @@ type Painter struct {
 	id     onerender.ItemID
 	found  map[Condition]bool
 	err    error
+
+	owners   map[any]uint32
+	tags     uint16
+	anchored map[string]bool
 }
 
 // NewPainter starts a document without pages.
 func NewPainter(ctx context.Context, options ...Option) *Painter {
 	c := NewConfig(options...)
-	return &Painter{ctx: ctx, cfg: c, doc: &Document{}, setter: c.Fonts.Setter(),
+	return &Painter{ctx: ctx, cfg: c, doc: &Document{localLinks: c.LocalLinks}, setter: c.Fonts.Setter(),
 		faces: map[*onefont.Face]*onerender.FontFace{}, cache: map[pictureKey]*picture{},
-		budget: maxDocumentPixels, found: map[Condition]bool{}}
+		budget: maxDocumentPixels, found: map[Condition]bool{},
+		owners: map[any]uint32{}, anchored: map[string]bool{}}
 }
 
 // AddPage starts a page of the given size.
@@ -65,6 +70,7 @@ func (p *Painter) Finish() (*Document, error) {
 		p.doc.Conditions = append(p.doc.Conditions, c)
 	}
 	slices.Sort(p.doc.Conditions)
+	p.doc.Report.PageCount = len(p.doc.Pages)
 	return p.doc, nil
 }
 

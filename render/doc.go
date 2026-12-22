@@ -3,12 +3,13 @@
 // images.
 //
 // Each kind of document has its own package, so that a program links only what
-// it uses: render/pages paints Word documents and render/slides presentations.
-// Both return a [Document].
+// it uses: render/pages paints Word documents, render/slides presentations and
+// render/sheets workbooks. All return a [Document], which writes PDF, SVG and
+// pictures.
 //
 // Text is drawn with the fonts given to [WithFonts] only. Nothing is fetched:
 // a linked picture is left out. Effects are drawn as vectors with the filters
-// of the display list. The same input, options and fonts give the same pixels.
+// of the display list. The same input, options and fonts give the same bytes.
 //
 // [Painter] is the layer underneath, for a program that places things itself.
 package render

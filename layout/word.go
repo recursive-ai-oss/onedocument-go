@@ -123,6 +123,7 @@ func LayoutContext(ctx context.Context, d *document.Document, options ...Option)
 		slices.SortFunc(f.res.Substitutions, func(a, b Substitution) int { return strings.Compare(a.Requested, b.Requested) })
 		f.res.starts = blockStarts(an.parts, m)
 		f.res.paras = m.paras
+		f.res.InlineText = b.inlineText
 		return f.res, nil
 	}
 }
@@ -205,6 +206,8 @@ type paraBlock struct {
 func (*paraBlock) isBlock() {}
 
 type builder struct {
+	// inlineText is the laid out text of the inline text boxes.
+	inlineText   map[markup.Node]*Float
 	ctx          context.Context
 	doc          *document.Document
 	fonts        *Fonts
@@ -482,6 +485,7 @@ func (b *builder) spans(p document.Paragraph, out []Span) []Span {
 			sp.Kind = ObjectSpan
 			sp.Width = Length(max(0, min(g.Width, 1<<36))) * emu
 			sp.Height = Length(max(0, min(g.Height, 1<<36))) * emu
+			b.inlineBox(g, at)
 		case document.VMLItem:
 			if b.block == nil || b.boxDepth > 0 || b.inNote != nil {
 				b.note("layout.drawing-skipped")

@@ -1,0 +1,147 @@
+package onedocument
+
+import (
+	"context"
+	"io"
+	"sync"
+
+	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/layout"
+	"recursiveai.org/go/onedocument/render"
+	"recursiveai.org/go/onedocument/render/pages"
+	"recursiveai.org/go/onedocument/render/sheets"
+	"recursiveai.org/go/onedocument/render/slides"
+)
+
+// Word documents, workbooks and presentations can also be written as PDF, SVG,
+// PNG, JPEG, TIFF and WebP: [Convert]("deck.pptx", "deck.pdf"). A PDF or TIFF
+// file holds every page; the other formats hold one, the first unless
+// [WithPages] names another, and naming several is refused.
+func init() {
+	for _, to := range []format.Format{format.PDF, format.SVG, format.PNG, format.JPEG, format.TIFF, format.WebP} {
+		codecs[to] = codec{save: func(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+			return f.renderTo(ctx, w, to)
+		}}
+	}
+}
+
+// painting is how pages are painted when a file is written as pages.
+type painting struct {
+	set     bool
+	fonts   *layout.Fonts
+	options []render.Option
+	pages   string
+	pdf     render.PDFOptions
+	svg     render.SVGOptions
+	image   render.ImageOptions
+}
+
+func paintOption(f func(*painting)) Option {
+	return option(func(c *config) {
+		c.paint.set = true
+		f(&c.paint)
+	})
+}
+
+// WithFonts sets the fonts that pages are painted with. Without it they are
+// the fonts installed on the machine, so that what is painted depends on the
+// machine.
+func WithFonts(fonts *layout.Fonts) Option {
+	return paintOption(func(p *painting) { p.fonts = fonts })
+}
+
+// WithRenderOptions adds options of painting, such as [render.WithHidden] or
+// [render.WithOutput].
+func WithRenderOptions(options ...render.Option) Option {
+	return paintOption(func(p *painting) { p.options = append(p.options, options...) })
+}
+
+// WithPages chooses the pages written, as [render.Document.Select] reads them:
+// "1-3,5". Without it they are all.
+func WithPages(pages string) Option { return paintOption(func(p *painting) { p.pages = pages }) }
+
+// WithPDFOptions says how a PDF file is written.
+func WithPDFOptions(o render.PDFOptions) Option {
+	return paintOption(func(p *painting) { p.pdf = o })
+}
+
+// WithSVGOptions says how an SVG file is written.
+func WithSVGOptions(o render.SVGOptions) Option {
+	return paintOption(func(p *painting) { p.svg = o })
+}
+
+// WithImageOptions says how a picture is drawn. Its Format is not read: the
+// format written decides.
+func WithImageOptions(o render.ImageOptions) Option {
+	return paintOption(func(p *painting) { p.image = o })
+}
+
+// systemFonts is the fonts of the machine, read once.
+var systemFonts = sync.OnceValues(func() (*layout.Fonts, error) {
+	fonts := layout.NewFonts()
+	return fonts, fonts.AddSystem()
+})
+
+// Paint lays out and paints the pages of the file: the pages of a Word
+// document, the printed pages of a workbook or the slides of a presentation.
+// [WithFonts] and [WithRenderOptions] apply, over those the file was opened
+// with when options are given.
+func (f *File) Paint(ctx context.Context, opts ...Option) (*render.Document, error) {
+	p := f.paint
+	if c := newConfig(opts); c.paint.set {
+		p = c.paint
+	}
+	fonts := p.fonts
+	if fonts == nil {
+		var err error
+		if fonts, err = systemFonts(); err != nil {
+			return nil, err
+		}
+	}
+	options := append([]render.Option{render.WithFonts(fonts), render.WithLimits(f.lim)}, p.options...)
+	if d := f.Document(); d != nil {
+		return pages.PaintContext(ctx, d, options...)
+	}
+	if w := f.Workbook(); w != nil {
+		return sheets.PaintContext(ctx, w, options...)
+	}
+	if s := f.Presentation(); s != nil {
+		return slides.PaintContext(ctx, s, options...)
+	}
+	return nil, diag.NewError(diag.ErrUnsupported, "unsupported.format", diag.Location{}, "the file has no pages to paint")
+}
+
+func (f *File) renderTo(ctx context.Context, w io.Writer, to format.Format) (*diag.LossReport, error) {
+	painted, err := f.Paint(ctx)
+	if err != nil {
+		return nil, err
+	}
+	chosen, err := painted.Select(f.paint.pages)
+	if err != nil {
+		return nil, err
+	}
+	report := &diag.LossReport{}
+	for _, c := range painted.Conditions {
+		report.Add(to.String()+"."+string(c), diag.Approximated, diag.Location{}, "painting reported "+string(c))
+	}
+	if to != format.PDF && to != format.TIFF && f.paint.pages != "" && len(chosen.Pages) > 1 {
+		return nil, invalid("a file of this format holds one page, and several are asked for")
+	}
+	image := f.paint.image
+	switch to {
+	case format.PDF:
+		return report, chosen.WritePDFContext(ctx, w, f.paint.pdf)
+	case format.SVG:
+		return report, chosen.WriteSVGContext(ctx, w, 0, f.paint.svg)
+	case format.TIFF:
+		return report, chosen.WriteTIFFContext(ctx, w, image)
+	case format.JPEG:
+		image.Format = render.JPEG
+	case format.WebP:
+		image.Format = render.WebP
+	default:
+		image.Format = render.PNG
+	}
+	return report, chosen.WriteImageContext(ctx, w, 0, image)
+}

@@ -3,6 +3,7 @@ package layout
 import (
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onefont"
@@ -39,6 +40,9 @@ const (
 type Glyph struct {
 	ID            onefont.GlyphID
 	X, Y, Advance Length
+	// Cluster is where in the Text of the run the characters the glyph shows
+	// start, in bytes. Glyphs of one cluster have the same value.
+	Cluster int
 }
 
 // Run is a stretch of a line in one face and style, in the order it is drawn.
@@ -614,13 +618,23 @@ func (s *Shaped) runs(l *Line, at, end, trim int, order []int, pos, adv []Length
 			}
 			x := pos[all[j]-at]
 			for _, g := range s.glyphs[d.g0:d.g1] {
-				r.Glyphs = append(r.Glyphs, Glyph{ID: g.id, X: x - r.X + g.x, Y: g.y, Advance: g.adv})
+				// The rune of the cluster for now: its place in the text is
+				// known when the run is complete.
+				r.Glyphs = append(r.Glyphs, Glyph{ID: g.id, X: x - r.X + g.x, Y: g.y, Advance: g.adv, Cluster: int(d.a)})
 				x += g.adv
 			}
 			r.Width = pos[all[j]-at] + adv[all[j]-at] - r.X
 			lo, hi = min(lo, d.a), max(hi, d.b)
 		}
 		r.Text = string(s.shown[lo:hi])
+		offsets := make([]int, hi-lo)
+		for n, at := 0, 0; n < len(offsets); n++ {
+			offsets[n] = at
+			at += utf8.RuneLen(s.shown[lo+n])
+		}
+		for n := range r.Glyphs {
+			r.Glyphs[n].Cluster = offsets[r.Glyphs[n].Cluster-lo]
+		}
 		if it.span >= 0 {
 			r.Start = s.p.Spans[it.span].Start + int(s.runeAt[lo])
 			r.End = r.Start + hi - lo

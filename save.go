@@ -86,9 +86,16 @@ func (f *File) SaveFile(path string, opts ...Option) (*diag.LossReport, error) {
 // SaveFileContext is [File.SaveFile], abandoned when ctx is done, with the
 // error of ctx; an existing file is then left as it was.
 func (f *File) SaveFileContext(ctx context.Context, path string, opts ...Option) (*diag.LossReport, error) {
-	to, err := f.target(path, newConfig(opts))
+	c := newConfig(opts)
+	to, err := f.target(path, c)
 	if err != nil {
 		return nil, err
+	}
+	if c.paint.set {
+		// The options of this call hold for this call.
+		this := *f
+		this.paint = c.paint
+		return this.saveAs(ctx, path, to)
 	}
 	return f.saveAs(ctx, path, to)
 }

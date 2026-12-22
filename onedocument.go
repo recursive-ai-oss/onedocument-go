@@ -38,6 +38,7 @@ type config struct {
 	output   format.Format
 	password string
 	template []template.Option
+	paint    painting
 	fallback format.Format // of content that shows none
 }
 
@@ -98,6 +99,7 @@ type File struct {
 	losses    *diag.LossReport // of reading, or nil
 	rtf       *rtfdoc.File     // what an RTF file was read as
 	password  string           // while the file is being opened
+	paint     painting         // how pages are painted when written
 }
 
 // Open reads the file at path, telling its format from its content, not from
@@ -183,7 +185,7 @@ func unsupported(f format.Format, verb string) error {
 func open(ctx context.Context, r io.ReaderAt, size int64, c config) (*File, error) {
 	g := &gate{ctx, r}
 	defer func() { g.ctx = nil }()
-	f := &File{lim: c.lim, format: c.input}
+	f := &File{lim: c.lim, format: c.input, paint: c.paint}
 	var input io.ReaderAt = g
 	info, err := format.Detect(input, size, c.lim)
 	if err == nil && info.Encrypted {

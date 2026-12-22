@@ -17,6 +17,11 @@ type Result struct {
 	// asked for.
 	Substitutions []Substitution
 
+	// InlineText holds the text of the text boxes set in the line, keyed by
+	// the wp:inline element of their drawing. Each is placed as if the drawing
+	// started at 0, 0.
+	InlineText map[markup.Node]*Float
+
 	// The blocks of the body with the page each starts on, for Pieces.
 	starts []blockStart
 	// The page, from 0, on which each paragraph starts, for PageLabel.

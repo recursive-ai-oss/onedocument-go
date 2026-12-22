@@ -18,6 +18,10 @@ type Objects struct {
 	Drawing *drawing.Resolver
 	// Charts gives the chart of a relationship of Part, nil when there is none.
 	Charts ChartLookup
+	// Other paints an object of a kind the painter has none for, such as a
+	// diagram: n is the element in a:graphicData. It reports whether it did;
+	// without it, or when it did not, the object is reported as skipped.
+	Other func(p *Painter, n markup.Node, box layout.Rect) bool
 }
 
 // Related returns the part a relationship of the part points at, nil when
@@ -91,9 +95,11 @@ func (p *Painter) Graphic(o *Objects, frame markup.Node, box layout.Rect) {
 	if data.IsZero() {
 		return
 	}
-	for c := range data.Elements() {
-		p.object(o, c, box, placement{}, 0)
-	}
+	p.Figure(alternative(frame), func() {
+		for c := range data.Elements() {
+			p.object(o, c, box, placement{}, 0)
+		}
+	})
 }
 
 // placement is the turn and flips that the groups around an object give it.
@@ -107,8 +113,15 @@ func (p *Painter) object(o *Objects, n markup.Node, box layout.Rect, in placemen
 		return
 	}
 	switch n.LocalName() {
-	case "pic", "wsp", "sp", "cxnSp":
+	case "pic":
+		// Inside a frame or group that has a description of its own, the
+		// picture's is nested in it.
+		p.Figure(alternative(n), func() { p.drawingShape(o, n, box, in) })
+	case "wsp", "sp", "cxnSp":
 		p.drawingShape(o, n, box, in)
+		if body := child(n, "txBody"); !body.IsZero() {
+			p.textBody(o, body, box)
+		}
 	case "wgp", "grpSp":
 		p.group(o, n, box, in, depth)
 	case "chart":
@@ -125,6 +138,9 @@ func (p *Painter) object(o *Objects, n markup.Node, box layout.Rect, in placemen
 		}
 	case "cNvPr", "cNvGrpSpPr", "grpSpPr", "nvGrpSpPr", "extLst":
 	default:
+		if o.Other != nil && o.Other(p, n, box) {
+			return
+		}
 		p.Report(ContentSkipped)
 	}
 }

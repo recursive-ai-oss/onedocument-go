@@ -13,7 +13,11 @@ import (
 
 // Block paints one block of a canvas: its fills, lines and strokes, turned and
 // clipped as it says.
-func (p *Painter) Block(b *layout.Block) {
+func (p *Painter) Block(b *layout.Block) { p.BlockRuns(b, nil) }
+
+// BlockRuns is [Painter.Block] with each run of its lines painted as
+// [Painter.LineRuns] does.
+func (p *Painter) BlockRuns(b *layout.Block, around func(r *layout.Run, paint func())) {
 	if p.list == nil || p.ctx.Err() != nil {
 		return
 	}
@@ -25,7 +29,7 @@ func (p *Painter) Block(b *layout.Block) {
 		draw := func() {
 			p.Fills(b.Fills, false)
 			for _, l := range b.Lines {
-				p.Line(l)
+				p.LineRuns(l, around)
 			}
 			p.Fills(b.Fills, true)
 			for _, s := range b.Strokes {
@@ -60,7 +64,12 @@ func (p *Painter) Fills(fills []layout.Fill, over bool) {
 
 // Line paints the text of a line. The fills that belong to it, such as
 // underlines, are those of the block or page it is in.
-func (p *Painter) Line(l *layout.Line) {
+func (p *Painter) Line(l *layout.Line) { p.LineRuns(l, nil) }
+
+// LineRuns is [Painter.Line] with each run painted by a call of around, which
+// may put it in an element of the structure with [Painter.Tag]; a nil around
+// paints the runs as they are.
+func (p *Painter) LineRuns(l *layout.Line, around func(r *layout.Run, paint func())) {
 	if p.list == nil || l == nil {
 		return
 	}
@@ -75,11 +84,18 @@ func (p *Painter) Line(l *layout.Line) {
 		} else {
 			c = color.NRGBA{A: 255}
 		}
-		if r.Leader != "" {
-			p.leader(l, r, c)
-			continue
+		paint := func() {
+			if r.Leader != "" {
+				p.leader(l, r, c)
+				return
+			}
+			p.run(r, px(r.X), px(l.Baseline-r.Raise), c)
 		}
-		p.run(r, px(r.X), px(l.Baseline-r.Raise), c)
+		if around != nil {
+			around(r, paint)
+		} else {
+			paint()
+		}
 	}
 }
 
@@ -112,9 +128,17 @@ func (p *Painter) run(r *layout.Run, x, y float64, c color.NRGBA) {
 		spec.X = append(spec.X, px(g.X)/stretch)
 		spec.Y = append(spec.Y, -px(g.Y))
 	}
-	// With a glyph for every character the text can be told apart glyph by
-	// glyph, which text extraction from a written file relies on.
-	if utf8.RuneCountInString(r.Text) == len(r.Glyphs) && !r.RightToLeft {
+	// Which characters each glyph shows is what text extraction from a written
+	// file relies on, for ligatures and right-to-left text above all.
+	clustered := false
+	for _, g := range r.Glyphs {
+		clustered = clustered || g.Cluster != 0
+	}
+	if clustered {
+		for _, g := range r.Glyphs {
+			spec.Clusters = append(spec.Clusters, int32(g.Cluster))
+		}
+	} else if utf8.RuneCountInString(r.Text) == len(r.Glyphs) && !r.RightToLeft {
 		for i := range r.Text {
 			spec.Clusters = append(spec.Clusters, int32(i))
 		}

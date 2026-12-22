@@ -130,6 +130,24 @@ func (b *builder) drawingAnchor(g document.Drawing, pos int) (*anchor, error) {
 	return a, nil
 }
 
+// inlineBox keeps the text of a text box that is set in the line.
+func (b *builder) inlineBox(g document.Drawing, at int) {
+	a, err := b.drawingAnchor(g, at)
+	if err != nil || len(a.frags) == 0 {
+		return
+	}
+	out := &Float{Rect: Rect{Width: a.w, Height: a.h}, Node: a.node}
+	var fills [layers][]Fill
+	emit(a.frags, a.textX, a.textY, sink{lines: &out.Lines, tables: &out.Tables, fills: &fills})
+	for _, l := range fills {
+		out.Fills = append(out.Fills, l...)
+	}
+	if b.inlineText == nil {
+		b.inlineText = map[markup.Node]*Float{}
+	}
+	b.inlineText[a.node] = out
+}
+
 // textBox lays out the text of a box inside its insets.
 func (b *builder) textBox(a *anchor, s *document.Story, inset [4]Length, valign string) error {
 	if b.boxDepth >= maxBoxDepth {

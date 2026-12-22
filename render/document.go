@@ -16,7 +16,7 @@ import (
 )
 
 // DefaultDPI is the resolution of an image when none is asked for.
-const DefaultDPI = 96
+const DefaultDPI = 144
 
 // DefaultMaxPages is the number of pages painted without [WithMaxPages].
 const DefaultMaxPages = 10_000
@@ -53,6 +53,9 @@ type Page struct {
 	// List holds what is on the page, in CSS pixels (96 to the inch) from its
 	// top left corner. Pictures in it are those of the [Document].
 	List *onerender.DisplayList
+
+	headings []heading
+	anchors  []anchor
 }
 
 // Document is what painting gives. It is not changed after it is returned and
@@ -61,8 +64,26 @@ type Document struct {
 	Pages []*Page
 	// Conditions are what painting reported, sorted and without repeats.
 	Conditions []Condition
+	// Title and Language (a BCP 47 tag) are those the file states, "" when it
+	// states none.
+	Title, Language string
+	// Report counts what was painted.
+	Report Report
 
 	images []pixels
+	// localLinks is what [WithLocalLinks] asked for.
+	localLinks bool
+}
+
+// Report counts the pages of a painting.
+type Report struct {
+	// PageCount is the number of pages painted, before [Document.Select].
+	PageCount int
+	// SlidePages and NotesPages are the pages of a presentation that show a
+	// slide, and a slide with its notes.
+	SlidePages, NotesPages int
+	// HiddenSkipped is the number of hidden slides left out.
+	HiddenSkipped int
 }
 
 type pixels struct {

@@ -8,7 +8,11 @@ import (
 	"slices"
 	"strings"
 
+	"recursiveai.org/go/onerender"
+
+	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/internal/rtfread"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
@@ -16,9 +20,12 @@ import (
 )
 
 // Paint lays out d and paints its pages: text, tables, headers, footers, notes,
-// pictures, shapes and charts. The document is not changed, and must not be
-// while Paint runs. It fails with [diag.ErrUnsupported] when there is text and
-// no font to draw it with.
+// pictures, shapes, charts and the page colour. In the structure of the
+// document headings, paragraphs, lists, tables, links and described pictures
+// are what they are; headers and footers are decoration. The headings make
+// the outline. The document is not changed, and must not be while Paint runs.
+// It fails with [diag.ErrUnsupported] when there is text and no font to draw
+// it with.
 //
 // [diag.ErrUnsupported]: recursiveai.org/go/onedocument/diag.ErrUnsupported
 func Paint(d *document.Document, options ...render.Option) (*render.Document, error) {
@@ -40,27 +47,89 @@ func PaintContext(ctx context.Context, d *document.Document, options ...render.O
 	if err != nil {
 		return nil, err
 	}
-	b := &builder{p: render.NewPainter(ctx, options...), parts: map[*markup.Document]*opc.Part{},
-		objects: render.Objects{Drawing: d.DrawingResolver(), Charts: render.Charts(d.Package())}}
+	b := &builder{p: render.NewPainter(ctx, options...), laid: laid, parts: map[*markup.Document]*opc.Part{},
+		objects:   render.Objects{Drawing: d.DrawingResolver(), Charts: render.Charts(d.Package())},
+		bookmarks: map[markup.Node][]string{}, links: map[markup.Node]map[markup.Node]string{},
+		headings: map[markup.Node]bool{}, headers: map[markup.Node][]bool{}, rows: map[cellKey]int{}}
 	for _, s := range stories {
 		b.parts[s.Node().Document()] = s.Part()
+	}
+	background := ""
+	if len(stories) > 0 {
+		for n := range stories[0].Node().Document().Root().Elements() {
+			if n.LocalName() == "background" {
+				background, _ = n.Attr(n.NamespaceURI(), "color")
+			}
+		}
+	}
+	_, defaults := d.Styles().Defaults()
+	b.language = defaults.Language.Or("")
+	title := ""
+	if props, err := d.Properties(); err == nil {
+		title, _ = props.Get(docprops.Title)
+		if b.language == "" {
+			b.language, _ = props.Get(docprops.Language)
+		}
+	}
+	// Word reads a document that states no language as United States English.
+	b.language = cmp.Or(b.language, "en-US")
+	b.p.Describe(title, b.language)
+	bookmarks, err := d.Bookmarks()
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range bookmarks {
+		if from, _, ok := m.Range(); ok {
+			n := from.Paragraph.Node()
+			b.bookmarks[n] = append(b.bookmarks[n], m.Name)
+		}
 	}
 	for _, page := range laid.Pages {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		b.page(page)
+		b.page(page, background)
 	}
 	return b.p.Finish()
 }
 
 type builder struct {
 	p       *render.Painter
+	laid    *layout.Result
 	objects render.Objects
 	parts   map[*markup.Document]*opc.Part
 	// drawn counts the objects painted of each run of the page, which tells
 	// the next one.
-	drawn map[markup.Node]int
+	drawn    map[markup.Node]int
+	language string
+
+	bookmarks map[markup.Node][]string
+	// links are the addresses of the runs of each paragraph seen.
+	links    map[markup.Node]map[markup.Node]string
+	headings map[markup.Node]bool
+	// headers says of each table which rows are header rows.
+	headers map[markup.Node][]bool
+	rows    map[cellKey]int
+
+	// list numbers the lists of the body: a paragraph that is no list item
+	// ends the one before it.
+	list int
+	open []item
+}
+
+// item is a list item that deeper ones are nested in.
+type item struct {
+	level int
+	node  markup.Node
+}
+
+type listKey struct {
+	list, level int
+}
+
+type cellKey struct {
+	table       markup.Node
+	row, column int
 }
 
 // on is the objects of the part that n is in.
@@ -70,8 +139,11 @@ func (b *builder) on(n markup.Node) *render.Objects {
 	return &o
 }
 
-func (b *builder) page(page *layout.Page) {
+func (b *builder) page(page *layout.Page, background string) {
 	b.p.AddPage(page.Width, page.Height)
+	if len(background) == 6 {
+		b.p.FillRect(layout.Rect{Width: page.Width, Height: page.Height}, background)
+	}
 	b.drawn = map[markup.Node]int{}
 	floats := slices.Clone(page.Floats)
 	slices.SortStableFunc(floats, func(x, y *layout.Float) int { return cmp.Compare(x.ZOrder, y.ZOrder) })
@@ -83,19 +155,39 @@ func (b *builder) page(page *layout.Page) {
 	b.p.Fills(page.Fills, false)
 	for _, d := range page.Decorations {
 		if d.Line != nil {
-			b.line(d.Line)
+			b.p.Line(d.Line)
 		} else if d.Width > 0 && d.Height > 0 {
 			b.p.FillRect(d.Rect, "000000")
 		}
 	}
-	for _, lines := range [][]*layout.Line{page.Header, page.Body, page.Footer, page.Footnotes, page.Endnotes} {
-		for _, l := range lines {
-			b.line(l)
+	// Headers and footers are no part of the structure.
+	for _, l := range page.Header {
+		b.line(l, false)
+	}
+	for _, l := range page.Footer {
+		b.line(l, false)
+	}
+	b.tables(page.HeaderTables, nil)
+	b.tables(page.FooterTables, nil)
+
+	// The body is painted in the order it reads, which is that of the
+	// structure: each table before the first line that follows it.
+	tables := page.Tables
+	for _, l := range page.Body {
+		for len(tables) > 0 && before(tables[0], l) {
+			b.tables(tables[:1], b.inStructure())
+			tables = tables[1:]
 		}
+		b.line(l, true)
 	}
-	for _, tables := range [][]*layout.Table{page.HeaderTables, page.Tables, page.FooterTables, page.NoteTables} {
-		b.tables(tables)
+	b.tables(tables, b.inStructure())
+	for _, l := range page.Footnotes {
+		b.line(l, true)
 	}
+	for _, l := range page.Endnotes {
+		b.line(l, true)
+	}
+	b.tables(page.NoteTables, b.inStructure())
 	b.p.Fills(page.Fills, true)
 	for _, f := range floats {
 		if !f.Behind {
@@ -104,14 +196,62 @@ func (b *builder) page(page *layout.Page) {
 	}
 }
 
-func (b *builder) tables(tables []*layout.Table) {
+// before reports whether the table comes before the line: it starts higher, in
+// the columns the line is in or left of it.
+func before(t *layout.Table, l *layout.Line) bool {
+	if t.X+t.Width <= l.Left {
+		return true
+	}
+	return t.X < l.Left+l.Width && t.Y <= l.Top
+}
+
+// cell is the place of the structure the content of a cell goes into.
+type cell func(paint func())
+
+// inStructure says that tables are part of the structure.
+func (b *builder) inStructure() cell { return func(paint func()) { paint() } }
+
+func (b *builder) tables(tables []*layout.Table, within cell) {
 	for _, t := range tables {
+		node := t.Table.Node()
+		headers, ok := b.headers[node]
+		if !ok && !node.IsZero() {
+			for row := range t.Table.Rows() {
+				header, _ := row.Direct().Header.Get()
+				headers = append(headers, header)
+			}
+			b.headers[node] = headers
+		}
 		for _, row := range t.Rows {
 			for _, c := range row.Cells {
-				for _, l := range c.Lines {
-					b.line(l)
+				content := func(wrap cell) {
+					for _, l := range c.Lines {
+						b.line(l, wrap != nil)
+					}
+					b.tables(c.Tables, wrap)
 				}
-				b.tables(c.Tables)
+				// A header row printed again is decoration.
+				if within == nil || row.Repeated {
+					content(nil)
+					continue
+				}
+				// A writer keeps a table as a table only when it has a header
+				// cell, and tells one by the role; the element name says
+				// which kind a cell is.
+				data := onerender.TagData{Role: onerender.TagTH, Element: "td", ColSpan: c.ColumnSpan, RowSpan: c.RowSpan}
+				if row.Index >= 0 && row.Index < len(headers) && headers[row.Index] {
+					data.Element = "th"
+				}
+				within(func() {
+					b.p.Tag(onerender.TagData{Role: onerender.TagTable}, node, func() {
+						b.p.Tag(onerender.TagData{Role: onerender.TagTR}, cellKey{node, row.Index, -1}, func() {
+							key := cellKey{node, row.Index, c.Column}
+							b.p.Tag(data, key, func() {
+								content(func(paint func()) { b.p.Tag(data, key, paint) })
+							})
+						})
+					})
+				})
 			}
 		}
 	}
@@ -127,53 +267,274 @@ func (b *builder) float(f *layout.Float) {
 	}
 	b.p.Fills(f.Fills, false)
 	for _, l := range f.Lines {
-		b.line(l)
+		b.line(l, true)
 	}
-	b.tables(f.Tables)
+	b.tables(f.Tables, b.inStructure())
 	b.p.Fills(f.Fills, true)
 }
 
-// line paints the text of a line and the objects set in it.
-func (b *builder) line(l *layout.Line) {
-	b.p.Line(l)
+// line paints the text of a line, in the structure when it is content, and the
+// objects set in it.
+func (b *builder) line(l *layout.Line, content bool) {
+	para := l.Paragraph
+	node := para.Node()
+	for _, name := range b.bookmarks[node] {
+		b.p.Anchor(name, l.Top)
+	}
+	if content && !node.IsZero() {
+		b.structured(l, para, node)
+	} else {
+		b.p.Line(l)
+	}
 	for i := range l.Runs {
 		r := &l.Runs[i]
 		run, ok := r.Source.(document.Run)
 		if r.Kind != layout.ObjectRun || !ok {
 			continue
 		}
-		next := b.drawn[run.Node()]
-		b.drawn[run.Node()] = next + 1
-		for item := range run.Items() {
-			switch item.Kind {
-			case document.DrawingItem:
-				g, ok := item.Drawing()
-				if !ok || g.Floating {
-					continue
-				}
-				if next--; next < 0 {
-					height := layout.Length(max(0, min(g.Height, 1<<36))) * 10
-					box := layout.Rect{X: r.X, Y: l.Baseline - r.Raise - height, Width: r.Width, Height: height}
-					if g.Node().LocalName() == "inline" {
-						b.p.Graphic(b.on(g.Node()), g.Node(), box)
-					}
-				}
-			case document.VMLItem:
-				for shape := range item.Node().Elements() {
-					style, _ := shape.Attr("", "style")
-					if shape.LocalName() == "shapetype" || shape.LocalName() == "OLEObject" ||
-						strings.Contains(strings.ReplaceAll(style, " ", ""), "position:absolute") {
-						continue
-					}
-					if next--; next < 0 {
-						box := layout.Rect{X: r.X, Y: l.Top, Width: r.Width, Height: l.Baseline - r.Raise - l.Top}
-						b.p.VML(b.on(shape), shape, box)
-					}
+		b.object(l, r, run)
+	}
+}
+
+// structured paints the text of a line in the elements of its paragraph.
+func (b *builder) structured(l *layout.Line, para document.Paragraph, node markup.Node) {
+	links, ok := b.links[node]
+	if !ok {
+		links = b.paragraphLinks(node)
+		b.links[node] = links
+	}
+	runs := func() {
+		b.p.LineRuns(l, func(r *layout.Run, paint func()) {
+			if r.Kind == layout.LabelRun {
+				b.p.Tag(onerender.TagData{Role: onerender.TagLbl}, node, paint)
+				return
+			}
+			if r.Style != nil && r.Style.Language != "" && !strings.EqualFold(r.Style.Language, b.language) {
+				inner := paint
+				paint = func() {
+					b.p.Tag(onerender.TagData{Role: onerender.TagSpan, Lang: r.Style.Language}, nil, inner)
 				}
 			}
-			if next < 0 {
-				break
+			if run, ok := r.Source.(document.Run); ok {
+				if link := links[run.Node()]; link != "" {
+					b.p.Tag(onerender.TagData{Role: onerender.TagLink, Link: link}, linkKey{node, link}, paint)
+					return
+				}
+			}
+			paint()
+		})
+	}
+
+	if label, ok := para.ListLabel(); ok {
+		if len(b.open) == 0 {
+			b.list++
+		}
+		for len(b.open) > 0 && b.open[len(b.open)-1].level >= label.Level {
+			b.open = b.open[:len(b.open)-1]
+		}
+		outer := slices.Clone(b.open)
+		b.open = append(b.open, item{label.Level, node})
+		b.nest(outer, 0, func() {
+			b.p.Tag(onerender.TagData{Role: onerender.TagL}, listKey{b.list, label.Level}, func() {
+				b.p.Tag(onerender.TagData{Role: onerender.TagLI}, node, runs)
+			})
+		})
+		return
+	}
+	b.open = b.open[:0]
+	if level := para.Format().OutlineLevel; level >= 0 && level < 9 {
+		if !b.headings[node] {
+			b.headings[node] = true
+			b.p.Heading(level+1, para.Text(), l.Top)
+		}
+		b.p.Tag(onerender.TagData{Role: onerender.TagP, Element: "h" + string(rune('1'+min(level, 5)))}, node, runs)
+		return
+	}
+	b.p.Tag(onerender.TagData{Role: onerender.TagP}, node, runs)
+}
+
+type linkKey struct {
+	paragraph markup.Node
+	address   string
+}
+
+// nest runs paint inside the lists and items it is nested in.
+func (b *builder) nest(outer []item, at int, paint func()) {
+	if at == len(outer) || at >= 9 {
+		paint()
+		return
+	}
+	b.p.Tag(onerender.TagData{Role: onerender.TagL}, listKey{b.list, outer[at].level}, func() {
+		b.p.Tag(onerender.TagData{Role: onerender.TagLI}, outer[at].node, func() { b.nest(outer, at+1, paint) })
+	})
+}
+
+// paragraphLinks maps the runs of a paragraph to the addresses they lead to:
+// those inside a w:hyperlink and those of HYPERLINK fields (ECMA-376 Part 1,
+// 17.16.22 and 17.16.5.25).
+func (b *builder) paragraphLinks(paragraph markup.Node) map[markup.Node]string {
+	out := map[markup.Node]string{}
+	type field struct {
+		instruction strings.Builder
+		address     string
+	}
+	var fields []*field
+	address := func(target, anchor string) string {
+		if target == "" {
+			if anchor == "" {
+				return ""
+			}
+			return "#" + anchor
+		}
+		if anchor != "" {
+			target += "#" + anchor
+		}
+		url, ok := b.p.Link(target)
+		if !ok || url[0] == '#' {
+			return ""
+		}
+		return url
+	}
+	fieldAddress := func(instruction string) string {
+		target, anchor, ok := rtfread.Hyperlink(instruction)
+		if !ok {
+			return ""
+		}
+		return address(target, anchor)
+	}
+	var walk func(n markup.Node, link string, depth int)
+	walk = func(n markup.Node, link string, depth int) {
+		if depth > 32 {
+			return
+		}
+		for c := range n.Elements() {
+			switch c.LocalName() {
+			case "hyperlink":
+				anchor, _ := c.Attr(c.NamespaceURI(), "anchor")
+				target := ""
+				if part := b.parts[c.Document()]; part != nil {
+					if id := relationship(c); id != "" {
+						if rels, err := part.Relationships(); err == nil {
+							if rel, ok := rels.ByID(id); ok && rel.External {
+								target = rel.Target
+							}
+						}
+						// A link whose address cannot be found leads nowhere.
+						if target == "" {
+							anchor = ""
+						}
+					}
+				}
+				walk(c, address(target, anchor), depth+1)
+			case "fldSimple":
+				instruction, _ := c.Attr(c.NamespaceURI(), "instr")
+				walk(c, cmp.Or(fieldAddress(instruction), link), depth+1)
+			case "r":
+				for part := range c.Elements() {
+					switch part.LocalName() {
+					case "fldChar":
+						switch kind, _ := part.Attr(part.NamespaceURI(), "fldCharType"); kind {
+						case "begin":
+							if len(fields) < 32 {
+								fields = append(fields, &field{})
+							}
+						case "separate":
+							if len(fields) > 0 {
+								f := fields[len(fields)-1]
+								f.address = fieldAddress(f.instruction.String())
+							}
+						case "end":
+							if len(fields) > 0 {
+								fields = fields[:len(fields)-1]
+							}
+						}
+					case "instrText":
+						if n := len(fields); n > 0 && fields[n-1].instruction.Len() < 8192 {
+							fields[n-1].instruction.WriteString(part.Text())
+						}
+					}
+				}
+				to := link
+				for _, f := range fields {
+					to = cmp.Or(f.address, to)
+				}
+				if to != "" {
+					out[c] = to
+				}
+			default:
+				walk(c, link, depth+1)
 			}
 		}
 	}
+	walk(paragraph, "", 0)
+	return out
+}
+
+func relationship(n markup.Node) string {
+	for _, space := range []string{"http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+		"http://purl.oclc.org/ooxml/officeDocument/relationships"} {
+		if id, ok := n.Attr(space, "id"); ok {
+			return id
+		}
+	}
+	return ""
+}
+
+// object paints the next object set in a run.
+func (b *builder) object(l *layout.Line, r *layout.Run, run document.Run) {
+	next := b.drawn[run.Node()]
+	b.drawn[run.Node()] = next + 1
+	for item := range run.Items() {
+		switch item.Kind {
+		case document.DrawingItem:
+			g, ok := item.Drawing()
+			if !ok || g.Floating {
+				continue
+			}
+			if next--; next < 0 {
+				height := layout.Length(max(0, min(g.Height, 1<<36))) * 10
+				box := layout.Rect{X: r.X, Y: l.Baseline - r.Raise - height, Width: r.Width, Height: height}
+				if g.Node().LocalName() == "inline" {
+					b.p.Graphic(b.on(g.Node()), g.Node(), box)
+					b.boxText(g.Node(), box)
+				}
+			}
+		case document.VMLItem:
+			for shape := range item.Node().Elements() {
+				style, _ := shape.Attr("", "style")
+				if shape.LocalName() == "shapetype" || shape.LocalName() == "OLEObject" ||
+					strings.Contains(strings.ReplaceAll(style, " ", ""), "position:absolute") {
+					continue
+				}
+				if next--; next < 0 {
+					box := layout.Rect{X: r.X, Y: l.Top, Width: r.Width, Height: l.Baseline - r.Raise - l.Top}
+					b.p.VML(b.on(shape), shape, box)
+				}
+			}
+		}
+		if next < 0 {
+			break
+		}
+	}
+}
+
+// boxText paints the text of an inline text box at its place.
+func (b *builder) boxText(drawing markup.Node, at layout.Rect) {
+	text := b.laid.InlineText[drawing]
+	if text == nil {
+		return
+	}
+	fills := slices.Clone(text.Fills)
+	for i := range fills {
+		fills[i].X += at.X
+		fills[i].Y += at.Y
+	}
+	b.p.Fills(fills, false)
+	for _, l := range text.Lines {
+		// The layout is read by every page: the line is moved as a copy.
+		moved := l.Clone()
+		moved.Shift(at.X, at.Y)
+		b.p.Line(moved)
+	}
+	b.p.Fills(fills, true)
 }

@@ -1,6 +1,9 @@
 package layout
 
-import "math"
+import (
+	"math"
+	"slices"
+)
 
 // Canvas is a page of things at fixed places, which is what laying out a slide
 // or a printed sheet gives. It is not changed after it is returned.
@@ -133,4 +136,16 @@ func (l *Line) Decorate() []Fill {
 		}
 	}
 	return out
+}
+
+// Clone returns a copy of the line that can be moved without moving l.
+func (l *Line) Clone() *Line {
+	out := *l
+	out.Words = slices.Clone(l.Words)
+	out.Runs = slices.Clone(l.Runs)
+	if l.Label != nil {
+		label := *l.Label
+		out.Label = &label
+	}
+	return &out
 }

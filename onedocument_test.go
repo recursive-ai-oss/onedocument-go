@@ -106,6 +106,22 @@ func ExampleExtractText() {
 	// hello <nil>
 }
 
+func ExampleConvert_pdf() {
+	dir, remove := folder()
+	defer remove()
+	out := filepath.Join(dir, "b.pdf")
+	// Without this option the fonts of the machine are used.
+	_, err := onedocument.Convert(filepath.Join(dir, "a.xlsx"), out, onedocument.WithFonts(exampleFonts()))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	data, err := os.ReadFile(out)
+	fmt.Println(strings.HasPrefix(string(data), "%PDF-"), err)
+	// Output:
+	// true <nil>
+}
+
 func ExampleRenderTemplate() {
 	dir, remove := folder()
 	defer remove()
@@ -163,7 +179,7 @@ func TestConversions(t *testing.T) {
 		}
 		f.Close()
 	}
-	for in, out := range map[string]string{"a.docx": "x.xlsx", "a.xlsx": "x.pptx", "a.pptx": "x.zzz", "a.csv": "x.pdf"} {
+	for in, out := range map[string]string{"a.docx": "x.xlsx", "a.xlsx": "x.pptx", "a.pptx": "x.zzz", "a.csv": "x.doc"} {
 		if _, err := onedocument.Convert(at(in), at(out)); !errors.Is(err, diag.ErrUnsupported) {
 			t.Errorf("%s to %s: %v", in, out, err)
 		}
