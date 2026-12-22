@@ -86,6 +86,10 @@ type BlipFill struct {
 	Tile    *Tile
 	Rotate  Opt[bool]
 	DPI     Opt[int]
+	// Effects are the changes made to the picture, in order. A picture that
+	// was read has a list that is not nil; writing nil keeps the effects of
+	// the element written to.
+	Effects []BlipEffect
 }
 
 // Tile repeats a picture across a shape.
@@ -154,7 +158,8 @@ func ParseFill(n markup.Node) Fill {
 	case PictureFill:
 		blip := dml(n, "blip")
 		b := &BlipFill{Embed: relAttr(blip, "embed"), Link: relAttr(blip, "link"),
-			Source: relativeRect(dml(n, "srcRect")), Rotate: boolAttr(n, "rotWithShape"), DPI: intAttr(n, "dpi")}
+			Source: relativeRect(dml(n, "srcRect")), Rotate: boolAttr(n, "rotWithShape"), DPI: intAttr(n, "dpi"),
+			Effects: parseBlipEffects(blip)}
 		if s := dml(n, "stretch"); !s.IsZero() {
 			b.Stretch = relativeRect(dml(s, "fillRect"))
 			b.Stretch.Set = true
@@ -239,24 +244,33 @@ func (f Fill) write(w *xw) {
 			b = &BlipFill{}
 		}
 		w.start(name, "dpi", optItoa(b.DPI), "rotWithShape", optBool(b.Rotate))
-		if b.Embed != "" || b.Link != "" {
-			w.leaf("blip", "r:embed", b.Embed, "r:link", b.Link)
-		}
-		w.relativeRect("srcRect", b.Source)
-		if t := b.Tile; t != nil {
-			w.leaf("tile", "tx", itoa(t.OffsetX), "ty", itoa(t.OffsetY), "sx", itoa(t.ScaleX), "sy", itoa(t.ScaleY),
-				"flip", t.Flip, "algn", t.Align)
-		} else if b.Stretch.Set {
-			w.start("stretch")
-			w.relativeRect("fillRect", b.Stretch)
+		if effects := blipEffectsXML(b.Effects); b.Embed != "" || b.Link != "" || effects != "" {
+			w.start("blip", "r:embed", b.Embed, "r:link", b.Link)
+			if effects != "" {
+				w.seal()
+				w.WriteString(effects)
+			}
 			w.end()
 		}
+		w.relativeRect("srcRect", b.Source)
+		w.fillMode(*b)
 		w.end()
 	}
 }
 
-// XML returns the fill element, with the prefix "a", or "" when unset. A
-// picture's effects are not part of the value and are not written.
+// fillMode writes a:tile or a:stretch.
+func (w *xw) fillMode(b BlipFill) {
+	if t := b.Tile; t != nil {
+		w.leaf("tile", "tx", itoa(t.OffsetX), "ty", itoa(t.OffsetY), "sx", itoa(t.ScaleX), "sy", itoa(t.ScaleY),
+			"flip", t.Flip, "algn", t.Align)
+	} else if b.Stretch.Set {
+		w.start("stretch")
+		w.relativeRect("fillRect", b.Stretch)
+		w.end()
+	}
+}
+
+// XML returns the fill element, with the prefix "a", or "" when unset.
 func (f Fill) XML() string {
 	var w xw
 	f.write(&w)
@@ -280,6 +294,12 @@ func (f Fill) Resolve(ctx ColorContext) Fill {
 		p := *f.Pattern
 		p.Foreground, p.Background = p.Foreground.Absolute(ctx), p.Background.Absolute(ctx)
 		f.Pattern = &p
+	case f.Picture != nil:
+		b := *f.Picture
+		if b.Effects != nil {
+			b.Effects = resolveBlipEffects(b.Effects, ctx)
+		}
+		f.Picture = &b
 	}
 	return f
 }

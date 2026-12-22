@@ -1,6 +1,12 @@
 package drawing
 
-import "recursiveai.org/go/onedocument/markup"
+import (
+	"slices"
+	"strconv"
+
+	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/markup"
+)
 
 // Transform is a two-dimensional transform, a:xfrm or p:xfrm. Flips apply
 // before the rotation, about the centre of the box.
@@ -107,6 +113,8 @@ const (
 	slotFill
 	slotLine
 	slotEffects
+	slotScene
+	slotShape3D
 )
 
 // Transform returns a:xfrm; false when there is none.
@@ -127,10 +135,15 @@ func (s ShapeProperties) SetTransform(t Transform) error {
 // Fill returns the fill written here.
 func (s ShapeProperties) Fill() Fill { return fillIn(s.Node) }
 
-// SetFill replaces the fill; an unset fill removes it.
+// SetFill replaces the fill; an unset fill removes it. A picture fill that
+// takes the place of one is written into it, as [SetBlipFill] does, so that
+// its effects stay unless f says otherwise.
 func (s ShapeProperties) SetFill(f Fill) error {
 	if !s.Node.IsZero() && f.XML() == s.Fill().XML() {
 		return nil
+	}
+	if old := dml(s.Node, "blipFill"); f.Kind == PictureFill && !old.IsZero() {
+		return SetBlipFill(old, *f.picture())
 	}
 	return shapeSlots.replace(s.Node, slotFill, f.XML())
 }
@@ -172,16 +185,26 @@ func (s ShapeProperties) PresetGeometry() (name string, adjust []Guide, ok bool)
 	if g.IsZero() {
 		return "", nil, false
 	}
-	for gd := range dml(g, "avLst").Elements() {
-		if dmlName(gd) == "gd" && len(adjust) < maxGuides {
-			adjust = append(adjust, Guide{attr(gd, "name"), attr(gd, "fmla")})
-		}
-	}
-	return attr(g, "prst"), adjust, true
+	return attr(g, "prst"), adjustValues(g), true
 }
 
-// SetPresetGeometry replaces the geometry with a preset shape.
+// SetPresetGeometry replaces the geometry with a preset shape. The preset and
+// every adjust name must be known (see [AdjustNames]): PowerPoint does not
+// open a file with others.
 func (s ShapeProperties) SetPresetGeometry(name string, adjust []Guide) error {
+	names, ok := AdjustNames(name)
+	if !ok {
+		return diag.NewError(diag.ErrInvalid, "drawing.unknown-preset", diag.Location{}, "no preset shape is named "+strconv.Quote(name))
+	}
+	for _, a := range adjust {
+		if !slices.Contains(names, a.Name) {
+			return diag.NewError(diag.ErrInvalid, "drawing.unknown-adjust", diag.Location{},
+				name+" has no adjust value named "+strconv.Quote(a.Name))
+		}
+	}
+	if old, had, ok := s.PresetGeometry(); ok && old == name && slices.Equal(had, adjust) {
+		return nil
+	}
 	var w xw
 	w.start("prstGeom", "prst", name)
 	w.start("avLst")
@@ -302,6 +325,10 @@ type Shape struct {
 	Line    Line
 	Effects Effects
 	Font    FontReference
+	// Scene and ThreeD are the a:scene3d and a:sp3d in force, their colours
+	// absolute.
+	Scene  Opt[Scene3D]
+	ThreeD Opt[Shape3D]
 }
 
 // Shape resolves a shape from its sources, nearest first: the shape, then the
@@ -341,6 +368,30 @@ func (r *Resolver) Shape(sources ...ShapeSource) Shape {
 			} else if style.Effect.Set {
 				ref := style.Effect.Value
 				out.Effects = r.format().Effect(ref.Index).Resolve(r.Colors(ref.Color))
+			}
+		}
+		// The theme's effect style may carry a scene and a shape of its own.
+		var themeScene Opt[Scene3D]
+		var theme3D Opt[Shape3D]
+		var themeColor Color
+		if i := style.Effect.Value.Index - 1; style.Effect.Set && i >= 0 {
+			themeColor = style.Effect.Value.Color
+			if f := r.format(); i < len(f.Scenes) && i < len(f.Shapes3D) {
+				themeScene, theme3D = f.Scenes[i], f.Shapes3D[i]
+			}
+		}
+		if !out.Scene.Set {
+			if v, ok := props.Scene3D(); ok {
+				out.Scene = Some(v)
+			} else {
+				out.Scene = themeScene
+			}
+		}
+		if !out.ThreeD.Set {
+			if v, ok := props.Shape3D(); ok {
+				out.ThreeD = Some(v.Resolve(ctx))
+			} else if theme3D.Set {
+				out.ThreeD = Some(theme3D.Value.Resolve(r.Colors(themeColor)))
 			}
 		}
 		if out.Font.Index == "" && !out.Font.Color.IsSet() {

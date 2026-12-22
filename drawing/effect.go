@@ -54,6 +54,10 @@ type Effects struct {
 	PresetShadow *Shadow
 	Reflection   *Reflection
 	SoftEdge     Opt[EMU] // the radius of a:softEdge
+	FillOverlay  *FillOverlay
+	// Graph is the a:effectDag written in place of an effect list; the other
+	// members are then unused.
+	Graph *EffectNode
 }
 
 func shadow(n markup.Node) *Shadow {
@@ -67,13 +71,22 @@ func shadow(n markup.Node) *Shadow {
 	}
 }
 
-// ParseEffects reads a:effectLst. The zero node gives the zero Effects.
+// ParseEffects reads a:effectLst or a:effectDag. The zero node gives the zero
+// Effects.
 func ParseEffects(n markup.Node) Effects {
 	e := Effects{Set: !n.IsZero()}
+	if dmlName(n) == "effectDag" {
+		count := 0
+		graph := effectNode(n, 0, &count)
+		e.Graph = &graph
+		return e
+	}
 	for c := range consumer.Children(n) {
 		switch dmlName(c) {
 		case "blur":
 			e.Blur = &Blur{emuAttr(c, "rad").Value, boolAttr(c, "grow").Or(true)}
+		case "fillOverlay":
+			e.FillOverlay = &FillOverlay{attr(c, "blend"), fillIn(c)}
 		case "glow":
 			e.Glow = &Glow{colorIn(c), emuAttr(c, "rad").Value}
 		case "innerShdw":
@@ -100,8 +113,13 @@ func ParseEffects(n markup.Node) Effects {
 	return e
 }
 
-// effectsIn reads the effect list among the children of n.
-func effectsIn(n markup.Node) Effects { return ParseEffects(dml(n, "effectLst")) }
+// effectsIn reads the effects among the children of n.
+func effectsIn(n markup.Node) Effects {
+	if l := dml(n, "effectLst"); !l.IsZero() {
+		return ParseEffects(l)
+	}
+	return ParseEffects(dml(n, "effectDag"))
+}
 
 // unless returns "" for the default value of an attribute.
 func unless[T ~int | ~int32 | ~int64](v, def T) string {
@@ -129,9 +147,20 @@ func (w *xw) effects(e Effects) {
 	if !e.Set {
 		return
 	}
+	if e.Graph != nil {
+		graph := *e.Graph
+		graph.Name, graph.Color = "effectDag", Color{}
+		w.effectNode(graph)
+		return
+	}
 	w.start("effectLst")
 	if b := e.Blur; b != nil {
 		w.leaf("blur", "rad", itoa(b.Radius), "grow", unlessTrue(b.Grow))
+	}
+	if o := e.FillOverlay; o != nil {
+		w.start("fillOverlay", "blend", o.Blend)
+		o.Fill.write(w)
+		w.end()
 	}
 	if g := e.Glow; g != nil {
 		w.start("glow", "rad", itoa(g.Radius))
@@ -171,7 +200,7 @@ func (w *xw) effects(e Effects) {
 	w.end()
 }
 
-// XML returns the effect list element, or "" when unset.
+// XML returns the a:effectLst or a:effectDag element, or "" when unset.
 func (e Effects) XML() string {
 	var w xw
 	w.effects(e)
@@ -193,6 +222,13 @@ func (e Effects) Resolve(ctx ColorContext) Effects {
 		g := *e.Glow
 		g.Color = g.Color.Absolute(ctx)
 		e.Glow = &g
+	}
+	if e.FillOverlay != nil {
+		e.FillOverlay = &FillOverlay{e.FillOverlay.Blend, e.FillOverlay.Fill.Resolve(ctx)}
+	}
+	if e.Graph != nil {
+		graph := e.Graph.resolve(ctx)
+		e.Graph = &graph
 	}
 	return e
 }
