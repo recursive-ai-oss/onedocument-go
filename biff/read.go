@@ -1,0 +1,291 @@
+package biff
+
+import (
+	"bytes"
+	"io"
+	"os"
+
+	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/bridge"
+	"recursiveai.org/go/onedocument/internal/cfbio"
+	"recursiveai.org/go/onedocument/internal/limits"
+	"recursiveai.org/go/onedocument/officecrypt"
+	"recursiveai.org/go/onedocument/spreadsheet"
+)
+
+type config struct {
+	lim      diag.Limits
+	password string
+}
+
+// Option configures reading.
+type Option interface{ apply(*config) }
+
+type option func(*config)
+
+func (o option) apply(c *config) { o(c) }
+
+// WithLimits sets the resource limits; the default is the zero [diag.Limits].
+func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
+
+// WithPassword gives the password of an encrypted workbook. Without one, the
+// password Excel uses by itself is tried.
+func WithPassword(password string) Option {
+	return option(func(c *config) { c.password = password })
+}
+
+func newConfig(opts []Option) config {
+	var c config
+	for _, o := range opts {
+		o.apply(&c)
+	}
+	c.lim = c.lim.WithDefaults()
+	return c
+}
+
+// Read reads a binary workbook of BIFF2 to BIFF8 of the given size: a
+// compound file, or the bare stream of the versions before Excel 5. The
+// workbook is held in memory and is used like any other; saving it through
+// package spreadsheet writes it as Office Open XML. Opening does not
+// recalculate.
+//
+// The report lists what the workbook does not hold of the file, such as charts
+// and macros. Damaged content is left out and recorded in the workbook's
+// defects. A file that is no binary workbook is an error matching
+// [diag.ErrFormat]; a wrong password matches [diag.ErrPassword].
+func Read(r io.ReaderAt, size int64, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	c := newConfig(opts)
+	if size > c.lim.MaxTotalSize {
+		return nil, nil, limits.Exceeded("MaxTotalSize", c.lim.MaxTotalSize, diag.Location{})
+	}
+	src, err := load(r, size, c)
+	if err != nil {
+		return nil, nil, err
+	}
+	return src.workbook()
+}
+
+// ReadBytes is [Read] of a file held in memory.
+func ReadBytes(b []byte, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	return Read(bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadFile is [Read] of a file.
+func ReadFile(path string, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return nil, nil, err
+	}
+	return Read(f, info.Size(), opts...)
+}
+
+func formatError(code, message string) error {
+	return diag.NewError(diag.ErrFormat, code, diag.Location{}, message)
+}
+
+// source is the workbook stream of a file and what comes with it.
+type source struct {
+	cfg       config
+	stream    []byte
+	file      *cfbio.Reader // nil for a bare stream
+	version   int           // 2, 3, 4, 5 or 8
+	substream int           // the type the first BOF names
+	cipher    officecrypt.RecordCipher
+	defects   []diag.Defect
+}
+
+var compoundSignature = []byte{0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1}
+
+func load(r io.ReaderAt, size int64, c config) (*source, error) {
+	src := &source{cfg: c}
+	var head [8]byte
+	if n, err := r.ReadAt(head[:], 0); n < len(head) && err != io.EOF {
+		return nil, err
+	}
+	if bytes.Equal(head[:], compoundSignature) {
+		f, err := cfbio.NewReader(r, size, c.lim)
+		if err != nil {
+			return nil, err
+		}
+		src.file, src.defects = f, f.Defects()
+		name := ""
+		for _, n := range []string{"Workbook", "Book"} {
+			if e, ok := f.Stat(n); ok && !e.Storage {
+				name = n
+				break
+			}
+		}
+		if name == "" {
+			return nil, formatError("xls.no-workbook", "the compound file holds no workbook stream")
+		}
+		stream, err := f.Open(name)
+		if err != nil {
+			return nil, err
+		}
+		if stream.Size() > c.lim.MaxPartSize {
+			return nil, limits.Exceeded("MaxPartSize", c.lim.MaxPartSize, diag.Location{Part: name})
+		}
+		if src.stream, err = f.ReadFile(name); err != nil {
+			return nil, err
+		}
+	} else {
+		if size > c.lim.MaxPartSize {
+			return nil, limits.Exceeded("MaxPartSize", c.lim.MaxPartSize, diag.Location{})
+		}
+		src.stream = make([]byte, max(size, 0))
+		if n, err := r.ReadAt(src.stream, 0); n < len(src.stream) {
+			return nil, err
+		}
+	}
+	return src, src.start()
+}
+
+// bof reports the version and substream type of a BOF record.
+func bof(typ uint16, data []byte) (version, substream int, ok bool) {
+	if len(data) < 4 {
+		return 0, 0, false
+	}
+	switch typ {
+	case recBOF2:
+		version = 2
+	case recBOF3:
+		version = 3
+	case recBOF4:
+		version = 4
+	case recBOF:
+		switch v := le.Uint16(data); {
+		case v == 0x0600:
+			version = 8
+		case v == 0x0200:
+			version = 2
+		case v == 0x0300:
+			version = 3
+		case v == 0x0400:
+			version = 4
+		default:
+			version = 5
+		}
+	default:
+		return 0, 0, false
+	}
+	return version, int(le.Uint16(data[2:])), true
+}
+
+// start checks the first record and decrypts the stream.
+func (src *source) start() error {
+	c := cursor{b: src.stream}
+	first, ok := c.next()
+	if ok {
+		src.version, src.substream, ok = bof(first.typ, first.data)
+	}
+	if !ok {
+		return formatError("xls.no-bof", "not a binary workbook")
+	}
+	// A FilePass record stands among the first records ([MS-XLS] 2.4.117).
+	for range 16 {
+		r, ok := c.next()
+		if !ok || r.typ == recEOF {
+			return nil
+		}
+		if r.typ != recFilePass {
+			continue
+		}
+		cipher, err := officecrypt.ParseFilePass(r.data, src.cfg.password)
+		if err != nil {
+			return err
+		}
+		src.cipher = cipher
+		src.stream = bytes.Clone(src.stream)
+		c.b = src.stream
+		for {
+			offset := c.pos
+			r, ok := c.one()
+			if !ok {
+				return nil
+			}
+			cipher.DecryptRecord(r.typ, int64(offset), r.data)
+		}
+	}
+	return nil
+}
+
+// rec is a record with the Continue records that follow it.
+type rec struct {
+	typ       uint16
+	offset    int
+	data      []byte
+	continued [][]byte
+}
+
+func (r rec) fields() fields { return fields{b: r.data, next: r.continued} }
+
+// all is the data of the record and its continuations together.
+func (r rec) all() []byte {
+	f := r.fields()
+	return f.rest()
+}
+
+type cursor struct {
+	b   []byte
+	pos int
+}
+
+// one returns the next record by itself. It is false at the end of the stream
+// and where the stream ends inside a record.
+func (c *cursor) one() (rec, bool) {
+	if c.pos < 0 || len(c.b)-c.pos < 4 {
+		return rec{}, false
+	}
+	n := int(le.Uint16(c.b[c.pos+2:]))
+	if n > len(c.b)-c.pos-4 {
+		return rec{}, false
+	}
+	r := rec{typ: le.Uint16(c.b[c.pos:]), offset: c.pos, data: c.b[c.pos+4 : c.pos+4+n : c.pos+4+n]}
+	c.pos += 4 + n
+	return r, true
+}
+
+// next returns the next record with its continuations.
+func (c *cursor) next() (rec, bool) {
+	r, ok := c.one()
+	if !ok {
+		return r, false
+	}
+	for len(c.b)-c.pos >= 4 {
+		if typ := le.Uint16(c.b[c.pos:]); typ != recContinue {
+			break
+		}
+		more, ok := c.one()
+		if !ok {
+			break
+		}
+		r.continued = append(r.continued, more.data)
+	}
+	return r, true
+}
+
+// workbook builds the workbook of the stream.
+func (src *source) workbook() (*spreadsheet.Workbook, *diag.LossReport, error) {
+	b := newBook(src)
+	if err := b.read(); err != nil {
+		return nil, nil, err
+	}
+	pkg, err := b.build()
+	if err != nil {
+		return nil, nil, err
+	}
+	wb, err := bridge.Open(pkg, b.lim, b.defects)
+	if err != nil {
+		return nil, nil, err
+	}
+	w := wb.(*spreadsheet.Workbook)
+	if err := b.properties(w); err != nil {
+		return nil, nil, err
+	}
+	return w, b.loss, nil
+}
