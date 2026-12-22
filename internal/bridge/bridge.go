@@ -1,0 +1,18 @@
+// Package bridge lets the packages of other file formats build a workbook from
+// parts and keep what they need to write it back, without adding to the public
+// API. Package spreadsheet sets the functions.
+package bridge
+
+import (
+	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/opc"
+)
+
+var (
+	// Open returns the *spreadsheet.Workbook stored in p, with defects found
+	// while p was made.
+	Open func(p *opc.Package, lim diag.Limits, defects []diag.Defect) (any, error)
+	// Origin returns the place where a *spreadsheet.Workbook keeps what the
+	// package that read it put there.
+	Origin func(workbook any) *any
+)

@@ -68,6 +68,9 @@ type Workbook struct {
 	// chainDropped records that the calculation chain has been removed.
 	chainDropped bool
 	recalcMarked bool
+
+	// origin is kept for the package of another format that read the workbook.
+	origin any
 }
 
 var mainTypes = map[string]format.Format{}
@@ -378,6 +381,10 @@ func (w *Workbook) SaveFileContext(ctx context.Context, path string) (err error)
 	}
 	old := w.format
 	ext := strings.ToLower(filepath.Ext(path))
+	if ext == ".xlsb" || ext == ".xls" {
+		return diag.NewError(diag.ErrUnsupported, "xlsx.format", diag.Location{},
+			"a workbook is written in a binary format by the package of that format")
+	}
 	for _, f := range mainTypes {
 		if f.Extension() == ext && f != old {
 			if err := w.SetFormat(f); err != nil {

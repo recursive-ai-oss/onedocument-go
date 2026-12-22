@@ -1,0 +1,664 @@
+package calc
+
+import (
+	"encoding/binary"
+	"math"
+	"slices"
+	"strings"
+	"unicode/utf16"
+)
+
+// The classes of an operand ([MS-XLSB] 2.5.98.36), as added to the token.
+const (
+	classRef   = 0x00
+	classValue = 0x20
+	classArray = 0x40
+)
+
+const maxTokenBytes = 1 << 16
+
+type tokenEncoder struct {
+	cx          TokenContext
+	code, extra []byte
+	bound       []string
+	volatile    bool
+	depth       int
+}
+
+// EncodeTokens writes a formula as tokens (rgce) and the data that follows
+// them (rgcb). A formula naming a sheet, table or column that cx.Index does
+// not know, or using what tokens cannot say, gives an error matching
+// [ErrTokens].
+func EncodeTokens(n Node, cx TokenContext) (rgce, extra []byte, err error) {
+	if cx.Index == nil {
+		return nil, nil, tokenError("no index to number names with")
+	}
+	e := &tokenEncoder{cx: cx}
+	e.cx.Origin.Row, e.cx.Origin.Col = max(cx.Origin.Row, 1), max(cx.Origin.Col, 1)
+	class := byte(classValue)
+	switch cx.Use {
+	case ArrayTokens:
+		class = classArray
+	case NameTokens:
+		class = classRef
+	}
+	if err := e.node(n, class); err != nil {
+		return nil, nil, err
+	}
+	if e.volatile && cx.Use != NameTokens {
+		e.code = append([]byte{ptgAttr, attrSemi, 0, 0}, e.code...)
+	}
+	if len(e.code) >= maxTokenBytes {
+		return nil, nil, tokenError("the formula is too long")
+	}
+	return e.code, e.extra, nil
+}
+
+func (e *tokenEncoder) biff8() bool { return e.cx.Format == TokensBIFF8 }
+
+func (e *tokenEncoder) emit(b ...byte) { e.code = append(e.code, b...) }
+
+func (e *tokenEncoder) u16(v int) { e.code = binary.LittleEndian.AppendUint16(e.code, uint16(v)) }
+
+func (e *tokenEncoder) u32(v int) { e.code = binary.LittleEndian.AppendUint32(e.code, uint32(v)) }
+
+func appendChars(b []byte, s []uint16) []byte {
+	for _, c := range s {
+		b = binary.LittleEndian.AppendUint16(b, c)
+	}
+	return b
+}
+
+// str appends a string with its length.
+func (e *tokenEncoder) str(b []byte, s string, short bool) ([]byte, error) {
+	u := utf16.Encode([]rune(s))
+	if len(u) > 255 {
+		return b, tokenError("a text constant of more than 255 characters")
+	}
+	switch {
+	case e.biff8() && short:
+		b = append(b, byte(len(u)), 1)
+	case e.biff8():
+		b = append(binary.LittleEndian.AppendUint16(b, uint16(len(u))), 1)
+	default:
+		b = binary.LittleEndian.AppendUint16(b, uint16(len(u)))
+	}
+	return appendChars(b, u), nil
+}
+
+func (e *tokenEncoder) node(n Node, class byte) error {
+	if e.depth++; e.depth > maxTokenDepth {
+		return tokenError("the formula is nested too deeply")
+	}
+	defer func() { e.depth-- }()
+	// Inside an array formula every value is wanted as an array.
+	if e.cx.Use == ArrayTokens && class == classValue {
+		class = classArray
+	}
+	switch n := n.(type) {
+	case *NumberLit:
+		if v := n.Value; v >= 0 && v <= 0xFFFF && v == math.Trunc(v) && !math.Signbit(v) {
+			e.emit(ptgInt)
+			e.u16(int(v))
+		} else {
+			if math.IsNaN(v) || math.IsInf(v, 0) {
+				return tokenError("a constant is not a number")
+			}
+			e.emit(ptgNum)
+			e.code = binary.LittleEndian.AppendUint64(e.code, math.Float64bits(v))
+		}
+	case *TextLit:
+		e.emit(ptgStr)
+		var err error
+		e.code, err = e.str(e.code, n.Value, true)
+		return err
+	case *BoolLit:
+		e.emit(ptgBool, boolByte(n.Value))
+	case *ErrorLit:
+		if !n.Sheet.IsZero() {
+			if n.Code != ErrorRef {
+				return tokenError("an error of a sheet other than #REF!")
+			}
+			ixti, err := e.sheet(n.Sheet)
+			if err != nil {
+				return err
+			}
+			e.emit(ptgRefErr3 + class)
+			e.u16(ixti)
+			e.code = append(e.code, make([]byte, e.locSize())...)
+			return nil
+		}
+		b, ok := TokenErrorCode(n.Code)
+		if !ok {
+			return tokenError("the error value %s", n.Code)
+		}
+		e.emit(ptgErr, b)
+	case *ArrayLit:
+		return e.array(n)
+	case *MissingNode:
+		e.emit(ptgMissArg)
+	case *ParenNode:
+		if err := e.node(n.X, class); err != nil {
+			return err
+		}
+		e.emit(ptgParen)
+	case *UnaryNode:
+		switch n.Op {
+		case OpImplicit:
+			return e.byName("_xlfn.SINGLE", []Node{n.X}, class)
+		case OpSpill:
+			return e.byName("_xlfn.ANCHORARRAY", []Node{n.X}, class)
+		}
+		t := slices.Index(tokenOps[:], n.Op)
+		if t < 0 {
+			return tokenError("unknown operator")
+		}
+		if err := e.node(n.X, classValue); err != nil {
+			return err
+		}
+		e.emit(byte(ptgAdd + t))
+	case *BinaryNode:
+		t := slices.Index(tokenOps[:], n.Op)
+		if t < 0 {
+			return tokenError("unknown operator")
+		}
+		c := byte(classValue)
+		if n.Op == OpRange || n.Op == OpUnion || n.Op == OpIntersect {
+			c = classRef
+		}
+		if err := e.node(n.X, c); err != nil {
+			return err
+		}
+		if err := e.node(n.Y, c); err != nil {
+			return err
+		}
+		e.emit(byte(ptgAdd + t))
+	case *RefNode:
+		return e.ref(n, class)
+	case *NameNode:
+		return e.name(n, class)
+	case *TableNode:
+		return e.table(n, class)
+	case *CallNode:
+		return e.call(n, class)
+	case *InvokeNode:
+		if err := e.node(n.Fn, classRef); err != nil {
+			return err
+		}
+		return e.userCall(n.Args, class)
+	default:
+		return tokenError("the formula uses what only templates have")
+	}
+	return nil
+}
+
+func boolByte(b bool) byte {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func (e *tokenEncoder) sheet(s SheetSpec) (int, error) {
+	ixti, ok := e.cx.Index.IndexOfSheet(s)
+	if !ok {
+		return 0, tokenError("there is no sheet %q", s.First)
+	}
+	return ixti, nil
+}
+
+func (e *tokenEncoder) locSize() int {
+	if e.biff8() {
+		return 4
+	}
+	return 6
+}
+
+// fields returns the stored row and column of a corner.
+func (e *tokenEncoder) fields(c CellRef, offset bool) (row, col int, err error) {
+	rows, cols, mask := 1<<20, 1<<14, 0x3FFF
+	if e.biff8() {
+		rows, cols, mask = 1<<16, 1<<8, 0xFF
+	}
+	if c.Row < 1 || c.Row > rows || c.Col < 1 || c.Col > cols {
+		return 0, 0, tokenError("a reference is outside the sheet")
+	}
+	row, col = c.Row-1, c.Col-1
+	if offset && !c.AbsRow {
+		row = c.Row - e.cx.Origin.Row
+	}
+	if offset && !c.AbsCol {
+		col = c.Col - e.cx.Origin.Col
+	}
+	col &= mask
+	if !c.AbsCol {
+		col |= 0x4000
+	}
+	if !c.AbsRow {
+		col |= 0x8000
+	}
+	return row, col, nil
+}
+
+func (e *tokenEncoder) row(v int) {
+	if e.biff8() {
+		e.u16(v)
+	} else {
+		e.u32(v)
+	}
+}
+
+func (e *tokenEncoder) ref(n *RefNode, class byte) error {
+	if n.Trim != TrimNone {
+		return tokenError("a trimmed range")
+	}
+	rows, cols := 1<<20, 1<<14
+	if e.biff8() {
+		rows, cols = 1<<16, 1<<8
+	}
+	from, to := n.From, n.To
+	switch n.Shape {
+	case RefCell:
+		to = from
+	case RefRows:
+		from.Col, from.AbsCol, to.Col, to.AbsCol = 1, true, cols, true
+	case RefColumns:
+		from.Row, from.AbsRow, to.Row, to.AbsRow = 1, true, rows, true
+	}
+	offset := e.cx.Use.relative()
+	relative := !from.AbsRow || !from.AbsCol || !to.AbsRow || !to.AbsCol
+	t := byte(ptgRef)
+	if n.Shape != RefCell {
+		t = ptgArea
+	}
+	ixti := -1
+	switch {
+	case !n.Sheet.IsZero():
+		i, err := e.sheet(n.Sheet)
+		if err != nil {
+			return err
+		}
+		ixti = i
+		t += ptgRef3d - ptgRef
+	case offset && relative:
+		t += ptgRefN - ptgRef
+	}
+	e.emit(t + class)
+	if ixti >= 0 {
+		e.u16(ixti)
+	}
+	r1, c1, err := e.fields(from, offset)
+	if err != nil {
+		return err
+	}
+	if n.Shape == RefCell {
+		e.row(r1)
+		e.u16(c1)
+		return nil
+	}
+	r2, c2, err := e.fields(to, offset)
+	if err != nil {
+		return err
+	}
+	e.row(r1)
+	e.row(r2)
+	e.u16(c1)
+	e.u16(c2)
+	return nil
+}
+
+func (e *tokenEncoder) isBound(name string) bool {
+	return slices.ContainsFunc(e.bound, func(s string) bool { return strings.EqualFold(s, name) })
+}
+
+func (e *tokenEncoder) name(n *NameNode, class byte) error {
+	name := n.Name
+	switch {
+	case n.Optional:
+		name = "_xlop." + name
+	case n.Sheet.IsZero() && e.isBound(name):
+		name = "_xlpm." + name
+	}
+	if i, ok := e.cx.Index.IndexOfName(n.Sheet, name); ok {
+		e.emit(ptgName + class)
+		e.u32(i)
+		return nil
+	}
+	if !n.Sheet.IsZero() {
+		if s, i, ok := e.cx.Index.IndexOfExternName(n.Sheet, name); ok {
+			e.emit(ptgNameX + class)
+			e.u16(s)
+			e.u32(i)
+			return nil
+		}
+	}
+	// A table named on its own is its data rows.
+	if n.Sheet.IsZero() && !e.biff8() {
+		if _, _, ok := e.cx.Index.IndexOfTable(n.Name); ok {
+			return e.table(&TableNode{Table: n.Name}, class)
+		}
+	}
+	return tokenError("there is no name %q", n.Name)
+}
+
+func (e *tokenEncoder) table(n *TableNode, class byte) error {
+	if e.biff8() || !n.Sheet.IsZero() {
+		return tokenError("a structured reference this format has no token for")
+	}
+	id, columns, ok := e.cx.Index.IndexOfTable(n.Table)
+	if !ok {
+		return tokenError("there is no table %q", n.Table)
+	}
+	var rows, use, first, last int
+	if n.Items&TableAll != 0 {
+		rows = tableAllRows
+	} else {
+		if n.Items&TableHeaders != 0 {
+			rows |= tableHeadRow
+		}
+		if n.Items&TableTotals != 0 {
+			rows |= tableSumRow
+		}
+		if n.Items&TableThisRow != 0 {
+			rows |= tableThisRow
+		}
+		if n.Items&TableData != 0 && rows != 0 {
+			rows |= 0x04
+		}
+	}
+	column := func(name string) (int, error) {
+		i := slices.IndexFunc(columns, func(c string) bool { return strings.EqualFold(c, name) })
+		if i < 0 {
+			return 0, tokenError("table %q has no column %q", n.Table, name)
+		}
+		return i, nil
+	}
+	if n.First != "" {
+		var err error
+		if first, err = column(n.First); err != nil {
+			return err
+		}
+		use, last = 1, first
+		if n.Last != "" {
+			if last, err = column(n.Last); err != nil {
+				return err
+			}
+			use = 2
+		}
+	}
+	e.emit(ptgExtended, 0x19)
+	e.u16(0)
+	// The class of this token is in bits 10 and 11 of its flags.
+	e.u16(use | rows<<2 | int(class/0x20)<<10)
+	e.u32(id)
+	e.u16(first)
+	e.u16(last)
+	return nil
+}
+
+func (e *tokenEncoder) call(n *CallNode, class byte) error {
+	upper := strings.ToUpper(n.Name)
+	prefix := StoragePrefix(upper)
+	f := ftabByName[upper]
+	if f != nil && (prefix != "" || e.isBound(n.Name)) {
+		f = nil
+	}
+	if f == nil {
+		switch {
+		case e.isBound(n.Name):
+			return e.byName("_xlpm."+n.Name, n.Args, class)
+		case upper == "LET" || upper == "LAMBDA":
+			return e.scope(upper, n.Args, class)
+		case prefix != "":
+			return e.byName(prefix+upper, n.Args, class)
+		}
+		return e.byName(n.Prefix+n.Name, n.Args, class)
+	}
+	if len(n.Args) < f.min || len(n.Args) > f.max {
+		return tokenError("%s with %d arguments", upper, len(n.Args))
+	}
+	builtin := builtins[upper]
+	if builtin != nil && builtin.Volatile {
+		e.volatile = true
+	}
+	argClass := func(i int) byte {
+		if f.class(i) != 'v' {
+			return classRef
+		}
+		// Functions that work on whole arrays want them as such.
+		if builtin != nil && builtin.kind(i) == ArgArray {
+			return classArray
+		}
+		return classValue
+	}
+	if upper == "IF" {
+		return e.ifCall(f, n.Args, class, argClass)
+	}
+	if upper == "CHOOSE" {
+		return e.chooseCall(f, n.Args, class, argClass)
+	}
+	for i, a := range n.Args {
+		if err := e.node(a, argClass(i)); err != nil {
+			return err
+		}
+	}
+	e.function(f, len(n.Args), class)
+	return nil
+}
+
+func (e *tokenEncoder) function(f *tokenFunc, n int, class byte) {
+	if f.min == f.max {
+		e.emit(ptgFunc + class)
+	} else {
+		e.emit(ptgFuncVar+class, byte(n))
+	}
+	e.u16(int(f.id))
+}
+
+// sub encodes a node on its own, to measure it before it is placed.
+func (e *tokenEncoder) sub(n Node, class byte) ([]byte, error) {
+	keep := e.code
+	e.code = nil
+	err := e.node(n, class)
+	out := e.code
+	e.code = keep
+	if len(out) >= maxTokenBytes {
+		return nil, tokenError("the formula is too long")
+	}
+	return out, err
+}
+
+// ifCall writes IF with the jumps that let a reader skip the branch not taken
+// ([MS-XLSB] 2.5.98.88, if-expression).
+func (e *tokenEncoder) ifCall(f *tokenFunc, args []Node, class byte, argClass func(int) byte) error {
+	var parts [3][]byte
+	for i, a := range args {
+		b, err := e.sub(a, argClass(i))
+		if err != nil {
+			return err
+		}
+		parts[i] = b
+	}
+	// The function token that ends the expression is four bytes.
+	const tail = 4
+	e.code = append(e.code, parts[0]...)
+	e.emit(ptgAttr, attrIf)
+	e.u16(len(parts[1]) + 4)
+	e.code = append(e.code, parts[1]...)
+	rest := 0
+	if len(args) == 3 {
+		rest = len(parts[2]) + 4
+	}
+	e.emit(ptgAttr, attrGoto)
+	e.u16(rest + tail - 1)
+	if len(args) == 3 {
+		e.code = append(e.code, parts[2]...)
+		e.emit(ptgAttr, attrGoto)
+		e.u16(tail - 1)
+	}
+	e.function(f, len(args), class)
+	return nil
+}
+
+func (e *tokenEncoder) chooseCall(f *tokenFunc, args []Node, class byte, argClass func(int) byte) error {
+	parts := make([][]byte, len(args))
+	total := 0
+	for i, a := range args {
+		b, err := e.sub(a, argClass(i))
+		if err != nil {
+			return err
+		}
+		parts[i] = b
+		total += len(b) + 4
+	}
+	if total >= maxTokenBytes {
+		return tokenError("the formula is too long")
+	}
+	n := len(args) - 1
+	e.code = append(e.code, parts[0]...)
+	e.emit(ptgAttr, attrChoose)
+	e.u16(n)
+	// Offsets to each choice, and to the function, from the start of the table.
+	at := 2 * (n + 1)
+	for _, p := range parts[1:] {
+		e.u16(at)
+		at += len(p) + 4
+	}
+	e.u16(at)
+	for i, p := range parts[1:] {
+		e.code = append(e.code, p...)
+		rest := 0
+		for _, q := range parts[i+2:] {
+			rest += len(q) + 4
+		}
+		e.emit(ptgAttr, attrGoto)
+		e.u16(rest + 4 - 1)
+	}
+	e.function(f, len(args), class)
+	return nil
+}
+
+// byName writes a call of something that has a name and no token.
+func (e *tokenEncoder) byName(name string, args []Node, class byte) error {
+	i, ok := e.cx.Index.IndexOfName(SheetSpec{}, name)
+	if !ok {
+		return tokenError("there is no function %q", name)
+	}
+	e.emit(ptgName + classRef)
+	e.u32(i)
+	return e.userCall(args, class)
+}
+
+func (e *tokenEncoder) userCall(args []Node, class byte) error {
+	if len(args) >= 255 {
+		return tokenError("too many arguments")
+	}
+	for _, a := range args {
+		if err := e.node(a, classRef); err != nil {
+			return err
+		}
+	}
+	e.emit(ptgFuncVar+class, byte(len(args)+1))
+	e.u16(userFunction)
+	return nil
+}
+
+// scope writes LET or LAMBDA, whose names are hidden names of the file.
+func (e *tokenEncoder) scope(function string, args []Node, class byte) error {
+	mark := len(e.bound)
+	defer func() { e.bound = e.bound[:mark] }()
+	i, ok := e.cx.Index.IndexOfName(SheetSpec{}, StoragePrefix(function)+function)
+	if !ok || len(args) >= 255 {
+		return tokenError("%s cannot be written", function)
+	}
+	e.emit(ptgName + classRef)
+	e.u32(i)
+	for i, a := range args {
+		name, isName := a.(*NameNode)
+		if isName && i < len(args)-1 && (function == "LAMBDA" || i%2 == 0) {
+			word := "_xlpm." + name.Name
+			if name.Optional {
+				word = "_xlop." + name.Name
+			}
+			j, ok := e.cx.Index.IndexOfName(SheetSpec{}, word)
+			if !ok {
+				return tokenError("%s cannot be written", function)
+			}
+			e.emit(ptgName + classRef)
+			e.u32(j)
+			if function == "LAMBDA" {
+				e.bound = append(e.bound, name.Name)
+			}
+			continue
+		}
+		if err := e.node(a, classRef); err != nil {
+			return err
+		}
+		// A LET name is visible after its value.
+		if function == "LET" && i%2 == 1 {
+			if name, ok := args[i-1].(*NameNode); ok {
+				e.bound = append(e.bound, name.Name)
+			}
+		}
+	}
+	e.emit(ptgFuncVar+class, byte(len(args)+1))
+	e.u16(userFunction)
+	return nil
+}
+
+func (e *tokenEncoder) array(a *ArrayLit) error {
+	if a.Rows <= 0 || a.Cols <= 0 || len(a.Elems) != a.Rows*a.Cols || e.biff8() && (a.Cols > 256 || a.Rows > 1<<16) {
+		return tokenError("an array constant of the wrong shape")
+	}
+	e.emit(ptgArray + classArray)
+	if e.biff8() {
+		e.code = append(e.code, make([]byte, 7)...)
+		e.extra = binary.LittleEndian.AppendUint16(append(e.extra, byte(a.Cols-1)), uint16(a.Rows-1))
+	} else {
+		e.code = append(e.code, make([]byte, 14)...)
+		e.extra = binary.LittleEndian.AppendUint32(e.extra, uint32(a.Rows))
+		e.extra = binary.LittleEndian.AppendUint32(e.extra, uint32(a.Cols))
+	}
+	for _, v := range a.Elems {
+		sign := 1.0
+		if u, ok := v.(*UnaryNode); ok && u.Op == OpNegate {
+			v, sign = u.X, -1
+		}
+		switch v := v.(type) {
+		case *NumberLit:
+			kind := byte(0)
+			if e.biff8() {
+				kind = 1
+			}
+			e.extra = binary.LittleEndian.AppendUint64(append(e.extra, kind), math.Float64bits(sign*v.Value))
+		case *TextLit:
+			kind := byte(1)
+			if e.biff8() {
+				kind = 2
+			}
+			var err error
+			if e.extra, err = e.str(append(e.extra, kind), v.Value, false); err != nil {
+				return err
+			}
+		case *BoolLit:
+			if e.biff8() {
+				e.extra = append(e.extra, 4, boolByte(v.Value), 0, 0, 0, 0, 0, 0, 0)
+			} else {
+				e.extra = append(e.extra, 2, boolByte(v.Value))
+			}
+		case *ErrorLit:
+			b, ok := TokenErrorCode(v.Code)
+			if !ok {
+				return tokenError("the error value %s", v.Code)
+			}
+			if e.biff8() {
+				e.extra = append(e.extra, 0x10, b, 0, 0, 0, 0, 0, 0, 0)
+			} else {
+				e.extra = append(e.extra, 4, b, 0, 0, 0)
+			}
+		default:
+			return tokenError("an array constant holds something that is not a constant")
+		}
+	}
+	return nil
+}
