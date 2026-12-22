@@ -67,7 +67,9 @@ func (p *Package) readFlat(data []byte) error {
 		}
 		name, _ := e.Attr(flatNamespace, "name")
 		contentType, _ := e.Attr(flatNamespace, "contentType")
+		stored := name
 		name = normalize(name)
+		p.checkEscapes(stored, name)
 		drop := func(msg string) {
 			p.defect("packaging.bad-flat-part", diag.Dropped, name, msg)
 		}

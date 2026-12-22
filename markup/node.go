@@ -388,19 +388,20 @@ func (n Node) appendText(dst []byte) []byte {
 }
 
 // Text returns the character data of a text or CDATA node, or of all the text
-// below an element, with references decoded and line ends normalised. For a
-// comment it is the comment, and for a processing instruction its data.
+// below an element, with references decoded. For a comment it is the comment,
+// and for a processing instruction its data. Line ends are normalised to line
+// feeds in all of them (XML 1.0, 2.11); [Node.XML] gives the bytes as written.
 func (n Node) Text() string {
 	switch n.Kind() {
 	case TextNode, CDATANode:
 		return string(n.appendText(nil))
 	case CommentNode:
 		r := n.rec()
-		return string(n.d.bufs[r.buf][r.start+4 : r.end-3])
+		return string(xmltok.AppendLines(nil, n.d.bufs[r.buf][r.start+4:r.end-3]))
 	case ProcInstNode:
 		r := n.rec()
 		data := n.d.bufs[r.buf][r.start+2+uint32(r.nameLen) : r.end-2]
-		return strings.TrimLeft(string(data), " \t\r\n")
+		return strings.TrimLeft(string(xmltok.AppendLines(nil, data)), " \t\n")
 	case ElementNode, DocumentNode:
 		// The common case of one text child needs one allocation.
 		if f := n.rec().first; f == n.rec().last {

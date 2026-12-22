@@ -1,11 +1,20 @@
 package calc
 
-import "time"
+import (
+	"time"
 
-// Conversion between calendar dates and serial day numbers, only as far as
-// formulas need it here.
+	"recursiveai.org/go/onedocument/numfmt"
+)
 
-const maxSerial = 2958465 // 9999-12-31 in the 1900 date system
+// Serial day numbers are those of package numfmt, so that a formula and a
+// number format never disagree about a date.
+
+func dateSystem(date1904 bool) numfmt.DateSystem {
+	if date1904 {
+		return numfmt.Date1904
+	}
+	return numfmt.Date1900
+}
 
 // dateSerial returns the serial day of a date. Month and day may be out of
 // range and roll over. In the 1900 system day 60 is the non-existent
@@ -14,25 +23,14 @@ func dateSerial(year, month, day int, date1904 bool) (float64, bool) {
 	m := month - 1
 	year += floorDiv(m, 12)
 	m -= floorDiv(m, 12) * 12
-	if year < -20000 || year > 20000 {
+	system := dateSystem(date1904)
+	first, ok := system.Serial(year, time.Month(m+1), 1)
+	if !ok {
 		return 0, false
 	}
-	first := civilDays(year, m+1, 1)
-	var serial int
-	if date1904 {
-		serial = first - civilDays(1904, 1, 1) + day - 1
-	} else {
-		serial = first - civilDays(1899, 12, 31)
-		if first >= civilDays(1900, 3, 1) {
-			serial++
-		}
-		serial += day - 1
-	}
-	limit := maxSerial
-	if date1904 {
-		limit -= 1462
-	}
-	if serial < 0 || serial > limit {
+	// Days are counted in serial numbers, which steps over 29 February 1900.
+	serial := first + day - 1
+	if serial < 0 || serial > system.MaxDay() {
 		return 0, false
 	}
 	return float64(serial), true
@@ -46,19 +44,8 @@ func floorDiv(a, b int) int {
 	return q
 }
 
-// civilDays counts days since 1970-01-01 in the proleptic Gregorian calendar.
-func civilDays(y, m, d int) int {
-	return int(floorDiv64(time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.UTC).Unix(), 86400))
-}
-
-func floorDiv64(a, b int64) int64 {
-	q := a / b
-	if a%b != 0 && a < 0 {
-		q--
-	}
-	return q
-}
-
+// daysInMonth is the length of a month as the 1900 date system has it, with 29
+// days in February 1900.
 func daysInMonth(y, m int) int {
 	if y == 1900 && m == 2 {
 		return 29

@@ -174,6 +174,7 @@ func (p *Package) readContentTypes(data []byte) error {
 		e.key = key(e.name)
 		if e.override {
 			e.key = key(normalize(e.name))
+			p.checkEscapes(e.name, normalize(e.name))
 		}
 		switch {
 		case len(p.types.list) > 2*p.lim.MaxParts:

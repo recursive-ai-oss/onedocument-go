@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"slices"
 	"strings"
 	"testing"
 	"testing/iotest"
@@ -419,6 +420,21 @@ func TestOffsetsLeaveOutTheByteOrderMark(t *testing.T) {
 	}
 	if got, want := r.Offset(), parse(t, in).Root().FirstElement().Offset(); got != 3 || want != 3 {
 		t.Errorf("offsets = %d and %d", got, want)
+	}
+}
+
+func TestLineEndsAreNormalisedOnReading(t *testing.T) {
+	const in = "<a><![CDATA[x\r\ny]]><!--c\r\nd\re--><?p\r\ne\r\nf?></a>"
+	d := parse(t, in)
+	var got []string
+	for n := d.Root().FirstChild(); !n.IsZero(); n = n.Next() {
+		got = append(got, n.Text())
+	}
+	if want := []string{"x\ny", "c\nd\ne", "e\nf"}; !slices.Equal(got, want) {
+		t.Errorf("Text = %q, want %q", got, want)
+	}
+	if string(d.Bytes()) != in || string(d.Root().XML()) != in {
+		t.Errorf("the bytes changed: %q", d.Bytes())
 	}
 }
 
