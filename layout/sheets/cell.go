@@ -40,6 +40,10 @@ type cellStyle struct {
 	fill string // RRGGBB, "" for none
 	// border tells that a side or diagonal is drawn.
 	border bool
+	// bar, icon and hideValue are those of conditional formats.
+	bar       *spreadsheet.CellBar
+	icon      *spreadsheet.CellIcon
+	hideValue bool
 }
 
 func newBuilder(ctx context.Context, w *spreadsheet.Workbook, c config) *builder {
@@ -68,7 +72,13 @@ func (b *builder) style(index int) *cellStyle {
 	if s := b.cells[index]; s != nil {
 		return s
 	}
-	s := &cellStyle{Style: b.styles.Style(index)}
+	s := b.newStyle(b.styles.Style(index))
+	b.cells[index] = s
+	return s
+}
+
+func (b *builder) newStyle(style spreadsheet.Style) *cellStyle {
+	s := &cellStyle{Style: style}
 	switch f := s.Fill; {
 	case f.Gradient != nil:
 		b.note("layout.gradient-fill")
@@ -87,7 +97,6 @@ func (b *builder) style(index int) *cellStyle {
 		s.border = s.border || l.Style != "" && l.Style != "none"
 	}
 	s.border = s.border || (d.DiagonalUp || d.DiagonalDown) && d.Diagonal.Style != "" && d.Diagonal.Style != "none"
-	b.cells[index] = s
 	return s
 }
 
@@ -395,6 +404,9 @@ func (b *builder) setText(p *plan, c spreadsheet.Cell, st *cellStyle, at place) 
 			at.width += p.widths.of(col)
 			at.cols++
 		}
+	}
+	if st.hideValue {
+		return nil, nil
 	}
 	stack := a.Rotation == 255
 	rotation := a.Rotation

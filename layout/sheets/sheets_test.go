@@ -270,3 +270,65 @@ func TestNoFont(t *testing.T) {
 		t.Errorf("no font: %v", err)
 	}
 }
+
+func TestConditionalFormatsAndTables(t *testing.T) {
+	w, s := book(t)
+	s.Cell("A1").SetString("Head")
+	s.Cell("A2").SetNumber(5)
+	s.Cell("A3").SetNumber(10)
+	if _, err := s.AddTable("T", spreadsheet.Range{From: spreadsheet.Ref{Row: 1, Col: 1}, To: spreadsheet.Ref{Row: 4, Col: 1}},
+		spreadsheet.TableOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	err := s.AddConditionalFormat([]spreadsheet.Range{{From: spreadsheet.Ref{Row: 2, Col: 2}, To: spreadsheet.Ref{Row: 3, Col: 2}}},
+		spreadsheet.ConditionalRule{Type: "containsBlanks", Style: &spreadsheet.DifferentialStyle{
+			Fill: &spreadsheet.Fill{Pattern: "solid", Foreground: spreadsheet.RGB(0xFF0000)}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = s.AddConditionalFormat([]spreadsheet.Range{{From: spreadsheet.Ref{Row: 2, Col: 1}, To: spreadsheet.Ref{Row: 3, Col: 1}}},
+		spreadsheet.ConditionalRule{Type: "dataBar", DataBar: &spreadsheet.DataBar{Min: spreadsheet.Threshold{Type: "min"},
+			Max: spreadsheet.Threshold{Type: "max"}, Color: spreadsheet.RGB(0x123456), HideValue: true}},
+		spreadsheet.ConditionalRule{Type: "iconSet", IconSet: &spreadsheet.IconSet{Name: "3Arrows", Points: []spreadsheet.Threshold{
+			{Type: "percent", Value: "0"}, {Type: "percent", Value: "33"}, {Type: "percent", Value: "67"}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The rules show blank cells beside the data.
+	s.Cell("C1").SetString("end")
+	r := render(t, w)
+	if len(r.Notes) != 0 {
+		t.Errorf("notes %v", r.Notes)
+	}
+	fills := map[string]int{}
+	bars, icons := 0, 0
+	for _, b := range r.Pages[0].Blocks {
+		for _, f := range b.Fills {
+			fills[f.Color]++
+		}
+		switch b.Source.(type) {
+		case *sheets.DataBar:
+			bars++
+		case *sheets.Icon:
+			icons++
+		}
+	}
+	if fills["FF0000"] != 2 || fills["123456"] != 2 || bars != 2 || icons != 2 {
+		t.Errorf("fills %v, %d bars, %d icons", fills, bars, icons)
+	}
+	if got := texts(r.Pages[0]); slices.Contains(got, "10") || !slices.Contains(got, "Head") {
+		t.Errorf("texts %v", got)
+	}
+	// The header of the table is filled with its accent and written in white.
+	header := false
+	for _, b := range r.Pages[0].Blocks {
+		for _, l := range b.Lines {
+			if l.Text == "Head" {
+				header = l.Runs[0].Style.Color == "FFFFFF"
+			}
+		}
+	}
+	if !header {
+		t.Error("the table header is not styled")
+	}
+}

@@ -9,10 +9,13 @@
 // through their number formats; a value too wide for its column shows as #
 // signs. Layout never recalculates: formulas show the values the file holds.
 //
+// Table styles and conditional formats apply as [spreadsheet.Sheet.EffectiveFormats]
+// says; rules about dates need [WithTime]. A data bar is a block whose Source is
+// a [DataBar], and an icon an empty block whose Source is an [Icon], for a
+// painter to draw.
+//
 // Pictures, charts and shapes are not laid out into the canvas; each has a
-// block whose Source is an [Object] that says where it is. Conditional formats
-// and table styles are not applied, and are listed in [Result.Notes] when a
-// sheet has them.
+// block whose Source is an [Object] that says where it is.
 //
 // Layout uses the fonts given to [WithFonts] only.
 package sheets
@@ -68,7 +71,8 @@ func WithMaxPages(n int) Option { return option(func(c *config) { c.maxPages = n
 func WithHiddenSheets() Option { return option(func(c *config) { c.hidden = true }) }
 
 // WithTime sets the date and time that the &D and &T codes of headers and
-// footers print. Without it they print nothing: layout never reads the clock.
+// footers print and that conditional formats about dates see. Without it the
+// codes print nothing and such rules do not apply: layout never reads the clock.
 func WithTime(t time.Time) Option { return option(func(c *config) { c.now = t }) }
 
 // Result is a laid-out workbook. It is not changed after it is returned.

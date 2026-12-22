@@ -2,9 +2,11 @@ package sheets
 
 import (
 	"cmp"
+	"errors"
 	"slices"
 	"sort"
 
+	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
@@ -24,8 +26,12 @@ type plan struct {
 	merging map[int][]int
 	// dense says that rows or columns have fills or borders of their own, so
 	// that places without a cell may show something.
-	dense   bool
-	texts   map[spreadsheet.Ref]*cellText
+	dense bool
+	texts map[spreadsheet.Ref]*cellText
+	// formats knows where table styles and conditional formats reach, and
+	// looks holds the formats of the cells they reach.
+	formats *spreadsheet.EffectiveFormats
+	looks   map[spreadsheet.Ref]*cellStyle
 	objects []*object
 
 	titleRows, titleCols span
@@ -82,8 +88,21 @@ func (b *builder) text(p *plan, ref spreadsheet.Ref) (*cellText, error) {
 	var t *cellText
 	if c.Type() != spreadsheet.Empty {
 		var err error
-		if t, err = b.setText(p, c, b.style(c.StyleIndex()), p.place(ref)); err != nil {
+		st, at := b.look(p, ref), p.place(ref)
+		// The text keeps clear of an icon at the left of its cell.
+		var icon layout.Length
+		if st.icon != nil {
+			icon = min(iconSize(st, at.height), at.width)
+			at.width -= icon
+		}
+		if t, err = b.setText(p, c, st, at); err != nil {
 			return nil, err
+		}
+		if t != nil && icon > 0 {
+			for _, l := range t.lines {
+				l.Shift(icon, 0)
+			}
+			t.left, t.right, t.cx = t.left+icon, t.right+icon, t.cx+icon
 		}
 	}
 	p.texts[ref] = t
@@ -92,10 +111,16 @@ func (b *builder) text(p *plan, ref spreadsheet.Ref) (*cellText, error) {
 
 // plan reads a sheet and cuts it into at most maxPages pages.
 func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
-	p := &plan{s: s, setup: readSetup(s), cells: map[int][]int{}, merging: map[int][]int{}, texts: map[spreadsheet.Ref]*cellText{}}
+	p := &plan{s: s, setup: readSetup(s), cells: map[int][]int{}, merging: map[int][]int{}, texts: map[spreadsheet.Ref]*cellText{},
+		looks: map[spreadsheet.Ref]*cellStyle{}}
 	b.blackAndWhite, b.errors = p.setup.blackAndWhite, p.setup.errors
 	p.widths = newWidths(s, b.mdw)
 	b.noteUnsupported(s)
+	options := []spreadsheet.FormatOption{spreadsheet.WithFormatContext(b.ctx)}
+	if !b.config.now.IsZero() {
+		options = append(options, spreadsheet.WithToday(b.config.now))
+	}
+	p.formats = s.EffectiveFormats(options...)
 
 	var used spreadsheet.Ref // the far corner of what shows
 	grow := func(row, col int) { used.Row, used.Col = max(used.Row, row), max(used.Col, col) }
@@ -110,13 +135,14 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 			}
 		}
 		ref := c.Ref()
-		if c.Type() == spreadsheet.Empty {
-			if st := b.style(c.StyleIndex()); st.fill == "" && !st.border {
-				continue
-			}
+		if c.Type() == spreadsheet.Empty && !b.look(p, ref).shows() {
+			continue
 		}
 		p.cells[ref.Row] = append(p.cells[ref.Row], ref.Col)
 		grow(ref.Row, ref.Col)
+	}
+	if err := b.formatted(p, &used); err != nil {
+		return nil, err
 	}
 	for _, g := range s.MergedCells() {
 		if g.Valid() {
@@ -231,6 +257,11 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 		p.headHeight = b.defaultHeight(p)
 	}
 	b.scalePages(p, areas)
+	if err := p.formats.Err(); errors.Is(err, diag.ErrLimit) {
+		b.note("layout.conditional-format-limit")
+	} else if err != nil {
+		return nil, err
+	}
 	return p, b.cut(p, areas, maxPages)
 }
 
@@ -430,14 +461,6 @@ func (b *builder) cut(p *plan, areas []spreadsheet.Range, maxPages int) error {
 
 func (b *builder) noteUnsupported(s *spreadsheet.Sheet) {
 	root := s.Node()
-	if !root.Child(nsMain, "conditionalFormatting").IsZero() {
-		b.note("layout.conditional-format")
-	}
-	for _, t := range s.Tables() {
-		if t.Style() != "" {
-			b.note("layout.table-style")
-		}
-	}
 	if v := attr(root.Child(nsMain, "pageSetup"), "cellComments"); v != "" && v != "none" {
 		b.note("layout.comments")
 	}

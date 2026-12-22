@@ -245,8 +245,8 @@ func (b *builder) cell(out *canvas, f frame, ref spreadsheet.Ref, clip layout.Re
 	x, y := g.x[ref.Col-1], g.y[ref.Row-1]
 	box := f.rect(x, y, g.x[last.Col], g.y[last.Row])
 	source := &Cell{Sheet: p.s, Ref: ref}
-	c := p.s.CellAt(ref.Row, ref.Col)
-	if st := b.style(c.StyleIndex()); st.fill != "" && !p.setup.blackAndWhite {
+	st := b.look(p, ref)
+	if st.fill != "" && !p.setup.blackAndWhite {
 		if r, ok := intersect(box, clip); ok {
 			out.fills = append(out.fills, &layout.Block{Source: source, Fills: []layout.Fill{{Rect: r, Color: st.fill}}})
 		}
@@ -254,6 +254,7 @@ func (b *builder) cell(out *canvas, f frame, ref spreadsheet.Ref, clip layout.Re
 	if g.x[last.Col] == x || g.y[last.Row] == y {
 		return nil
 	}
+	b.graphics(out, f, st, source, box, clip)
 	t, err := b.text(p, ref)
 	if err != nil || t == nil {
 		return err
@@ -384,7 +385,7 @@ var borderStyles = map[string]struct {
 
 func (b *builder) borders(out *canvas, f frame, ref spreadsheet.Ref) {
 	p, g := f.p, &f.p.grid
-	st := b.style(p.s.CellAt(ref.Row, ref.Col).StyleIndex())
+	st := b.look(p, ref)
 	if !st.border {
 		return
 	}
