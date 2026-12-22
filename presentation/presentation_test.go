@@ -3,6 +3,7 @@ package presentation
 import (
 	"bytes"
 	"errors"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -576,6 +577,9 @@ func TestFormat(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// percentValue finds the Transitional percentages of a theme.
+var percentValue = regexp.MustCompile(`(<a:(?:tint|shade|satMod|lumMod|lumOff|alpha) val="|<a:gs pos="|<a:miter lim=")([0-9]+)"`)
 
 // strict turns a presentation this package wrote into one of the Strict class.
 func strict(t *testing.T, b []byte) []byte {

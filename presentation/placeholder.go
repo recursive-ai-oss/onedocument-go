@@ -34,6 +34,9 @@ type Placeholder struct {
 	// Type is "obj" when the file does not give one.
 	Type  PlaceholderType
 	Index uint32
+	// Size is "full", "half" or "quarter" and Orientation "horz" or "vert",
+	// each "" when the file does not give it.
+	Size, Orientation string
 }
 
 // role is the placeholder of a master that a placeholder of this type stands
@@ -56,7 +59,8 @@ func (s *Shape) Placeholder() (Placeholder, bool) {
 	if n.IsZero() {
 		return Placeholder{}, false
 	}
-	ph := Placeholder{Type: PlaceholderType(attr(n, "type")), Index: uint32(intAttr(n, "idx", 0))}
+	ph := Placeholder{Type: PlaceholderType(attr(n, "type")), Index: uint32(intAttr(n, "idx", 0)),
+		Size: attr(n, "sz"), Orientation: attr(n, "orient")}
 	if ph.Type == "" {
 		ph.Type = PlaceholderObject
 	}
@@ -176,7 +180,7 @@ func (m matcher) chain(s *Shape) []*Shape {
 	if m.notes {
 		i := slices.IndexFunc(m.master, func(c *Shape) bool {
 			other, _ := c.Placeholder()
-			return other == ph
+			return other.Type == ph.Type && other.Index == ph.Index
 		})
 		if i >= 0 {
 			return append(chain, m.master[i])

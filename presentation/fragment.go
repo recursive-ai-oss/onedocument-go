@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/markup"
 )
 
@@ -12,6 +13,9 @@ var fragmentPrefixes = [...]struct{ prefix, ns string }{{"p", nsP}, {"a", nsA}, 
 // qualify makes one element, written with the usual prefixes p, a and r, mean
 // the same inside scope, whatever that document calls its namespaces.
 func (p *Presentation) qualify(scope markup.Node, fragment string) string {
+	if p.pkg.Strict() {
+		fragment = drawing.StrictPercentages(fragment)
+	}
 	end := strings.IndexAny(fragment, " />")
 	var decls strings.Builder
 	for _, f := range fragmentPrefixes {

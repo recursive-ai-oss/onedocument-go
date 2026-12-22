@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
 )
@@ -214,6 +215,15 @@ func (p *Presentation) listNotesMaster(part *opc.Part) error {
 // renewCreationID gives the copy of a slide its own p14:creationId, derived
 // from the old one and the new name so that the same edit gives the same bytes.
 func (s *Slide) renewCreationID() error {
+	if n := s.Notes(); n != nil {
+		if err := renewCreationID(n.surface); err != nil {
+			return err
+		}
+	}
+	return renewCreationID(s.surface)
+}
+
+func renewCreationID(s *surface) error {
 	for ext := range s.Node().Child(nsP, "extLst").Elements() {
 		if n := ext.Child(nsP14, "creationId"); !n.IsZero() {
 			h := sha256.Sum256([]byte(attr(n, "val") + " " + s.part.Name()))
@@ -393,6 +403,9 @@ func (p *Presentation) ImportSlide(src *Slide, layout *Layout) (_ *Slide, failed
 	if err := p.adoptAuthors(src.p, part); err != nil {
 		return nil, err
 	}
+	if err := p.adoptTableStyles(src.p, part); err != nil {
+		return nil, err
+	}
 	n, err := p.listPart(part, p.SlideCount())
 	if err != nil {
 		return nil, err
@@ -521,6 +534,37 @@ func (p *Presentation) listMaster(part *opc.Part) error {
 		next++
 		if err := e.SetAttr("", "id", strconv.FormatInt(next, 10)); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// adoptTableStyles lists here the table styles that the tables of a slide
+// copied from src use and that only src lists.
+func (p *Presentation) adoptTableStyles(src *Presentation, slide *opc.Part) error {
+	from, _ := src.root(src.related(src.main, relTableStyles), nsA, "tblStyleLst")
+	to, _ := p.root(p.related(p.main, relTableStyles), nsA, "tblStyleLst")
+	root, _ := p.root(slide, nsP, "sld")
+	if from.IsZero() || to.IsZero() {
+		return nil
+	}
+	var ids []string
+	for n := range root.Descendants() {
+		if n.Is(nsA, "tableStyleId") && !slices.Contains(ids, n.Text()) {
+			ids = append(ids, n.Text())
+		}
+	}
+	for _, id := range ids {
+		if _, ok := (drawing.TableStyleList{Node: to}).Lookup(id); ok {
+			continue
+		}
+		for style := range (drawing.TableStyleList{Node: from}).Styles() {
+			if attr(style, "styleId") == id {
+				if _, err := p.appendTo(to, string(style.XML())); err != nil {
+					return err
+				}
+				break
+			}
 		}
 	}
 	return nil

@@ -260,3 +260,128 @@ func ExamplePresentation_Properties() {
 	fmt.Println(title)
 	// Output: Quarterly results
 }
+
+func ExampleSlide_AddConnector() {
+	s := newDeck().Slide(0)
+	a, _ := s.AddShape("rect", presentation.Rect{X: 0, Y: 0, Width: 100, Height: 100})
+	b, _ := s.AddShape("rect", presentation.Rect{X: 300, Y: 0, Width: 100, Height: 100})
+	line, _ := s.AddConnector("straightConnector1", drawing.Point{X: 100, Y: 50}, drawing.Point{X: 300, Y: 50})
+	line.SetConnections(presentation.Connection{Shape: a.ID(), Site: 3}, presentation.Connection{Shape: b.ID(), Site: 1})
+	from, to := line.Connections()
+	fmt.Println(from.Shape == a.ID(), to.Shape == b.ID())
+	// Output: true true
+}
+
+func ExampleShape_SetConnections() {
+	s := newDeck().Slide(0)
+	line, _ := s.AddConnector("straightConnector1", drawing.Point{}, drawing.Point{X: 100, Y: 100})
+	box, _ := s.AddShape("rect", presentation.Rect{X: 100, Y: 100, Width: 100, Height: 100})
+	line.SetConnections(presentation.Connection{}, presentation.Connection{Shape: box.ID()})
+	_, to := line.Connections()
+	fmt.Println(to.Shape == box.ID(), to.Site)
+	// Output: true 0
+}
+
+func ExampleShape_Connections() {
+	s := newDeck().Slide(0)
+	line, _ := s.AddConnector("straightConnector1", drawing.Point{}, drawing.Point{X: 100, Y: 100})
+	from, to := line.Connections()
+	fmt.Println(from.Shape, to.Shape)
+	// Output: 0 0
+}
+
+func ExampleSlide_Group() {
+	s := newDeck().Slide(0)
+	a, _ := s.AddShape("rect", presentation.Rect{X: 100, Y: 100, Width: 100, Height: 100})
+	b, _ := s.AddShape("ellipse", presentation.Rect{X: 300, Y: 200, Width: 100, Height: 100})
+	group, _ := s.Group(a, b)
+	box, _ := group.Transform()
+	fmt.Println(box.Offset.Value, box.Extent.Value)
+	// Output: {100 100} {300 200}
+}
+
+func ExampleShape_SlideBounds() {
+	s := newDeck().Slide(0)
+	a, _ := s.AddShape("rect", presentation.Rect{X: 100, Y: 100, Width: 100, Height: 100})
+	group, _ := s.Group(a)
+	group.SetBounds(presentation.Rect{X: 0, Y: 0, Width: 200, Height: 200})
+	for member := range group.Shapes() {
+		box, _ := member.SlideBounds()
+		fmt.Println(box)
+	}
+	// Output: {0 0 200 200}
+}
+
+func ExampleShape_SetRunLink() {
+	s := newDeck().Slide(0)
+	box, _ := s.AddTextBox(presentation.Rect{Width: 100, Height: 100}, "our site")
+	for paragraph := range box.TextBody().Paragraphs() {
+		for run := range paragraph.Runs() {
+			box.SetRunLink(run, presentation.Link{URL: "https://example.com/"})
+		}
+	}
+	for link := range s.Hyperlinks() {
+		fmt.Println(link.Text, link.URL)
+	}
+	// Output: our site https://example.com/
+}
+
+func ExampleSlide_SetBackgroundPicture() {
+	s := newDeck().Slide(0)
+	s.SetBackgroundPicture([]byte("\x89PNG\r\n\x1a\n..."))
+	fmt.Println(s.Resolve().BackgroundPicture().ContentType())
+	// Output: image/png
+}
+
+func ExampleResolution_BackgroundPicture() {
+	s := newDeck().Slide(0)
+	fmt.Println(s.Resolve().BackgroundPicture())
+	// Output: <nil>
+}
+
+func ExampleResolution_FillPicture() {
+	s := newDeck().Slide(0)
+	box, _ := s.AddShape("rect", presentation.Rect{Width: 100, Height: 100})
+	fmt.Println(s.Resolve().FillPicture(box))
+	// Output: <nil>
+}
+
+func ExampleShape_LinkedPicture() {
+	s := newDeck().Slide(0)
+	picture, _ := s.AddPicture([]byte("\x89PNG\r\n\x1a\n..."), presentation.Rect{Width: 100, Height: 100})
+	fmt.Printf("%q\n", picture.LinkedPicture())
+	// Output: ""
+}
+
+func ExampleResolution_Cell() {
+	s := newDeck().Slide(0)
+	frame, _ := s.AddTable(2, 2, presentation.Rect{Width: 100, Height: 100})
+	table, _ := frame.Table()
+	table.Cell(0, 0).SetFill(drawing.Solid(drawing.SRGB(drawing.RGB{R: 255})))
+	fmt.Println(s.Resolve().Cell(table.Cell(0, 0)).Fill.Color.XML())
+	// Output: <a:srgbClr val="FF0000"/>
+}
+
+func ExampleSlide_HasTransition() {
+	s := newDeck().Slide(0)
+	fmt.Println(s.HasTransition())
+	// Output: false
+}
+
+func ExampleSlide_HasAnimations() {
+	s := newDeck().Slide(0)
+	fmt.Println(s.HasAnimations())
+	// Output: false
+}
+
+func ExamplePresentation_CustomShows() {
+	fmt.Println(len(newDeck().CustomShows()))
+	// Output: 0
+}
+
+func ExampleSection_ID() {
+	p := newDeck()
+	section, _ := p.AddSection("Intro", p.Slide(0))
+	fmt.Println(len(section.ID()))
+	// Output: 38
+}

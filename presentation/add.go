@@ -100,7 +100,7 @@ func (s *surface) AddShape(preset string, box Rect) (*Shape, error) {
 	}
 	return s.addToTree("<p:sp>" + nonVisualXML("Sp", s.nextShapeID(), "Shape", "", "") +
 		"<p:spPr>" + box.xfrm("a") + `<a:prstGeom prst="` + preset + `"><a:avLst/></a:prstGeom></p:spPr>` +
-		`<p:style><a:lnRef idx="2"><a:schemeClr val="accent1"><a:shade val="` + s.p.percent(50000) + `"/></a:schemeClr></a:lnRef>` +
+		`<p:style><a:lnRef idx="2"><a:schemeClr val="accent1"><a:shade val="50000"/></a:schemeClr></a:lnRef>` +
 		`<a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef>` +
 		`<a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></p:style>` +
 		`<p:txBody><a:bodyPr rtlCol="0" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/></a:p></p:txBody></p:sp>`)
@@ -224,7 +224,7 @@ func (s *surface) AddTable(rows, columns int, box Rect) (*Shape, error) {
 
 // SetBackground gives the surface a background of its own: a solid, gradient or
 // pattern fill, or none. An unset fill removes it, so that the inherited one
-// shows again.
+// shows again. See SetBackgroundPicture for a picture.
 func (s *surface) SetBackground(f drawing.Fill) error {
 	if err := s.writable(); err != nil {
 		return err
@@ -232,22 +232,47 @@ func (s *surface) SetBackground(f drawing.Fill) error {
 	if f.Kind == drawing.PictureFill || f.Kind == drawing.GroupFill {
 		return s.p.invalid("pptx.background-fill", "a background set here cannot be a picture or group fill")
 	}
+	return s.setBackground(f.XML())
+}
+
+// SetBackgroundPicture gives the surface a picture, stretched over it, as its
+// background. The data is as for AddPicture.
+func (s *surface) SetBackgroundPicture(data []byte) error {
+	if err := s.writable(); err != nil {
+		return err
+	}
+	if s.Node().Child(nsP, "cSld").IsZero() {
+		return s.p.invalid("pptx.no-shape-tree", "the part has no slide data")
+	}
+	rid, err := s.embed(data)
+	if err != nil {
+		return err
+	}
+	return s.setBackground(`<a:blipFill dpi="0" rotWithShape="1"><a:blip r:embed="` + markup.Escape(rid) + `"/><a:srcRect/><a:stretch><a:fillRect/></a:stretch></a:blipFill>`)
+}
+
+// setBackground replaces p:bg with one of the fill, removes it for "", and
+// lets go of what the old one used.
+func (s *surface) setBackground(fill string) error {
 	data := s.Node().Child(nsP, "cSld")
 	if data.IsZero() {
 		return s.p.invalid("pptx.no-shape-tree", "the part has no slide data")
 	}
 	old := data.Child(nsP, "bg")
-	if f.Kind == drawing.FillUnset {
-		if old.IsZero() {
-			return nil
-		}
-		return old.Remove()
+	ids := relationshipIDs(old)
+	var err error
+	switch xml := "<p:bg><p:bgPr>" + fill + "<a:effectLst/></p:bgPr></p:bg>"; {
+	case fill == "" && old.IsZero():
+		return nil
+	case fill == "":
+		err = old.Remove()
+	case !old.IsZero():
+		_, err = old.ReplaceXML(s.p.qualify(data, xml))
+	default:
+		_, err = data.PrependXML(s.p.qualify(data, xml))
 	}
-	xml := "<p:bg><p:bgPr>" + f.XML() + "<a:effectLst/></p:bgPr></p:bg>"
-	if !old.IsZero() {
-		_, err := old.ReplaceXML(s.p.qualify(data, xml))
+	if err != nil {
 		return err
 	}
-	_, err := data.PrependXML(s.p.qualify(data, xml))
-	return err
+	return s.release(ids)
 }

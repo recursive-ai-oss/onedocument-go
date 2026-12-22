@@ -24,6 +24,9 @@ func (s *Section) Node() markup.Node { return s.node }
 // Name returns the name of the section.
 func (s *Section) Name() string { return attr(s.node, "name") }
 
+// ID returns the GUID that names the section.
+func (s *Section) ID() string { return attr(s.node, "id") }
+
 // SetName renames the section.
 func (s *Section) SetName(name string) error { return s.node.SetAttr("", "name", name) }
 

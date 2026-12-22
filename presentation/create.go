@@ -3,8 +3,6 @@ package presentation
 import (
 	"bytes"
 	"fmt"
-	"regexp"
-	"strconv"
 	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
@@ -30,32 +28,12 @@ func levels(size int, font string) string {
 
 // themeXML is the theme of a new master.
 func (p *Presentation) themeXML() []byte {
+	theme := drawing.DefaultTheme()
 	if !p.pkg.Strict() {
-		return drawing.DefaultTheme()
+		return theme
 	}
-	theme := bytes.ReplaceAll(drawing.DefaultTheme(), []byte(nsA), []byte(p.namespace(nsA)))
-	return p.percentages(theme)
-}
-
-// percentValue finds the percentages of a theme.
-var percentValue = regexp.MustCompile(`(<a:(?:tint|shade|satMod|lumMod|lumOff|alpha) val="|<a:gs pos="|<a:miter lim=")([0-9]+)"`)
-
-// percentages rewrites the percentages of a theme in the form of the package.
-func (p *Presentation) percentages(theme []byte) []byte {
-	return percentValue.ReplaceAllFunc(theme, func(m []byte) []byte {
-		s := percentValue.FindSubmatch(m)
-		v, _ := strconv.Atoi(string(s[2]))
-		return []byte(string(s[1]) + p.percent(v) + `"`)
-	})
-}
-
-// percent writes a percentage given in 1,000ths of a percent. The Strict
-// schemas write it with a percent sign (ECMA-376 Part 1, 22.9.2.9).
-func (p *Presentation) percent(v int) string {
-	if p.pkg.Strict() {
-		return strconv.FormatFloat(float64(v)/1000, 'f', -1, 64) + "%"
-	}
-	return strconv.Itoa(v)
+	theme = bytes.ReplaceAll(theme, []byte(nsA), []byte(p.namespace(nsA)))
+	return []byte(drawing.StrictPercentages(string(theme)))
 }
 
 // The boxes of the built-in design, on a slide of 12192000 by 6858000.

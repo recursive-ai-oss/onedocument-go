@@ -285,6 +285,14 @@ func (t *Theme) SetColor(s ThemeSlot, c Color) error {
 	return slots(slotNames).replace(cs, int(s), "<a:"+name+">"+c.XML()+"</a:"+name+">")
 }
 
+// Name returns the name of the theme, "" when it has none.
+func (t *Theme) Name() string {
+	if dmlName(t.elements) == "themeElements" {
+		return attr(t.elements.Parent(), "name")
+	}
+	return attr(t.elements, "name")
+}
+
 // SetColorSchemeName renames the colour scheme.
 func (t *Theme) SetColorSchemeName(name string) error {
 	cs, err := t.scheme(0)

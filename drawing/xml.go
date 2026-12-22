@@ -159,7 +159,10 @@ func declared(parent markup.Node, frag string) string {
 	if frag == "" {
 		return ""
 	}
-	strict := strings.HasPrefix(parent.NamespaceURI(), "http://purl.oclc.org/")
+	strict := inStrict(parent)
+	if strict {
+		frag = StrictPercentages(frag)
+	}
 	var decls string
 	for _, ns := range [...]struct{ prefix, space, strict string }{
 		{"a", Namespace, strictNamespace}, {"r", RelationshipsNamespace, strictRelationships},
@@ -269,6 +272,9 @@ func setAttr(n markup.Node, name, value string) error {
 	if value == "" {
 		n.RemoveAttr("", name)
 		return nil
+	}
+	if inStrict(n) {
+		value = strictValue(n.LocalName(), name, value)
 	}
 	return n.SetAttr("", name, value)
 }

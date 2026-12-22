@@ -101,6 +101,20 @@ func (s *Shape) Picture() *opc.Part {
 	return s.surface.p.byID(s.surface.part, id)
 }
 
+// LinkedPicture returns the address of the picture that a picture shape links
+// to in place of holding it, "" when it links none. It is never fetched.
+func (s *Shape) LinkedPicture() string {
+	id, _ := s.blip().Attr(nsR, "link")
+	rels, err := s.surface.part.Relationships()
+	if err != nil {
+		return ""
+	}
+	if rel, ok := rels.ByID(id); ok && rel.External {
+		return rel.Target
+	}
+	return ""
+}
+
 // SetPicture puts another picture in a picture shape, keeping its place, crop
 // and effects.
 func (s *Shape) SetPicture(data []byte) error {
@@ -135,29 +149,45 @@ func (s *Shape) Remove() error {
 	if err := s.surface.writable(); err != nil {
 		return err
 	}
+	ids := relationshipIDs(s.node)
+	shapes := map[string]bool{}
+	if id := attr(s.cNvPr(), "id"); id != "" {
+		shapes[id] = true
+	}
+	for n := range s.node.Descendants() {
+		if n.Is(nsP, "cNvPr") {
+			shapes[attr(n, "id")] = true
+		}
+	}
+	// Alternate content goes as a whole: its other branch is the same shape.
+	if err := holder(s.node).Remove(); err != nil {
+		return err
+	}
+	if err := s.surface.forget(shapes); err != nil {
+		return err
+	}
+	return s.surface.release(ids)
+}
+
+// relationshipIDs returns the values of the relationship attributes of an
+// element and of what it holds.
+func relationshipIDs(root markup.Node) []string {
+	if root.IsZero() {
+		return nil
+	}
 	var ids []string
 	note := func(n markup.Node) {
 		for a := range n.Attrs() {
-			if a.Name.Space == nsR {
+			if a.Name.Space == nsR && a.Value != "" {
 				ids = append(ids, a.Value)
 			}
 		}
 	}
-	note(s.node)
-	for n := range s.node.Descendants() {
+	note(root)
+	for n := range root.Descendants() {
 		note(n)
 	}
-	n := s.node
-	// Alternate content goes as a whole: its other branch is the same shape.
-	for up := n.Parent(); !up.IsZero() && !up.Is(nsP, "spTree") && !up.Is(nsP, "grpSp"); up = up.Parent() {
-		if up.Is(nsMC, "AlternateContent") {
-			n = up
-		}
-	}
-	if err := n.Remove(); err != nil {
-		return err
-	}
-	return s.surface.release(ids)
+	return ids
 }
 
 // release removes those of the relationships that nothing names any more, and

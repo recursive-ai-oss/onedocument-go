@@ -64,6 +64,7 @@ type Resolution struct {
 	colors       drawing.ColorMap
 	masterStyles map[string]drawing.ListStyle
 	defaults     drawing.ListStyle
+	tableStyles  drawing.TableStyleList
 }
 
 // Resolve reads what the surface inherits.
@@ -98,6 +99,8 @@ func (s *surface) Resolve() *Resolution {
 		}
 	}
 	r.defaults = drawing.ParseListStyle(p.DefaultTextStyle())
+	list, _ := p.root(p.related(p.main, relTableStyles), nsA, "tblStyleLst")
+	r.tableStyles = drawing.TableStyleList{Node: list}
 	return r
 }
 
@@ -221,16 +224,113 @@ func (r *Resolution) Text(s *Shape) (Text, bool) {
 	return r.text(body, props, r.TextStyles(s)), true
 }
 
-// CellText returns the text of a table cell as it is shown, apart from what a
-// table style adds. The anchor, direction and insets of the body are those of
-// the cell.
+// CellText returns the text of a table cell as it is shown: its own formatting
+// first, then what the table style gives the cell, then the default text style
+// of the presentation. The anchor, direction and insets of the body are those
+// of the cell. A covered cell shows nothing of its own, but its text is
+// returned all the same, formatted as the cell that covers it.
 func (r *Resolution) CellText(c *Cell) Text {
 	body := c.TextBody()
 	styles := drawing.TextStyles{}
 	if !body.Node.IsZero() {
 		styles = append(styles, body.ListStyle())
 	}
-	return r.text(body, c.bodyProperties(), append(styles, r.defaults))
+	// The style stands before the default text style, which would otherwise
+	// take away the colour a header row has, as a font reference of a shape
+	// does (ECMA-376 Part 1, 20.1.4.2.30).
+	styles = append(styles, r.Cell(c).Text, r.defaults)
+	return r.text(body, c.bodyProperties(), styles)
+}
+
+// Cell returns the fill, borders and text style of a table cell: what the style
+// of the table gives it, with the cell's own a:tcPr applied. A merged cell has
+// the right and bottom borders of the far end of the block, and a covered cell
+// the appearance of the cell that covers it. A table style that is neither
+// written in the table nor listed in the presentation's table style part, as
+// the built-in ones may be, adds nothing.
+func (r *Resolution) Cell(c *Cell) drawing.CellStyle {
+	t := c.table
+	rows, columns := t.Rows(), t.Columns()
+	row, column := c.row, c.column
+	origin := c
+	if h, w := c.Span(); h == 0 && w == 0 {
+		// Left, then up, to the cell that covers this one.
+		for column > 0 && origin != nil && boolAttr(origin.node, "hMerge", false) {
+			column--
+			origin = t.Cell(row, column)
+		}
+		for row > 0 && origin != nil && boolAttr(origin.node, "vMerge", false) {
+			row--
+			origin = t.Cell(row, column)
+		}
+		if origin == nil {
+			origin, row, column = c, c.row, c.column
+		}
+	}
+	d := r.Drawing()
+	props := drawing.ParseTableProperties(t.node.Child(nsA, "tblPr"))
+	style := props.Style
+	if !style.Set && props.StyleID != "" {
+		if s, ok := r.tableStyles.Lookup(props.StyleID); ok {
+			style = drawing.Some(s)
+		}
+	}
+	at := func(row, column int, tc markup.Node) drawing.CellStyle {
+		var out drawing.CellStyle
+		if style.Set {
+			out = d.TableCell(style.Value, props, row, column, rows, columns)
+		}
+		return out.Override(tc.Child(nsA, "tcPr"), d.Colors(drawing.Color{}))
+	}
+	out := at(row, column, origin.node)
+	h, w := origin.Span()
+	if last := t.Cell(row, min(column+w, columns)-1); w > 1 && last != nil {
+		out.Right = at(row, last.column, last.node).Right
+	}
+	if last := t.Cell(min(row+h, rows)-1, column); h > 1 && last != nil {
+		out.Bottom = at(last.row, column, last.node).Bottom
+	}
+	return out
+}
+
+// FillPicture returns the part that holds the picture that fills a shape, when
+// the fill in effect, as Shape gives it, is one: the relationship of an
+// inherited fill is that of the layout, master or theme it comes from. For a
+// picture shape see Shape.Picture.
+func (r *Resolution) FillPicture(s *Shape) *opc.Part {
+	f := r.Shape(s).Fill
+	if f.Kind != drawing.PictureFill || f.Picture == nil {
+		return nil
+	}
+	if f.Picture.FromTheme {
+		return r.themeRelated(f.Picture.Embed)
+	}
+	p := s.surface.p
+	for _, c := range r.matcher.chain(s) {
+		// A fill taken from a group is that of a group on the same surface.
+		if c.Properties().Fill().Kind != drawing.FillUnset {
+			return p.byID(c.surface.part, f.Picture.Embed)
+		}
+	}
+	return nil
+}
+
+func (r *Resolution) themeRelated(id string) *opc.Part {
+	root := r.chain[len(r.chain)-1]
+	return root.p.byID(root.p.related(root.part, relTheme), id)
+}
+
+// BackgroundPicture returns the part that holds the picture of the background,
+// when it is one.
+func (r *Resolution) BackgroundPicture() *opc.Part {
+	f, on := r.Background()
+	if f.Kind != drawing.PictureFill || f.Picture == nil {
+		return nil
+	}
+	if f.Picture.FromTheme {
+		return r.themeRelated(f.Picture.Embed)
+	}
+	return on.base().p.byID(on.Part(), f.Picture.Embed)
 }
 
 func (r *Resolution) text(body drawing.TextBody, props drawing.BodyProperties, styles drawing.TextStyles) Text {

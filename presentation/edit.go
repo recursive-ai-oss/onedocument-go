@@ -299,7 +299,11 @@ func (p *Presentation) unlink(part, target *opc.Part) error {
 	for _, id := range ids {
 		var links []markup.Node
 		for n := range d.Root().Descendants() {
-			if (n.Is(nsA, "hlinkClick") || n.Is(nsA, "hlinkHover") || n.Is(nsA, "hlinkMouseOver")) && relID(n) == id {
+			// Links, and the slides the outline view lists (ECMA-376 Part 1,
+			// 19.2.2.9).
+			use := n.Is(nsA, "hlinkClick") || n.Is(nsA, "hlinkHover") || n.Is(nsA, "hlinkMouseOver") ||
+				n.Is(nsP, "sld") && n.Parent().Is(nsP, "sldLst")
+			if use && relID(n) == id {
 				links = append(links, n)
 			}
 		}

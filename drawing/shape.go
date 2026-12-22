@@ -334,8 +334,9 @@ type Shape struct {
 // Shape resolves a shape from its sources, nearest first: the shape, then the
 // placeholders it inherits from. Each property is taken from the first source
 // that gives it, either in its properties or through its style; what a source
-// writes itself wins over its style reference. A line is merged attribute by
-// attribute. What no source gives stays unset.
+// writes itself wins over its style reference. A reference to fill 0 or 1000,
+// or to line 0, names no style, so it sets nothing. A line is merged attribute
+// by attribute. What no source gives stays unset.
 func (r *Resolver) Shape(sources ...ShapeSource) Shape {
 	var out Shape
 	ctx := r.Colors(Color{})
@@ -351,14 +352,14 @@ func (r *Resolver) Shape(sources ...ShapeSource) Shape {
 		if out.Fill.Kind == FillUnset {
 			if f := props.Fill(); f.Kind != FillUnset {
 				out.Fill = f.Resolve(ctx)
-			} else if style.Fill.Set {
+			} else if i := style.Fill.Value.Index; style.Fill.Set && i != 0 && i != 1000 {
 				out.Fill = r.StyleFill(style.Fill.Value)
 			}
 		}
 		if ln, ok := props.Line(); ok {
 			out.Line = out.Line.Inherit(ln.Resolve(ctx))
 		}
-		if style.Line.Set {
+		if style.Line.Set && style.Line.Value.Index != 0 {
 			ref := style.Line.Value
 			out.Line = out.Line.Inherit(r.format().Line(ref.Index).Resolve(r.Colors(ref.Color)))
 		}

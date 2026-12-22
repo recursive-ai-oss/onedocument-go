@@ -4,6 +4,7 @@ import (
 	"iter"
 	"strings"
 
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/markup"
 )
 
@@ -59,63 +60,102 @@ func (s *Shape) Link() (Link, bool) {
 // presentation, or perform an action; the zero Link removes what there was.
 func (s *Shape) SetLink(l Link) error {
 	p := s.surface.p
+	if err := s.surface.writable(); err != nil {
+		return err
+	}
 	nv := s.cNvPr()
 	if nv.IsZero() {
 		return p.invalid("pptx.no-properties", "the shape has no p:cNvPr")
 	}
-	if l.URL != "" && l.Slide != nil {
-		return p.invalid("pptx.link-target", "a link leads to a URL or to a slide")
-	}
-	if l.Slide != nil {
-		if err := p.own(l.Slide); err != nil {
+	old := nv.Child(nsA, "hlinkClick")
+	ids := relationshipIDs(old)
+	var x string
+	if l != (Link{}) {
+		h, err := s.surface.linkTo(l)
+		if err != nil {
 			return err
 		}
-	}
-	rels, err := s.surface.part.Relationships()
-	if err != nil {
-		return err
-	}
-	var unused []string
-	if old := nv.Child(nsA, "hlinkClick"); !old.IsZero() {
-		if id := relID(old); id != "" {
-			unused = append(unused, id)
+		x = `<a:hlinkClick r:id="` + markup.Escape(h.ID) + `"`
+		if h.Action != "" {
+			x += ` action="` + markup.Escape(h.Action) + `"`
 		}
+		if h.Tooltip != "" {
+			x += ` tooltip="` + markup.Escape(h.Tooltip) + `"`
+		}
+	}
+	if !old.IsZero() {
 		if err := old.Remove(); err != nil {
 			return err
 		}
 	}
-	if l != (Link{}) {
-		id, action := "", l.Action
-		switch {
-		case l.URL != "":
-			id = rels.AddExternal(p.relType(relHyperlink), l.URL).ID
-		case l.Slide != nil:
-			if l.Slide.part == s.surface.part {
-				return p.invalid("pptx.link-target", "a slide cannot link to itself")
-			}
-			id = rels.Add(p.relType(relSlide), l.Slide.part).ID
-			if action == "" {
-				action = slideJump
-			}
-		}
-		x := `<a:hlinkClick r:id="` + markup.Escape(id) + `"`
-		if action != "" {
-			x += ` action="` + markup.Escape(action) + `"`
-		}
-		if l.Tooltip != "" {
-			x += ` tooltip="` + markup.Escape(l.Tooltip) + `"`
-		}
+	if x != "" {
 		// a:hlinkClick comes first in CT_NonVisualDrawingProps.
 		if _, err := nv.PrependXML(p.qualify(nv, x+"/>")); err != nil {
 			return err
 		}
 	}
-	for _, id := range unused {
-		if !referenced(s.surface.Node(), id) {
-			rels.Remove(id)
+	return s.surface.release(ids)
+}
+
+// SetRunLink makes a click on a run of the shape's text, or of a cell of its
+// table, lead where l says; the zero Link removes what there was.
+func (s *Shape) SetRunLink(run drawing.TextRun, l Link) error {
+	p := s.surface.p
+	if err := s.surface.writable(); err != nil {
+		return err
+	}
+	inside := false
+	for n := run.Node; !n.IsZero(); n = n.Parent() {
+		inside = inside || n == s.node
+	}
+	if !inside {
+		return p.invalid("pptx.run", "the run is not one of the shape")
+	}
+	props := run.Properties()
+	ids := relationshipIDs(run.Node.Child(nsA, "rPr").Child(nsA, "hlinkClick"))
+	props.Link = drawing.Opt[drawing.Hyperlink]{}
+	if l != (Link{}) {
+		h, err := s.surface.linkTo(l)
+		if err != nil {
+			return err
+		}
+		props.Link = drawing.Some(h)
+	}
+	if err := run.SetProperties(props); err != nil {
+		return err
+	}
+	return s.surface.release(ids)
+}
+
+// linkTo checks a link and adds the relationship it needs.
+func (s *surface) linkTo(l Link) (drawing.Hyperlink, error) {
+	p := s.p
+	h := drawing.Hyperlink{Action: l.Action, Tooltip: l.Tooltip}
+	if l.URL != "" && l.Slide != nil {
+		return h, p.invalid("pptx.link-target", "a link leads to a URL or to a slide")
+	}
+	if l.Slide != nil {
+		if err := p.own(l.Slide); err != nil {
+			return h, err
+		}
+		if l.Slide.part == s.part {
+			return h, p.invalid("pptx.link-target", "a slide cannot link to itself")
 		}
 	}
-	return nil
+	rels, err := s.part.Relationships()
+	if err != nil {
+		return h, err
+	}
+	switch {
+	case l.URL != "":
+		h.ID = rels.AddExternal(p.relType(relHyperlink), l.URL).ID
+	case l.Slide != nil:
+		h.ID = rels.Add(p.relType(relSlide), l.Slide.part).ID
+		if h.Action == "" {
+			h.Action = slideJump
+		}
+	}
+	return h, nil
 }
 
 // referenced reports whether an attribute of the relationships namespace names
