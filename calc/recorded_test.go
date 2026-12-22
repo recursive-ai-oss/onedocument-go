@@ -199,7 +199,8 @@ func parseAnswer(t testing.TB, answer string) (rows, cols int, values []calc.Val
 			}
 			v = calc.NumberValue(f)
 		case "s":
-			v = calc.TextValue(text)
+			// The files write a line break as \n.
+			v = calc.TextValue(strings.ReplaceAll(text, `\n`, "\n"))
 		case "b":
 			v = calc.BoolValue(text == "True")
 		case "e":

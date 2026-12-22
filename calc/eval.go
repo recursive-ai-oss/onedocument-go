@@ -180,7 +180,8 @@ type Call struct {
 	nextCheck int
 	depth     int
 	recursion int
-	array     bool // evaluating a legacy array formula
+	array     bool         // evaluating a legacy array formula
+	lookups   *LookupCache // indexes built by this evaluation's lookups
 }
 
 // At returns the cell the formula is evaluated at.
@@ -762,6 +763,7 @@ func (c *Call) Invoke(l *Lambda, args ...Value) Value {
 // calls it, once or once per element.
 func (c *Call) apply(f *Function, args []Value) Value {
 	var failed Value
+	lambda := false
 	rows, cols := 0, 0
 	for i, v := range args {
 		kind := f.kind(i)
@@ -784,11 +786,13 @@ func (c *Call) apply(f *Function, args []Value) Value {
 			failed = v
 		case v.kind == KindLambda:
 			if failed.kind == KindBlank {
-				failed = ErrorValue(ErrorValueError)
+				failed, lambda = ErrorValue(ErrorValueError), true
 			}
 		}
 	}
-	if failed.kind != KindBlank {
+	// With an array to lift over, each element finds its own errors, so that
+	// an error given for one argument fills the whole result.
+	if failed.kind != KindBlank && (rows == 0 || lambda) {
 		return failed
 	}
 	if rows == 0 {

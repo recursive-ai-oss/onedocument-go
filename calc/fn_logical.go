@@ -8,8 +8,12 @@ func init() {
 		Function{Name: "CHOOSE", MinArgs: 2, MaxArgs: 255, Lazy: choose},
 		Function{Name: "IFERROR", MinArgs: 2, MaxArgs: 2, Lazy: ifError(false)},
 		Function{Name: "IFNA", MinArgs: 2, MaxArgs: 2, Lazy: ifError(true)},
-		Function{Name: "AND", MinArgs: 1, MaxArgs: 255, Params: over, Eval: logical(false)},
-		Function{Name: "OR", MinArgs: 1, MaxArgs: 255, Params: over, Eval: logical(true)},
+		Function{Name: "AND", MinArgs: 1, MaxArgs: 255, Params: over, Eval: logical(conjunction)},
+		Function{Name: "OR", MinArgs: 1, MaxArgs: 255, Params: over, Eval: logical(disjunction)},
+		Function{Name: "XOR", MinArgs: 1, MaxArgs: 254, Params: over, Eval: logical(exclusive)},
+		Function{Name: "TRUE", MinArgs: 0, MaxArgs: 0, Eval: constant(BoolValue(true))},
+		Function{Name: "FALSE", MinArgs: 0, MaxArgs: 0, Eval: constant(BoolValue(false))},
+		Function{Name: "SWITCH", MinArgs: 3, MaxArgs: 254, Lazy: switchFunc},
 		Function{Name: "NOT", MinArgs: 1, MaxArgs: 1, Eval: not},
 		Function{Name: "ISERROR", MinArgs: 1, MaxArgs: 1, HandlesErrors: true, Eval: isError},
 	)
@@ -78,6 +82,9 @@ func ifs(c *Call, args []Node) Value {
 		}
 		b, code := ToBool(cond)
 		if code != 0 {
+			if i == 0 {
+				return c.failedIFS(code, args)
+			}
 			return ErrorValue(code)
 		}
 		if b {
@@ -85,6 +92,16 @@ func ifs(c *Call, args []Node) Value {
 		}
 	}
 	return ErrorValue(ErrorNA)
+}
+
+// failedIFS is the error of a first test that is not logical, in the shape of
+// the arrays among the later arguments.
+func (c *Call) failedIFS(code ErrorCode, args []Node) Value {
+	values := make([]Value, len(args)-1)
+	for i, a := range args[1:] {
+		values[i] = c.Eval(a)
+	}
+	return c.Lift(func([]Value) Value { return ErrorValue(code) }, values...)
 }
 
 func choose(c *Call, args []Node) Value {
@@ -147,19 +164,33 @@ func ifError(onlyNA bool) func(*Call, []Node) Value {
 	}
 }
 
-// logical builds AND and OR. Blanks are skipped, and so is text, except that
+// The ways logical values combine.
+const (
+	conjunction = iota // AND
+	disjunction        // OR
+	exclusive          // XOR: an odd number of TRUE
+)
+
+func constant(v Value) func(*Call, []Value) Value {
+	return func(*Call, []Value) Value { return v }
+}
+
+// logical builds AND, OR and XOR. Blanks are skipped, and so is text, except that
 // an argument of its own reading TRUE or FALSE counts; with no logical value
 // at all the result is #VALUE!.
-func logical(or bool) func(*Call, []Value) Value {
+func logical(kind int) func(*Call, []Value) Value {
 	return func(c *Call, args []Value) Value {
-		result, seen := !or, false
+		result, seen := kind == conjunction, false
 		var failed ErrorCode
 		add := func(b bool) {
 			seen = true
-			if or {
-				result = result || b
-			} else {
+			switch kind {
+			case conjunction:
 				result = result && b
+			case disjunction:
+				result = result || b
+			default:
+				result = result != b
 			}
 		}
 		for _, a := range args {
@@ -198,3 +229,62 @@ func not(_ *Call, args []Value) Value {
 }
 
 func isError(_ *Call, args []Value) Value { return BoolValue(args[0].kind == KindError) }
+
+// switchFunc is SWITCH(value, match, result, ..., default). Arguments are
+// evaluated as far as the first match; an array met on the way makes the
+// whole call work element by element.
+func switchFunc(c *Call, args []Node) Value {
+	subject := c.operand(c.Eval(args[0]))
+	if subject.kind == KindArray {
+		return c.switchArrays(subject, args)
+	}
+	if subject.kind == KindError {
+		return subject
+	}
+	for i := 1; i+1 < len(args); i += 2 {
+		x := c.operand(c.Eval(args[i]))
+		switch {
+		case x.kind == KindArray:
+			return c.switchArrays(subject, args)
+		case x.kind == KindError:
+			return x
+		case switchMatches(subject, x):
+			return c.branch(args, i+1, Value{})
+		}
+	}
+	if len(args)%2 == 0 {
+		return c.branch(args, len(args)-1, Value{})
+	}
+	return ErrorValue(ErrorNA)
+}
+
+func (c *Call) switchArrays(subject Value, args []Node) Value {
+	values := []Value{subject}
+	for _, a := range args[1:] {
+		values = append(values, c.Eval(a))
+	}
+	return c.Lift(func(v []Value) Value {
+		for i := 1; i+1 < len(v); i += 2 {
+			if code := switchError(v[0], v[i]); code != 0 {
+				return ErrorValue(code)
+			}
+			if switchMatches(v[0], v[i]) {
+				return v[i+1]
+			}
+		}
+		if len(v)%2 == 0 {
+			return v[len(v)-1]
+		}
+		return ErrorValue(ErrorNA)
+	}, values...)
+}
+
+func switchError(subject, x Value) ErrorCode {
+	if subject.kind == KindError {
+		return subject.code
+	}
+	return x.code
+}
+
+// switchMatches compares as '=' does.
+func switchMatches(subject, x Value) bool { return Compare(subject, x) == 0 }
