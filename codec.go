@@ -15,6 +15,8 @@ import (
 	"recursiveai.org/go/onedocument/rtf/rtfdoc"
 	"recursiveai.org/go/onedocument/spreadsheet"
 	"recursiveai.org/go/onedocument/xlsb"
+	"recursiveai.org/go/onedocument/xml2003/sheetml"
+	"recursiveai.org/go/onedocument/xml2003/wordml"
 )
 
 // codec is how one format is read and written; either may be missing.
@@ -48,6 +50,8 @@ var codecs = map[format.Format]codec{
 	format.PPAM: slideCodec(format.PPAM), format.FlatPPTX: slideCodec(format.FlatPPTX),
 
 	format.PPT: {open: openPPT},
+
+	format.WordML2003: {open: openWordML2003}, format.SpreadsheetML2003: {open: openSpreadsheetML2003},
 
 	format.CSV: delimitedCodec(','), format.TSV: delimitedCodec('\t'),
 	format.Text: {save: saveText},
@@ -100,6 +104,26 @@ func openPPT(f *File, r io.ReaderAt, size int64) error {
 	p, losses, err := pptbin.Read(r, size, opts...)
 	if err == nil {
 		f.model, f.losses = p, losses
+	}
+	return err
+}
+
+func openWordML2003(f *File, r io.ReaderAt, size int64) error {
+	log := diag.NewLog(f.lim.MaxDefects)
+	d, losses, err := wordml.Read(r, size, wordml.WithLimits(f.lim), wordml.WithDefects(log))
+	if err == nil {
+		f.model, f.losses = d, losses
+		f.defects = append(f.defects, log.Defects()...)
+	}
+	return err
+}
+
+func openSpreadsheetML2003(f *File, r io.ReaderAt, size int64) error {
+	log := diag.NewLog(f.lim.MaxDefects)
+	wb, losses, err := sheetml.Read(r, size, sheetml.WithLimits(f.lim), sheetml.WithDefects(log))
+	if err == nil {
+		f.model, f.losses = wb, losses
+		f.defects = append(f.defects, log.Defects()...)
 	}
 	return err
 }
