@@ -1,0 +1,32 @@
+// Package htmldoc reads HTML into a word-processing document and writes a
+// document as HTML.
+package htmldoc
+
+import (
+	"io"
+
+	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/html"
+	"recursiveai.org/go/onedocument/internal/docflow"
+	"recursiveai.org/go/onedocument/internal/htmlwrite"
+)
+
+// Write writes d as an HTML5 page and reports what HTML, or this writer,
+// cannot hold: comments, headers and footers, tracked changes (written as
+// accepted), shapes, pictures browsers do not show and links that may not be
+// followed. Hidden text is left out and reported unless [html.IncludeHidden]
+// is given. The output depends only on d and the options. A part of d that
+// cannot be parsed is an error, as are errors of w.
+func Write(w io.Writer, d *document.Document, opts ...html.Option) (*diag.LossReport, error) {
+	c := htmlwrite.NewConfig(opts)
+	loss := &diag.LossReport{}
+	text, err := docflow.Convert(d, "html", c.IncludeHidden, loss)
+	if err != nil {
+		return nil, err
+	}
+	if err := htmlwrite.Write(w, text, c, loss); err != nil {
+		return nil, err
+	}
+	return loss, nil
+}

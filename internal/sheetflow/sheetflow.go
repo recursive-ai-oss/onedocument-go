@@ -1,0 +1,319 @@
+// Package sheetflow reads a workbook as the block tree of package flow: a
+// heading and a table for each sheet.
+package sheetflow
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/docprops"
+	"recursiveai.org/go/onedocument/internal/flow"
+	"recursiveai.org/go/onedocument/spreadsheet"
+)
+
+// maxArea is the most cells the table of one sheet has. A sheet whose used
+// range is larger is written without its empty rows and columns.
+const maxArea = 1_000_000
+
+// Convert reads the visible worksheets of w, hidden ones too if hidden is set.
+// Losses are named format+".name".
+func Convert(w *spreadsheet.Workbook, format string, hidden bool, loss *diag.LossReport) (*flow.Document, error) {
+	out := &flow.Document{}
+	lose := func(name string, kind diag.LossKind, message string) {
+		loss.Add(format+"."+name, kind, diag.Location{}, message)
+	}
+	p, err := w.Properties()
+	if err != nil {
+		return nil, err
+	}
+	out.Title, _ = p.Get(docprops.Title)
+	out.Author, _ = p.Get(docprops.Creator)
+	out.Subject, _ = p.Get(docprops.Subject)
+	out.Keywords, _ = p.Get(docprops.Keywords)
+	out.Description, _ = p.Get(docprops.Description)
+	defaultFont := w.Styles().Style(0).Font
+	if len(w.PivotTables()) > 0 {
+		lose("embedded-objects", diag.Omitted, "drawings, charts and pivot tables are not written")
+	}
+	for s := range w.Sheets() {
+		if s.Visibility() != spreadsheet.Visible && !hidden {
+			lose("hidden-sheets", diag.Omitted, "hidden sheets are not written")
+			continue
+		}
+		if s.Kind() != spreadsheet.Worksheet {
+			lose("sheet-kinds", diag.Omitted, "only worksheets are written")
+			continue
+		}
+		if err := s.Load(); err != nil {
+			return nil, err
+		}
+		if len(s.Comments()) > 0 {
+			lose("comments", diag.Omitted, "comments are not written")
+		}
+		if part := s.Part(); part != nil {
+			rels, err := part.Relationships()
+			if err != nil {
+				return nil, err
+			}
+			for r := range rels.All() {
+				if strings.HasSuffix(r.Type, "/drawing") {
+					lose("embedded-objects", diag.Omitted, "drawings, charts and pivot tables are not written")
+				}
+			}
+		}
+		heading := &flow.Block{Kind: flow.Paragraph, Heading: 2}
+		heading.AddText(s.Name(), flow.Format{}, nil)
+		section := &flow.Block{Kind: flow.Section, Blocks: []*flow.Block{heading}, Hidden: s.Visibility() != spreadsheet.Visible}
+		out.Blocks = append(out.Blocks, section)
+		t, err := table(w, s, hidden, defaultFont, lose)
+		if err != nil {
+			return nil, fmt.Errorf("sheet %q: %w", s.Name(), err)
+		}
+		if t != nil {
+			section.Blocks = append(section.Blocks, &flow.Block{Kind: flow.Table, Table: t})
+		}
+		if err := s.Err(); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// used is a cell that shows something.
+type used struct {
+	ref  spreadsheet.Ref
+	cell spreadsheet.Cell
+	text string
+}
+
+func table(w *spreadsheet.Workbook, s *spreadsheet.Sheet, hidden bool, defaultFont spreadsheet.Font,
+	lose func(string, diag.LossKind, string)) (*flow.Grid, error) {
+	rowHidden, colHidden := map[int]bool{}, map[int]bool{}
+	skipped := false
+	isHidden := func(r spreadsheet.Ref) bool {
+		if hidden {
+			return false
+		}
+		rh, ok := rowHidden[r.Row]
+		if !ok {
+			rh = s.Row(r.Row).Hidden()
+			rowHidden[r.Row] = rh
+		}
+		ch, ok := colHidden[r.Col]
+		if !ok {
+			ch = s.Column(r.Col).Hidden()
+			colHidden[r.Col] = ch
+		}
+		return rh || ch
+	}
+	var cells []used
+	at := map[spreadsheet.Ref]int{}
+	for c := range s.Cells() {
+		text := c.DisplayText()
+		_, formula := c.Formula()
+		if text == "" && !formula {
+			continue
+		}
+		ref := c.Ref()
+		if isHidden(ref) {
+			skipped = true
+			continue
+		}
+		if formula {
+			lose("formulas", diag.Approximated, "a formula is written as its cached result")
+		}
+		at[ref] = len(cells)
+		cells = append(cells, used{ref, c, text})
+	}
+	if skipped {
+		lose("hidden", diag.Omitted, "hidden rows and columns are not written")
+	}
+	if len(cells) == 0 {
+		return nil, nil
+	}
+	from, to := cells[0].ref, cells[0].ref
+	grow := func(r spreadsheet.Ref) {
+		from.Row, from.Col = min(from.Row, r.Row), min(from.Col, r.Col)
+		to.Row, to.Col = max(to.Row, r.Row), max(to.Col, r.Col)
+	}
+	for _, c := range cells {
+		grow(c.ref)
+	}
+	merges := s.MergedCells()
+	for _, m := range merges {
+		if _, ok := at[m.From]; ok && m.Valid() {
+			e := spreadsheet.Ref{Row: max(to.Row, m.To.Row), Col: max(to.Col, m.To.Col)}
+			if (e.Row-from.Row+1)*(e.Col-from.Col+1) <= maxArea {
+				to = e
+			}
+		}
+	}
+	var rows, cols []int
+	add := func(list *[]int, hide map[int]bool, lo, hi int, test func(int) bool) {
+		for i := lo; i <= hi; i++ {
+			h, ok := hide[i]
+			if !ok && !hidden {
+				h = test(i)
+			}
+			if !h || hidden {
+				*list = append(*list, i)
+			}
+		}
+	}
+	if (to.Row-from.Row+1)*(to.Col-from.Col+1) <= maxArea {
+		add(&rows, rowHidden, from.Row, to.Row, func(i int) bool { return s.Row(i).Hidden() })
+		add(&cols, colHidden, from.Col, to.Col, func(i int) bool { return s.Column(i).Hidden() })
+	} else {
+		lose("empty-cells", diag.Approximated, "empty rows and columns of a very sparse sheet are left out")
+		for _, c := range cells {
+			rows, cols = append(rows, c.ref.Row), append(cols, c.ref.Col)
+		}
+		slices.Sort(rows)
+		slices.Sort(cols)
+		rows, cols = slices.Compact(rows), slices.Compact(cols)
+		if len(cols) > 0 && len(rows) > maxArea/len(cols) {
+			rows = rows[:max(1, maxArea/len(cols))]
+			lose("table-size", diag.Omitted, "the further rows of a very large sheet are left out")
+		}
+	}
+	// spans are by the top left cell; covered cells are not written.
+	spans := map[spreadsheet.Ref][2]int{}
+	covered := map[spreadsheet.Ref]bool{}
+	budget := maxArea
+	for _, m := range merges {
+		rs, _ := slices.BinarySearch(rows, m.From.Row)
+		re, _ := slices.BinarySearch(rows, m.To.Row+1)
+		cs, _ := slices.BinarySearch(cols, m.From.Col)
+		ce, _ := slices.BinarySearch(cols, m.To.Col+1)
+		n := (re - rs) * (ce - cs)
+		if n <= 1 || n > budget || rows[rs] != m.From.Row || cols[cs] != m.From.Col {
+			continue
+		}
+		budget -= n
+		top := spreadsheet.Ref{Row: rows[rs], Col: cols[cs]}
+		if covered[top] {
+			continue
+		}
+		spans[top] = [2]int{re - rs, ce - cs}
+		for _, r := range rows[rs:re] {
+			for _, c := range cols[cs:ce] {
+				if ref := (spreadsheet.Ref{Row: r, Col: c}); ref != top {
+					covered[ref] = true
+				}
+			}
+		}
+	}
+	links := map[spreadsheet.Ref]*flow.Link{}
+	budget = maxArea
+	for _, h := range s.Hyperlinks() {
+		if h.URL == "" {
+			lose("links", diag.Omitted, "a link to a place in the workbook is written as its text")
+			continue
+		}
+		l := &flow.Link{URL: h.URL, Anchor: h.Location, Title: h.Tooltip}
+		for r := max(h.Range.From.Row, from.Row); r <= min(h.Range.To.Row, to.Row) && budget > 0; r++ {
+			for c := max(h.Range.From.Col, from.Col); c <= min(h.Range.To.Col, to.Col) && budget > 0; c++ {
+				links[spreadsheet.Ref{Row: r, Col: c}] = l
+				budget--
+			}
+		}
+	}
+	g := &flow.Grid{Widths: make([]int, len(cols))}
+	for i, r := range rows {
+		row := &flow.Row{}
+		g.Rows = append(g.Rows, row)
+		for j, c := range cols {
+			ref := spreadsheet.Ref{Row: r, Col: c}
+			if covered[ref] {
+				continue
+			}
+			cell := &flow.Cell{Column: j, ColSpan: 1, RowSpan: 1}
+			if sp, ok := spans[ref]; ok {
+				cell.RowSpan, cell.ColSpan = sp[0], sp[1]
+			}
+			if n, ok := at[ref]; ok {
+				fill(w, cell, cells[n], links[ref], defaultFont)
+			}
+			g.Rows[i].Cells = append(row.Cells, cell)
+		}
+	}
+	return g, nil
+}
+
+func rgb(w *spreadsheet.Workbook, c spreadsheet.Color) string {
+	if c == (spreadsheet.Color{}) {
+		return ""
+	}
+	v, ok := w.Styles().ResolveColor(c)
+	if !ok {
+		return ""
+	}
+	return fmt.Sprintf("%06X", v&0xFFFFFF)
+}
+
+func format(w *spreadsheet.Workbook, f, base spreadsheet.Font) flow.Format {
+	out := flow.Format{Bold: f.Bold, Italic: f.Italic, Strike: f.Strike, Underline: f.Underline != ""}
+	switch f.VertAlign {
+	case "superscript":
+		out.Vert = 1
+	case "subscript":
+		out.Vert = -1
+	}
+	if f.Name != base.Name {
+		out.Font = f.Name
+	}
+	if f.SizePoints != base.SizePoints && f.SizePoints > 0 && f.SizePoints < 1000 {
+		out.Size = int(f.SizePoints*2 + 0.5)
+	}
+	if f.Color != base.Color {
+		out.Color = rgb(w, f.Color)
+	}
+	return out
+}
+
+func fill(w *spreadsheet.Workbook, cell *flow.Cell, u used, link *flow.Link, base spreadsheet.Font) {
+	st := u.cell.Style()
+	_, cell.Numeric = u.cell.Number()
+	if st.Fill.Pattern == "solid" {
+		cell.Fill = rgb(w, st.Fill.Foreground)
+	}
+	switch st.Alignment.Vertical {
+	case "top", "center":
+		cell.VAlign = st.Alignment.Vertical
+	}
+	p := &flow.Block{Kind: flow.Paragraph}
+	add := func(text string, f flow.Format) {
+		for i, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+			if i > 0 {
+				p.Inlines = append(p.Inlines, &flow.Inline{Kind: flow.Break, Format: f, Link: link})
+			}
+			p.AddText(line, f, link)
+		}
+	}
+	font := st.Font
+	if font == (spreadsheet.Font{}) {
+		font = base
+	}
+	if runs := u.cell.RichText(); len(runs) > 0 && rich(runs) == u.text {
+		for _, r := range runs {
+			f := font
+			if r.Font != nil {
+				f = *r.Font
+			}
+			add(r.Text, format(w, f, base))
+		}
+	} else {
+		add(u.text, format(w, font, base))
+	}
+	cell.Blocks = []*flow.Block{p}
+}
+
+func rich(runs []spreadsheet.TextRun) string {
+	var b strings.Builder
+	for _, r := range runs {
+		b.WriteString(r.Text)
+	}
+	return b.String()
+}

@@ -304,7 +304,8 @@ func textFormat(r io.ReaderAt, size int64, head []byte, lim diag.Limits) (Info, 
 		return Info{Format: RTF}, nil
 	// HTML is told first: it need not be well-formed XML, and unclosed tags
 	// must not count against the XML depth limit.
-	case isHTML(trimmed):
+	case isHTML(trimmed), text == nil && isHTML(head):
+		// A page in a legacy encoding is not UTF-8, but its tags are ASCII.
 		return Info{Format: HTML}, nil
 	case bytes.HasPrefix(trimmed, []byte("<")):
 		return xmlFormat(r, size, lim)
