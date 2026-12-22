@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
@@ -44,11 +45,12 @@ type Document struct {
 
 	reported sync.Map // the defects already recorded by once
 
-	mu      sync.Mutex // guards what is below
-	trees   map[*opc.Part]*tree
-	parsed  []*tree // in the order parsed
-	cache   *cache
-	touched []markup.Node // text boxes edited, to copy into their fallbacks
+	mu     sync.Mutex // guards what is below
+	trees  map[*opc.Part]*tree
+	parsed []*tree // in the order parsed
+	cache  *cache
+
+	properties *docprops.Properties
 }
 
 // tree is a parsed part.
@@ -81,7 +83,8 @@ func formatOf(p *opc.Part) (format.Format, bool) {
 }
 
 // Open reads a document of the given size. r is read as parts are asked for and
-// must stay usable while the Document is. Only the package structure is read
+// must stay usable while the Document is. It is the caller's: [Document.Close]
+// does not close it. Only the package structure is read
 // here: each part is parsed when something first needs it.
 //
 // A package that is not a word-processing document fails with an error matching
@@ -106,7 +109,7 @@ func OpenBytes(b []byte, opts ...Option) (*Document, error) {
 	return fromPackage(pkg, c)
 }
 
-// OpenFile opens a document file. Close releases it.
+// OpenFile opens a document file. [Document.Close] closes it.
 func OpenFile(path string, opts ...Option) (*Document, error) {
 	c := newConfig(opts)
 	pkg, err := opc.OpenFile(path, opc.WithLimits(c.lim))
@@ -183,7 +186,8 @@ func (d *Document) defect(code string, sev diag.Severity, subject, msg string) {
 	d.log.Add(diag.Defect{Code: code, Severity: sev, Message: msg, Location: at})
 }
 
-// Close releases the file opened by [OpenFile].
+// Close closes the file that [OpenFile] opened, after which parts not yet read
+// cannot be. It closes nothing that the caller passed in.
 func (d *Document) Close() error { return d.pkg.Close() }
 
 // parse returns the tree of a part, parsing it on first use. An error is
@@ -344,13 +348,14 @@ func (d *Document) flush() error {
 }
 
 // WriteTo writes the document in the form it was read from: a zip package, or
-// Flat OPC. Parts that were not edited are copied as they are.
+// Flat OPC. Parts that were not edited are copied as they are. w is not closed.
 func (d *Document) WriteTo(w io.Writer) (int64, error) {
 	return d.WriteToContext(context.Background(), w)
 }
 
 // WriteToContext is [Document.WriteTo], abandoned between parts when ctx is
-// done.
+// done, with the error of ctx. What was already written to w stays there, and w
+// is not closed.
 func (d *Document) WriteToContext(ctx context.Context, w io.Writer) (int64, error) {
 	if err := d.flush(); err != nil {
 		return 0, err
@@ -364,7 +369,8 @@ func (d *Document) SaveFile(path string) error {
 	return d.SaveFileContext(context.Background(), path)
 }
 
-// SaveFileContext is [Document.SaveFile], abandoned when ctx is done.
+// SaveFileContext is [Document.SaveFile], abandoned when ctx is done, with the
+// error of ctx; the file at path is then left as it was.
 func (d *Document) SaveFileContext(ctx context.Context, path string) error {
 	if err := d.flush(); err != nil {
 		return err
@@ -379,6 +385,22 @@ func (d *Document) generation() uint64 {
 		g += t.doc.Version()
 	}
 	return g
+}
+
+// Properties returns the title, author, dates and other properties of the
+// document. They are read on first use, and edits to them are saved with the
+// document.
+func (d *Document) Properties() (*docprops.Properties, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.properties == nil {
+		p, err := docprops.Open(d.pkg, docprops.WithLimits(d.lim))
+		if err != nil {
+			return nil, err
+		}
+		d.properties = p
+	}
+	return d.properties, nil
 }
 
 // EvenAndOddHeaders reports whether even pages have their own headers and

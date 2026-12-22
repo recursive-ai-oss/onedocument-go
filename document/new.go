@@ -3,6 +3,7 @@ package document
 import (
 	"strings"
 
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/opc"
 )
 
@@ -10,7 +11,7 @@ const newBody = `<w:body><w:p/><w:sectPr><w:pgSz w:w="12240" w:h="15840"/>` +
 	`<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>` +
 	`<w:cols w:space="720"/></w:sectPr></w:body>`
 
-const newStyles = `<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:eastAsia="Calibri" w:hAnsi="Calibri" w:cs="Times New Roman"/>` +
+const newStyles = `<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:asciiTheme="minorHAnsi" w:eastAsiaTheme="minorHAnsi" w:hAnsiTheme="minorHAnsi" w:cstheme="minorBidi"/>` +
 	`<w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-US" w:eastAsia="en-US" w:bidi="ar-SA"/></w:rPr></w:rPrDefault>` +
 	`<w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>` +
 	`<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>` +
@@ -23,8 +24,8 @@ const newSettings = `<w:defaultTabStop w:val="720"/><w:characterSpacingControl w
 	`<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>`
 
 // New returns a document with one empty paragraph on a US Letter page, the
-// default styles (Calibri 11 point) and the settings of a current Word
-// document. Further built-in styles are added with [Styles.AddBuiltIn].
+// default styles (the theme's Calibri, 11 point), a theme and the settings of a
+// current Word document. Further built-in styles are added with [Styles.AddBuiltIn].
 func New(opts ...Option) *Document {
 	c := newConfig(opts)
 	pkg := opc.New(opc.WithLimits(c.lim))
@@ -45,13 +46,21 @@ func New(opts ...Option) *Document {
 			panic("document: " + err.Error())
 		}
 	}
+	theme, err := pkg.Add("/word/theme/theme1.xml", drawing.ThemeContentType, drawing.DefaultTheme())
+	if err != nil {
+		panic("document: " + err.Error())
+	}
+	rels, err := main.Relationships()
+	if err != nil {
+		panic("document: " + err.Error())
+	}
+	rels.Add(drawing.ThemeRelationshipType, theme)
 	return d
 }
 
 type builtIn struct {
 	id, name  string
 	typ       StyleType
-	link      string
 	para, run string // XML with the prefix w
 }
 

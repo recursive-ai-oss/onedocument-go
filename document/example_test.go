@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 
+	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/document"
 )
 
@@ -114,4 +115,63 @@ func ExampleDocument_ExtractText() {
 	fmt.Printf("%q\n", text)
 	// Output:
 	// "\nHello, world\n"
+}
+
+func ExampleDocument_Properties() {
+	d := document.New()
+	props, err := d.Properties()
+	if err != nil {
+		panic(err)
+	}
+	if err := props.Set(docprops.Title, "Minutes"); err != nil {
+		panic(err)
+	}
+	title, _ := props.Get(docprops.Title)
+	fmt.Println(title)
+	// Output:
+	// Minutes
+}
+
+func ExampleStyles_Add() {
+	d := document.New()
+	_, err := d.Styles().Add(document.StyleDefinition{ID: "Note", Type: document.ParagraphStyle, BasedOn: "Normal",
+		Run: document.RunProperties{Italic: document.Set(true)}})
+	if err != nil {
+		panic(err)
+	}
+	body, _ := d.Body()
+	p, _ := body.AddParagraph("aside")
+	p.SetStyle("Note")
+	for r := range p.Runs() {
+		fmt.Println(r.Format().Italic)
+	}
+	// Output:
+	// true
+}
+
+func ExampleParagraph_Items() {
+	d := document.New()
+	body, _ := d.Body()
+	p, _ := body.AddParagraph("a\tb\f")
+	for _, it := range p.Items() {
+		fmt.Printf("%v %q\n", it.Kind == document.TextItem, it.Text)
+	}
+	// Output:
+	// true "a"
+	// false ""
+	// true "b"
+	// false ""
+}
+
+func ExampleTable_Merge() {
+	d := document.New()
+	body, _ := d.Body()
+	t, _ := body.AddTable([][]string{{"a", "b"}, {"c", "d"}})
+	if err := t.Merge(0, 0, 0, 1); err != nil {
+		panic(err)
+	}
+	c, _ := t.Cell(0, 1)
+	fmt.Printf("%d %q\n", c.Columns, c.Text())
+	// Output:
+	// 2 "a\nb"
 }
