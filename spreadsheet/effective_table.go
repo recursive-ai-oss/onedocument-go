@@ -4,12 +4,13 @@ import (
 	_ "embed"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 
 	"recursiveai.org/go/onedocument/markup"
 )
 
-// The built-in table styles of ECMA-376 Part 1 (presetTableStyles).
+// The built-in styles of tables and pivot tables of ECMA-376 Part 1 (presetTableStyles).
 //
 //go:embed tablestyles.xml
 var presetTableStyles []byte
@@ -36,6 +37,13 @@ const (
 	partRowStripe2
 	partLastColumn
 	partFirstColumn
+	// The rows of a pivot table that head or total a group, by depth.
+	partSubheading1
+	partSubheading2
+	partSubheading3
+	partSubtotal1
+	partSubtotal2
+	partSubtotal3
 	partHeaderRow
 	partTotalRow
 	partFirstHeaderCell
@@ -51,6 +59,8 @@ var tablePartNames = map[string]int{
 	"firstColumn": partFirstColumn, "headerRow": partHeaderRow, "totalRow": partTotalRow,
 	"firstHeaderCell": partFirstHeaderCell, "lastHeaderCell": partLastHeaderCell,
 	"firstTotalCell": partFirstTotalCell, "lastTotalCell": partLastTotalCell,
+	"firstRowSubheading": partSubheading1, "secondRowSubheading": partSubheading2, "thirdRowSubheading": partSubheading3,
+	"firstSubtotalRow": partSubtotal1, "secondSubtotalRow": partSubtotal2, "thirdSubtotalRow": partSubtotal3,
 }
 
 type stylePart struct {
@@ -62,8 +72,12 @@ type stylePart struct {
 
 // tableLook is a table with its style.
 type tableLook struct {
-	g                  Range
-	header, totals     int
+	g              Range
+	header, totals int
+	// labels are the columns that head the rows, and roles the part that a
+	// row of a pivot table plays.
+	labels             int
+	roles              map[int]int
 	first, last        bool // the first and last columns stand out
 	rowBands, colBands bool
 	parts              [tableParts]stylePart
@@ -89,11 +103,109 @@ func (t *tableLook) styleParts(style markup.Node, dxf func(int) markup.Node) {
 	}
 }
 
+// styled gives t the parts of the style of this name, one of the workbook's own
+// or a built-in one, and reports false for a name that is neither.
+func (s *Sheet) styled(t *tableLook, name string) bool {
+	styles := s.wb.Styles()
+	for _, style := range styles.list("tableStyles", "tableStyle") {
+		if attr(style, "name") != name {
+			continue
+		}
+		dxfs := styles.list("dxfs", "dxf")
+		t.styleParts(style, func(i int) markup.Node {
+			if i < 0 || i >= len(dxfs) {
+				return markup.Node{}
+			}
+			return dxfs[i]
+		})
+		return true
+	}
+	preset, ok := presets()[name]
+	if !ok {
+		return false
+	}
+	var list []markup.Node
+	for n := range preset.Child(nsMain, "dxfs").Elements() {
+		list = append(list, n)
+	}
+	// The table styles number their formats from 1, those of pivot tables from 0.
+	base := 0
+	if strings.HasPrefix(name, "TableStyle") {
+		base = 1
+	}
+	t.styleParts(preset.Child(nsMain, "tableStyles").Child(nsMain, "tableStyle"), func(i int) markup.Node {
+		if i < base || i-base >= len(list) {
+			return markup.Node{}
+		}
+		return list[i-base]
+	})
+	return true
+}
+
+// pivotLooks returns the pivot tables of the sheet that have a style, their
+// parts taken from where the table says its headers, totals and items are
+// (ECMA-376 Part 1, 18.10).
+func (s *Sheet) pivotLooks() []*tableLook {
+	var out []*tableLook
+	for _, pivot := range s.PivotTables() {
+		root := pivot.root()
+		info, location := root.Child(nsMain, "pivotTableStyleInfo"), root.Child(nsMain, "location")
+		name, g := attr(info, "name"), pivot.Location()
+		if isNone(name) || !g.Valid() || len(out) == maxStyledTables {
+			continue
+		}
+		rows := g.To.Row - g.From.Row + 1
+		t := &tableLook{g: g, header: max(0, min(attrInt(location, "firstDataRow", 0), rows)),
+			labels: max(0, attrInt(location, "firstDataCol", 0)), roles: map[int]int{},
+			rowBands: attrBool(info, "showRowStripes", false), colBands: attrBool(info, "showColStripes", false)}
+		t.first = t.labels > 0 && attrBool(info, "showRowHeaders", false)
+		if !attrBool(info, "showColHeaders", false) {
+			t.header = 0
+		}
+		// The grand total column is that of the rows' totals.
+		t.last = attrBool(root, "rowGrandTotals", true) && attrBool(info, "showLastColumn", false) &&
+			!root.Child(nsMain, "colFields").IsZero()
+		fields := 0
+		for n := range root.Child(nsMain, "rowFields").Elements() {
+			if n.Is(nsMain, "field") {
+				fields++
+			}
+		}
+		row := g.From.Row + max(0, min(attrInt(location, "firstDataRow", 0), rows))
+		for item := range root.Child(nsMain, "rowItems").Elements() {
+			if row > g.To.Row || !item.Is(nsMain, "i") {
+				continue
+			}
+			depth := max(0, attrInt(item, "r", 0))
+			switch kind := attr(item, "t"); kind {
+			case "grand":
+				if row == g.To.Row {
+					t.totals = 1
+				}
+			case "", "data":
+				for x := range item.Elements() {
+					if x.Is(nsMain, "x") {
+						depth++
+					}
+				}
+				if depth > 0 && depth < fields {
+					t.roles[row] = partSubheading1 + (depth-1)%3
+				}
+			default:
+				t.roles[row] = partSubtotal1 + depth%3
+			}
+			row++
+		}
+		if s.styled(t, name) {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
 // tableLooks returns the tables of the sheet that have a style.
 func (s *Sheet) tableLooks() []*tableLook {
 	var out []*tableLook
-	var custom map[string]markup.Node
-	var dxfs []markup.Node
 	for _, table := range s.Tables() {
 		info := table.x.root().Child(nsMain, "tableStyleInfo")
 		name := attr(info, "name")
@@ -104,38 +216,12 @@ func (s *Sheet) tableLooks() []*tableLook {
 		t := &tableLook{g: g, header: max(0, min(table.HeaderRows(), 1)), totals: max(0, min(table.TotalsRows(), 1)),
 			first: attrBool(info, "showFirstColumn", false), last: attrBool(info, "showLastColumn", false),
 			rowBands: attrBool(info, "showRowStripes", false), colBands: attrBool(info, "showColumnStripes", false)}
-		if custom == nil {
-			custom = map[string]markup.Node{}
-			styles := s.wb.Styles()
-			for _, n := range styles.list("tableStyles", "tableStyle") {
-				custom[attr(n, "name")] = n
-			}
-			dxfs = styles.list("dxfs", "dxf")
-		}
-		if style, ok := custom[name]; ok {
-			t.styleParts(style, func(i int) markup.Node {
-				if i < 0 || i >= len(dxfs) {
-					return markup.Node{}
-				}
-				return dxfs[i]
-			})
-		} else if preset, ok := presets()[name]; ok {
-			var list []markup.Node
-			for n := range preset.Child(nsMain, "dxfs").Elements() {
-				list = append(list, n)
-			}
-			// The presets number their formats from 1.
-			t.styleParts(preset.Child(nsMain, "tableStyles").Child(nsMain, "tableStyle"), func(i int) markup.Node {
-				if i < 1 || i > len(list) {
-					return markup.Node{}
-				}
-				return list[i-1]
-			})
-		} else {
+		if !s.styled(t, name) {
 			continue
 		}
 		out = append(out, t)
 	}
+	out = append(out, s.pivotLooks()...)
 	if len(out) > 0 {
 		var hidden []int
 		for row := range s.Rows() {
@@ -169,8 +255,8 @@ func (t *tableLook) regions(ref Ref) (out [tableParts]Range, in [tableParts]bool
 		}
 	}
 	all, width := [2]int{g.From.Row, g.To.Row}, [2]int{g.From.Col, g.To.Col}
-	left, right := [2]int{g.From.Col, g.From.Col}, [2]int{g.To.Col, g.To.Col}
-	head, foot := [2]int{g.From.Row, g.From.Row}, [2]int{g.To.Row, g.To.Row}
+	left, right := [2]int{g.From.Col, min(g.From.Col+max(t.labels, 1)-1, g.To.Col)}, [2]int{g.To.Col, g.To.Col}
+	head, foot := [2]int{g.From.Row, min(g.From.Row+max(t.header, 1)-1, g.To.Row)}, [2]int{g.To.Row, g.To.Row}
 	data := [2]int{g.From.Row + t.header, g.To.Row - t.totals}
 
 	add(partWhole, true, all, width)
@@ -192,6 +278,9 @@ func (t *tableLook) regions(ref Ref) (out [tableParts]Range, in [tableParts]bool
 	}
 	add(partLastColumn, t.last, all, right)
 	add(partFirstColumn, t.first, all, left)
+	if role, ok := t.roles[ref.Row]; ok {
+		add(role, true, [2]int{ref.Row, ref.Row}, width)
+	}
 	add(partHeaderRow, t.header > 0, head, width)
 	add(partTotalRow, t.totals > 0, foot, width)
 	add(partFirstHeaderCell, t.header > 0 && t.first, head, left)
@@ -287,7 +376,9 @@ func (t *tableLook) apply(st *Style, ref Ref, normal Font) {
 func TableStyleNames() []string {
 	var out []string
 	for name := range presets() {
-		out = append(out, name)
+		if strings.HasPrefix(name, "TableStyle") {
+			out = append(out, name)
+		}
 	}
 	slices.Sort(out)
 	return out

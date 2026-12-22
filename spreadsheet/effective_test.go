@@ -208,3 +208,23 @@ func ExampleSheet_EffectiveFormats() {
 	fmt.Println(formats.At(spreadsheet.Ref{Row: 1, Col: 1}).Style.Font.Bold)
 	// Output: true
 }
+
+func TestPivotStyle(t *testing.T) {
+	_, s := salesBook()
+	if _, err := addSales(s); err != nil {
+		t.Fatal(err)
+	}
+	// The body is A1:B4: a header row, two items and the grand total, in
+	// PivotStyleLight16.
+	f := s.EffectiveFormats()
+	at := func(row int) spreadsheet.Style { return f.At(spreadsheet.Ref{Row: row, Col: 1}).Style }
+	light := spreadsheet.Theme(4, 0.79998168889431442)
+	for _, row := range []int{1, 4} {
+		if st := at(row); !st.Font.Bold || st.Fill.Foreground != light {
+			t.Errorf("row %d: %+v", row, st)
+		}
+	}
+	if st := at(2); st.Font.Bold || st.Fill.Pattern != "" || f.Affects(spreadsheet.Ref{Row: 5, Col: 1}) {
+		t.Errorf("an item: %+v", st)
+	}
+}

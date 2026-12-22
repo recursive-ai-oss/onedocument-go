@@ -39,6 +39,15 @@ type plan struct {
 	headWidth            layout.Length // of the row headings, unscaled
 	headHeight           layout.Length
 	tiles                []tile
+	// mirror, for a sheet that runs from right to left, is the sum of a place
+	// and its mirror image across the page; zero otherwise.
+	mirror layout.Length
+	// chart says that this is a chart sheet, and remarks are the pages of
+	// comments after those of the sheet.
+	chart   bool
+	remarks [][]*layout.Block
+	// pictures are those of the headers and footers, by shape id.
+	pictures map[string]*HeaderPicture
 }
 
 // tile is one page: the rows and columns it takes.
@@ -102,7 +111,7 @@ func (b *builder) text(p *plan, ref spreadsheet.Ref) (*cellText, error) {
 			for _, l := range t.lines {
 				l.Shift(icon, 0)
 			}
-			t.left, t.right, t.cx = t.left+icon, t.right+icon, t.cx+icon
+			t.left, t.right, t.cx, t.width = t.left+icon, t.right+icon, t.cx+icon, t.width+icon
 		}
 	}
 	p.texts[ref] = t
@@ -111,11 +120,10 @@ func (b *builder) text(p *plan, ref spreadsheet.Ref) (*cellText, error) {
 
 // plan reads a sheet and cuts it into at most maxPages pages.
 func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
-	p := &plan{s: s, setup: readSetup(s), cells: map[int][]int{}, merging: map[int][]int{}, texts: map[spreadsheet.Ref]*cellText{},
-		looks: map[spreadsheet.Ref]*cellStyle{}}
+	p := &plan{s: s, setup: readSetup(s.Node(), s.PageSetup()), cells: map[int][]int{}, merging: map[int][]int{}, texts: map[spreadsheet.Ref]*cellText{},
+		looks: map[spreadsheet.Ref]*cellStyle{}, scale: 100}
 	b.blackAndWhite, b.errors = p.setup.blackAndWhite, p.setup.errors
 	p.widths = newWidths(s, b.mdw)
-	b.noteUnsupported(s)
 	options := []spreadsheet.FormatOption{spreadsheet.WithFormatContext(b.ctx)}
 	if !b.config.now.IsZero() {
 		options = append(options, spreadsheet.WithToday(b.config.now))
@@ -156,12 +164,23 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 			grow(g.To.Row, g.To.Col)
 		}
 	}
-	if err := b.readObjects(p); err != nil {
+	if p.setup.rightToLeft {
+		p.mirror = p.setup.left + p.setup.width - p.setup.right
+	}
+	if err := b.readObjects(p, s.Node()); err != nil {
 		return nil, err
 	}
-	for _, o := range p.objects {
-		to := o.farthest(p)
-		grow(to.Row, to.Col)
+	if p.setup.comments == "asDisplayed" {
+		if err := b.readNotes(p); err != nil {
+			return nil, err
+		}
+	}
+	if len(p.objects) > 0 {
+		rows := b.rowSizes(p)
+		for _, o := range p.objects {
+			to := o.farthest(p, &rows)
+			grow(to.Row, to.Col)
+		}
 	}
 	for c := range s.Columns() {
 		if i, ok := c.StyleIndex(); ok {
@@ -182,7 +201,7 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 	explicit := len(areas) > 0
 	if !explicit {
 		if used.Row == 0 {
-			return p, nil
+			return p, b.remarks(p, maxPages)
 		}
 		areas = []spreadsheet.Range{{From: spreadsheet.Ref{Row: 1, Col: 1}, To: used}}
 	} else {
@@ -262,7 +281,10 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 	} else if err != nil {
 		return nil, err
 	}
-	return p, b.cut(p, areas, maxPages)
+	if err := b.cut(p, areas, maxPages); err != nil {
+		return nil, err
+	}
+	return p, b.remarks(p, maxPages)
 }
 
 func (b *builder) defaultHeight(p *plan) layout.Length {
@@ -433,8 +455,11 @@ func (b *builder) cut(p *plan, areas []spreadsheet.Range, maxPages int) error {
 			}
 		}
 		for _, o := range p.objects {
-			to := o.farthest(p)
-			if err := mark(span{o.anchor.From.Row + 1, to.Row}, span{o.anchor.From.Column + 1, to.Col}); err != nil {
+			r := o.seen(p)
+			if r.Width <= 0 || r.Height <= 0 {
+				continue
+			}
+			if err := mark(reached(p.grid.y, r.Y, r.Y+r.Height), reached(p.grid.x, r.X, r.X+r.Width)); err != nil {
 				return err
 			}
 		}
@@ -459,12 +484,9 @@ func (b *builder) cut(p *plan, areas []spreadsheet.Range, maxPages int) error {
 	return nil
 }
 
-func (b *builder) noteUnsupported(s *spreadsheet.Sheet) {
-	root := s.Node()
-	if v := attr(root.Child(nsMain, "pageSetup"), "cellComments"); v != "" && v != "none" {
-		b.note("layout.comments")
-	}
-	if flag(root.Child(nsMain, "sheetViews").Child(nsMain, "sheetView"), "rightToLeft", false) {
-		b.note("layout.right-to-left-sheet")
-	}
+// reached is the rows or columns that a stretch of the sheet lies in.
+func reached(edge []layout.Length, from, to layout.Length) span {
+	first := sort.Search(len(edge), func(i int) bool { return edge[i] > from })
+	last := sort.Search(len(edge), func(i int) bool { return edge[i] >= to })
+	return span{max(1, first), min(last, len(edge)-1)}
 }

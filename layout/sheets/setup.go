@@ -22,7 +22,8 @@ type pageSetup struct {
 	overThenDown, blackAndWhite                   bool
 	useFirstNumber                                bool
 	firstNumber                                   int
-	errors                                        string
+	errors, comments                              string
+	rightToLeft                                   bool
 	gridlines, headings, centreAcross, centreDown bool
 	differentFirst, differentOddEven              bool
 	scaleWithDoc, alignWithMargins                bool
@@ -92,10 +93,8 @@ func integer(n markup.Node, name string, def, lo, hi int) int {
 	return max(lo, min(v, hi))
 }
 
-func readSetup(s *spreadsheet.Sheet) pageSetup {
-	root := s.Node()
+func readSetup(root markup.Node, m spreadsheet.PageSetup) pageSetup {
 	child := func(name string) markup.Node { return root.Child(nsMain, name) }
-	m := s.PageSetup()
 	setup, options, hf := child("pageSetup"), child("printOptions"), child("headerFooter")
 
 	p := pageSetup{
@@ -107,7 +106,8 @@ func readSetup(s *spreadsheet.Sheet) pageSetup {
 		centreAcross: flag(options, "horizontalCentered", false), centreDown: flag(options, "verticalCentered", false),
 		differentFirst: flag(hf, "differentFirst", false), differentOddEven: flag(hf, "differentOddEven", false),
 		scaleWithDoc: flag(hf, "scaleWithDoc", true), alignWithMargins: flag(hf, "alignWithMargins", true),
-		rowBreaks: m.RowBreaks, columnBreaks: m.ColumnBreaks,
+		rowBreaks: m.RowBreaks, columnBreaks: m.ColumnBreaks, comments: attr(setup, "cellComments"),
+		rightToLeft: flag(child("sheetViews").Child(nsMain, "sheetView"), "rightToLeft", false),
 	}
 	if m.ScalePercent > 0 {
 		p.scale = max(10, min(m.ScalePercent, 400))

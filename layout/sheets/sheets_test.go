@@ -226,12 +226,12 @@ func TestSheetLimits(t *testing.T) {
 	}
 }
 
-func TestDrawingObjects(t *testing.T) {
-	w, s := book(t)
+// drawn gives the first sheet a drawing part holding the anchors.
+func drawn(t *testing.T, w *spreadsheet.Workbook, s *spreadsheet.Sheet, anchors string) {
+	t.Helper()
 	const xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
-	drawingPart, err := w.Package().Add("/xl/drawings/drawing1.xml", "application/vnd.openxmlformats-officedocument.drawing+xml",
-		[]byte(`<wsDr xmlns="`+xdr+`"><twoCellAnchor><from><col>1</col><colOff>0</colOff><row>1</row><rowOff>0</rowOff></from>`+
-			`<to><col>3</col><colOff>0</colOff><row>4</row><rowOff>0</rowOff></to><pic/><clientData/></twoCellAnchor></wsDr>`))
+	part, err := w.Package().Add("/xl/drawings/drawing1.xml", "application/vnd.openxmlformats-officedocument.drawing+xml",
+		[]byte(`<wsDr xmlns="`+xdr+`" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">`+anchors+`</wsDr>`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,27 +239,102 @@ func TestDrawingObjects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rel := rels.Add("http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing", drawingPart)
+	rel := rels.Add("http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing", part)
 	if _, err := s.Node().AppendXML(`<drawing xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ` +
 		`xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="` + rel.ID + `"/>`); err != nil {
 		t.Fatal(err)
 	}
-	r := render(t, w)
-	if len(r.Pages) != 1 {
-		t.Fatalf("%d pages", len(r.Pages))
-	}
-	var boxes []layout.Rect
-	for _, block := range r.Pages[0].Blocks {
+}
+
+func marker(name string, col, colOff, row int) string {
+	return fmt.Sprintf("<%s><col>%d</col><colOff>%d</colOff><row>%d</row><rowOff>0</rowOff></%[1]s>", name, col, colOff, row)
+}
+
+func between(from, to, object string) string {
+	return "<twoCellAnchor>" + from + to + object + "<clientData/></twoCellAnchor>"
+}
+
+// boxes are those of the objects of a page.
+func boxes(page *layout.Canvas) (out []layout.Rect) {
+	for _, block := range page.Blocks {
 		if o, ok := block.Source.(*sheets.Object); ok {
-			boxes = append(boxes, o.Box)
+			out = append(out, o.Box)
 		}
+	}
+	return out
+}
+
+func rect(x, y, width, height float64) layout.Rect {
+	return layout.Rect{X: layout.Pt(x), Y: layout.Pt(y), Width: layout.Pt(width), Height: layout.Pt(height)}
+}
+
+func TestDrawingObjects(t *testing.T) {
+	w, s := book(t)
+	s.Cell("B2").SetString("under")
+	drawn(t, w, s, between(marker("from", 1, 0, 1), marker("to", 3, 0, 4), "<pic/>")+
+		// Hidden objects do not print.
+		between(marker("from", 0, 0, 0), marker("to", 1, 0, 1), `<sp><nvSpPr><cNvPr id="3" name="h" hidden="1"/></nvSpPr></sp>`)+
+		// An offset stays within its column of 48 points.
+		between(marker("from", 0, 9000000, 5), marker("to", 2, 0, 6), "<sp/>"))
+	r := render(t, w)
+	if len(r.Pages) != 1 || len(r.Notes) != 0 {
+		t.Fatalf("%d pages, notes %v", len(r.Pages), r.Notes)
 	}
 	// From the corner of B2 to that of D5: two columns of 48 points and three
 	// rows of 15, inside margins of 50.4 and 54.
-	pt := func(v float64) layout.Length { return layout.Pt(v) }
-	want := []layout.Rect{{X: pt(98.4), Y: pt(69), Width: pt(96), Height: pt(45)}}
-	if !slices.Equal(boxes, want) {
-		t.Errorf("boxes %v, want %v", boxes, want)
+	want := []layout.Rect{rect(98.4, 69, 96, 45), rect(98.4, 129, 48, 15)}
+	if got := boxes(r.Pages[0]); !slices.Equal(got, want) {
+		t.Errorf("boxes %v, want %v", got, want)
+	}
+	// Objects lie over the text of the cells.
+	text, object := -1, -1
+	for i, block := range r.Pages[0].Blocks {
+		if len(block.Lines) > 0 {
+			text = i
+		}
+		if _, ok := block.Source.(*sheets.Object); ok && object < 0 {
+			object = i
+		}
+	}
+	if text < 0 || object < text {
+		t.Errorf("text at %d, object at %d", text, object)
+	}
+}
+
+func TestAbsoluteAnchorPages(t *testing.T) {
+	w, s := book(t)
+	// 1,000 points down: only the second page has it, and no blank page comes
+	// before.
+	drawn(t, w, s, `<absoluteAnchor><pos x="0" y="12700000"/><ext cx="635000" cy="635000"/><sp/><clientData/></absoluteAnchor>`)
+	r := render(t, w)
+	if len(r.Pages) != 1 || len(boxes(r.Pages[0])) != 1 {
+		t.Fatalf("%d pages", len(r.Pages))
+	}
+}
+
+func TestObjectOverLowRows(t *testing.T) {
+	w, s := book(t)
+	for row := 1; row <= 100; row++ {
+		s.Row(row).SetHeightPoints(5)
+	}
+	// 450 points over rows of 5 reach row 90, past what rows of 15 would.
+	drawn(t, w, s, `<oneCellAnchor>`+marker("from", 0, 0, 0)+`<ext cx="635000" cy="5715000"/><sp/><clientData/></oneCellAnchor>`)
+	r := render(t, w)
+	page := r.Pages[0].Source.(*sheets.Page)
+	if len(r.Pages) != 1 || page.Cells.To.Row != 90 {
+		t.Errorf("%d pages to row %d", len(r.Pages), page.Cells.To.Row)
+	}
+}
+
+func TestObjectOnItsSide(t *testing.T) {
+	w, s := book(t)
+	// The cells of the anchor bound what a quarter turn shows: two columns by
+	// two rows, so the box before the turn is 30 wide and 96 high.
+	drawn(t, w, s, between(marker("from", 1, 0, 4), marker("to", 3, 0, 6),
+		`<sp><spPr><a:xfrm rot="5400000"><a:off x="0" y="0"/><a:ext cx="1" cy="1"/></a:xfrm></spPr></sp>`))
+	r := render(t, w)
+	if got, want := boxes(r.Pages[0]), []layout.Rect{rect(131.4, 81, 30, 96)}; !slices.Equal(got, want) {
+		t.Errorf("boxes %v, want %v", got, want)
 	}
 }
 

@@ -2,8 +2,8 @@
 
 // This program writes tablestyles.xml from presetTableStyles.xml, which is in
 // OfficeOpenXML-SpreadsheetMLStyles.zip of ECMA-376 Part 1, 5th edition. It
-// keeps the table styles, leaves out those of pivot tables and drops the space
-// between elements.
+// keeps the styles of tables and pivot tables and drops the space between
+// elements.
 //
 //	go run gen_tablestyles.go path/to/presetTableStyles.xml
 package main
@@ -37,7 +37,7 @@ func main() {
 	}
 	text := regexp.MustCompile(`>\s+<`).ReplaceAllString(string(data), "><")
 	var styles []string
-	for _, m := range regexp.MustCompile(`<(TableStyle(?:Light|Medium|Dark)\d+)>`).FindAllStringSubmatch(text, -1) {
+	for _, m := range regexp.MustCompile(`<((?:Table|Pivot)Style(?:Light|Medium|Dark)\d+)>`).FindAllStringSubmatch(text, -1) {
 		name := m[1]
 		_, rest, ok := strings.Cut(text, m[0])
 		body, _, closed := strings.Cut(rest, "</"+name+">")
@@ -46,8 +46,8 @@ func main() {
 		}
 		styles = append(styles, `<preset name="`+name+`">`+body+"</preset>\n")
 	}
-	if len(styles) != 60 {
-		fail(fmt.Sprintf("%d table styles, want 60", len(styles)))
+	if len(styles) != 144 {
+		fail(fmt.Sprintf("%d styles, want 144", len(styles)))
 	}
 	slices.Sort(styles)
 	out := fmt.Sprintf(notice, sha256.Sum256(data)) +

@@ -2,7 +2,11 @@
 // printed page, with the text of every cell, fills, borders, gridlines,
 // headings, headers and footers in their places.
 //
-// Each visible worksheet starts a page. Its print areas, repeated titles,
+// Comments print after their sheet or where they are shown, as its page setup
+// says; a chart sheet is one page that its chart fills; a sheet that runs from
+// right to left is mirrored.
+//
+// Each visible sheet starts a page. Its print areas, repeated titles,
 // manual breaks, scale, page order, centring and paper are honoured (ECMA-376
 // Part 1, 18.3.1). Cell text is aligned, indented, wrapped, turned, shrunk or
 // spilled over empty neighbours as the cell's format says, and values are shown
@@ -14,8 +18,9 @@
 // a [DataBar], and an icon an empty block whose Source is an [Icon], for a
 // painter to draw.
 //
-// Pictures, charts and shapes are not laid out into the canvas; each has a
-// block whose Source is an [Object] that says where it is.
+// Pictures, charts and shapes lie over the cells, in the order of their
+// drawing. Each has a block whose Source is an [Object] that says where it is
+// and whose Clip is what of it the page shows.
 //
 // Layout uses the fonts given to [WithFonts] only.
 package sheets
@@ -140,18 +145,23 @@ func LayoutContext(ctx context.Context, w *spreadsheet.Workbook, options ...Opti
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		if s.Kind() != spreadsheet.Worksheet {
+		var p *plan
+		var err error
+		switch s.Kind() {
+		case spreadsheet.Worksheet:
+			if err = s.Load(); err == nil {
+				p, err = b.plan(s, c.maxPages-total)
+			}
+		case spreadsheet.ChartSheet:
+			p, err = b.chartPlan(s, c.maxPages-total)
+		default:
 			b.note("layout.non-worksheet")
 			continue
 		}
-		if err := s.Load(); err != nil {
-			return nil, err
-		}
-		p, err := b.plan(s, c.maxPages-total)
 		if err != nil {
 			return nil, err
 		}
-		total += len(p.tiles)
+		total += len(p.tiles) + len(p.remarks)
 		plans = append(plans, p)
 	}
 
@@ -166,6 +176,14 @@ func LayoutContext(ctx context.Context, w *spreadsheet.Workbook, options ...Opti
 				return nil, err
 			}
 			page, err := b.draw(p, t, i == 0, number, total)
+			if err != nil {
+				return nil, err
+			}
+			res.Pages = append(res.Pages, page)
+			number++
+		}
+		for i, blocks := range p.remarks {
+			page, err := b.remarkPage(p, blocks, i == 0 && len(p.tiles) == 0, number, total)
 			if err != nil {
 				return nil, err
 			}

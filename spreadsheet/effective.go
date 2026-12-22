@@ -101,7 +101,7 @@ type EffectiveFormats struct {
 // the cell format: what the format sets itself stays (ECMA-376 Part 1, 18.8).
 // Conditional formats apply over both, in the order of their priority: each
 // takes what no earlier rule has set, and a true rule with stopIfTrue ends the
-// list (18.3.1.10). The styles of pivot tables are not applied.
+// list (18.3.1.10). Pivot tables take their style the same way.
 func (s *Sheet) EffectiveFormats(options ...FormatOption) *EffectiveFormats {
 	f := &EffectiveFormats{s: s, ctx: context.Background()}
 	for _, o := range options {

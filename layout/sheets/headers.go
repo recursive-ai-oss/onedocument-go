@@ -18,10 +18,17 @@ type headerFields struct {
 	sheet, file, dir, date, clock string
 }
 
+// pictureAt is the line of a section that holds its picture, and whether the
+// picture comes before the text of that line.
+type pictureAt struct {
+	line   int
+	before bool
+}
+
 // headerParts reads the codes of a header or footer (ECMA-376 Part 1,
 // 18.3.1.46) into the lines of its left, centre and right parts. unknown tells
-// that a picture code was dropped.
-func (b *builder) headerParts(code string, v headerFields) (parts [3][][]layout.Span, picture bool) {
+// which sections have a picture, and where.
+func (b *builder) headerParts(code string, v headerFields) (parts [3][][]layout.Span, pictures [3]*pictureAt) {
 	if len(code) > maxHeader {
 		code = code[:maxHeader]
 	}
@@ -89,7 +96,12 @@ func (b *builder) headerParts(code string, v headerFields) (parts [3][][]layout.
 		case 'T':
 			text.WriteString(v.clock)
 		case 'G':
-			picture = true
+			flush()
+			if len(parts[part]) == 0 {
+				parts[part] = [][]layout.Span{nil}
+			}
+			last := len(parts[part]) - 1
+			pictures[part] = &pictureAt{line: last, before: len(parts[part][last]) == 0}
 		default:
 			flush()
 			switch c {
@@ -150,18 +162,19 @@ func (b *builder) headerParts(code string, v headerFields) (parts [3][][]layout.
 		}
 	}
 	flush()
-	return parts, picture
+	return parts, pictures
 }
 
 // headerFooter sets the header and footer of a page.
 func (b *builder) headerFooter(p *plan, first bool, number, pages int) ([]*layout.Block, error) {
 	m := &p.setup
 	header, footer := m.oddHeader, m.oddFooter
+	suffix := ""
 	switch {
 	case first && m.differentFirst:
-		header, footer = m.firstHeader, m.firstFooter
+		header, footer, suffix = m.firstHeader, m.firstFooter, "FIRST"
 	case m.differentOddEven && number%2 == 0:
-		header, footer = m.evenHeader, m.evenFooter
+		header, footer, suffix = m.evenHeader, m.evenFooter, "EVEN"
 	}
 	if header == "" && footer == "" {
 		return nil, nil
@@ -186,15 +199,13 @@ func (b *builder) headerFooter(p *plan, first bool, number, pages int) ([]*layou
 		if code == "" {
 			continue
 		}
-		parts, picture := b.headerParts(code, v)
-		if picture {
-			b.note("layout.header-picture")
-		}
+		parts, at := b.headerParts(code, v)
 		block := &layout.Block{Source: p.s}
+		var placedPictures []*HeaderPicture
 		for side, lines := range parts {
 			var set []*layout.Line
 			var height layout.Length
-			for _, spans := range lines {
+			for n, spans := range lines {
 				mark := b.font(b.normal, "000000")
 				for i := range spans {
 					st := *spans[i].Style
@@ -207,15 +218,36 @@ func (b *builder) headerFooter(p *plan, first bool, number, pages int) ([]*layou
 					return nil, err
 				}
 				l := s.Line(0, unbounded)
+				var picture *HeaderPicture
+				if at[side] != nil && at[side].line == n {
+					if picture = b.headerPicture(p, string("LCR"[side])+string("HF"[k])+suffix); picture == nil {
+						b.note("layout.header-picture")
+					}
+				}
+				var pw, ph layout.Length
+				if picture != nil {
+					pw = picture.Box.Width * layout.Length(scale) / 100
+					ph = picture.Box.Height * layout.Length(scale) / 100
+				}
 				x := left
 				switch side {
 				case 1:
-					x = left + (right-left-l.Right)/2
+					x = left + (right-left-l.Right-pw)/2
 				case 2:
-					x = right - l.Right
+					x = right - l.Right - pw
 				}
-				l.Shift(x, height)
-				height += l.Height
+				tall := max(l.Height, ph)
+				if picture != nil {
+					placed := *picture
+					placed.Box = layout.Rect{X: x + l.Right, Y: height, Width: pw, Height: ph}
+					if at[side].before {
+						placed.Box.X, x = x, x+pw
+					}
+					placedPictures = append(placedPictures, &placed)
+				}
+				// Text stands at the foot of a line that a picture makes taller.
+				l.Shift(x, height+tall-l.Height)
+				height += tall
 				set = append(set, &l)
 			}
 			// A header hangs from its margin and a footer stands on its own.
@@ -223,6 +255,13 @@ func (b *builder) headerFooter(p *plan, first bool, number, pages int) ([]*layou
 			if k == 1 {
 				y = m.height - m.footer - height
 			}
+			for _, picture := range placedPictures {
+				if picture.Box.Height > 0 {
+					picture.Box.Y += y
+					out = append(out, &layout.Block{Source: picture})
+				}
+			}
+			placedPictures = placedPictures[:0]
 			for _, l := range set {
 				l.Shift(0, y)
 				block.Lines = append(block.Lines, l)

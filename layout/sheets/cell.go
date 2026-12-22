@@ -81,15 +81,11 @@ func (b *builder) newStyle(style spreadsheet.Style) *cellStyle {
 	s := &cellStyle{Style: style}
 	switch f := s.Fill; {
 	case f.Gradient != nil:
-		b.note("layout.gradient-fill")
 		if len(f.Gradient.Stops) > 0 {
 			s.fill = b.color(f.Gradient.Stops[0].Color, "")
 		}
 	case f.Pattern == "" || f.Pattern == "none":
 	default:
-		if f.Pattern != "solid" {
-			b.note("layout.pattern-fill")
-		}
 		s.fill = b.color(f.Foreground, "")
 	}
 	d := s.Border
@@ -372,6 +368,8 @@ type cellText struct {
 	lines []*layout.Line
 	// left and right bound what shows, spilled over neighbours included.
 	left, right layout.Length
+	// width is that of the cell or cells the text is set in.
+	width layout.Length
 	// first and last are the columns the text shows in.
 	first, last int
 	// turn, about cx and cy, is that of rotated text, which is not clipped.
@@ -405,6 +403,7 @@ func (b *builder) setText(p *plan, c spreadsheet.Cell, st *cellStyle, at place) 
 			at.cols++
 		}
 	}
+	full := at.width
 	if st.hideValue {
 		return nil, nil
 	}
@@ -519,7 +518,7 @@ func (b *builder) setText(p *plan, c spreadsheet.Cell, st *cellStyle, at place) 
 		paragraph.Align = layout.AlignDistribute
 	}
 
-	out := &cellText{first: at.ref.Col, last: at.ref.Col + at.cols - 1, right: at.width}
+	out := &cellText{first: at.ref.Col, last: at.ref.Col + at.cols - 1, right: at.width, width: full}
 	var height layout.Length
 	switch {
 	case turned && !stack:
@@ -592,13 +591,18 @@ func (b *builder) spill(p *plan, out *cellText, at place, left, right layout.Len
 		return col >= 1 && col <= spreadsheet.MaxCols && p.s.CellAt(at.ref.Row, col).Type() == spreadsheet.Empty &&
 			p.merged(at.ref.Row, col) < 0
 	}
-	for col := at.ref.Col - 1; left > 0 && at.ref.Col-col <= maxSpill && free(col); col-- {
-		w := p.widths.of(col)
-		out.left, left, out.first = out.left-w, left-w, col
+	// On a mirrored sheet the columns after a cell are to its left.
+	step := 1
+	if p.mirror != 0 {
+		step = -1
 	}
-	for col := at.ref.Col + 1; right > 0 && col-at.ref.Col <= maxSpill && free(col); col++ {
+	for col := at.ref.Col - step; left > 0 && max(col-at.ref.Col, at.ref.Col-col) <= maxSpill && free(col); col -= step {
 		w := p.widths.of(col)
-		out.right, right, out.last = out.right+w, right-w, col
+		out.left, left, out.first, out.last = out.left-w, left-w, min(out.first, col), max(out.last, col)
+	}
+	for col := at.ref.Col + step; right > 0 && max(col-at.ref.Col, at.ref.Col-col) <= maxSpill && free(col); col += step {
+		w := p.widths.of(col)
+		out.right, right, out.first, out.last = out.right+w, right-w, min(out.first, col), max(out.last, col)
 	}
 }
 

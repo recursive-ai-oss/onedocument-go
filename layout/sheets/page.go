@@ -14,7 +14,7 @@ const gridline = layout.Point / 2
 
 // canvas is the page being drawn, in layers.
 type canvas struct {
-	gridlines, fills, objects, texts, borders []*layout.Block
+	gridlines, fills, texts, borders, objects []*layout.Block
 }
 
 // quadrant is a rectangle of rows and columns and where it is on the page: the
@@ -31,14 +31,19 @@ type frame struct {
 }
 
 func (f frame) x(v layout.Length) layout.Length {
-	return f.q.x + f.p.scaled(v-f.p.grid.x[f.q.cols.from-1])
+	x := f.q.x + f.p.scaled(v-f.p.grid.x[f.q.cols.from-1])
+	if f.p.mirror != 0 {
+		return f.p.mirror - x
+	}
+	return x
 }
 func (f frame) y(v layout.Length) layout.Length {
 	return f.q.y + f.p.scaled(v-f.p.grid.y[f.q.rows.from-1])
 }
 
 func (f frame) rect(x1, y1, x2, y2 layout.Length) layout.Rect {
-	return layout.Rect{X: f.x(x1), Y: f.y(y1), Width: f.x(x2) - f.x(x1), Height: f.y(y2) - f.y(y1)}
+	a, b := f.x(x1), f.x(x2)
+	return layout.Rect{X: min(a, b), Y: f.y(y1), Width: max(a-b, b-a), Height: f.y(y2) - f.y(y1)}
 }
 
 // bounds is the rectangle of the quadrant on the page.
@@ -56,6 +61,9 @@ func intersect(a, b layout.Rect) (layout.Rect, bool) {
 // draw draws one page.
 func (b *builder) draw(p *plan, t tile, first bool, pageNumber, pages int) (*layout.Canvas, error) {
 	b.blackAndWhite, b.errors = p.setup.blackAndWhite, p.setup.errors
+	if p.chart {
+		return b.chartPage(p, pageNumber, pages)
+	}
 	m, g := &p.setup, &p.grid
 	page := &layout.Canvas{Width: m.width, Height: m.height, Source: &Page{Sheet: p.s, Number: pageNumber,
 		Cells: spreadsheet.Range{From: spreadsheet.Ref{Row: t.rows.from, Col: t.cols.from},
@@ -95,7 +103,7 @@ func (b *builder) draw(p *plan, t tile, first bool, pageNumber, pages int) (*lay
 		}
 		y += p.scaled(g.y[r.to] - g.y[r.from-1])
 	}
-	for _, list := range [][]*layout.Block{out.gridlines, out.fills, out.objects, out.texts, out.borders} {
+	for _, list := range [][]*layout.Block{out.gridlines, out.fills, out.texts, out.borders, out.objects} {
 		page.Blocks = append(page.Blocks, list...)
 	}
 	if p.setup.headings {
@@ -197,9 +205,15 @@ func (b *builder) quadrant(out *canvas, f frame) error {
 		}
 	}
 	for _, o := range p.objects {
-		bounds := o.bounds(p)
+		if o.remark != nil {
+			if err := b.shownRemark(out, f, o, clip); err != nil {
+				return err
+			}
+			continue
+		}
+		bounds, seen := o.bounds(p), o.seen(p)
 		box := f.rect(bounds.X, bounds.Y, bounds.X+bounds.Width, bounds.Y+bounds.Height)
-		if c, ok := intersect(box, clip); ok {
+		if c, ok := intersect(f.rect(seen.X, seen.Y, seen.X+seen.Width, seen.Y+seen.Height), clip); ok {
 			out.objects = append(out.objects, &layout.Block{Clip: &c,
 				Source: &Object{Sheet: p.s, Anchor: o.node, Drawing: o.part, Box: box}})
 		}
@@ -248,7 +262,11 @@ func (b *builder) cell(out *canvas, f frame, ref spreadsheet.Ref, clip layout.Re
 	st := b.look(p, ref)
 	if st.fill != "" && !p.setup.blackAndWhite {
 		if r, ok := intersect(box, clip); ok {
-			out.fills = append(out.fills, &layout.Block{Source: source, Fills: []layout.Fill{{Rect: r, Color: st.fill}}})
+			block := &layout.Block{Source: source, Fills: []layout.Fill{{Rect: r, Color: st.fill}}}
+			if shading := b.shading(st, *source, box); shading != nil {
+				block.Source, block.Clip = shading, &r
+			}
+			out.fills = append(out.fills, block)
 		}
 	}
 	if g.x[last.Col] == x || g.y[last.Row] == y {
@@ -268,15 +286,27 @@ func (b *builder) cell(out *canvas, f frame, ref spreadsheet.Ref, clip layout.Re
 		if _, ok := intersect(box, clip); !ok {
 			return nil
 		}
-		block.Turns = []layout.Turn{{Angle: t.turn, X: f.x(x + t.cx), Y: f.y(y + t.cy)}}
+		cx := f.x(x + t.cx)
+		if p.mirror != 0 {
+			cx = f.x(x) - p.scaled(t.width) + p.scaled(t.cx)
+		}
+		block.Turns = []layout.Turn{{Angle: t.turn, X: cx, Y: f.y(y + t.cy)}}
 	} else {
-		r, ok := intersect(f.rect(x+t.left, y, x+t.right, g.y[last.Row]), clip)
+		shown := f.rect(x+t.left, y, x+t.right, g.y[last.Row])
+		if p.mirror != 0 {
+			shown.X = f.x(x) - p.scaled(t.width) + p.scaled(t.left)
+		}
+		r, ok := intersect(shown, clip)
 		if !ok {
 			return nil
 		}
 		block.Clip = &r
 	}
 	dx, dy := f.x(x), f.y(y)
+	if p.mirror != 0 {
+		// The cell's text is set from its left, which is where it ends.
+		dx -= p.scaled(t.width)
+	}
 	for _, l := range t.lines {
 		moved := scaleLine(l, p.scale)
 		moved.Shift(dx, dy)
@@ -331,8 +361,9 @@ func gridlines(f frame, rows, cols []int, hidden map[edge]bool) *layout.Block {
 		return block
 	}
 	add := func(x1, y1, x2, y2 layout.Length) {
-		block.Fills = append(block.Fills, layout.Fill{Color: "000000", Rect: layout.Rect{X: f.x(x1) - gridline/2,
-			Y: f.y(y1) - gridline/2, Width: f.x(x2) - f.x(x1) + gridline, Height: f.y(y2) - f.y(y1) + gridline}})
+		r := f.rect(x1, y1, x2, y2)
+		block.Fills = append(block.Fills, layout.Fill{Color: "000000", Rect: layout.Rect{X: r.X - gridline/2,
+			Y: r.Y - gridline/2, Width: r.Width + gridline, Height: r.Height + gridline}})
 	}
 	bounds := f.bounds()
 	// The outer lines.
@@ -424,8 +455,8 @@ func (b *builder) borders(out *canvas, f frame, ref spreadsheet.Ref) {
 				block.Strokes = append(block.Strokes, s)
 				return
 			}
-			block.Fills = append(block.Fills, layout.Fill{Color: color, Rect: layout.Rect{X: ax - width/2, Y: ay - width/2,
-				Width: bx - ax + width, Height: by - ay + width}})
+			block.Fills = append(block.Fills, layout.Fill{Color: color, Rect: layout.Rect{X: min(ax, bx) - width/2, Y: ay - width/2,
+				Width: max(ax-bx, bx-ax) + width, Height: by - ay + width}})
 		}
 		if l.Style == "double" && !diagonal {
 			draw(-width)
@@ -477,6 +508,9 @@ func (b *builder) headings(p *plan, left, top layout.Length, rows, cols []span) 
 	block := &layout.Block{Source: p.s}
 	w, h := p.scaled(p.headWidth), p.scaled(p.headHeight)
 	add := func(text string, box layout.Rect) error {
+		if p.mirror != 0 {
+			box.X = p.mirror - box.X - box.Width
+		}
 		l, err := b.centred(text, st, box)
 		if err != nil {
 			return err
