@@ -11,6 +11,8 @@ import (
 )
 
 type builder struct {
+	// groups are those around the shape being placed, outermost first.
+	groups []*presentation.Shape
 	ctx    context.Context
 	p      *presentation.Presentation
 	fonts  *layout.Fonts

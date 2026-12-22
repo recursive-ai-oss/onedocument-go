@@ -6,6 +6,8 @@ require (
 	recursiveai.org/go/onearchive v0.0.0-20261222083709-30b8d9e345a4
 	recursiveai.org/go/onefont v1.2.0
 	recursiveai.org/go/onehtml v1.6.1
+	recursiveai.org/go/oneimage v1.1.0
+	recursiveai.org/go/onerender v1.5.0
 )
 
 // Not yet published under its own path.

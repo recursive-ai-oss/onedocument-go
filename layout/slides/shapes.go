@@ -105,6 +105,8 @@ func (b *builder) shape(page *layout.Canvas, s *presentation.Shape, inherited bo
 	// Groups are no deeper than the XML they are written in, which the parser
 	// bounds.
 	if s.Kind() == presentation.KindGroup {
+		b.groups = append(b.groups, s)
+		defer func() { b.groups = b.groups[:len(b.groups)-1] }()
 		for member := range s.Shapes() {
 			if err := b.shape(page, member, inherited); err != nil {
 				return err
@@ -144,7 +146,9 @@ func (b *builder) object(s *presentation.Shape) *Object {
 	if t := obj.Look.Transform; obj.Look.HasTransform {
 		obj.Rotation, obj.FlipH, obj.FlipV = int32(t.Rotation)%layout.FullTurn, t.FlipH, t.FlipV
 	}
-	for g := s.Parent(); g != nil; g = g.Parent() {
+	// The flips and turns of the groups apply from the innermost out.
+	for i := len(b.groups) - 1; i >= 0; i-- {
+		g := b.groups[i]
 		t, ok := g.Transform()
 		r, bounded := g.SlideBounds()
 		if !ok || !bounded || !t.FlipH && !t.FlipV && t.Rotation == 0 {

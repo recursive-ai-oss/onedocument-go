@@ -1,0 +1,165 @@
+package render
+
+import (
+	"image/color"
+	"strings"
+	"unicode/utf8"
+
+	"recursiveai.org/go/onefont"
+	"recursiveai.org/go/onerender"
+
+	"recursiveai.org/go/onedocument/layout"
+)
+
+// Block paints one block of a canvas: its fills, lines and strokes, turned and
+// clipped as it says.
+func (p *Painter) Block(b *layout.Block) {
+	if p.list == nil || p.ctx.Err() != nil {
+		return
+	}
+	m := identity
+	for _, t := range b.Turns {
+		m = mul(translate(px(t.X), px(t.Y)), turning(t.Angle), translate(-px(t.X), -px(t.Y)), m)
+	}
+	p.within(m, func() {
+		draw := func() {
+			p.Fills(b.Fills, false)
+			for _, l := range b.Lines {
+				p.Line(l)
+			}
+			p.Fills(b.Fills, true)
+			for _, s := range b.Strokes {
+				var q path
+				q.move(px(s.X1), px(s.Y1))
+				q.line(px(s.X2), px(s.Y2))
+				edge := strokeOutline(polylines(q.Path), strokeButt, px(s.Width))
+				p.fillPath(edge, onerender.FillNonZero, solid(hexColor(s.Color)))
+			}
+		}
+		if b.Clip != nil {
+			r := pxRect(*b.Clip)
+			p.clipped(rectPath(r.X, r.Y, r.W, r.H), onerender.FillNonZero, draw)
+			return
+		}
+		draw()
+	})
+}
+
+// Fills paints the filled rectangles that go over the text, or those that go
+// under it.
+func (p *Painter) Fills(fills []layout.Fill, over bool) {
+	if p.list == nil {
+		return
+	}
+	for _, f := range fills {
+		if f.Over == over && f.Color != "" {
+			p.FillRect(f.Rect, f.Color)
+		}
+	}
+}
+
+// Line paints the text of a line. The fills that belong to it, such as
+// underlines, are those of the block or page it is in.
+func (p *Painter) Line(l *layout.Line) {
+	if p.list == nil || l == nil {
+		return
+	}
+	for i := range l.Runs {
+		r := &l.Runs[i]
+		if r.Kind == layout.ObjectRun {
+			continue
+		}
+		var c color.NRGBA
+		if r.Style != nil {
+			c = hexColor(r.Style.Color)
+		} else {
+			c = color.NRGBA{A: 255}
+		}
+		if r.Leader != "" {
+			p.leader(l, r, c)
+			continue
+		}
+		p.run(r, px(r.X), px(l.Baseline-r.Raise), c)
+	}
+}
+
+func (p *Painter) face(f *onefont.Face) *onerender.FontFace {
+	if f == nil {
+		return nil
+	}
+	if face, ok := p.faces[f]; ok {
+		return face
+	}
+	face := &onerender.FontFace{Face: f}
+	p.faces[f] = face
+	return face
+}
+
+// run paints the glyphs of a run with its start on the baseline at x, y.
+func (p *Painter) run(r *layout.Run, x, y float64, c color.NRGBA) {
+	face := p.face(r.Face)
+	if face == nil || len(r.Glyphs) == 0 || !(r.Size > 0) {
+		return
+	}
+	stretch := 1.0
+	if r.Style != nil && r.Style.Scale > 0 && r.Style.Scale != 100 {
+		stretch = float64(r.Style.Scale) / 100
+	}
+	spec := onerender.GlyphRunSpec{Face: face, Size: px(r.Size), Origin: [2]float64{x, y}, Color: rgba(c),
+		Text: r.Text, RTL: r.RightToLeft}
+	for _, g := range r.Glyphs {
+		spec.Glyphs = append(spec.Glyphs, uint16(g.ID))
+		spec.X = append(spec.X, px(g.X)/stretch)
+		spec.Y = append(spec.Y, -px(g.Y))
+	}
+	// With a glyph for every character the text can be told apart glyph by
+	// glyph, which text extraction from a written file relies on.
+	if utf8.RuneCountInString(r.Text) == len(r.Glyphs) && !r.RightToLeft {
+		for i := range r.Text {
+			spec.Clusters = append(spec.Clusters, int32(i))
+		}
+	}
+	m := identity
+	if stretch != 1 {
+		m = mul(translate(x, 0), scaling(stretch, 1), translate(-x, 0))
+	}
+	p.within(m, func() { p.list.DrawGlyphRun(p.next(), spec) })
+}
+
+var leaders = map[string]string{"dot": ".", "hyphen": "-", "underscore": "_", "heavy": "_", "middleDot": "\u00b7"}
+
+// leader fills the room of a tab with its character.
+func (p *Painter) leader(l *layout.Line, r *layout.Run, c color.NRGBA) {
+	mark := leaders[r.Leader]
+	if mark == "" || r.Style == nil {
+		return
+	}
+	style := *r.Style
+	one := p.shape(mark, &style)
+	if one == nil || one.Right <= one.X {
+		return
+	}
+	step := one.Right - one.X
+	n := int(min(r.Width/step, 2000))
+	if n <= 0 {
+		return
+	}
+	if line := p.shape(strings.Repeat(mark, n), &style); line != nil {
+		for i := range line.Runs {
+			p.run(&line.Runs[i], px(r.X+line.Runs[i].X-line.X), px(l.Baseline-r.Raise), c)
+		}
+	}
+}
+
+// shape sets one line of text in one style, nil when there is no font.
+func (p *Painter) shape(text string, style *layout.Style) *layout.Line {
+	s, err := p.setter.Shape(layout.Paragraph{Spans: []layout.Span{{Text: text, Style: style}}})
+	if err != nil {
+		if p.err == nil {
+			p.err = err
+		}
+		return nil
+	}
+	line := s.Line(0, layout.Pt(1e8))
+	return &line
+}

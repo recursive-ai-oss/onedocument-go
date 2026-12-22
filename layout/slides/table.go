@@ -112,6 +112,10 @@ func (b *builder) table(page *layout.Canvas, obj *Object) error {
 		tc.Box = box
 		if color := b.fillColor(tc.Style.Fill); color != "" {
 			page.Blocks = append(page.Blocks, &layout.Block{Source: tc.Cell, Fills: []layout.Fill{{Rect: box, Color: color}}})
+		} else if k := tc.Style.Fill.Kind; k == drawing.GradientFill || k == drawing.PatternFill || k == drawing.PictureFill {
+			// A block without fills says that the cell has one that is not a
+			// single colour.
+			page.Blocks = append(page.Blocks, &layout.Block{Source: tc.Cell})
 		}
 		block := &layout.Block{Source: tc.Cell}
 		area := layout.Rect{X: box.X + tc.left, Y: box.Y + tc.top, Width: box.Width - tc.hInset, Height: box.Height - tc.topBottomIns}
