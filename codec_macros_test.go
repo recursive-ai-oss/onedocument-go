@@ -52,5 +52,8 @@ func TestConvertBinaryWorkbookWithMacros(t *testing.T) {
 		if w.Format() != c.format || (w.Package().Part("/xl/vbaProject.bin") != nil) != c.macros {
 			t.Errorf("%s: format %v", c.name, w.Format())
 		}
+		if err := w.Close(); err != nil {
+			t.Error(err)
+		}
 	}
 }
