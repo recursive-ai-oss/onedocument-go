@@ -91,7 +91,7 @@ func (n Node) addAttr(name, value string) error {
 	d := n.d
 	tag := n.startTag()
 	count := 0
-	scanAttrs(tag, int(n.rec().nameLen), func(attrSpan) bool { count++; return true })
+	scanAttrs(tag, len(n.QName()), func(attrSpan) bool { count++; return true })
 	if count >= d.lim.MaxXMLAttributes {
 		return &diag.LimitError{Limit: "MaxXMLAttributes", Max: int64(d.lim.MaxXMLAttributes), Location: diag.Location{Part: d.part}}
 	}
@@ -468,7 +468,7 @@ func (d *Document) canMove(c Node, p uint32) error {
 		prefix, _ := split(e.name())
 		err := check(prefix)
 		tag := e.startTag()
-		scanAttrs(tag, int(e.rec().nameLen), func(a attrSpan) bool {
+		scanAttrs(tag, len(e.QName()), func(a attrSpan) bool {
 			if prefix, _ := split(tag[a.name:a.nameEnd]); prefix != nil && err == nil {
 				err = check(prefix)
 			}

@@ -25,6 +25,7 @@ import (
 	"bytes"
 	"io"
 	"iter"
+	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/limits"
@@ -62,7 +63,8 @@ func newConfig(opts []Option) config {
 
 // WithBufferSize sets how many bytes a [Reader] starts by buffering; the
 // buffer grows when a token is longer. The default is 64 KiB and the least is
-// 16. [Parse] ignores it.
+// 16. A source with a Len method that reports less than 64 KiB gets no more
+// than it needs. [Parse] ignores it.
 func WithBufferSize(n int) Option { return option(func(c *config) { c.buffer = max(n, 16) }) }
 
 // WithFragment makes a [Reader] read element content rather than a document:
@@ -95,13 +97,30 @@ type node struct {
 	parent, first, last, next, prev uint32
 	buf                             uint32
 	start, tagEnd, closeStart, end  uint32
-	ns                              uint32 // index into uris
-	nameLen                         uint16
+	name                            uint32 // index into names
 	kind                            Kind
 	flags                           uint8
 }
 
 type uri struct{ written, canonical string }
+
+// qname is a name as written, in one namespace. Nodes share them, so that
+// reading a name neither scans nor allocates.
+type qname struct {
+	full  string
+	colon int32  // where the colon is, or -1
+	ns    uint32 // index into uris
+	next  uint32 // the same name in another namespace, or 0
+}
+
+func (q *qname) prefix() string { return q.full[:max(q.colon, 0)] }
+
+func (q *qname) local() string { return q.full[q.colon+1:] }
+
+// maxSharedNames bounds the table that finds a name again. A part has a few
+// hundred names at most; one that has more is hostile, and its further names
+// are stored once for every node that bears them.
+const maxSharedNames = 4096
 
 type binding struct {
 	prefix string
@@ -118,6 +137,8 @@ type Document struct {
 	nodes    []node // nodes[0] is unused, nodes[1] is the document node
 	uris     []uri  // uris[0] is "no namespace"
 	uriIndex map[string]uint32
+	names    []qname // names[0] is the empty name of nodes that have none
+	index    map[string]uint32
 	decls    map[uint32][]binding
 	tags     map[uint32][]byte // rewritten start tags, without ">" or "/>"
 	part     string
@@ -147,8 +168,13 @@ func Parse(data []byte, opts ...Option) (*Document, error) {
 		text = u
 	}
 	d := &Document{source: data, encoding: enc, bom: bom, bufs: [][]byte{text}, part: c.part, lim: c.lim,
-		uris: []uri{{}}, uriIndex: map[string]uint32{"": 0}}
-	d.nodes = make([]node, 2, min(len(text)/24+8, 1<<16))
+		uris: []uri{{}}, uriIndex: map[string]uint32{"": 0},
+		names: make([]qname, 1, min(len(text)/128+1, 32)), index: map[string]uint32{}}
+	// Markup has about one node for every "<", which sizes the table in one
+	// step. A node takes four bytes of input or more in any real part, so a
+	// part full of "<" inside comments cannot ask for more than that.
+	d.nodes = make([]node, 2, min(bytes.Count(text, []byte("<"))+8, len(text)/4+8, d.lim.MaxXMLNodes+2))
+	d.names[0].colon = -1
 	d.nodes[1] = node{kind: DocumentNode, end: uint32(len(text))}
 	dec := d.decoder(c.lim.MaxXMLDepth)
 	dec.Reset(text, true)
@@ -193,10 +219,55 @@ func (d *Document) uri(b xmltok.Binding) uint32 {
 	return i
 }
 
+// intern returns the index in names of the name full in the namespace ns.
+func (d *Document) intern(full []byte, ns uint32) uint32 {
+	i, found := d.index[string(full)]
+	for found {
+		e := &d.names[i]
+		if e.ns == ns {
+			return i
+		}
+		if e.next == 0 {
+			break
+		}
+		i = e.next
+	}
+	k := uint32(len(d.names))
+	e := qname{full: string(full), ns: ns}
+	e.colon = int32(strings.IndexByte(e.full, ':'))
+	d.names = append(d.names, e)
+	switch {
+	case len(d.index) >= maxSharedNames:
+	case found:
+		d.names[i].next = k
+	default:
+		d.index[e.full] = k
+	}
+	return k
+}
+
+// MayContain reports whether an element or processing instruction whose local
+// name is local may be anywhere in the document. False is certain: there is
+// none, so a search for one can be left out. True promises nothing; it is also
+// the answer for a document with very many different names.
+func (d *Document) MayContain(local string) bool {
+	if len(d.names) > maxSharedNames {
+		return true
+	}
+	for i := range d.names {
+		if d.names[i].local() == local {
+			return true
+		}
+	}
+	return false
+}
+
 // build appends the nodes of the decoder's input as children of parent. With
 // parent 0 the nodes are left unattached, linked as siblings, for insertion.
 func (d *Document) build(dec *xmltok.Decoder, buf, parent uint32) error {
 	cur, lastTop := parent, uint32(0)
+	// Most elements are in the namespace of the one before.
+	lastURI, lastNS := "", uint32(0)
 	add := func(n node) (uint32, error) {
 		if len(d.nodes)-2 >= d.lim.MaxXMLNodes {
 			return 0, &diag.LimitError{Limit: "MaxXMLNodes", Max: int64(d.lim.MaxXMLNodes), Location: diag.At(d.part, int64(n.start))}
@@ -238,10 +309,13 @@ func (d *Document) build(dec *xmltok.Decoder, buf, parent uint32) error {
 			cur = e.parent
 			continue
 		case xmltok.StartTag:
-			n.kind, n.nameLen = ElementNode, uint16(t.NameEnd-t.NameStart)
+			n.kind = ElementNode
 			name := dec.Bytes()[t.NameStart:t.NameEnd]
 			b, _ := dec.Lookup(name[:t.Prefix])
-			n.ns = d.uri(b)
+			if b.URI != lastURI {
+				lastURI, lastNS = b.URI, d.uri(b)
+			}
+			n.name = d.intern(name, lastNS)
 			declared := dec.Declared()
 			if len(declared) > 0 {
 				n.flags |= flagDecls
@@ -275,7 +349,7 @@ func (d *Document) build(dec *xmltok.Decoder, buf, parent uint32) error {
 		case xmltok.Comment:
 			n.kind = CommentNode
 		case xmltok.PI:
-			n.kind, n.nameLen = ProcInstNode, uint16(t.NameEnd-t.NameStart)
+			n.kind, n.name = ProcInstNode, d.intern(dec.Bytes()[t.NameStart:t.NameEnd], 0)
 		case xmltok.XMLDecl:
 			n.kind = DeclarationNode
 		}

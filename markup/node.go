@@ -149,7 +149,16 @@ func (n Node) name() []byte {
 	default:
 		return nil
 	}
-	return n.d.bufs[r.buf][from : from+uint32(r.nameLen)]
+	return n.d.bufs[r.buf][from : from+uint32(len(n.d.names[r.name].full))]
+}
+
+// named returns the entry of the node's name; that of a node without a name is
+// empty.
+func (n Node) named() *qname {
+	if n.i == 0 {
+		return &qname{colon: -1}
+	}
+	return &n.d.names[n.d.nodes[n.i].name]
 }
 
 func split(name []byte) (prefix, local []byte) {
@@ -161,18 +170,16 @@ func split(name []byte) (prefix, local []byte) {
 
 // QName returns the name of an element as written, with its prefix, or the
 // target of a processing instruction.
-func (n Node) QName() string { return string(n.name()) }
+func (n Node) QName() string { return n.named().full }
 
 // Prefix returns the namespace prefix of an element as written.
 func (n Node) Prefix() string {
-	p, _ := split(n.name())
-	return string(p)
+	return n.named().prefix()
 }
 
 // LocalName returns the local name of an element.
 func (n Node) LocalName() string {
-	_, l := split(n.name())
-	return string(l)
+	return n.named().local()
 }
 
 // NamespaceURI returns the namespace of an element as declared, which for a
@@ -181,7 +188,7 @@ func (n Node) NamespaceURI() string {
 	if n.i == 0 {
 		return ""
 	}
-	return n.d.uris[n.rec().ns].written
+	return n.d.uris[n.named().ns].written
 }
 
 // Name returns the name of an element, with Strict namespaces reported as
@@ -190,7 +197,8 @@ func (n Node) Name() Name {
 	if n.Kind() != ElementNode {
 		return Name{}
 	}
-	return Name{n.d.uris[n.rec().ns].canonical, n.LocalName()}
+	e := n.named()
+	return Name{n.d.uris[e.ns].canonical, e.local()}
 }
 
 // Is reports whether n is an element with the given namespace and local name. A
@@ -199,8 +207,8 @@ func (n Node) Is(space, local string) bool {
 	if n.Kind() != ElementNode {
 		return false
 	}
-	_, l := split(n.name())
-	return string(l) == local && n.d.uris[n.rec().ns].canonical == Canonical(space)
+	e := n.named()
+	return e.local() == local && n.d.uris[e.ns].canonical == Canonical(space)
 }
 
 // Edited reports whether the node, or anything below it, has been changed
@@ -264,7 +272,7 @@ func (n Node) InnerXML() []byte {
 		return bytes.Clone(raw[len("<!--") : len(raw)-len("-->")])
 	case ProcInstNode, DeclarationNode:
 		raw := n.raw()
-		from := len("<?") + int(r.nameLen)
+		from := len("<?") + len(n.named().full)
 		if r.kind == DeclarationNode {
 			from = len("<?xml")
 		}
@@ -371,7 +379,7 @@ func (n Node) findAttr(space, local string) (tag []byte, at attrSpan, ok bool) {
 	}
 	space = Canonical(space)
 	tag = n.startTag()
-	scanAttrs(tag, int(n.rec().nameLen), func(a attrSpan) bool {
+	scanAttrs(tag, len(n.named().full), func(a attrSpan) bool {
 		name := tag[a.name:a.nameEnd]
 		if !bytes.HasSuffix(name, []byte(local)) {
 			return true
@@ -427,7 +435,7 @@ func (n Node) Attrs() iter.Seq[Attribute] {
 			return
 		}
 		tag := n.startTag()
-		scanAttrs(tag, int(n.rec().nameLen), func(a attrSpan) bool {
+		scanAttrs(tag, len(n.named().full), func(a attrSpan) bool {
 			prefix, _ := split(tag[a.name:a.nameEnd])
 			space, local := n.attrSpace(tag[a.name:a.nameEnd])
 			return yield(Attribute{Name{space, string(local)}, string(prefix), attrValue(tag[a.value:a.valueEnd])})
@@ -470,14 +478,19 @@ func (n Node) appendText(dst []byte) []byte {
 // feeds in all of them (XML 1.0, 2.11); [Node.XML] gives the bytes as written.
 func (n Node) Text() string {
 	switch n.Kind() {
-	case TextNode, CDATANode:
+	case TextNode:
+		if raw := n.raw(); !xmltok.NeedsText(raw) {
+			return string(raw)
+		}
+		return string(n.appendText(nil))
+	case CDATANode:
 		return string(n.appendText(nil))
 	case CommentNode:
 		r := n.rec()
 		return string(xmltok.AppendLines(nil, n.d.bufs[r.buf][r.start+4:r.end-3]))
 	case ProcInstNode:
 		r := n.rec()
-		data := n.d.bufs[r.buf][r.start+2+uint32(r.nameLen) : r.end-2]
+		data := n.d.bufs[r.buf][r.start+2+uint32(len(n.named().full)) : r.end-2]
 		return strings.TrimLeft(string(xmltok.AppendLines(nil, data)), " \t\n")
 	case ElementNode, DocumentNode:
 		// The common case of one text child needs one allocation.

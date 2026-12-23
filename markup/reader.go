@@ -96,6 +96,11 @@ func (r *Reader) start() {
 		size := r.cfg.buffer
 		if size == 0 {
 			size = firstBuffer
+			// A source that says how much is left needs no more than that, and
+			// one byte to find its end. Most parts of a package are small.
+			if s, ok := r.src.(interface{ Len() int }); ok {
+				size = max(min(size, s.Len()+1), 512)
+			}
 		}
 		r.buf = make([]byte, size)
 		r.fill()
@@ -399,7 +404,8 @@ func (r *Reader) Element() (Node, error) {
 	if tooLarge {
 		return Node{}, limits.Exceeded("MaxPartSize", r.cfg.lim.MaxPartSize, diag.Location{Part: r.cfg.part})
 	}
-	d := &Document{part: r.cfg.part, lim: r.cfg.lim, uris: []uri{{}}, uriIndex: map[string]uint32{"": 0}}
+	d := &Document{part: r.cfg.part, lim: r.cfg.lim, uris: []uri{{}}, uriIndex: map[string]uint32{"": 0},
+		names: []qname{{colon: -1}}, index: map[string]uint32{}}
 	text := append([]byte(nil), r.captured...)
 	d.source, d.bufs = text, [][]byte{text}
 	d.nodes = []node{{}, {kind: DocumentNode, end: uint32(len(text)), flags: flagDecls}}

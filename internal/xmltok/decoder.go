@@ -60,6 +60,7 @@ type Binding struct {
 type frame struct {
 	name, nameLen int // in names
 	binds         int // number of bindings before this element
+	prefix        int // length of the name's prefix
 }
 
 // ErrShort reports that the buffer ends inside a token and more input may
@@ -94,6 +95,12 @@ type Decoder struct {
 	attrs []Attr
 	tmp   []byte
 
+	// The prefix looked up last and its binding, or -1: most names of a part
+	// have the same one. Every change of the bindings forgets it.
+	last     string
+	lastBind int
+	lastOK   bool
+
 	started, rootSeen bool
 	popPending        bool // the bindings of a finished element are still visible
 	popTo             int
@@ -125,6 +132,7 @@ func (d *Decoder) Declare(prefix, uri string) {
 		canon = d.Canon(uri)
 	}
 	d.index[prefix] = len(d.binds)
+	d.lastOK = false
 	d.binds = append(d.binds, Binding{Prefix: prefix, URI: uri, Canon: canon, prev: prev})
 }
 
@@ -171,16 +179,32 @@ func (d *Decoder) InScope() []Binding { return d.binds }
 // namespace). After an end tag or empty-element tag the element's own
 // declarations stay in scope until the next call of Next.
 func (d *Decoder) Lookup(prefix []byte) (Binding, bool) {
-	i, ok := d.index[string(prefix)]
-	if !ok || i < 0 {
+	i := d.binding(prefix)
+	if i < 0 {
 		return Binding{}, false
 	}
 	return d.binds[i], true
 }
 
+// binding returns the index of the innermost binding of prefix, or -1.
+func (d *Decoder) binding(prefix []byte) int {
+	if d.lastOK && string(prefix) == d.last {
+		return d.lastBind
+	}
+	i, ok := d.index[string(prefix)]
+	if !ok || i < 0 {
+		return -1
+	}
+	d.last, d.lastBind, d.lastOK = d.binds[i].Prefix, i, true
+	return i
+}
+
 func (d *Decoder) pop(to int) {
 	for i := len(d.binds) - 1; i >= to; i-- {
 		d.index[d.binds[i].Prefix] = d.binds[i].prev
+	}
+	if to < len(d.binds) {
+		d.lastOK = false
 	}
 	d.binds = d.binds[:to]
 }
@@ -284,6 +308,9 @@ var textClass, anyClass [256]uint8
 // nameByte marks the ASCII bytes of names: 1 may start one, 2 may continue one.
 var nameByte [128]uint8
 
+// nameASCII marks the ASCII characters of a name part: a name without the colon.
+var nameASCII [256]bool
+
 func init() {
 	for c := 0; c < 256; c++ {
 		switch {
@@ -303,6 +330,9 @@ func init() {
 		nameByte[c] = 2
 	}
 	nameByte['-'], nameByte['.'] = 2, 2
+	for c, class := range nameByte {
+		nameASCII[c] = class != 0 && c != ':'
+	}
 }
 
 // isChar is the Char production of XML 1.0 for non-ASCII runes.
@@ -342,6 +372,13 @@ func (d *Decoder) chars(from, to int) error {
 	return nil
 }
 
+// plain8 reports whether the eight bytes of b need no second look in text.
+func plain8(b []byte) bool {
+	_ = b[7]
+	return textClass[b[0]]|textClass[b[1]]|textClass[b[2]]|textClass[b[3]]|
+		textClass[b[4]]|textClass[b[5]]|textClass[b[6]]|textClass[b[7]] == cPlain
+}
+
 func (d *Decoder) text() (Token, error) {
 	b, i := d.buf, d.pos
 	end := bytes.IndexByte(b[i:], '<')
@@ -361,6 +398,10 @@ func (d *Decoder) text() (Token, error) {
 		}
 	}
 	for i < end {
+		if i+8 <= end && plain8(b[i:i+8]) {
+			i += 8
+			continue
+		}
 		switch textClass[b[i]] {
 		case cPlain:
 			i++
@@ -480,6 +521,9 @@ func decodeLongReference(b []byte) (rune, int) {
 // name scans a Name starting at i and returns its end and prefix length.
 // Unless ncName is set it must be a qualified name.
 func (d *Decoder) name(i int, ncName bool) (end, prefix int, err error) {
+	if end, prefix, ok := d.asciiName(i, ncName); ok {
+		return end, prefix, nil
+	}
 	b, start := d.buf, i
 	colons := 0
 	first := true // at the start of the name or of its local part
@@ -525,6 +569,29 @@ func (d *Decoder) name(i int, ncName bool) (end, prefix int, err error) {
 		return 0, 0, d.fail("xml.invalid-name", start, "a name is missing or incomplete")
 	}
 	return i, prefix, nil
+}
+
+// asciiName is name for the usual case, a well-formed name in ASCII with more
+// input after it. Anything else it leaves to name, errors included.
+func (d *Decoder) asciiName(i int, ncName bool) (end, prefix int, ok bool) {
+	b := d.buf
+	part := func(j int) (int, bool) {
+		if j >= len(b) || b[j] >= 0x80 || nameByte[b[j]] != 1 || b[j] == ':' {
+			return j, false
+		}
+		for j++; j < len(b) && nameASCII[b[j]]; j++ {
+		}
+		return j, true
+	}
+	end, ok = part(i)
+	if ok && !ncName && end < len(b) && b[end] == ':' {
+		prefix = end - i
+		end, ok = part(end + 1)
+	}
+	if !ok || end >= len(b) || b[end] >= 0x80 || nameByte[b[end]] != 0 || end-i > d.MaxName {
+		return 0, 0, false
+	}
+	return end, prefix, true
 }
 
 // isNameStart and isNameOnly are the non-ASCII parts of the NameStartChar and
@@ -605,6 +672,10 @@ func (d *Decoder) startTag() (Token, error) {
 		}
 		a.ValueEnd = a.Value + n
 		for k := a.Value; k < a.ValueEnd; {
+			if k+8 <= a.ValueEnd && plain8(b[k:k+8]) {
+				k += 8
+				continue
+			}
 			switch textClass[b[k]] {
 			case cPlain, cBracket:
 				k++
@@ -663,7 +734,7 @@ func (d *Decoder) startTag() (Token, error) {
 	if t.SelfClosing {
 		d.popPending, d.popTo = true, mark
 	} else {
-		d.stack = append(d.stack, frame{name: len(d.names), nameLen: t.NameEnd - t.NameStart, binds: mark})
+		d.stack = append(d.stack, frame{name: len(d.names), nameLen: t.NameEnd - t.NameStart, binds: mark, prefix: t.Prefix})
 		d.names = append(d.names, b[t.NameStart:t.NameEnd]...)
 	}
 	return t, nil
@@ -718,7 +789,7 @@ func (d *Decoder) resolve(i, prefix int, element bool) error {
 		}
 		return nil
 	}
-	if j, ok := d.index[string(p)]; !ok || j < 0 {
+	if d.binding(p) < 0 {
 		return d.fail("xml.unbound-prefix", i, "an undeclared namespace prefix")
 	}
 	return nil
@@ -741,6 +812,16 @@ func (d *Decoder) sameAttr(a, b Attr) bool {
 func (d *Decoder) endTag() (Token, error) {
 	b := d.buf
 	t := Token{Kind: EndTag, Start: d.pos, NameStart: d.pos + 2}
+	// The usual end tag is the open element's name, checked when it was opened,
+	// and ">".
+	if n := len(d.stack) - 1; n >= 0 {
+		f := d.stack[n]
+		if e := t.NameStart + f.nameLen; e < len(b) && b[e] == '>' && string(b[t.NameStart:e]) == string(d.names[f.name:f.name+f.nameLen]) {
+			t.NameEnd, t.Prefix, t.End = e, f.prefix, e+1
+			d.closeElement(n)
+			return t, nil
+		}
+	}
 	end, prefix, err := d.name(t.NameStart, false)
 	if err != nil {
 		return t, err
@@ -758,10 +839,15 @@ func (d *Decoder) endTag() (Token, error) {
 	if n < 0 || !bytes.Equal(d.names[d.stack[n].name:d.stack[n].name+d.stack[n].nameLen], b[t.NameStart:t.NameEnd]) {
 		return t, d.fail("xml.mismatched-end-tag", t.Start, "an end tag does not match the open element")
 	}
+	d.closeElement(n)
+	return t, nil
+}
+
+// closeElement leaves the innermost open element, which is d.stack[n].
+func (d *Decoder) closeElement(n int) {
 	d.popPending, d.popTo = true, d.stack[n].binds
 	d.names = d.names[:d.stack[n].name]
 	d.stack = d.stack[:n]
-	return t, nil
 }
 
 // find returns the offset of sep at or after from.

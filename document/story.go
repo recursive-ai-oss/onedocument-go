@@ -330,6 +330,9 @@ func (d *Document) Stories() ([]*Story, error) {
 	var out []*Story
 	for _, s := range base {
 		out = append(out, s)
+		if !mayHoldBoxes(s.node) {
+			continue
+		}
 		for p := range s.Paragraphs() {
 			for b := range p.TextBoxes() {
 				out = append(out, b)

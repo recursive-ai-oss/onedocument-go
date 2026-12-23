@@ -173,7 +173,7 @@ func (rw *Rewrite) startTag(e Node) (tag []byte, changed bool, err error) {
 	}
 	var out []byte
 	done := 0 // of tag, when out is being built
-	scanAttrs(tag, int(e.rec().nameLen), func(a attrSpan) bool {
+	scanAttrs(tag, len(e.QName()), func(a attrSpan) bool {
 		name := tag[a.name:a.nameEnd]
 		prefix, _ := split(name)
 		if string(name) == "xmlns" || string(prefix) == "xmlns" {
@@ -214,7 +214,7 @@ func (e Node) prefixesUsed(tag []byte, use func(string)) {
 	prefix, _ := split(e.name())
 	use(string(prefix))
 	choice := e.Is(CompatibilityNamespace, "Choice")
-	scanAttrs(tag, int(e.rec().nameLen), func(a attrSpan) bool {
+	scanAttrs(tag, len(e.QName()), func(a attrSpan) bool {
 		name := tag[a.name:a.nameEnd]
 		prefix, local := split(name)
 		if string(name) == "xmlns" || string(prefix) == "xmlns" {

@@ -57,7 +57,8 @@ func (x *extractor) paragraph(b *strings.Builder, p Paragraph) {
 			}
 			return true
 		}
-		for it := range r.items(x.opts.Deleted) {
+		// Called, not ranged over: the body then stays off the heap.
+		r.eachItem(x.opts.Deleted, func(it Item) bool {
 			switch it.Kind {
 			case FieldBeginItem:
 				x.fields = append(x.fields, true)
@@ -77,7 +78,8 @@ func (x *extractor) paragraph(b *strings.Builder, p Paragraph) {
 					}
 				}
 			}
-		}
+			return true
+		})
 		return true
 	})
 }
@@ -134,7 +136,7 @@ func (x *extractor) cell(b *strings.Builder, c container) {
 }
 
 func (x *extractor) boxes(b *strings.Builder, p Paragraph) {
-	if x.noBoxes {
+	if x.noBoxes || !mayHoldBoxes(p.node) {
 		return
 	}
 	for box := range p.TextBoxes() {
@@ -268,6 +270,11 @@ func (d *Document) WriteTextContext(ctx context.Context, w io.Writer, opts ...te
 			continue
 		}
 		var b strings.Builder
+		// The text of a part is seldom a quarter of its markup: room for that
+		// spares the builder most of its growing.
+		if start, end, ok := s.node.Span(); ok {
+			b.Grow(int(end-start) / 4)
+		}
 		x.fields = nil
 		x.blocks(&b, s.container)
 		if err := emit(s.part, b.String()); err != nil {

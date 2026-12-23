@@ -356,6 +356,9 @@ func (p Paragraph) Remove() error {
 // and older readers, is yielded once.
 func (p Paragraph) TextBoxes() iter.Seq[*Story] {
 	return func(yield func(*Story) bool) {
+		if !mayHoldBoxes(p.node) {
+			return
+		}
 		p.walkInline(func(r Run, _ markup.Node) bool {
 			if r.node.IsZero() {
 				return true
@@ -373,6 +376,13 @@ func (p Paragraph) TextBoxes() iter.Seq[*Story] {
 			return true
 		})
 	}
+}
+
+// mayHoldBoxes reports false when no text box is anywhere in the part that
+// holds n, which spares a search of every paragraph.
+func mayHoldBoxes(n markup.Node) bool {
+	d := n.Document()
+	return d != nil && d.MayContain("txbxContent")
 }
 
 // findBoxes returns the w:txbxContent elements below n, not looking inside

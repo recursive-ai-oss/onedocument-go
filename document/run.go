@@ -303,86 +303,89 @@ func (r Run) Items() iter.Seq[Item] {
 
 // items is Items, and with deleted also the text and codes of deletions.
 func (r Run) items(deleted bool) iter.Seq[Item] {
-	return func(yield func(Item) bool) {
-		for c := range kids(r.node) {
-			it := Item{d: r.p.d, part: r.p.part, node: c}
-			name := wName(c)
-			if deleted && name == "delText" {
-				name = "t"
-			} else if deleted && name == "delInstrText" {
-				name = "instrText"
-			}
-			switch name {
-			case "t":
-				it.Kind, it.Text = TextItem, c.Text()
-			case "ruby":
-				// The base of a phonetic guide is the text; the guide itself
-				// is an annotation.
-				it.Kind, it.Text = TextItem, textBelow(child(c, "rubyBase"))
-			case "tab":
-				it.Kind = TabItem
-			case "ptab":
-				it.Kind = PositionalTabItem
-			case "br":
-				switch attrS(c, "type") {
-				case "page":
-					it.Kind = PageBreakItem
-				case "column":
-					it.Kind = ColumnBreakItem
-				default:
-					it.Kind = LineBreakItem
-				}
-			case "cr":
+	// Small enough to be inlined, so that ranging over it allocates nothing.
+	return func(yield func(Item) bool) { r.eachItem(deleted, yield) }
+}
+
+func (r Run) eachItem(deleted bool, yield func(Item) bool) {
+	for c := range kids(r.node) {
+		it := Item{d: r.p.d, part: r.p.part, node: c}
+		name := wName(c)
+		if deleted && name == "delText" {
+			name = "t"
+		} else if deleted && name == "delInstrText" {
+			name = "instrText"
+		}
+		switch name {
+		case "t":
+			it.Kind, it.Text = TextItem, c.Text()
+		case "ruby":
+			// The base of a phonetic guide is the text; the guide itself
+			// is an annotation.
+			it.Kind, it.Text = TextItem, textBelow(child(c, "rubyBase"))
+		case "tab":
+			it.Kind = TabItem
+		case "ptab":
+			it.Kind = PositionalTabItem
+		case "br":
+			switch attrS(c, "type") {
+			case "page":
+				it.Kind = PageBreakItem
+			case "column":
+				it.Kind = ColumnBreakItem
+			default:
 				it.Kind = LineBreakItem
-			case "noBreakHyphen":
-				it.Kind = NoBreakHyphenItem
-			case "softHyphen":
-				it.Kind = SoftHyphenItem
-			case "sym":
-				it.Kind = SymbolItem
-				if n, err := strconv.ParseUint(attrS(c, "char"), 16, 21); err == nil {
-					it.Text = string(rune(n))
-				}
-			case "drawing":
-				it.Kind = DrawingItem
-			case "pict", "object":
-				it.Kind = VMLItem
-			case "fldChar":
-				switch attrS(c, "fldCharType") {
-				case "begin":
-					it.Kind = FieldBeginItem
-				case "separate":
-					it.Kind = FieldSeparateItem
-				case "end":
-					it.Kind = FieldEndItem
-				}
-			case "instrText":
-				it.Kind, it.Text = FieldInstructionItem, c.Text()
-			case "footnoteReference":
-				it.Kind = FootnoteReferenceItem
-				if !deleted && r.p.d != nil {
-					r.p.d.checkReference("footnote", r.p.part, c)
-				}
-			case "endnoteReference":
-				it.Kind = EndnoteReferenceItem
-				if !deleted && r.p.d != nil {
-					r.p.d.checkReference("endnote", r.p.part, c)
-				}
-			case "commentReference":
-				it.Kind = CommentReferenceItem
-				if !deleted && r.p.d != nil {
-					r.p.d.checkReference("comment", r.p.part, c)
-				}
-			case "footnoteRef", "endnoteRef":
-				it.Kind = NoteMarkItem
-			case "pgNum":
-				it.Kind = PageNumberItem
-			case "lastRenderedPageBreak":
-				it.Kind = RenderedPageBreakItem
 			}
-			if it.Kind != 0 && !yield(it) {
-				return
+		case "cr":
+			it.Kind = LineBreakItem
+		case "noBreakHyphen":
+			it.Kind = NoBreakHyphenItem
+		case "softHyphen":
+			it.Kind = SoftHyphenItem
+		case "sym":
+			it.Kind = SymbolItem
+			if n, err := strconv.ParseUint(attrS(c, "char"), 16, 21); err == nil {
+				it.Text = string(rune(n))
 			}
+		case "drawing":
+			it.Kind = DrawingItem
+		case "pict", "object":
+			it.Kind = VMLItem
+		case "fldChar":
+			switch attrS(c, "fldCharType") {
+			case "begin":
+				it.Kind = FieldBeginItem
+			case "separate":
+				it.Kind = FieldSeparateItem
+			case "end":
+				it.Kind = FieldEndItem
+			}
+		case "instrText":
+			it.Kind, it.Text = FieldInstructionItem, c.Text()
+		case "footnoteReference":
+			it.Kind = FootnoteReferenceItem
+			if !deleted && r.p.d != nil {
+				r.p.d.checkReference("footnote", r.p.part, c)
+			}
+		case "endnoteReference":
+			it.Kind = EndnoteReferenceItem
+			if !deleted && r.p.d != nil {
+				r.p.d.checkReference("endnote", r.p.part, c)
+			}
+		case "commentReference":
+			it.Kind = CommentReferenceItem
+			if !deleted && r.p.d != nil {
+				r.p.d.checkReference("comment", r.p.part, c)
+			}
+		case "footnoteRef", "endnoteRef":
+			it.Kind = NoteMarkItem
+		case "pgNum":
+			it.Kind = PageNumberItem
+		case "lastRenderedPageBreak":
+			it.Kind = RenderedPageBreakItem
+		}
+		if it.Kind != 0 && !yield(it) {
+			return
 		}
 	}
 }
