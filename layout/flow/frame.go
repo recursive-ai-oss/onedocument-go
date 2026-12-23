@@ -69,7 +69,7 @@ func (f *flow) frame(paras []*paraBlock) {
 	width := p.w
 	if width == 0 {
 		for _, pb := range paras {
-			_, widest := pb.shaped.Widths()
+			_, widest := pb.text().Widths()
 			width = max(width, widest)
 		}
 		width = min(width, f.width())

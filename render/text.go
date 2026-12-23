@@ -134,6 +134,8 @@ func (p *Painter) run(r *layout.Run, x, y float64, c color.NRGBA) {
 	}
 	spec := onerender.GlyphRunSpec{Face: face, Size: px(r.Size), Origin: [2]float64{x, y}, Color: rgba(c),
 		Text: r.Text, RTL: r.RightToLeft}
+	n := len(r.Glyphs)
+	spec.Glyphs, spec.X, spec.Y = make([]uint16, 0, n), make([]float64, 0, n), make([]float64, 0, n)
 	for _, g := range r.Glyphs {
 		spec.Glyphs = append(spec.Glyphs, uint16(g.ID))
 		spec.X = append(spec.X, px(g.X)/stretch)
@@ -146,10 +148,12 @@ func (p *Painter) run(r *layout.Run, x, y float64, c color.NRGBA) {
 		clustered = clustered || g.Cluster != 0
 	}
 	if clustered {
+		spec.Clusters = make([]int32, 0, n)
 		for _, g := range r.Glyphs {
 			spec.Clusters = append(spec.Clusters, int32(g.Cluster))
 		}
 	} else if utf8.RuneCountInString(r.Text) == len(r.Glyphs) && !r.RightToLeft {
+		spec.Clusters = make([]int32, 0, n)
 		for i := range r.Text {
 			spec.Clusters = append(spec.Clusters, int32(i))
 		}

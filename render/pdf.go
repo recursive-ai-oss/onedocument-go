@@ -58,8 +58,39 @@ func (d *Document) WritePDFContext(ctx context.Context, w io.Writer, o PDFOption
 		return err
 	}
 	if len(d.Pages) == 0 {
-		return diag.NewError(diag.ErrInvalid, "render.no-pages", diag.Location{}, "there is no page to write")
+		return noPages()
 	}
+	file, err := d.newPDF(ctx, o)
+	if err != nil {
+		return err
+	}
+	for i, page := range d.Pages {
+		if err := addPDFPage(file, i, page); err != nil {
+			return err
+		}
+	}
+	if _, err := file.Finish(w); err != nil {
+		return pdfError(err)
+	}
+	return nil
+}
+
+func noPages() error {
+	return diag.NewError(diag.ErrInvalid, "render.no-pages", diag.Location{}, "there is no page to write")
+}
+
+func pdfError(err error) error {
+	switch {
+	case errors.Is(err, onerender.ErrLimit) || errors.Is(err, onerender.ErrInvalidArgument):
+		return diag.NewError(diag.ErrLimit, "render.pdf", diag.Location{}, err.Error())
+	case errors.Is(err, pdf.ErrRender):
+		return diag.NewError(diag.ErrUnsupported, "render.pdf-profile", diag.Location{}, err.Error())
+	}
+	return err
+}
+
+// newPDF starts the file that the pages of d go into.
+func (d *Document) newPDF(ctx context.Context, o PDFOptions) (*pdf.Writer, error) {
 	if o.Title == "" {
 		o.Title = d.Title
 	}
@@ -77,15 +108,6 @@ func (d *Document) WritePDFContext(ctx context.Context, w io.Writer, o PDFOption
 	if o.Profile&PDFA2a != 0 {
 		profile |= pdf.PDFA2a
 	}
-	fail := func(err error) error {
-		switch {
-		case errors.Is(err, onerender.ErrLimit) || errors.Is(err, onerender.ErrInvalidArgument):
-			return diag.NewError(diag.ErrLimit, "render.pdf", diag.Location{}, err.Error())
-		case errors.Is(err, pdf.ErrRender):
-			return diag.NewError(diag.ErrUnsupported, "render.pdf-profile", diag.Location{}, err.Error())
-		}
-		return err
-	}
 	file, err := pdf.NewWriterContext(ctx, pdf.Options{
 		Metadata: pdf.Metadata{Title: o.Title, Author: o.Author, Subject: o.Subject, Keywords: o.Keywords, Language: o.Language},
 		Profile:  profile, Untagged: o.Untagged, Uncompressed: o.Uncompressed,
@@ -93,25 +115,25 @@ func (d *Document) WritePDFContext(ctx context.Context, w io.Writer, o PDFOption
 		Links: pdf.LinksAll, Pixels: d, MaxPages: DefaultMaxPages,
 	})
 	if err != nil {
-		return fail(err)
+		return nil, pdfError(err)
 	}
-	for i, page := range d.Pages {
-		if err := file.AddPage(page.List, px(page.Width), px(page.Height)); err != nil {
-			return fail(err)
-		}
-		for _, a := range page.anchors {
-			if err := file.AddDestination(a.name, i, a.y); err != nil {
-				return fail(err)
-			}
-		}
-		for _, h := range page.headings {
-			if err := file.AddBookmark(h.title, h.level, i, h.y); err != nil {
-				return fail(err)
-			}
+	return file, nil
+}
+
+// addPDFPage writes page i of the file.
+func addPDFPage(file *pdf.Writer, i int, page *Page) error {
+	if err := file.AddPage(page.List, px(page.Width), px(page.Height)); err != nil {
+		return pdfError(err)
+	}
+	for _, a := range page.anchors {
+		if err := file.AddDestination(a.name, i, a.y); err != nil {
+			return pdfError(err)
 		}
 	}
-	if _, err := file.Finish(w); err != nil {
-		return fail(err)
+	for _, h := range page.headings {
+		if err := file.AddBookmark(h.title, h.level, i, h.y); err != nil {
+			return pdfError(err)
+		}
 	}
 	return nil
 }

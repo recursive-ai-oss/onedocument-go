@@ -230,7 +230,8 @@ func (t *tableBlock) measure() {
 				for _, bl := range c.blocks {
 					switch b := bl.(type) {
 					case *paraBlock:
-						n, w := b.shaped.Widths()
+						n, w := b.text().Widths()
+						b.release()
 						lo, hi = max(lo, n), max(hi, w)
 					case *tableBlock:
 						b.measure()
@@ -495,6 +496,12 @@ func (t *tableBlock) layout(room layout.Length) *tableLayout {
 			}
 			left, right := c.padding()
 			cl.frags, cl.content = stack(c.blocks, max(layout.Point, cl.w-left-right))
+			// The lines are kept, not what they were made from.
+			for _, bl := range c.blocks {
+				if p, ok := bl.(*paraBlock); ok {
+					p.release()
+				}
+			}
 			rl.cells = append(rl.cells, cl)
 			rl.topB = max(rl.topB, cl.draw[sideTop].width)
 			rl.span = max(rl.span, c.rows)

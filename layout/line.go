@@ -255,13 +255,22 @@ func (s *Shaped) placedLabel() (x, textStart Length) {
 }
 
 // Len is the position past the last line.
-func (s *Shaped) Len() int { return len(s.clusters) }
+func (s *Shaped) Len() int {
+	if s.long != nil {
+		return s.long.total()
+	}
+	return len(s.clusters)
+}
 
 // Line breaks off the line that starts at position at, 0 for the first, in a
 // text area of the given width. Its Next is where the following line starts,
 // and Last tells that there is none. The widths of the lines of a paragraph
 // need not be equal.
 func (s *Shaped) Line(at int, width Length) Line {
+	if s.long != nil {
+		l, _ := s.long.line(at, func(s *Shaped, at int) (Line, bool) { return s.Line(at, width), true })
+		return l
+	}
 	n := len(s.clusters)
 	at = max(0, min(at, n))
 	s = s.fitMath(at, width)
@@ -719,6 +728,9 @@ func (s *Shaped) measure(l *Line, at, end int, hasLabel bool) {
 // Widths returns the narrowest width the paragraph can be set in without
 // breaking a word, and the width it takes when nothing wraps.
 func (s *Shaped) Widths() (narrowest, widest Length) {
+	if s.long != nil {
+		return s.long.widths()
+	}
 	indent := max(0, s.p.IndentStart+s.p.IndentEnd)
 	first := max(0, s.p.FirstLine)
 	var word, spaces Length

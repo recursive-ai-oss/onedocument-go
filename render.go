@@ -7,6 +7,7 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/internal/pagesink"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/render"
 	"recursiveai.org/go/onedocument/render/pages"
@@ -113,6 +114,12 @@ func (f *File) Paint(ctx context.Context, opts ...Option) (*render.Document, err
 }
 
 func (f *File) renderTo(ctx context.Context, w io.Writer, to format.Format) (*diag.LossReport, error) {
+	// A PDF file of every page is written as the pages are painted.
+	var stream *pagesink.PDF
+	if to == format.PDF && f.paint.pages == "" {
+		stream = &pagesink.PDF{W: w, Options: f.paint.pdf}
+		ctx = pagesink.WithPDF(ctx, stream)
+	}
 	painted, err := f.Paint(ctx)
 	if err != nil {
 		return nil, err
@@ -131,6 +138,9 @@ func (f *File) renderTo(ctx context.Context, w io.Writer, to format.Format) (*di
 	image := f.paint.image
 	switch to {
 	case format.PDF:
+		if stream != nil && stream.Done {
+			return report, nil
+		}
 		return report, chosen.WritePDFContext(ctx, w, f.paint.pdf)
 	case format.SVG:
 		return report, chosen.WriteSVGContext(ctx, w, 0, f.paint.svg)

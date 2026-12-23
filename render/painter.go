@@ -9,6 +9,9 @@ import (
 
 	"recursiveai.org/go/onefont"
 	"recursiveai.org/go/onerender"
+	"recursiveai.org/go/onerender/pdf"
+
+	"recursiveai.org/go/onedocument/internal/pagesink"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/layout"
@@ -34,6 +37,10 @@ type Painter struct {
 	depth    int
 	tags     uint16
 	anchored map[string]bool
+
+	// stream, when set, takes each page as the next one starts.
+	stream *pagesink.PDF
+	file   *pdf.Writer
 }
 
 // NewPainter starts a document without pages.
@@ -42,11 +49,14 @@ func NewPainter(ctx context.Context, options ...Option) *Painter {
 	return &Painter{ctx: ctx, cfg: c, doc: &Document{localLinks: c.LocalLinks}, setter: c.Fonts.Setter(),
 		faces: map[*onefont.Face]*onerender.FontFace{}, cache: map[pictureKey]*picture{},
 		budget: maxDocumentPixels, found: map[Condition]bool{},
-		owners: map[any]uint32{}, anchored: map[string]bool{}}
+		owners: map[any]uint32{}, anchored: map[string]bool{}, stream: pagesink.PDFFrom(ctx)}
 }
 
 // AddPage starts a page of the given size.
 func (p *Painter) AddPage(width, height layout.Length) {
+	if p.stream != nil {
+		p.flush()
+	}
 	p.list = onerender.NewDisplayList()
 	p.doc.Pages = append(p.doc.Pages, &Page{Width: width, Height: height, List: p.list})
 }
@@ -63,10 +73,14 @@ func (p *Painter) Finish() (*Document, error) {
 	if err := p.ctx.Err(); err != nil {
 		return nil, err
 	}
-	for _, page := range p.doc.Pages {
-		if err := page.List.Validate(); err != nil {
-			return nil, listError(err)
+	if p.stream == nil {
+		for _, page := range p.doc.Pages {
+			if err := page.List.Validate(); err != nil {
+				return nil, listError(err)
+			}
 		}
+	} else if err := p.close(); err != nil {
+		return nil, err
 	}
 	for c := range p.found {
 		p.doc.Conditions = append(p.doc.Conditions, c)
@@ -79,6 +93,43 @@ func (p *Painter) Finish() (*Document, error) {
 func (p *Painter) next() onerender.ItemID {
 	p.id++
 	return p.id
+}
+
+// flush writes the last page to the file and drops what it holds. A failure is
+// kept for Finish.
+func (p *Painter) flush() {
+	n := len(p.doc.Pages)
+	if n == 0 || p.err != nil {
+		return
+	}
+	page := p.doc.Pages[n-1]
+	if err := page.List.Validate(); err != nil {
+		p.err = listError(err)
+		return
+	}
+	if p.file == nil {
+		o, _ := p.stream.Options.(PDFOptions)
+		if p.file, p.err = p.doc.newPDF(p.ctx, o); p.err != nil {
+			return
+		}
+	}
+	p.err = addPDFPage(p.file, n-1, page)
+	page.List, page.headings, page.anchors = nil, nil, nil
+}
+
+// close writes what is left of a streamed file.
+func (p *Painter) close() error {
+	if len(p.doc.Pages) == 0 {
+		return noPages()
+	}
+	if p.flush(); p.err != nil {
+		return p.err
+	}
+	if _, err := p.file.Finish(p.stream.W); err != nil {
+		return pdfError(err)
+	}
+	p.stream.Done = true
+	return nil
 }
 
 // The display list is in CSS pixels, three quarters of a point.

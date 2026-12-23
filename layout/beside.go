@@ -5,6 +5,9 @@ package layout
 // the stretch holds less than least of the room between the indents, or not
 // even a word.
 func (s *Shaped) LineBeside(at int, width, from, to, least Length) (l Line, ok bool) {
+	if s.long != nil {
+		return s.long.line(at, func(s *Shaped, at int) (Line, bool) { return s.LineBeside(at, width, from, to, least) })
+	}
 	p := &s.p
 	// The indents at the left and right of this line.
 	first := p.IndentStart

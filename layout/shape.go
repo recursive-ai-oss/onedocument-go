@@ -72,6 +72,10 @@ type Shaped struct {
 	markItem   item
 	hyphens    map[int32]Run // by item, for the optional hyphens
 	subs       []Substitution
+
+	// long is set for a paragraph shaped in windows, and then only p is set
+	// beside it.
+	long *window
 }
 
 type shapedLabel struct {
@@ -82,7 +86,14 @@ type shapedLabel struct {
 
 // Substitutions returns the families that were asked for and not found, once
 // each.
-func (s *Shaped) Substitutions() []Substitution { return s.subs }
+func (s *Shaped) Substitutions() []Substitution {
+	if w := s.long; w != nil {
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		return slices.Clone(w.subs)
+	}
+	return s.subs
+}
 
 var plainStyle = &Style{}
 
@@ -299,6 +310,13 @@ func (sh *shaper) glyphsOf(dst []glyph, clusters []int, text string, it *item) (
 func (f *Fonts) Shape(p Paragraph) (*Shaped, error) { return f.shape(p, newFontCache()) }
 
 func (f *Fonts) shape(p Paragraph, cache *fontCache) (*Shaped, error) {
+	if long(&p) {
+		return f.shapeLong(p, cache)
+	}
+	return f.shapeWhole(p, cache)
+}
+
+func (f *Fonts) shapeWhole(p Paragraph, cache *fontCache) (*Shaped, error) {
 	s := &Shaped{p: p}
 	sh := &shaper{s: s, fonts: f, cache: cache, asked: map[string]bool{}}
 

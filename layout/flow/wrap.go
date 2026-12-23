@@ -11,7 +11,7 @@ import "recursiveai.org/go/onedocument/layout"
 func around(p *paraBlock, excl []exclusion, at int, colX, width, top, room layout.Length) (out []frag, all bool) {
 	var y layout.Length
 	for over := 0; over < 2; {
-		plain := p.shaped.Line(at, width)
+		plain := p.text().Line(at, width)
 		f := decorate(p, &plain, width)
 		h := f.h
 		stretches, taken := free(excl, colX, width, top+y, top+y+max(h, 1))
@@ -70,7 +70,7 @@ func row(p *paraBlock, stretches []stretch, at int, colX, width layout.Length) (
 	var frags []frag
 	var baseline layout.Length
 	for _, s := range stretches {
-		l, fits := p.shaped.LineBeside(at, width, s.from-colX, s.to-colX, minStretch)
+		l, fits := p.text().LineBeside(at, width, s.from-colX, s.to-colX, minStretch)
 		if !fits {
 			continue
 		}

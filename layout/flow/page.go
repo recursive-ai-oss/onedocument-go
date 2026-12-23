@@ -1,6 +1,8 @@
 package flow
 
 import (
+	"cmp"
+	"recursiveai.org/go/onedocument/internal/pagesink"
 	"recursiveai.org/go/onedocument/layout"
 	"slices"
 	"strconv"
@@ -136,7 +138,10 @@ func (b *builder) story(s *document.Story, width layout.Length) (*story, error) 
 
 // flow puts blocks on pages.
 type flow struct {
-	b        *builder
+	b *builder
+	// sink takes finished pages; given counts them.
+	sink     *pagesink.Layout
+	given    int
 	res      *Result
 	maxPages int
 	// probe is a trial on a page that is thrown away, to see whether the
@@ -207,7 +212,30 @@ func (f *flow) run() error {
 		f.newPage(false)
 	}
 	f.closePage()
-	return f.err
+	if n := len(f.res.Pages); n > 0 && f.err == nil {
+		f.give(f.res.Pages[n-1])
+	}
+	return cmp.Or(f.err, f.b.failed)
+}
+
+// give hands a finished page to the sink and empties it. Only a layout that
+// needs one pass can: one that has used a fact does not know yet whether its
+// pages are right.
+func (f *flow) give(p *Page) {
+	if f.sink == nil || f.probe || f.err != nil {
+		return
+	}
+	if len(f.b.used) > 0 {
+		if f.given > 0 {
+			f.err = pagesink.ErrRestart
+		}
+		f.sink = nil
+		return
+	}
+	f.given++
+	f.sink.Page(p, f.b.inlineText)
+	*p = Page{Number: p.Number, Printed: p.Printed, Blank: p.Blank, Section: p.Section,
+		Width: p.Width, Height: p.Height, Content: p.Content, printed: p.printed}
 }
 
 func (f *flow) startSection(sec *section) {
@@ -309,6 +337,9 @@ func (f *flow) startPage(printed int, first, blank bool) {
 		Width: sec.width, Height: sec.height, Section: sec.index, printed: printed}
 	f.page, f.printedNo = p, printed
 	f.res.Pages = append(f.res.Pages, p)
+	if n := len(f.res.Pages); n > 1 {
+		f.give(f.res.Pages[n-2])
+	}
 	f.left = f.marginLeft(sec, printed)
 
 	m := sec.setup.Margins
@@ -568,11 +599,20 @@ func (f *flow) place(blocks []block) {
 				i++
 			}
 			f.frame(framed)
+			if !f.probe {
+				for _, p := range framed {
+					p.release()
+				}
+			}
 		case *tableBlock:
 			if b.float != nil {
 				f.floatTable(b)
 			} else {
 				f.table(b)
+			}
+			// A placed table is not looked at again.
+			if !f.probe {
+				blocks[i] = nil
 			}
 		}
 	}
@@ -758,7 +798,7 @@ func (f *flow) paragraph(blocks []block, i int, p *paraBlock) {
 		}
 	}
 	if !f.probe {
-		p.cached = nil
+		p.release()
 	}
 }
 
@@ -838,6 +878,12 @@ func (f *flow) table(tb *tableBlock) {
 		for _, c := range out.Rows[from].Cells {
 			for _, l := range c.Lines {
 				l.Column = f.col
+			}
+		}
+		// The row is on the page; only a header row is put again.
+		if !f.probe && !r.header {
+			for _, c := range r.cells {
+				c.frags = nil
 			}
 		}
 		f.y += r.height

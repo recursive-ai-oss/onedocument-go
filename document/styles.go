@@ -20,9 +20,11 @@ type cache struct {
 	chains    memo[*styleDef, *chain]
 	paras     memo[markup.Node, *ParagraphFormat]
 	runs      memo[markup.Node, *RunFormat]
-	tables    memo[markup.Node, *tableInfo]
-	labels    memo[struct{}, map[markup.Node]Label]
-	order     memo[*markup.Document, map[markup.Node]int]
+	// formats holds one copy of each run format, which most runs share.
+	formats memo[RunFormat, *RunFormat]
+	tables  memo[markup.Node, *tableInfo]
+	labels  memo[struct{}, map[markup.Node]Label]
+	order   memo[*markup.Document, map[markup.Node]int]
 }
 
 type memo[K comparable, V any] struct {

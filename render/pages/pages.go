@@ -12,6 +12,7 @@ import (
 
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/internal/pagesink"
 	"recursiveai.org/go/onedocument/internal/rtfread"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/layout/flow"
@@ -39,16 +40,21 @@ func PaintContext(ctx context.Context, d *document.Document, options ...render.O
 	if d == nil {
 		return nil, errors.New("pages: nil document")
 	}
-	c := render.NewConfig(options...)
-	laid, err := flow.LayoutContext(ctx, d, flow.WithFonts(c.Fonts), flow.WithMaxPages(c.MaxPages))
-	if err != nil {
-		return nil, err
+	// Pages are taken from layout one by one when they are written one by one.
+	out, err := paint(ctx, d, pagesink.PDFFrom(ctx) != nil, options)
+	if errors.Is(err, pagesink.ErrRestart) {
+		out, err = paint(ctx, d, false, options)
 	}
+	return out, err
+}
+
+func paint(ctx context.Context, d *document.Document, streaming bool, options []render.Option) (*render.Document, error) {
+	c := render.NewConfig(options...)
 	stories, err := d.Stories()
 	if err != nil {
 		return nil, err
 	}
-	b := &builder{p: render.NewPainter(ctx, options...), laid: laid, parts: map[*markup.Document]*opc.Part{},
+	b := &builder{p: render.NewPainter(ctx, options...), parts: map[*markup.Document]*opc.Part{},
 		objects:   render.Objects{Drawing: d.DrawingResolver(), Charts: render.Charts(d.Package()), Package: d.Package()},
 		bookmarks: map[markup.Node][]string{}, links: map[markup.Node]map[markup.Node]string{},
 		headings: map[markup.Node]bool{}, headers: map[markup.Node][]bool{}, rows: map[cellKey]int{}}
@@ -85,7 +91,20 @@ func PaintContext(ctx context.Context, d *document.Document, options ...render.O
 			b.bookmarks[n] = append(b.bookmarks[n], m.Name)
 		}
 	}
-	for _, page := range laid.Pages {
+	layoutContext := ctx
+	if streaming {
+		layoutContext = pagesink.WithLayout(ctx, &pagesink.Layout{Page: func(page, inlineText any) {
+			b.inlineText, _ = inlineText.(map[markup.Node]*flow.Float)
+			b.page(page.(*flow.Page), background)
+		}})
+	}
+	laid, err := flow.LayoutContext(layoutContext, d, flow.WithFonts(c.Fonts), flow.WithMaxPages(c.MaxPages))
+	if err != nil {
+		return nil, err
+	}
+	b.inlineText = laid.InlineText
+	// A streamed page has been painted, and is empty.
+	for _, page := range laid.Pages[b.painted:] {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
@@ -95,10 +114,12 @@ func PaintContext(ctx context.Context, d *document.Document, options ...render.O
 }
 
 type builder struct {
-	p       *render.Painter
-	laid    *flow.Result
-	objects render.Objects
-	parts   map[*markup.Document]*opc.Part
+	p *render.Painter
+	// inlineText is that of the layout; painted counts the pages painted.
+	inlineText map[markup.Node]*flow.Float
+	painted    int
+	objects    render.Objects
+	parts      map[*markup.Document]*opc.Part
 	// drawn counts the objects painted of each run of the page, which tells
 	// the next one.
 	drawn    map[markup.Node]int
@@ -141,6 +162,7 @@ func (b *builder) on(n markup.Node) *render.Objects {
 }
 
 func (b *builder) page(page *flow.Page, background string) {
+	b.painted++
 	b.p.AddPage(page.Width, page.Height)
 	if len(background) == 6 {
 		b.p.FillRect(layout.Rect{Width: page.Width, Height: page.Height}, background)
@@ -521,7 +543,7 @@ func (b *builder) object(l *layout.Line, r *layout.Run, run document.Run) {
 
 // boxText paints the text of an inline text box at its place.
 func (b *builder) boxText(drawing markup.Node, at layout.Rect) {
-	text := b.laid.InlineText[drawing]
+	text := b.inlineText[drawing]
 	if text == nil {
 		return
 	}

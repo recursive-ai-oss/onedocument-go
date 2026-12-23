@@ -186,9 +186,11 @@ func (d *Document) colors() *theme { return d.current().theme.get(struct{}{}, d.
 // Format returns the resolved formatting of the run. The result is cached until
 // the document is edited.
 func (r Run) Format() RunFormat {
-	return *r.p.d.current().runs.get(r.node, func() *RunFormat {
+	c := r.p.d.current()
+	return *c.runs.get(r.node, func() *RunFormat {
 		direct := r.Direct()
-		return r.p.runFormat(&direct)
+		f := r.p.runFormat(&direct)
+		return c.formats.get(*f, func() *RunFormat { return f })
 	})
 }
 

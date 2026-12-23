@@ -1,6 +1,7 @@
 package flow
 
 import (
+	"cmp"
 	"context"
 	"recursiveai.org/go/onedocument/layout"
 	"slices"
@@ -10,6 +11,7 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/equation"
+	"recursiveai.org/go/onedocument/internal/pagesink"
 	"recursiveai.org/go/onedocument/markup"
 )
 
@@ -92,7 +94,7 @@ func LayoutContext(ctx context.Context, d *document.Document, options ...Option)
 			refRuns: make([]markup.Node, len(an.refs)), shown: make([]bool, len(an.refs)),
 		}
 		b.marks = an.noteMarks(func(*noteInfo) int { return 0 })
-		f := &flow{b: b, maxPages: c.maxPages, res: &Result{CompatibilityMode: b.settings.CompatibilityMode}}
+		f := &flow{b: b, sink: pagesink.LayoutFrom(ctx), maxPages: c.maxPages, res: &Result{CompatibilityMode: b.settings.CompatibilityMode}}
 		if err := f.run(); err != nil {
 			return nil, err
 		}
@@ -171,7 +173,12 @@ func (a *analysis) read(d *document.Document) error {
 type block interface{ isBlock() }
 
 type paraBlock struct {
-	para   document.Paragraph
+	para document.Paragraph
+	// in is what text shapes, and b who shapes it. Layout.Shaped takes many
+	// times the room of the text, so it is made when first asked for and
+	// dropped once the paragraph is placed.
+	in     layout.Paragraph
+	b      *builder
 	shaped *layout.Shaped
 	style  string
 	// before and after are the spacing around the paragraph.
@@ -202,6 +209,10 @@ type paraBlock struct {
 func (*paraBlock) isBlock() {}
 
 type builder struct {
+	// failed is the first error of a paragraph shaped as it was placed, and
+	// fontFound says that there is a font to shape with.
+	failed    error
+	fontFound bool
 	// inlineText is the laid out text of the inline text boxes.
 	inlineText   map[markup.Node]*Float
 	ctx          context.Context
@@ -264,16 +275,45 @@ func (b *builder) inBody() bool { return b.header == nil && b.inNote == nil && b
 
 func (b *builder) note(code string) { b.notes[code] = true }
 
-func (b *builder) shape(p layout.Paragraph) (*layout.Shaped, error) {
-	s, err := b.setter.Shape(p)
-	if err != nil {
-		return nil, err
+func (p *paraBlock) text() *layout.Shaped {
+	if p.shaped == nil {
+		s, err := p.b.shape(p.in)
+		if err != nil {
+			// The layout fails; an empty paragraph stands in until it has.
+			p.b.failed = cmp.Or(p.b.failed, err)
+			if s, err = p.b.shape(layout.Paragraph{Mark: p.in.Mark}); err != nil {
+				s = &layout.Shaped{}
+			}
+		}
+		p.shaped = s
 	}
+	return p.shaped
+}
+
+// release drops what a placed paragraph can make again.
+func (p *paraBlock) release() {
+	if p.b != nil && p.shaped != nil {
+		// A long paragraph finds substitutes as its lines are made.
+		p.b.substituted(p.shaped)
+		p.shaped = nil
+	}
+	p.cached = nil
+}
+
+func (b *builder) substituted(s *layout.Shaped) {
 	for _, sub := range s.Substitutions() {
 		if _, ok := b.subs[sub.Requested]; !ok {
 			b.subs[sub.Requested] = sub
 		}
 	}
+}
+
+func (b *builder) shape(p layout.Paragraph) (*layout.Shaped, error) {
+	s, err := b.setter.Shape(p)
+	if err != nil {
+		return nil, err
+	}
+	b.substituted(s)
 	return s, nil
 }
 
@@ -620,11 +660,15 @@ func (b *builder) paragraph(parts []document.Paragraph, pitch layout.Length) (*p
 	if mf := p.MarkFormat(); mf.Hidden && len(in.Spans) == 0 && len(pb.anchors) == 0 {
 		return nil, nil
 	}
-	s, err := b.shape(in)
-	if err != nil {
-		return nil, err
+	// A paragraph is shaped when it is placed; that there is a font to shape
+	// with is found out here.
+	if !b.fontFound {
+		if _, err := b.shape(layout.Paragraph{Mark: in.Mark}); err != nil {
+			return nil, err
+		}
+		b.fontFound = true
 	}
-	pb.shaped = s
+	pb.in, pb.b = in, b
 	return pb, nil
 }
 

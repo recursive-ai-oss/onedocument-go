@@ -112,7 +112,7 @@ func paraLines(p *paraBlock, at int, width, room layout.Length) (out []frag, all
 	from := at
 	var y layout.Length
 	for over := 0; over < 2; {
-		l := p.shaped.Line(at, width)
+		l := p.text().Line(at, width)
 		l.Source = p.para
 		f := decorate(p, &l, width)
 		p.annotate(&f)
