@@ -200,11 +200,10 @@ func (c *Call) computed(cond *dbCondition, down int) Value {
 	if c.recursion >= c.e.maxRecur {
 		return ErrorValue(ErrorNum)
 	}
-	root := cond.formula.Shift(down, 0).Root
 	at, env := c.at, c.env
 	c.at, c.env = cond.at, nil
 	c.recursion++
-	v := c.element(c.eval(root))
+	v := c.element(c.evalAt(cond.formula.Root, copyOffset{rows: down}))
 	c.recursion--
 	c.at, c.env = at, env
 	return v

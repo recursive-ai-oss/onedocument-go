@@ -210,11 +210,12 @@ func (b *builder) page(number int, page *layout.Canvas) {
 			b.p.Heading(1, source.Sheet.Name(), 0)
 		}
 	}
-	for _, block := range page.Blocks {
+	for i := 0; i < len(page.Blocks); i++ {
+		block := page.Blocks[i]
 		switch src := block.Source.(type) {
 		case *sheetlayout.Cell:
 			if len(block.Lines) > 0 {
-				b.cell(number, block, src)
+				i += b.cells(number, page.Blocks[i:]) - 1
 				continue
 			}
 		case *sheetlayout.Icon:
@@ -274,34 +275,63 @@ func (b *builder) object(page int, src *sheetlayout.Object) {
 	}
 }
 
-// cell paints the text of a cell, in its place in the structure the first time
-// it is printed.
-func (b *builder) cell(number int, block *layout.Block, source *sheetlayout.Cell) {
+// cells paints the text of the cells that the blocks start with and returns how
+// many blocks it took, at least one. A cell goes in its place in the structure
+// the first time it is printed; cells that follow each other share the element
+// of their table and of their row.
+func (b *builder) cells(number int, blocks []*layout.Block) int {
+	source := blocks[0].Source.(*sheetlayout.Cell)
 	info := b.sheet(source.Sheet)
 	if first, ok := info.painted[source.Ref]; ok && first != number {
-		b.p.Block(block)
-		return
+		b.p.Block(blocks[0])
+		return 1
 	}
-	info.painted[source.Ref] = number
-	if len(block.Lines) > 0 {
-		b.p.Anchor(b.anchor(info, source.Ref), block.Lines[0].Top)
+	// The cells of one table element: of one sheet and none printed before,
+	// which is decoration and stays outside.
+	type cell struct {
+		block  *layout.Block
+		source *sheetlayout.Cell
 	}
-	// A writer keeps a table as a table only when it has a header cell, and
-	// tells one by the role; the element name says which kind a cell is.
-	cell := onerender.TagData{Role: onerender.TagTH, Element: "td"}
-	if info.header(source.Ref) {
-		cell.Element = "th"
+	run := []cell{{blocks[0], source}}
+	for _, block := range blocks[1:] {
+		next, ok := block.Source.(*sheetlayout.Cell)
+		if !ok || len(block.Lines) == 0 || next.Sheet != source.Sheet {
+			break
+		}
+		if first, ok := info.painted[next.Ref]; ok && first != number {
+			break
+		}
+		run = append(run, cell{block, next})
 	}
 	b.p.Tag(onerender.TagData{Role: onerender.TagTable}, source.Sheet, func() {
-		b.p.Tag(onerender.TagData{Role: onerender.TagTR}, rowKey{source.Sheet, source.Ref.Row}, func() {
-			b.p.Tag(cell, *source, func() {
-				if link := b.linked(source.Sheet, info, source.Ref); link != "" {
-					b.p.Tag(onerender.TagData{Role: onerender.TagLink, Link: link}, nil, func() { b.p.Block(block) })
-					return
+		for i := 0; i < len(run); {
+			row := run[i].source.Ref.Row
+			b.p.Tag(onerender.TagData{Role: onerender.TagTR}, rowKey{source.Sheet, row}, func() {
+				for ; i < len(run) && run[i].source.Ref.Row == row; i++ {
+					b.cell(number, info, run[i].block, run[i].source)
 				}
-				b.p.Block(block)
 			})
-		})
+		}
+	})
+	return len(run)
+}
+
+// cell paints the text of a cell in its element of the row.
+func (b *builder) cell(number int, info *sheet, block *layout.Block, source *sheetlayout.Cell) {
+	info.painted[source.Ref] = number
+	b.p.Anchor(b.anchor(info, source.Ref), block.Lines[0].Top)
+	// A writer keeps a table as a table only when it has a header cell, and
+	// tells one by the role; the element name says which kind a cell is.
+	tag := onerender.TagData{Role: onerender.TagTH, Element: "td"}
+	if info.header(source.Ref) {
+		tag.Element = "th"
+	}
+	b.p.Tag(tag, *source, func() {
+		if link := b.linked(source.Sheet, info, source.Ref); link != "" {
+			b.p.Tag(onerender.TagData{Role: onerender.TagLink, Link: link}, nil, func() { b.p.Block(block) })
+			return
+		}
+		b.p.Block(block)
 	})
 }
 

@@ -122,12 +122,21 @@ func NewEvaluator(r Resolver, opts ...EvalOption) *Evaluator {
 // Formula errors such as #DIV/0! are values. The error is non-nil only when
 // ctx ends or a limit is exceeded (a *[LimitError]).
 func (e *Evaluator) Eval(ctx context.Context, f *Formula, at Cell) (result Value, err error) {
+	return e.EvalShifted(ctx, f, at, 0, 0)
+}
+
+// EvalShifted computes f.Shift(dRow, dColumn) as it stands in the cell at,
+// without making that copy of the formula: the way to evaluate a formula that
+// is shared by, or was filled into, many cells. The result and the error are
+// those of [Evaluator.Eval]. A [Function.Lazy] added by the caller is given
+// the shifted arguments, so it sees the references of the cell.
+func (e *Evaluator) EvalShifted(ctx context.Context, f *Formula, at Cell, dRow, dColumn int) (result Value, err error) {
 	if err := ctx.Err(); err != nil {
 		return Value{}, err
 	}
 	at.Row, at.Column = max(at.Row, 1), max(at.Column, 1)
 	c := calls.Get().(*Call)
-	*c = Call{e: e, ctx: ctx, at: at, stack: c.stack[:0], array: f.Array}
+	*c = Call{e: e, ctx: ctx, at: at, stack: c.stack[:0], array: f.Array, shift: copyOffset{dRow, dColumn}}
 	defer func() {
 		if r := recover(); r != nil {
 			a, ok := r.(abort)
@@ -172,12 +181,40 @@ func (s *scope) lookup(name string) (Value, bool) {
 	return Value{}, false
 }
 
+// copyOffset is how far the formula being evaluated was copied from where its
+// tree was written: relative references move by it as they are read.
+type copyOffset struct{ rows, columns int }
+
+// move returns the reference as the copy reads, as [Formula.Shift] would
+// rewrite it. ok is false when it is pushed off the sheet.
+func (o copyOffset) move(n *RefNode) (from, to CellRef, ok bool) {
+	from, to, ok = n.From, n.To, true
+	if o == (copyOffset{}) {
+		return
+	}
+	if n.Shape == RefCell {
+		to = from
+	}
+	for _, c := range [...]*CellRef{&from, &to} {
+		if n.Shape != RefColumns && !c.AbsRow {
+			c.Row += o.rows
+			ok = ok && c.Row >= 1 && c.Row <= MaxRows
+		}
+		if n.Shape != RefRows && !c.AbsColumn {
+			c.Column += o.columns
+			ok = ok && c.Column >= 1 && c.Column <= MaxColumns
+		}
+	}
+	return
+}
+
 // Lambda is a function value made by LAMBDA, or a built-in function used by
 // name, as in MAP(x, ABS).
 type Lambda struct {
 	params   []string
 	optional int // trailing optional parameters
 	body     Node
+	shift    copyOffset // that of the formula the body is written in
 	env      *scope
 	builtin  *Function
 	// set makes the value a list of functions, as HSTACK(SUM, COUNT) does for
@@ -201,6 +238,7 @@ type Call struct {
 	array     bool         // evaluating a legacy array formula
 	lookups   *LookupCache // indexes built by this evaluation's lookups
 	draws     uint64       // random numbers taken so far
+	shift     copyOffset   // of the tree being evaluated
 }
 
 // At returns the cell the formula is evaluated at.
@@ -406,9 +444,13 @@ func (c *Call) sheetExists(name string) bool {
 }
 
 func (c *Call) reference(n *RefNode) Value {
-	a := Area{Sheet: n.Sheet.First, Row1: n.From.Row, Column1: n.From.Column, Row2: n.From.Row, Column2: n.From.Column}
+	from, to, ok := c.shift.move(n)
+	if !ok {
+		return ErrorValue(ErrorRef)
+	}
+	a := Area{Sheet: n.Sheet.First, Row1: from.Row, Column1: from.Column, Row2: from.Row, Column2: from.Column}
 	if n.Shape != RefCell {
-		a.Row2, a.Column2 = n.To.Row, n.To.Column
+		a.Row2, a.Column2 = to.Row, to.Column
 	}
 	if a.Row1 > a.Row2 {
 		a.Row1, a.Row2 = a.Row2, a.Row1
@@ -683,7 +725,7 @@ func (c *Call) definedName(sheet SheetSpec, name string) (Value, bool) {
 	env := c.env
 	c.env = nil
 	c.recursion++
-	v := c.eval(root)
+	v := c.evalAt(root, copyOffset{})
 	c.recursion--
 	c.env = env
 	return v, true
@@ -708,7 +750,7 @@ func (c *Call) call(n *CallNode) Value {
 	}
 	c.volatile(f)
 	if f.Lazy != nil {
-		return f.Lazy(c, n.Args)
+		return c.lazy(f, n.Args)
 	}
 	mark := len(c.stack)
 	for _, a := range n.Args {
@@ -717,6 +759,34 @@ func (c *Call) call(n *CallNode) Value {
 	}
 	v := c.apply(f, c.stack[mark:])
 	c.stack = c.stack[:mark]
+	return v
+}
+
+// lazy calls a function that evaluates its own arguments. The package's own
+// reach them through Eval, which reads them shifted. One added by the caller
+// may look at the nodes themselves, so it gets a shifted copy.
+func (c *Call) lazy(f *Function, args []Node) Value {
+	if c.shift == (copyOffset{}) || builtins[f.Name] == f {
+		return f.Lazy(c, args)
+	}
+	saved := c.shift
+	move := shifter(saved.rows, saved.columns, false)
+	moved := make([]Node, len(args))
+	for i, a := range args {
+		moved[i] = rewrite(a, move)
+	}
+	c.shift = copyOffset{}
+	v := f.Lazy(c, moved)
+	c.shift = saved
+	return v
+}
+
+// evalAt evaluates a tree that was not copied as far as the current one.
+func (c *Call) evalAt(n Node, o copyOffset) Value {
+	saved := c.shift
+	c.shift = o
+	v := c.eval(n)
+	c.shift = saved
 	return v
 }
 
@@ -793,7 +863,7 @@ func (c *Call) Invoke(l *Lambda, args ...Value) Value {
 	saved := c.env
 	c.env = env
 	c.recursion++
-	v := c.eval(l.body)
+	v := c.evalAt(l.body, l.shift)
 	c.recursion--
 	c.env = saved
 	return v

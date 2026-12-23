@@ -135,6 +135,11 @@ func indirect(c *Call, args []Value) Value {
 	if err != nil {
 		return ErrorValue(ErrorRef)
 	}
+	// The text spells references as they are, however far the formula that
+	// computed it was copied.
+	saved := c.shift
+	c.shift = copyOffset{}
+	defer func() { c.shift = saved }()
 	var v Value
 	switch n := f.Root.(type) {
 	case *RefNode:

@@ -318,7 +318,6 @@ func (w *worker) eval(n int32) evaluation {
 	r := w.r
 	nd := &r.st.nodes[n]
 	t := r.st.tmpls[nd.tmpl]
-	f := t.formula.Shift(int(nd.row)-t.origin.Row, int(nd.col)-t.origin.Column)
 	at := calc.Cell{Sheet: r.sheets[nd.sheet].name, Row: int(nd.row), Column: int(nd.col)}
 	h := w.host
 	h.reads, h.volatile, h.covered = nil, false, h.covered[:0]
@@ -330,7 +329,7 @@ func (w *worker) eval(n int32) evaluation {
 	if t.class == plainFormula {
 		ev = w.plain
 	}
-	v, err := ev.Eval(r.ctx, f, at)
+	v, err := ev.EvalShifted(r.ctx, t.formula, at, int(nd.row)-t.origin.Row, int(nd.col)-t.origin.Column)
 	res := evaluation{value: v, reads: h.reads, volatile: h.volatile, unserved: h.unserved, err: err}
 	if h.all && len(r.st.nodes) > 0 {
 		r.static(nd, func(rect depgraph.Rect) { h.covered = append(h.covered, rect) })

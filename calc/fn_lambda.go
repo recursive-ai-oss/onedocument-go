@@ -45,7 +45,7 @@ func let(c *Call, args []Node) Value {
 }
 
 func lambda(c *Call, args []Node) Value {
-	l := &Lambda{body: args[len(args)-1], env: c.env}
+	l := &Lambda{body: args[len(args)-1], shift: c.shift, env: c.env}
 	for _, a := range args[:len(args)-1] {
 		name, ok := a.(*NameNode)
 		if !ok || !name.Sheet.IsZero() {

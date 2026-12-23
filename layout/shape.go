@@ -181,6 +181,51 @@ type fontCache struct {
 	covered map[coverKey]*fontEntry
 	shaper  onefont.Shaper
 	options map[optionKey][]onefont.ShapeOption
+
+	// Room that shaping a paragraph needs and does not keep, used again for
+	// the next.
+	seg      onefont.Segmenter
+	breaks   []onefont.LineBreak
+	logical  []rune
+	byteRune []int32
+	mayBreak []bool
+	levels   []uint8
+
+	// shaped holds what short stretches shaped to, so that the values, marks
+	// and labels that come again and again are shaped once.
+	shaped map[shapedKey]shapedText
+}
+
+// The stretches remembered are short and no more than this many.
+const maxShapedText, maxShaped = 32, 4096
+
+type shapedKey struct {
+	text    string
+	entry   *fontEntry
+	size    Length
+	scale   int
+	options optionKey
+}
+
+type shapedText struct {
+	glyphs   []glyph
+	clusters []int
+}
+
+// maxScratch is the longest paragraph whose room is held on to.
+const maxScratch = 1 << 13
+
+// room returns n zeroed elements, in *s when they are few enough to keep.
+func room[T any](s *[]T, n int) []T {
+	if n > maxScratch {
+		return make([]T, n)
+	}
+	if n > cap(*s) {
+		*s = make([]T, n)
+	}
+	out := (*s)[:n]
+	clear(out)
+	return out
 }
 
 type foundFont struct {
@@ -287,6 +332,14 @@ func (sh *shaper) glyphsOf(dst []glyph, clusters []int, text string, it *item) (
 		dir = onefont.DirectionRTL
 	}
 	key := optionKey{it.rtl, it.style.Kern > 0 && it.size >= it.style.Kern, it.style.Language}
+	var memo shapedKey
+	if len(text) <= maxShapedText {
+		memo = shapedKey{text, it.entry, it.size, it.style.Scale, key}
+		if t, ok := sh.cache.shaped[memo]; ok {
+			return append(dst, t.glyphs...), append(clusters, t.clusters...), nil
+		}
+	}
+	first, firstCluster := len(dst), len(clusters)
 	opts, ok := sh.cache.options[key]
 	if !ok {
 		opts = shapeOptions(dir, key)
@@ -308,6 +361,14 @@ func (sh *shaper) glyphsOf(dst []glyph, clusters []int, text string, it *item) (
 			y:   Length(mulDiv(int64(sh.run.OffsetY[i]), size, upem)),
 			adv: Length(mulDiv(int64(sh.run.AdvanceX[i])*size, pct, upem*100))})
 		clusters = append(clusters, sh.run.Clusters[i])
+	}
+	if memo.entry != nil && len(sh.cache.shaped) < maxShaped {
+		if sh.cache.shaped == nil {
+			sh.cache.shaped = map[shapedKey]shapedText{}
+		}
+		// The text is a piece of the paragraph's, which is not to be held.
+		memo.text = strings.Clone(text)
+		sh.cache.shaped[memo] = shapedText{slices.Clone(dst[first:]), slices.Clone(clusters[firstCluster:])}
 	}
 	return dst, clusters, nil
 }
@@ -336,7 +397,7 @@ func (f *Fonts) shapeWhole(p Paragraph, cache *fontCache) (*Shaped, error) {
 			total++
 		}
 	}
-	logical := make([]rune, 0, total)
+	logical := room(&cache.logical, total)[:0]
 	s.shown, s.runeSpan, s.runeAt = make([]rune, 0, total), make([]int32, 0, total), make([]int32, 0, total)
 	s.clusters, s.glyphs = make([]cluster, 0, total), make([]glyph, 0, total)
 	s.items = make([]item, 0, len(p.Spans))
@@ -380,20 +441,23 @@ func (f *Fonts) shapeWhole(p Paragraph, cache *fontCache) (*Shaped, error) {
 	n := len(logical)
 
 	text := string(logical)
-	byteRune := make([]int32, len(text)+1)
+	byteRune := room(&cache.byteRune, len(text)+1)
 	for i, k := 0, 0; i < len(text); k++ {
 		_, size := utf8.DecodeRuneInString(text[i:])
 		byteRune[i] = int32(k)
 		i += size
 	}
 	byteRune[len(text)] = int32(n)
-	mayBreak := make([]bool, n+1)
-	var seg onefont.Segmenter
-	for _, b := range seg.AppendLineBreaks(nil, text) {
+	mayBreak := room(&cache.mayBreak, n+1)
+	breaks := cache.seg.AppendLineBreaks(cache.breaks[:0], text)
+	for _, b := range breaks {
 		mayBreak[byteRune[b.Pos]] = true
 	}
+	if cap(breaks) <= maxScratch {
+		cache.breaks = breaks
+	}
 
-	levels := make([]uint8, n)
+	levels := room(&cache.levels, n)
 	base := uint8(0)
 	if p.RightToLeft {
 		base = 1

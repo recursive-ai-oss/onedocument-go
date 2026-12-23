@@ -525,6 +525,14 @@ func (b *builder) setText(p *plan, c spreadsheet.Cell, st *cellStyle, at place) 
 		paragraph.Align = layout.AlignDistribute
 	}
 
+	// aligned is s set as paragraph.Align now says.
+	aligned := func() (*layout.Shaped, error) {
+		if a, ok := b.setter.Aligned(s, paragraph.Align); ok {
+			return a, nil
+		}
+		a, _, err := shape()
+		return a, err
+	}
 	out := &cellText{first: at.ref.Column, last: at.ref.Column + at.cols - 1, right: at.width, width: full}
 	var height layout.Length
 	switch {
@@ -535,7 +543,7 @@ func (b *builder) setText(p *plan, c spreadsheet.Cell, st *cellStyle, at place) 
 		if stack {
 			width = max(room, total)
 		}
-		if s, _, err = shape(); err != nil {
+		if s, err = aligned(); err != nil {
 			return nil, err
 		}
 		out.lines, height = lines(s, width)
@@ -552,7 +560,7 @@ func (b *builder) setText(p *plan, c spreadsheet.Cell, st *cellStyle, at place) 
 		if paragraph.RightToLeft {
 			paragraph.Align = layout.AlignEnd
 		}
-		if s, _, err = shape(); err != nil {
+		if s, err = aligned(); err != nil {
 			return nil, err
 		}
 		out.lines, height = lines(s, unbounded)

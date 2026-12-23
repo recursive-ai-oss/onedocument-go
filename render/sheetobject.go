@@ -8,7 +8,8 @@ import (
 )
 
 // SheetObject is a drawing object on a painted page of a workbook, as
-// [WithObjectPainter] gets it.
+// [WithObjectPainter] gets it. List and NewID are for use during that call: the
+// list of a page already written to a file serves the next one.
 type SheetObject struct {
 	// Sheet is the name of the sheet.
 	Sheet string

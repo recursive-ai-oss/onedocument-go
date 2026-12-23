@@ -290,8 +290,9 @@ func (f *EffectiveFormats) evaluate(formula *calc.Formula, from, ref Ref) (calc.
 		return calc.Value{}, false
 	}
 	f.reader.clockless = false
-	v, err := f.eval.Eval(f.ctx, formula.Shift(ref.Row-from.Row, ref.Column-from.Column),
-		calc.Cell{Sheet: f.s.name, Row: ref.Row, Column: ref.Column})
+	v, err := f.eval.EvalShifted(f.ctx, formula,
+		calc.Cell{Sheet: f.s.name, Row: ref.Row, Column: ref.Column},
+		ref.Row-from.Row, ref.Column-from.Column)
 	if err != nil {
 		if e := f.ctx.Err(); e != nil {
 			f.fail(e)

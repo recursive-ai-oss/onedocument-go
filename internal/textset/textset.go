@@ -14,6 +14,9 @@ import (
 type Setter interface {
 	// Shape is [layout.Fonts.Shape].
 	Shape(p layout.Paragraph) (*layout.Shaped, error)
+	// Aligned returns a shaped paragraph set with another alignment without
+	// shaping it again, and false when it has to be shaped anew.
+	Aligned(s *layout.Shaped, align layout.Align) (*layout.Shaped, bool)
 	// Symbol returns the text and family to draw a bullet of a symbol font
 	// with: unchanged when the set has the family, else the Unicode
 	// characters that look like the common bullets of Symbol and Wingdings,

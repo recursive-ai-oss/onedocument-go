@@ -29,7 +29,11 @@ func (t TextBody) SetBodyProperties(p BodyProperties) error {
 }
 
 // ListStyle returns the body's a:lstStyle.
-func (t TextBody) ListStyle() ListStyle { return ParseListStyle(dml(t.Node, "lstStyle")) }
+func (t TextBody) ListStyle() ListStyle { return ParseListStyle(t.ListStyleElement()) }
+
+// ListStyleElement returns the a:lstStyle element, the zero Node when there is
+// none.
+func (t TextBody) ListStyleElement() markup.Node { return dml(t.Node, "lstStyle") }
 
 // ListStyleNode returns the a:lstStyle element, creating it when there is
 // none, for [SetListLevel].

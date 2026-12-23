@@ -37,6 +37,7 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/embedfonts/slidefonts"
+	"recursiveai.org/go/onedocument/internal/slidecache"
 	"recursiveai.org/go/onedocument/internal/sysfonts"
 	"recursiveai.org/go/onedocument/internal/textset"
 	"recursiveai.org/go/onedocument/layout"
@@ -141,6 +142,7 @@ func LayoutContext(ctx context.Context, p *presentation.Presentation, options ..
 	b := &builder{
 		ctx: ctx, p: p, fonts: c.fonts, setter: textset.NewSetter(c.fonts), config: c,
 		notes: map[string]bool{}, subs: map[string]layout.Substitution{},
+		resolved: slidecache.From(ctx, p),
 	}
 	if refused {
 		b.note("layout.embedded-font-restricted")

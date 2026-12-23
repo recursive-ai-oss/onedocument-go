@@ -31,6 +31,7 @@ import (
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/internal/embedfonts/slidefonts"
 	"recursiveai.org/go/onedocument/internal/paint"
+	"recursiveai.org/go/onedocument/internal/slidecache"
 	"recursiveai.org/go/onedocument/internal/textset"
 	"recursiveai.org/go/onedocument/layout"
 	slidelayout "recursiveai.org/go/onedocument/layout/slides"
@@ -90,11 +91,12 @@ func PaintContext(ctx context.Context, p *presentation.Presentation, options ...
 	if c.Hidden {
 		settings = append(settings, slidelayout.WithHiddenSlides())
 	}
-	laid, err := slidelayout.LayoutContext(ctx, p, settings...)
+	resolved := &presentation.Resolutions{}
+	laid, err := slidelayout.LayoutContext(slidecache.With(ctx, p, resolved), p, settings...)
 	if err != nil {
 		return nil, err
 	}
-	b := &builder{p: paint.NewPainter(ctx, c), pres: p, charts: paint.Charts(p.Package()),
+	b := &builder{p: paint.NewPainter(ctx, c), pres: p, resolved: resolved, charts: paint.Charts(p.Package()),
 		setter: textset.NewSetter(c.Fonts), numbers: map[*presentation.Slide]int{}}
 	b.p.ReportLayout(laid.Notes, laid.Substitutions)
 	if refused {
@@ -159,11 +161,15 @@ func PaintContext(ctx context.Context, p *presentation.Presentation, options ...
 }
 
 type builder struct {
-	p       *paint.Painter
-	pres    *presentation.Presentation
-	charts  paint.ChartLookup
-	setter  textset.Setter
-	res     *presentation.Resolution
+	p      *paint.Painter
+	pres   *presentation.Presentation
+	charts paint.ChartLookup
+	setter textset.Setter
+	res    *presentation.Resolution
+	// resolved is what layout read of the layouts and masters.
+	resolved *presentation.Resolutions
+	// themed resolves the colours of the slide being painted.
+	themed  drawing.ColorContext
 	slide   *presentation.Slide
 	numbers map[*presentation.Slide]int
 	// lists holds the paragraphs that have a bullet or number.
@@ -193,7 +199,8 @@ func (b *builder) page(page *layout.Canvas) {
 	if !ok {
 		return
 	}
-	b.slide, b.res, b.lists = slide, slide.Resolve(), map[markup.Node]bool{}
+	b.slide, b.res, b.lists = slide, b.resolved.Resolve(slide), map[markup.Node]bool{}
+	b.themed = b.res.Drawing().Colors(drawing.Color{})
 	b.background(page)
 	for i, block := range page.Blocks {
 		switch src := block.Source.(type) {
@@ -482,7 +489,7 @@ func (b *builder) notes(page *layout.Canvas) {
 	}
 }
 
-func (b *builder) colors() drawing.ColorContext { return b.res.Drawing().Colors(drawing.Color{}) }
+func (b *builder) colors() drawing.ColorContext { return b.themed }
 
 func (b *builder) background(page *layout.Canvas) {
 	fill, _ := b.res.Background()

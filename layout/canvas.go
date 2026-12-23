@@ -102,6 +102,21 @@ type setter struct {
 // Shape shapes a paragraph as [Fonts.Shape] does.
 func (s *setter) Shape(p Paragraph) (*Shaped, error) { return s.fonts.shape(p, s.cache) }
 
+// Aligned returns sh set with another alignment, without shaping it again:
+// only the setting of lines reads the alignment. ok is false for a paragraph
+// shaped in windows, which keeps its own.
+func (s *setter) Aligned(sh *Shaped, align Align) (*Shaped, bool) {
+	if sh.long != nil {
+		return nil, false
+	}
+	if sh.p.Align == align {
+		return sh, true
+	}
+	c := *sh
+	c.p.Align = align
+	return &c, true
+}
+
 // Symbol returns the text and the family to draw text in a symbol font with.
 // When the set has no such font, characters that lists commonly use are
 // replaced by their Unicode equivalents, the family is empty and the caller

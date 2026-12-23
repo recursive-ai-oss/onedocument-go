@@ -47,6 +47,8 @@ type Painter struct {
 	// stream, when set, takes each page as the next one starts.
 	stream *pagesink.PDF
 	file   PDF
+	// spare is the emptied list of a page already written to the stream.
+	spare *onerender.DisplayList
 }
 
 // NewPainter starts a document without pages.
@@ -62,7 +64,12 @@ func (p *Painter) AddPage(width, height layout.Length) {
 	if p.stream != nil {
 		p.flush()
 	}
-	p.list = onerender.NewDisplayList()
+	// A list whose page has been written serves the next page, which saves
+	// growing one anew for every page.
+	if p.list = p.spare; p.list == nil {
+		p.list = onerender.NewDisplayList()
+	}
+	p.spare = nil
 	p.patternRects = maxPatternRects
 	p.doc.Pages = append(p.doc.Pages, &Page{Width: width, Height: height, List: p.list})
 }
@@ -146,6 +153,10 @@ func (p *Painter) flush() {
 		}
 	}
 	p.err = p.file.AddPage(n-1, page)
+	if p.err == nil {
+		page.List.Clear()
+		p.spare = page.List
+	}
 	page.List, page.Headings, page.Anchors = nil, nil, nil
 }
 

@@ -139,7 +139,7 @@ func (s *Shape) Chain() []*Shape {
 	if s.ph().IsZero() {
 		return []*Shape{s}
 	}
-	return s.surface.matcher().chain(s)
+	return s.surface.matcher(placeholders).chain(s)
 }
 
 // matcher holds the placeholders that those of a surface can stand on.
@@ -148,7 +148,7 @@ type matcher struct {
 	layout, master []*Shape // master is the notes master for a notes page
 }
 
-func (s *surface) matcher() matcher {
+func (s *surface) matcher(placeholders func(*surface) []*Shape) matcher {
 	var m matcher
 	switch self := s.self.(type) {
 	case *Slide:

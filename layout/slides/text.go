@@ -24,10 +24,14 @@ type builder struct {
 	notes  map[string]bool
 	subs   map[string]layout.Substitution
 
+	// What the slides inherit, read once.
+	resolved *presentation.Resolutions
+
 	// Those of the slide being laid out.
 	res     *presentation.Resolution
 	current *presentation.Slide
 	number  int
+	colors  drawing.ColorContext
 }
 
 func (b *builder) note(code string) { b.notes[code] = true }
@@ -417,7 +421,7 @@ func points(p drawing.TextPoints) layout.Length {
 
 // hex is the colour as RRGGBB, "" when it cannot be told.
 func (b *builder) hex(c drawing.Color) string {
-	v, ok := c.Resolve(b.res.Drawing().Colors(drawing.Color{}))
+	v, ok := c.Resolve(b.colors)
 	if !ok {
 		return ""
 	}

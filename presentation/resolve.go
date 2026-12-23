@@ -62,47 +62,15 @@ type Resolution struct {
 	theme        drawing.ThemeStyles
 	hasTheme     bool
 	colors       drawing.ColorMap
-	masterStyles map[string]drawing.ListStyle
-	defaults     drawing.ListStyle
+	masterStyles map[string]*drawing.ListStyle // shared, never written
+	defaults     *drawing.ListStyle
+	shared       *Resolutions
 	tableStyles  drawing.TableStyleList
 }
 
-// Resolve reads what the surface inherits.
-func (s *surface) Resolve() *Resolution {
-	r := &Resolution{chain: s.parents(), matcher: s.matcher(), masterStyles: map[string]drawing.ListStyle{}}
-	r.colors = colorMap(r.chain)
-	p := s.p
-	root := r.chain[len(r.chain)-1]
-	switch root.kind {
-	case masterSurface, notesMasterSurface, handoutMasterSurface:
-		if t, err := p.theme(p.related(root.part, relTheme)); err == nil && t != nil {
-			r.theme, r.hasTheme = t.Styles(), true
-		}
-	}
-	// Overrides apply from the farthest to the nearest.
-	for i := len(r.chain) - 1; i >= 0; i-- {
-		if t, err := p.theme(p.related(r.chain[i].part, relThemeOverride)); err == nil && t != nil {
-			r.theme, r.hasTheme = t.Override(r.theme), true
-		}
-	}
-	switch root.kind {
-	case masterSurface:
-		styles := root.Node().Child(nsP, "txStyles")
-		for _, name := range []string{"titleStyle", "bodyStyle", "otherStyle"} {
-			r.masterStyles[name] = drawing.ParseListStyle(styles.Child(nsP, name))
-		}
-	case notesMasterSurface:
-		// The one style of the notes master serves every placeholder.
-		style := drawing.ParseListStyle(root.Node().Child(nsP, "notesStyle"))
-		for _, name := range []string{"titleStyle", "bodyStyle", "otherStyle"} {
-			r.masterStyles[name] = style
-		}
-	}
-	r.defaults = drawing.ParseListStyle(p.DefaultTextStyle())
-	list, _ := p.root(p.related(p.main, relTableStyles), nsA, "tblStyleLst")
-	r.tableStyles = drawing.TableStyleList{Node: list}
-	return r
-}
+// Resolve reads what the surface inherits. To resolve many surfaces of one
+// presentation, [Resolutions] reads what they share once.
+func (s *surface) Resolve() *Resolution { return new(Resolutions).Resolve(s.self) }
 
 // Drawing returns the theme and colour map of the surface, for resolving
 // colours, fills and text that the methods of the Resolution do not cover.
@@ -116,12 +84,22 @@ func (r *Resolution) Drawing() *drawing.Resolver {
 	return d
 }
 
+// drawer is Drawing without the copy of the theme's styles, for the methods
+// here, which only read it.
+func (r *Resolution) drawer() *drawing.Resolver {
+	d := &drawing.Resolver{Map: &r.colors}
+	if r.hasTheme {
+		d.Theme = &r.theme
+	}
+	return d
+}
+
 // Shape returns the appearance of a shape of the surface: position, geometry,
 // fill, line and effects, each from the shape or from the placeholder it
 // inherits it from, with theme styles applied and colours absolute. A shape that
 // takes the fill of its group has that fill.
 func (r *Resolution) Shape(s *Shape) drawing.Shape {
-	d := r.Drawing()
+	d := r.drawer()
 	var sources []drawing.ShapeSource
 	chain := r.matcher.chain(s)
 	for _, c := range chain {
@@ -156,11 +134,25 @@ func (r *Resolution) Shape(s *Shape) drawing.Shape {
 // master; the font and colour its p:style refers to; and the default text style
 // of the presentation (ECMA-376 Part 1, 19.3.1 and 21.1.2.4).
 func (r *Resolution) TextStyles(s *Shape) drawing.TextStyles {
-	chain := r.matcher.chain(s)
-	var styles drawing.TextStyles
-	for _, c := range chain {
+	list := r.textStyles(r.matcher.chain(s))
+	styles := make(drawing.TextStyles, len(list))
+	for i, l := range list {
+		styles[i] = *l
+	}
+	return styles
+}
+
+// textStyles is TextStyles of the shape that chain starts with, without the
+// copies: a list style is some kilobytes.
+func (r *Resolution) textStyles(chain []*Shape) []*drawing.ListStyle {
+	styles := make([]*drawing.ListStyle, 0, len(chain)+3)
+	for i, c := range chain {
 		if body := c.TextBody(); !body.Node.IsZero() {
-			styles = append(styles, body.ListStyle())
+			if i == 0 {
+				styles = append(styles, listStyle(body.ListStyleElement()))
+			} else {
+				styles = append(styles, r.shared.inheritedList(body))
+			}
 		}
 	}
 	if ph, ok := chain[len(chain)-1].Placeholder(); ok {
@@ -171,11 +163,16 @@ func (r *Resolution) TextStyles(s *Shape) drawing.TextStyles {
 		case PlaceholderBody:
 			name = "bodyStyle"
 		}
-		styles = append(styles, r.masterStyles[name])
+		if l := r.masterStyles[name]; l != nil {
+			styles = append(styles, l)
+		} else {
+			styles = append(styles, &noStyle)
+		}
 	}
 	for _, c := range chain {
 		if style := c.node.Child(nsP, "style"); !style.IsZero() {
-			styles = append(styles, drawing.ParseShapeStyle(style).Font.TextStyle())
+			font := drawing.ParseShapeStyle(style).Font.TextStyle()
+			styles = append(styles, &font)
 			break
 		}
 	}
@@ -219,12 +216,13 @@ func (r *Resolution) Text(s *Shape) (Text, bool) {
 		return Text{}, false
 	}
 	var props drawing.BodyProperties
-	for _, c := range r.matcher.chain(s) {
+	chain := r.matcher.chain(s)
+	for _, c := range chain {
 		if b := c.TextBody(); !b.Node.IsZero() {
 			props = props.Inherit(b.BodyProperties())
 		}
 	}
-	return r.text(body, props, r.TextStyles(s)), true
+	return r.text(body, props, r.textStyles(chain)), true
 }
 
 // CellText returns the text of a table cell as it is shown: its own formatting
@@ -234,14 +232,15 @@ func (r *Resolution) Text(s *Shape) (Text, bool) {
 // returned all the same, formatted as the cell that covers it.
 func (r *Resolution) CellText(c *Cell) Text {
 	body := c.TextBody()
-	styles := drawing.TextStyles{}
+	styles := make([]*drawing.ListStyle, 0, 3)
 	if !body.Node.IsZero() {
-		styles = append(styles, body.ListStyle())
+		styles = append(styles, listStyle(body.ListStyleElement()))
 	}
 	// The style stands before the default text style, which would otherwise
 	// take away the colour a header row has, as a font reference of a shape
 	// does (ECMA-376 Part 1, 20.1.4.2.30).
-	styles = append(styles, r.Cell(c).Text, r.defaults)
+	cell := r.Cell(c).Text
+	styles = append(styles, &cell, r.defaults)
 	return r.text(body, c.bodyProperties(), styles)
 }
 
@@ -271,7 +270,7 @@ func (r *Resolution) Cell(c *Cell) drawing.CellStyle {
 			origin, row, column = c, c.row, c.column
 		}
 	}
-	d := r.Drawing()
+	d := r.drawer()
 	props := drawing.ParseTableProperties(t.node.Child(nsA, "tblPr"))
 	style := props.Style
 	if !style.Set && props.StyleID != "" {
@@ -340,11 +339,11 @@ func (r *Resolution) BackgroundPicture() *opc.Part {
 	return on.base().p.byID(on.Part(), f.Picture.Embed)
 }
 
-func (r *Resolution) text(body drawing.TextBody, props drawing.BodyProperties, styles drawing.TextStyles) Text {
-	d := r.Drawing()
+func (r *Resolution) text(body drawing.TextBody, props drawing.BodyProperties, styles []*drawing.ListStyle) Text {
+	d := r.drawer()
 	t := Text{Body: props.Inherit(drawing.DefaultBodyProperties)}
 	for p := range body.Paragraphs() {
-		inherited := styles.Paragraph(p.Properties())
+		inherited := inherit(styles, p.Properties())
 		out := ResolvedParagraph{Node: p.Node, Properties: d.Paragraph(inherited),
 			End: d.Run(p.EndProperties().Inherit(inherited.DefaultRun))}
 		for run := range p.Runs() {
@@ -364,7 +363,7 @@ func (r *Resolution) text(body drawing.TextBody, props drawing.BodyProperties, s
 // picture fill refers to. The fill is unset and the surface nil when none is
 // declared.
 func (r *Resolution) Background() (drawing.Fill, Surface) {
-	d := r.Drawing()
+	d := r.drawer()
 	for _, c := range r.chain {
 		bg := c.Node().Child(nsP, "cSld").Child(nsP, "bg")
 		if bg.IsZero() {
@@ -382,4 +381,15 @@ func (r *Resolution) Background() (drawing.Fill, Surface) {
 		return drawing.Fill{}, c.self
 	}
 	return drawing.Fill{}, nil
+}
+
+// inherit is [drawing.TextStyles.Paragraph] over styles held by reference.
+func inherit(styles []*drawing.ListStyle, direct drawing.ParagraphProperties) drawing.ParagraphProperties {
+	level := min(max(direct.Level.Value, 0), 8)
+	out := direct
+	for _, s := range styles {
+		out = out.Inherit(s.Levels[level]).Inherit(s.Default)
+	}
+	out.Level = drawing.Set(level)
+	return out
 }

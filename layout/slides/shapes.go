@@ -64,8 +64,9 @@ func (b *builder) firstNumber() int {
 // slide draws the background, the shapes of the master and layout that are not
 // placeholders, and then the slide's own.
 func (b *builder) slide(page *layout.Canvas, s *presentation.Slide, number int) error {
-	res := s.Resolve()
+	res := b.resolved.Resolve(s)
 	b.res, b.current, b.number = res, s, number
+	b.colors = res.Drawing().Colors(drawing.Color{})
 	if fill, _ := res.Background(); fill.Kind == drawing.SolidFill {
 		if color := b.hex(fill.Color); color != "" {
 			page.Blocks = append(page.Blocks, &layout.Block{Source: s, Fills: []layout.Fill{
