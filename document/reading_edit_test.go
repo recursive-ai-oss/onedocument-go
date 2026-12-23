@@ -239,3 +239,16 @@ func ExampleTracker_MarkRowInserted() {
 	fmt.Println(err, len(revisions))
 	// Output: <nil> 1
 }
+
+func TestListNumberExact(t *testing.T) {
+	for _, c := range []struct {
+		format string
+		n      int
+		want   bool
+	}{{"decimal", 7, true}, {"lowerRoman", 9, true}, {"lowerRoman", 0, false}, {"upperLetter", 28, true},
+		{"decimalEnclosedCircle", 20, true}, {"decimalEnclosedCircle", 21, false}, {"cardinalText", 3, false}, {"nonesuch", 1, false}} {
+		if got := document.ListNumberExact(c.format, c.n); got != c.want {
+			t.Errorf("%s %d: %v", c.format, c.n, got)
+		}
+	}
+}

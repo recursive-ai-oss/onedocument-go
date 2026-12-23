@@ -2,6 +2,8 @@ package biff
 
 import (
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -27,6 +29,9 @@ type xfRecord struct {
 	border                   [5]borderRecord // left, right, top, bottom, diagonal
 	diagonalDown, diagonalUp bool
 	pattern, fore, back      int
+	// ext holds, by the type of an XFExt property, the attributes of a
+	// colour that stands for the one the record names.
+	ext map[int][]string
 }
 
 type borderRecord struct{ style, color int }
@@ -144,14 +149,14 @@ func nameAt(list []string, i int) string {
 	return ""
 }
 
-func (b *book) writeBorder(w *xmlWriter, name string, l borderRecord) {
+func (b *book) writeBorder(w *xmlWriter, name string, l borderRecord, ext []string) {
 	style := nameAt(borderStyles, l.style)
 	if style == "" {
 		w.empty(name)
 		return
 	}
 	w.open(name, "style", style)
-	b.color(w, "color", l.color)
+	b.extColor(w, "color", ext, l.color)
 	w.close(name)
 }
 
@@ -209,8 +214,8 @@ func (b *book) styleSheet() []byte {
 		fill.open("fill")
 		fill.open("patternFill", "patternType", cmpOr(nameAt(patterns, x.pattern), "none"))
 		if x.pattern > 0 {
-			b.color(&fill, "fgColor", x.fore)
-			b.color(&fill, "bgColor", x.back)
+			b.extColor(&fill, "fgColor", x.ext[extForeground], x.fore)
+			b.extColor(&fill, "bgColor", x.ext[extBackground], x.back)
 		}
 		fill.close("patternFill")
 		fill.close("fill")
@@ -221,21 +226,36 @@ func (b *book) styleSheet() []byte {
 		down, up := x.diagonalDown && x.border[4].style > 0, x.diagonalUp && x.border[4].style > 0
 		border.open("border", "diagonalUp", flag(up), "diagonalDown", flag(down))
 		for i, name := range []string{"left", "right", "top", "bottom"} {
-			b.writeBorder(&border, name, x.border[i])
+			b.writeBorder(&border, name, x.border[i], x.ext[borderExtensions[i]])
 		}
 		diagonal := x.border[4]
 		if !down && !up {
 			diagonal = borderRecord{}
 		}
-		b.writeBorder(&border, "diagonal", diagonal)
+		b.writeBorder(&border, "diagonal", diagonal, x.ext[borderExtensions[4]])
 		border.close("border")
 		borderID := 0
-		if x.border != ([5]borderRecord{}) {
+		if x.border != ([5]borderRecord{}) || len(x.ext) > 0 {
 			borderID = borders.id(string(border.b))
 		}
 
+		fontID := b.fontAt(x.font)
+		if c := x.ext[extText]; c != nil && fontID < len(b.fonts) {
+			var f xmlWriter
+			font := b.fonts[fontID]
+			font.color = noColor
+			f.open("font")
+			b.writeFont(&f, font, "name")
+			f.empty("color", c...)
+			f.close("font")
+			if fontID = slices.Index(fonts, string(f.b)); fontID < 0 {
+				fontID = len(fonts)
+				fonts = append(fonts, string(f.b))
+			}
+		}
+
 		var w xmlWriter
-		attrs := []string{"numFmtId", itoa(x.format), "fontId", itoa(b.fontAt(x.font)), "fillId", itoa(fillID), "borderId", itoa(borderID)}
+		attrs := []string{"numFmtId", itoa(x.format), "fontId", itoa(fontID), "fillId", itoa(fillID), "borderId", itoa(borderID)}
 		if parent >= 0 {
 			attrs = append(attrs, "xfId", itoa(parent), "quotePrefix", flag(x.quote),
 				"applyNumberFormat", "1", "applyFont", "1", "applyFill", "1", "applyBorder", "1",
@@ -568,5 +588,101 @@ func (b *book) readStyle(f *fields) {
 	}
 	if len(b.styles) < maxXFs {
 		b.styles = append(b.styles, s)
+	}
+}
+
+// The types of the XFExt properties that are read ([MS-XLS] 2.5.108).
+const (
+	extForeground = 0x04
+	extBackground = 0x05
+	extText       = 0x0D
+	extIndent     = 0x0F
+)
+
+// borderExtensions are those of the borders, in the order of xfRecord.border.
+var borderExtensions = [5]int{0x09, 0x0A, 0x07, 0x08, 0x0B}
+
+func (b *book) extColor(w *xmlWriter, element string, ext []string, index int) {
+	if ext != nil {
+		w.empty(element, ext...)
+		return
+	}
+	b.color(w, element, index)
+}
+
+// msoCRC is MsoCrc32Compute ([MS-OSHARED] 2.4.3), continued from crc.
+func msoCRC(crc uint32, data []byte) uint32 {
+	for _, c := range data {
+		crc = crc<<8 ^ msoCRCTable[byte(crc>>24)^c]
+	}
+	return crc
+}
+
+var msoCRCTable = func() (t [256]uint32) {
+	for i := range t {
+		v := uint32(i) << 24
+		for range 8 {
+			if v&0x80000000 != 0 {
+				v = v<<1 ^ 0xAF
+			} else {
+				v <<= 1
+			}
+		}
+		t[i] = v & 0xFFFF
+	}
+	return t
+}()
+
+// readXFCRC notes whether the XF records are still those the XFExt records
+// were written for ([MS-XLS] 2.4.354).
+func (b *book) readXFCRC(f *fields) {
+	f.skip(14)
+	count, sum := f.u16(), f.u32()
+	b.xfExtended = count == len(b.xfs) && uint32(sum) == b.xfSum
+}
+
+// readXFExt reads the formatting an XF has beyond what its record holds
+// ([MS-XLS] 2.4.355).
+func (b *book) readXFExt(f *fields) {
+	f.skip(14)
+	index := f.u16()
+	f.skip(2)
+	count := f.u16()
+	if !b.xfExtended || index >= len(b.xfs) {
+		return
+	}
+	x := &b.xfs[index]
+	for range min(count, 64) {
+		typ, size := f.u16(), f.u16()
+		if size < 4 {
+			return
+		}
+		data := f.fixed(size - 4)
+		if typ == extIndent && len(data) >= 2 {
+			x.indent = min(int(le.Uint16(data)), 250)
+		}
+		if typ < extForeground || typ > extText || typ == 0x06 || len(data) < 8 {
+			continue
+		}
+		// A FullColorExt (2.5.155).
+		var attrs []string
+		switch le.Uint16(data) {
+		case 2: // red, green, blue, alpha
+			attrs = []string{"rgb", fmt.Sprintf("FF%02X%02X%02X", data[4], data[5], data[6])}
+		case 3: // the index of a colour of the theme
+			if v := le.Uint32(data[4:]); v < 12 {
+				attrs = []string{"theme", itoa(int(v))}
+			}
+		}
+		if attrs == nil {
+			continue
+		}
+		if tint := int16(le.Uint16(data[2:])); tint != 0 {
+			attrs = append(attrs, "tint", strconv.FormatFloat(max(float64(tint)/32767, -1), 'g', -1, 64))
+		}
+		if x.ext == nil {
+			x.ext = map[int][]string{}
+		}
+		x.ext[typ] = attrs
 	}
 }

@@ -369,6 +369,26 @@ func customFormat(n int, pattern string) string {
 // cardinalText and ordinalText are English.
 func FormatListNumber(format string, n int) string { return formatNumber(n, format) }
 
+// ListNumberExact reports whether the text [FormatListNumber] gives for n is
+// fixed by the format's description alone. It is false for the formats that
+// spell numbers out or depend on a language's conventions, where a word
+// processor may write something else, and for a format that is not known.
+func ListNumberExact(format string, n int) bool {
+	switch format {
+	case "none", "bullet":
+		return true
+	case "decimal", "decimalZero", "decimalFullWidth", "decimalHalfWidth", "ordinal":
+		return n >= 0
+	case "upperRoman", "lowerRoman":
+		return n > 0 && n <= maxFormatted
+	case "upperLetter", "lowerLetter":
+		return n > 0 && (n-1)/26 < maxRepeats
+	case "decimalEnclosedCircle":
+		return n >= 1 && n <= 20
+	}
+	return false
+}
+
 // formatNumber writes n in a number format. A format that is not known, and
 // most values a format cannot show, give decimal; past the limits where Word
 // writes nothing the result is empty. The words of cardinalText and

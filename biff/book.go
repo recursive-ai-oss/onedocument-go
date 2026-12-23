@@ -20,9 +20,15 @@ type book struct {
 	defects  []diag.Defect
 
 	// The style sheet.
-	fonts        []fontRecord
-	xfs          []xfRecord
-	styles       []styleRecord
+	fonts  []fontRecord
+	xfs    []xfRecord
+	styles []styleRecord
+	// xfSum is the checksum of the XF records so far; xfExtended says that
+	// the XFExt records belong to them. codeName is the name the macros know
+	// the workbook by.
+	xfSum        uint32
+	xfExtended   bool
+	codeName     string
 	formats      map[int]string
 	formatOrder  []int
 	formatMap    map[int]int // BIFF2 to BIFF4: position of a format to its number
@@ -226,8 +232,15 @@ func (b *book) global(r rec, f *fields) error {
 		b.readFormat(f)
 	case recXF, recXF2, recXF3, recXF4:
 		b.readXF(f)
+		b.xfSum = msoCRC(b.xfSum, r.data)
 	case recStyle:
 		b.readStyle(f)
+	case recXFCRC:
+		b.readXFCRC(f)
+	case recXFExt:
+		b.readXFExt(f)
+	case recCodeName:
+		b.codeName = b.str(f, 2)
 	case recPalette:
 		n := min(f.u16(), 56)
 		b.palette = b.palette[:0]

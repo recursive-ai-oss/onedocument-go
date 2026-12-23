@@ -19,6 +19,7 @@ type sheet struct {
 	name                  string
 	position, state, kind int
 	module                bool // a VBA module, which is no sheet
+	codeName              string
 
 	cells  []cell
 	rows   []rowInfo
@@ -295,6 +296,8 @@ func rk(v uint32) float64 {
 func (sb *sheetBuilder) record(r rec, f *fields) error {
 	b, s := sb.b, sb.s
 	switch r.typ {
+	case recCodeName:
+		s.codeName = b.str(f, 2)
 	case recBlank, recBlank2:
 		c := sb.head(f, r.typ == recBlank2)
 		return sb.add(c)

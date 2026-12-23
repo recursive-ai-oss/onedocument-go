@@ -22,7 +22,7 @@ const (
 
 func (b *book) workbookPart(first *sheet) ([]byte, error) {
 	w := newXML("workbook")
-	w.empty("workbookPr", "date1904", flag(b.date1904))
+	w.empty("workbookPr", "date1904", flag(b.date1904), "codeName", b.codeName)
 	if len(b.protection) > 0 {
 		w.empty("workbookProtection", b.protection...)
 	}
@@ -183,8 +183,8 @@ func (b *book) worksheet(s *sheet, filtered string) ([]byte, error) {
 	if s.fit && s.kind == kindWorksheet {
 		properties.empty("pageSetUpPr", "fitToPage", "1")
 	}
-	if len(properties.b) > 0 {
-		w.open("sheetPr")
+	if len(properties.b) > 0 || s.codeName != "" {
+		w.open("sheetPr", "codeName", s.codeName)
 		w.b = append(w.b, properties.b...)
 		w.close("sheetPr")
 	}

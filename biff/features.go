@@ -180,7 +180,7 @@ func (b *book) differential(data []byte) int {
 			color int
 		}{{"left", l >> 16 & 0x7F}, {"right", l >> 23 & 0x7F}, {"top", m & 0x7F}, {"bottom", m >> 7 & 0x7F}} {
 			if flags&(1<<(10+i)) == 0 {
-				b.writeBorder(&border, side.name, borderRecord{l >> (4 * i) & 15, side.color})
+				b.writeBorder(&border, side.name, borderRecord{l >> (4 * i) & 15, side.color}, nil)
 			}
 		}
 		border.close("border")

@@ -124,6 +124,16 @@ func TestLegacy(t *testing.T) {
 	if loss.Lossless() {
 		t.Error("the formatting is not read, which is a loss")
 	}
+
+	// Text in the Macintosh character set is read as Windows-1252 and said to be.
+	le.PutUint16(word[0x14:], 0x0100)
+	f, err := docbin.OpenBytes(compound(map[string][]byte{"WordDocument": append(word, body...)}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(f.Defects(), func(x diag.Defect) bool { return x.Code == "doc.code-page" }) {
+		t.Errorf("%v", f.Defects())
+	}
 }
 
 func TestDamage(t *testing.T) {

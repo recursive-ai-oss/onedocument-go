@@ -47,6 +47,9 @@ const (
 	recFont             = 0x0031
 	recTable2           = 0x0036
 	recContinue         = 0x003C
+	recCodeName         = 0x01BA
+	recXFCRC            = 0x087C
+	recXFExt            = 0x087D
 	recWindow1          = 0x003D
 	recWindow2v2        = 0x003E
 	recPane             = 0x0041

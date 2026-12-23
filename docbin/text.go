@@ -159,7 +159,8 @@ func (f *File) Text(from, to int) string {
 // for a fast saved file the pieces of a Clx.
 func (f *File) readLegacy() error {
 	f.codePage = legacyCodePage(f.info.CharSet, f.info.Language)
-	if !codepage.Known(f.codePage) {
+	// A character set of 0x0100 is the Macintosh one, which is not decoded.
+	if f.info.CharSet == 0x0100 || !codepage.Known(f.codePage) {
 		f.defect("doc.code-page", diag.Repaired, "WordDocument", 0, "the character set of the text is not supported; it is read as Windows-1252")
 		f.codePage = 1252
 	}

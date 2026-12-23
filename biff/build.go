@@ -1,6 +1,8 @@
 package biff
 
 import (
+	"bytes"
+	"errors"
 	"slices"
 	"strings"
 	"unicode/utf16"
@@ -8,6 +10,7 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/limits"
+	"recursiveai.org/go/onedocument/ole"
 	"recursiveai.org/go/onedocument/opc"
 )
 
@@ -35,11 +38,6 @@ func (b *book) finish() error {
 	// names and formulas count them all the same.
 	if !slices.ContainsFunc(b.sheets, func(s *sheet) bool { return !s.module }) {
 		return formatError("xls.no-sheet", "the workbook has no sheet")
-	}
-	if f := b.src.file; f != nil {
-		if e, ok := f.Stat("_VBA_PROJECT_CUR"); ok && e.Storage {
-			b.loss.Add("xls.macros", diag.Omitted, diag.Location{}, "macros are left out")
-		}
 	}
 	return b.readBlips()
 }
@@ -158,9 +156,27 @@ func (b *book) build() (*opc.Package, error) {
 	if err != nil {
 		return nil, err
 	}
-	main, err := p.add("/xl/workbook.xml", sml+"sheet.main+xml", book)
+	project, err := b.macroProject()
 	if err != nil {
 		return nil, err
+	}
+	// A workbook with macros is a macro-enabled one (ECMA-376 Part 1, 15.2).
+	mainType := sml + "sheet.main+xml"
+	if project != nil {
+		mainType = "application/vnd.ms-excel.sheet.macroEnabled.main+xml"
+	}
+	main, err := p.add("/xl/workbook.xml", mainType, book)
+	if err != nil {
+		return nil, err
+	}
+	if project != nil {
+		if _, err := p.add("/xl/vbaProject.bin", "application/vnd.ms-office.vbaProject", project); err != nil {
+			return nil, err
+		}
+		err := relate(main, "rVBA", "http://schemas.microsoft.com/office/2006/relationships/vbaProject", "vbaProject.bin", false)
+		if err != nil {
+			return nil, err
+		}
 	}
 	p.pkg.Relationships().Set(opc.Relationship{ID: "rId1", Type: nsRel + "/officeDocument", Target: "xl/workbook.xml"})
 
@@ -281,4 +297,34 @@ func (b *book) build() (*opc.Package, error) {
 		}
 	}
 	return p.pkg, nil
+}
+
+// macroProject returns the VBA project of the file as a compound file of its
+// own ([MS-XLS] 2.1.7.1), nil when there is none or it cannot be copied.
+func (b *book) macroProject() ([]byte, error) {
+	if b.src.file == nil || b.src.raw == nil {
+		return nil, nil
+	}
+	if e, ok := b.src.file.Stat("_VBA_PROJECT_CUR"); !ok || !e.Storage {
+		return nil, nil
+	}
+	var out bytes.Buffer
+	file, err := ole.Open(b.src.raw, b.src.size, ole.WithLimits(b.lim))
+	if err == nil {
+		var storage ole.ObjectStorage
+		if storage, err = file.ObjectStorage("/_VBA_PROJECT_CUR"); err == nil {
+			var project *ole.File
+			if project, err = storage.Compound(); err == nil {
+				_, err = project.WriteTo(&out)
+			}
+		}
+	}
+	if errors.Is(err, diag.ErrLimit) {
+		return nil, err
+	}
+	if err != nil {
+		b.loss.Add("xls.macros", diag.Omitted, diag.Location{}, "the VBA project is damaged and left out")
+		return nil, nil
+	}
+	return out.Bytes(), nil
 }
