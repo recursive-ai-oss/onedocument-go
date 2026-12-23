@@ -22,6 +22,7 @@ import (
 	"recursiveai.org/go/onedocument/internal/zipio"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
+	"recursiveai.org/go/onedocument/vba"
 )
 
 // SignOption changes what [Sign] writes.
@@ -41,6 +42,10 @@ type signing struct {
 	stamp    func(context.Context, crypto.Hash, []byte) ([]byte, error)
 	comments string
 	lim      diag.Limits
+	// office marks a signature of an Office Open XML package.
+	office bool
+	// macroKinds are the forms [SignMacros] writes.
+	macroKinds []vba.SignatureKind
 }
 
 // WithSigningTime sets the time the signature claims, which is now by default.
@@ -238,6 +243,7 @@ func sound(defects []diag.Defect) error {
 const signatureSpace = `xmlns="` + nsDSig + `"`
 
 func (s *signing) ooxml(ctx context.Context, data []byte, signer xmldsig.Signer) ([]byte, error) {
+	s.office = true
 	p, err := opc.OpenBytes(data, opc.WithLimits(s.lim))
 	if err != nil {
 		return nil, err

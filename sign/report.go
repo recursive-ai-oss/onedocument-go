@@ -150,6 +150,9 @@ type Signature struct {
 	// LeftOut maps a signed relationships part to the ids of the
 	// relationships in it that the signature does not cover.
 	LeftOut map[string][]string
+	// Warnings names weak algorithms that the time stamps of the signature
+	// use. They do not change Status.
+	Warnings []string
 	// Reason says why Status is not Valid.
 	Reason error
 

@@ -252,6 +252,7 @@ func (v *verification) finish(s *Signature, x xmlSignature, extra []*x509.Certif
 	}
 	at, proven := v.at, false
 	if xades != nil {
+		s.Warnings = xades.warnings
 		switch {
 		case xades.certificate == checkFailed:
 			x.broken(errors.New("the signed properties name another certificate"))

@@ -33,6 +33,8 @@ type xadesFinding struct {
 	// stamped is the time of the earliest signature time stamp that verified
 	// and chains to a root.
 	stamped time.Time
+	// warnings names the weak algorithms of the time stamps.
+	warnings []string
 }
 
 // signsProperties reports whether the signature signs XAdES properties of its
@@ -101,6 +103,9 @@ func (v *verification) xades(data []byte, resolver xmldsig.Resolver, transforms 
 			f.signingTime = s.SigningTime.UTC().Truncate(time.Second)
 		}
 		for _, t := range s.Timestamps {
+			for _, w := range t.Warnings {
+				f.warnings = append(f.warnings, string(w.Algorithm)+": "+w.Reason)
+			}
 			// As for signers, an authority that is its own anchor proves
 			// nothing.
 			if t.Kind == ades.SignatureTimestamp && t.Status == ades.Passed && !v.isRoot(t.Certificate) && (f.stamped.IsZero() || t.Time.Before(f.stamped)) {
@@ -115,6 +120,9 @@ func (v *verification) xades(data []byte, resolver xmldsig.Resolver, transforms 
 // is nil.
 func signXAdES(ctx context.Context, data []byte, signer xmldsig.Signer, s *signing, o *xmldsig.SignOptions) ([]byte, error) {
 	a := &ades.XAdESOptions{
+		// [MS-OFFCRYPTO] 2.5.2.6: an Office signature says that its policy is
+		// implied.
+		SignaturePolicyImplied: s.office,
 		Level:                  ades.LevelB,
 		References:             o.References,
 		Objects:                o.Objects,

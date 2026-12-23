@@ -40,4 +40,11 @@
 // [Sign] adds a signature over every part of the document and keeps all other
 // content byte for byte. Saving a changed document with this module keeps the
 // old signatures, which then fail to verify or no longer cover all of it.
+//
+// # Macros
+//
+// A VBA project has signatures of its own ([MS-OSHARED] 2.3.2), which say
+// nothing about the document around it. [VerifyMacros] judges them and
+// [SignMacros] makes them. Changing a project with package vba removes its
+// signatures and reports it.
 package sign

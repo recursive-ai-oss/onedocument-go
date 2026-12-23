@@ -123,18 +123,19 @@ func readPackage(pkg *opc.Package, lim diag.Limits) (*Project, []diag.Defect, er
 // main part of a kind without macros becomes the macro-enabled kind, so the
 // file needs the matching extension. See [Project.Compound] for what is
 // written and what fails. Call it on a package no document is editing.
-func SetPackage(pkg *opc.Package, p *Project) error {
+func SetPackage(pkg *opc.Package, p *Project) (*diag.LossReport, error) {
+	report := &diag.LossReport{}
 	main, rels, part, err := packageProject(pkg)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	f, err := p.Compound()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var b strings.Builder
 	if _, err := f.WriteTo(&b); err != nil {
-		return err
+		return nil, err
 	}
 	if part == nil {
 		folder := path.Dir(main.Name())
@@ -143,27 +144,31 @@ func SetPackage(pkg *opc.Package, p *Project) error {
 			name = path.Join(folder, "vbaProject"+strconv.Itoa(i)+".bin")
 		}
 		if part, err = pkg.Add(name, typeProject, []byte(b.String())); err != nil {
-			return err
+			return nil, err
 		}
 		rels.Add(relProject, part)
 	} else {
 		part.SetData([]byte(b.String()))
-		if err := removeSignatures(pkg, part); err != nil {
-			return err
+		removed, err := removeSignatures(pkg, part)
+		if err != nil {
+			return nil, err
+		}
+		if removed {
+			signatureLost(report)
 		}
 	}
 	for _, t := range mainTypes {
 		if t.without != "" && main.ContentType() == t.without {
-			return main.SetContentType(t.with)
+			return report, main.SetContentType(t.with)
 		}
 	}
-	return nil
+	return report, nil
 }
 
-func removeSignatures(pkg *opc.Package, project *opc.Part) error {
+func removeSignatures(pkg *opc.Package, project *opc.Part) (removed bool, err error) {
 	rels, err := project.Relationships()
 	if err != nil {
-		return err
+		return false, err
 	}
 	for _, rel := range slices.Collect(rels.All()) {
 		target := rels.Part(rel)
@@ -179,8 +184,9 @@ func removeSignatures(pkg *opc.Package, project *opc.Part) error {
 			pkg.Remove(target.Name())
 		}
 		rels.Remove(rel.ID)
+		removed = true
 	}
-	return nil
+	return removed, nil
 }
 
 // RemoveFromPackage takes the VBA project out of an OOXML or XLSB package,
@@ -213,7 +219,7 @@ func RemoveFromPackage(pkg *opc.Package, opts ...Option) (*Report, error) {
 	if p, _, err := readPackage(pkg, lim); err == nil && p != nil {
 		report.describe(p)
 	}
-	if err := removeSignatures(pkg, part); err != nil {
+	if _, err := removeSignatures(pkg, part); err != nil {
 		return nil, err
 	}
 	projectRels, err := part.Relationships()
@@ -245,4 +251,10 @@ func RemoveFromPackage(pkg *opc.Package, opts ...Option) (*Report, error) {
 		report.leave("vba.no-macro-free-type", "there is no form of this format without macros; the file keeps its type")
 	}
 	return report, nil
+}
+
+// signatureLost records that writing a project took its signatures with it.
+func signatureLost(report *diag.LossReport) {
+	report.Add("vba.signature", diag.Omitted, diag.Location{},
+		"the signatures of the project no longer hold and were removed; sign the project again")
 }

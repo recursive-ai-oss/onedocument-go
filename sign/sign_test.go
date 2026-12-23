@@ -341,3 +341,44 @@ func TestSizeBounds(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// [MS-OFFCRYPTO] 2.5.2.6 has an Office signature say that its policy is
+// implied; OpenDocument asks for nothing of the kind.
+func TestSignaturePolicyImplied(t *testing.T) {
+	ca := newAuthority()
+	key, cert := ca.issue(2, now.AddDate(1, 0, 0))
+	for name, c := range map[string]struct {
+		input []byte
+		part  string
+		want  bool
+	}{
+		"docx": {docx(), "_xmlsignatures/sig1.xml", true},
+		"odt":  {odt(), "META-INF/documentsignatures.xml", false},
+	} {
+		out := must(sign.Sign(c.input, key, cert, sign.WithXAdES(), sign.WithSigningTime(signedAt)))
+		_, content := entries(t, out)
+		if got := bytes.Contains(content[c.part], []byte("SignaturePolicyImplied")); got != c.want {
+			t.Errorf("%s: implied = %v", name, got)
+		}
+		if _, err := sign.Verify(out, ca.trusting()...); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// Revocation data that cannot be checked says nothing about the document: the
+// signature is unchecked, not invalid.
+func TestUncheckableRevocationData(t *testing.T) {
+	ca := newAuthority()
+	key, cert := ca.issue(2, now.AddDate(1, 0, 0))
+	signed := must(sign.Sign(docx(), key, cert, sign.WithSigningTime(signedAt)))
+	// The same issuer name over another key.
+	forged := newAuthority().crl(now.AddDate(0, -1, 0), 2)
+	r, err := sign.Verify(signed, ca.trusting(forged)...)
+	if !errors.Is(err, sign.ErrUnchecked) {
+		t.Fatal(err)
+	}
+	if s := r.Signatures[0]; s.Status != sign.Unchecked || s.Integrity != sign.IntegrityOK {
+		t.Errorf("%v, %v, %v", s.Status, s.Integrity, s.Certificate)
+	}
+}

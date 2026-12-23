@@ -62,10 +62,10 @@ func summarySignature(f *ole.File, lim diag.Limits, remove bool) (bool, error) {
 // wordSignature finds the document variable "Sign", which holds the VBA
 // signature of a Word file ([MS-OSHARED] 2.3.2.3), in the StwUser structure of
 // the table stream ([MS-DOC] 2.9.298), and with remove takes it out.
-func wordSignature(f *ole.File, lim diag.Limits, remove bool) (bool, error) {
+func wordSignature(f *ole.File, lim diag.Limits, remove bool) ([]byte, bool, error) {
 	doc, err := readStream(f, "/WordDocument", lim)
 	if err != nil || len(doc) < 34 || u16(doc[0x0A:])&0x0100 != 0 {
-		return false, err
+		return nil, false, err
 	}
 	tableName := "/0Table"
 	if u16(doc[0x0A:])&0x0200 != 0 {
@@ -74,22 +74,22 @@ func wordSignature(f *ole.File, lim diag.Limits, remove bool) (bool, error) {
 	// The pairs of the FIB follow its counted words and longs (2.5.1).
 	at := 34 + 2*int(u16(doc[32:]))
 	if at+2 > len(doc) {
-		return false, nil
+		return nil, false, nil
 	}
 	at += 2 + 4*int(u16(doc[at:]))
 	const stwUser = 60
 	if at+2 > len(doc) || u16(doc[at:]) <= stwUser || at+2+8*stwUser+8 > len(doc) {
-		return false, nil
+		return nil, false, nil
 	}
 	pair := doc[at+2+8*stwUser:]
 	fc, lcb := uint64(u32(pair)), uint64(u32(pair[4:]))
 	table, err := readStream(f, tableName, lim)
 	if err != nil || lcb < 6 || fc+lcb > uint64(len(table)) {
-		return false, err
+		return nil, false, err
 	}
 	b := table[fc : fc+lcb]
 	if u16(b) != 0xFFFF {
-		return false, nil
+		return nil, false, nil
 	}
 	count, extra := int(u16(b[2:])), int(u16(b[4:]))
 	take := func(at, n int) ([]byte, int, bool) {
@@ -107,27 +107,29 @@ func wordSignature(f *ole.File, lim diag.Limits, remove bool) (bool, error) {
 	for range count {
 		var e []byte
 		if e, pos, ok = take(pos, extra); !ok {
-			return false, nil
+			return nil, false, nil
 		}
 		names = append(names, e)
 	}
 	for range count {
 		var e []byte
 		if e, pos, ok = take(pos, 0); !ok {
-			return false, nil
+			return nil, false, nil
 		}
 		values = append(values, e)
 	}
 	found := false
+	var value []byte
 	for i := len(names) - 1; i >= 0; i-- {
 		n := names[i]
 		if utf16Text(n[2:len(n)-extra]) == "Sign" {
 			found = true
+			value = values[i]
 			names, values = slices.Delete(names, i, i+1), slices.Delete(values, i, i+1)
 		}
 	}
 	if !found || !remove {
-		return found, nil
+		return value, found, nil
 	}
 	var out []byte
 	if len(names) > 0 {
@@ -144,9 +146,9 @@ func wordSignature(f *ole.File, lim diag.Limits, remove bool) (bool, error) {
 	doc = slices.Clone(doc)
 	binary.LittleEndian.PutUint32(doc[at+2+8*stwUser+4:], uint32(len(out)))
 	if err := f.SetStream(tableName, table); err != nil {
-		return true, err
+		return value, true, err
 	}
-	return true, f.SetStream("/WordDocument", doc)
+	return value, true, f.SetStream("/WordDocument", doc)
 }
 
 // Records of a workbook stream ([MS-XLS] 2.3).

@@ -186,8 +186,12 @@ func TestEditLeavesNoCompiledCodeOrSignature(t *testing.T) {
 	}
 	p.Module("Module1").Source = "Attribute VB_Name = \"Module1\"\r\nSub B()\r\nEnd Sub\r\n"
 	p.RenameModule("Form1", "Form2")
-	if err := f.SetProject(p); err != nil {
+	lost, err := f.SetProject(p)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if l := lost.Losses(); len(l) != 1 || l[0].Code != "vba.signature" {
+		t.Errorf("the lost signature is not reported: %+v", l)
 	}
 	same(t, f, p)
 	if q := f.Project(); q.HasPCode || len(q.Signatures) != 0 || strings.Join(q.Designers, ",") != "Form2" {
@@ -215,7 +219,7 @@ func TestProtection(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 	f.Project().Protection = Protection{}
-	if err := f.SetProject(f.Project()); err != nil {
+	if _, err := f.SetProject(f.Project()); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.Project().Protection; got.Locked() || got.Hidden {
@@ -283,7 +287,7 @@ func TestAddAndRemoveInPackage(t *testing.T) {
 		if f.Project() != nil {
 			t.Fatal("a project from nowhere")
 		}
-		if err := f.SetProject(sample()); err != nil {
+		if _, err := f.SetProject(sample()); err != nil {
 			t.Fatal(err)
 		}
 		g := open(t, saved(t, f))
@@ -344,7 +348,7 @@ func workbook() []byte {
 
 func TestAddAndRemoveInWorkbook(t *testing.T) {
 	f := open(t, compound(t, map[string][]byte{"Workbook": workbook(), "\x05DocumentSummaryInformation": summary(t)}))
-	if err := f.SetProject(sample()); err != nil {
+	if _, err := f.SetProject(sample()); err != nil {
 		t.Fatal(err)
 	}
 	g := open(t, saved(t, f))
@@ -382,7 +386,7 @@ func TestWordSignatureVariable(t *testing.T) {
 	table = append(append(table, text("yes")...), text("signature")...)
 	binary.LittleEndian.PutUint32(fib[38+60*8+4:], uint32(len(table)))
 	f := open(t, compound(t, map[string][]byte{"WordDocument": fib, "0Table": table}))
-	if err := f.SetProject(sample()); err != nil {
+	if _, err := f.SetProject(sample()); err != nil {
 		t.Fatal(err)
 	}
 	same(t, f, sample())
@@ -426,7 +430,7 @@ func TestAddEditAndRemoveInPresentation(t *testing.T) {
 	if f.Project() != nil {
 		t.Fatal("a project from nowhere")
 	}
-	if err := f.SetProject(sample()); err != nil {
+	if _, err := f.SetProject(sample()); err != nil {
 		t.Fatal(err)
 	}
 	g := open(t, saved(t, f))
@@ -436,7 +440,7 @@ func TestAddEditAndRemoveInPresentation(t *testing.T) {
 	}
 	p := g.Project()
 	p.Module("Module1").Source = "Attribute VB_Name = \"Module1\"\r\n' second\r\n"
-	if err := g.SetProject(p); err != nil {
+	if _, err := g.SetProject(p); err != nil {
 		t.Fatal(err)
 	}
 	h := open(t, saved(t, g))

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto"
 	"encoding/base64"
+	"errors"
 	"io"
 	"strconv"
 	"strings"
@@ -39,6 +40,12 @@ func passwordRequired(part string) error {
 // which must not be empty. An encrypted document has to have been opened with
 // its password. A flat document cannot be encrypted.
 //
+// By default the whole package is encrypted as one entry with AES-256-GCM
+// under an Argon2id key, the current form of LibreOffice.
+// officecrypt.WithODFCipher among opts chooses one of the older forms, which
+// encrypt each file by itself and leave mimetype, the manifest and META-INF
+// readable.
+//
 // Salts come from crypto/rand, so two saves differ; officecrypt.WithRandom
 // among opts replaces the source, for tests only.
 func (p *Package) SetPassword(password string, opts ...officecrypt.Option) error {
@@ -59,9 +66,13 @@ func (p *Package) SetPassword(password string, opts ...officecrypt.Option) error
 	return nil
 }
 
-// writeSealed writes the package as the one encrypted entry of an outer
-// package. p.mu is held.
+// writeSealed writes the package encrypted: as the one entry of an outer
+// package, or each file by itself in the older forms. p.mu is held.
 func (p *Package) writeSealed(w io.Writer) error {
+	switch officecrypt.ODFCipherOf(p.random...) {
+	case officecrypt.ODFAES256CBC, officecrypt.ODFBlowfishCFB:
+		return p.writeEach(w)
+	}
 	var inner bytes.Buffer
 	if err := p.copyZip(&inner, p); err != nil {
 		return err
@@ -97,6 +108,98 @@ func (p *Package) writeSealed(w io.Writer) error {
 		}
 	}
 	return z.Close()
+}
+
+// writeEach encrypts every file by itself (Part 2, 3.4): it is deflated,
+// encrypted and stored, and its line of the manifest says how. p.mu is held.
+func (p *Package) writeEach(w io.Writer) error {
+	// The package keeps its own manifest, which describes plain files.
+	manifest, err := markup.Parse(p.manifest.Bytes(), markup.WithLimits(p.lim), markup.WithPart(manifestPart))
+	if err != nil {
+		return err
+	}
+	lines := map[string]markup.Node{}
+	for n := range manifest.Root().Elements() {
+		if path, _ := n.Attr(NSManifest, "full-path"); n.Is(NSManifest, "file-entry") {
+			lines[path] = n
+		}
+	}
+	type file struct {
+		header zipio.Header
+		data   []byte
+	}
+	files := []file{{zipio.Header{Name: mimetypePart, Method: zipio.Store}, []byte(p.mediaType)}}
+	manifestAt := 0
+	for _, e := range p.entries {
+		if e.name == mimetypePart {
+			continue
+		}
+		if e.name == manifestPart {
+			manifestAt = len(files)
+			files = append(files, file{header: zipio.Header{Name: manifestPart, Method: zipio.Deflate}})
+			continue
+		}
+		var data []byte
+		if e.tree != nil && e.tree.Modified() {
+			data = e.tree.Bytes()
+		} else if data, err = p.content(e); err != nil {
+			return err
+		}
+		// What describes the package itself, such as a signature, stays clear.
+		line := lines[e.name]
+		if e.isDir() || strings.HasPrefix(e.name, "META-INF/") || line.IsZero() {
+			method := zipio.Deflate
+			if e.isDir() || len(data) == 0 {
+				method = zipio.Store
+			}
+			files = append(files, file{zipio.Header{Name: e.name, Method: method}, data})
+			continue
+		}
+		packed, err := zipio.Compress(data)
+		if err != nil {
+			return err
+		}
+		spec, sealed, err := officecrypt.EncryptODF(p.seal, packed, p.random...)
+		if err != nil {
+			return err
+		}
+		if err := describe(line, spec, len(data)); err != nil {
+			return err
+		}
+		files = append(files, file{zipio.Header{Name: e.name, Method: zipio.Store}, sealed})
+	}
+	files[manifestAt].data = manifest.Bytes()
+	z := zipio.NewWriter(w)
+	if err := z.SetComment(p.comment); err != nil {
+		return err
+	}
+	for _, f := range files {
+		if err := z.Add(f.header, f.data); err != nil {
+			return err
+		}
+	}
+	return z.Close()
+}
+
+// describe writes how a file is encrypted into its line of the manifest
+// (Part 2, 4.4 and 4.8 to 4.13).
+func describe(line markup.Node, spec *officecrypt.ODFEntry, size int) error {
+	algorithm, start := "Blowfish CFB", ""
+	checksum, keySize := "SHA1/1K", ""
+	if spec.Cipher == officecrypt.ODFAES256CBC {
+		algorithm = "http://www.w3.org/2001/04/xmlenc#aes256-cbc"
+		start = `<manifest:start-key-generation manifest:start-key-generation-name="http://www.w3.org/2000/09/xmldsig#sha256" manifest:key-size="32"/>`
+		checksum, keySize = NSManifest+"#sha256-1k", ` manifest:key-size="32"`
+	}
+	b64 := base64.StdEncoding.EncodeToString
+	if err := line.SetAttr(NSManifest, "size", strconv.Itoa(size)); err != nil {
+		return err
+	}
+	_, err := line.AppendXML(`<manifest:encryption-data xmlns:manifest="` + NSManifest + `" manifest:checksum-type="` + checksum + `" manifest:checksum="` + b64(spec.Checksum) +
+		`"><manifest:algorithm manifest:algorithm-name="` + algorithm + `" manifest:initialisation-vector="` + b64(spec.IV) + `"/>` + start +
+		`<manifest:key-derivation manifest:key-derivation-name="PBKDF2" manifest:iteration-count="` + strconv.Itoa(spec.Iterations) +
+		`" manifest:salt="` + b64(spec.Salt) + `"` + keySize + `/></manifest:encryption-data>`)
+	return err
 }
 
 // unlock notes encrypted entries and, given a password, checks it and unwraps a
@@ -208,11 +311,21 @@ func (p *Package) decrypt(e *entry) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	max := p.lim.MaxPartSize
-	if n, err := strconv.ParseInt(e.enc.size, 10, 64); err == nil && n >= 0 && n < max {
-		max = n
+	// manifest:size is the length of the plaintext (Part 2, 4.4), so it bounds
+	// the inflation and is checked against what comes out.
+	most := p.lim.MaxPartSize
+	size, serr := strconv.ParseInt(e.enc.size, 10, 64)
+	sized := serr == nil && size >= 0
+	if sized && size > most {
+		return nil, limits.Exceeded("MaxPartSize", most, diag.Location{Part: e.name})
 	}
-	plain, err := zipio.Inflate(packed, max)
+	if sized {
+		most = size
+	}
+	plain, err := zipio.Inflate(packed, most)
+	if sized && (errors.Is(err, diag.ErrLimit) || err == nil && int64(len(plain)) != size) {
+		return nil, formatError("odf.encrypted-size", e.name, "the file is not of the length the manifest gives")
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -297,7 +410,14 @@ func odfEntry(data markup.Node, part string) (*officecrypt.ODFEntry, error) {
 		}
 		out.KeySize = n
 	}
-	if strings.Contains(strings.ToLower(attribute(derive, "key-derivation-name")), "argon2id") {
+	if len(out.Salt) == 0 {
+		return nil, bad("there is no salt")
+	}
+	derivation := strings.ToLower(attribute(derive, "key-derivation-name"))
+	if !strings.Contains(derivation, "argon2id") && !strings.HasSuffix(derivation, "pbkdf2") {
+		return nil, bad("the key derivation is not supported")
+	}
+	if strings.Contains(derivation, "argon2id") {
 		var v [3]uint64
 		for i, name := range []string{"argon2-iterations", "argon2-memory", "argon2-lanes"} {
 			bits := 32

@@ -97,6 +97,7 @@ type config struct {
 	damage     *diag.Log
 	allow      bool
 	properties bool
+	odfCipher  ODFCipher
 }
 
 // Option changes how a function of this package works. Each option says which

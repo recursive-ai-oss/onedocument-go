@@ -550,3 +550,32 @@ func TestEncryptReadsOnce(t *testing.T) {
 		t.Errorf("short source: %v", err)
 	}
 }
+
+// LibreOffice reads Blowfish with the whole block fed back, not the 8 bits the
+// specification names, so that is what is written.
+func TestEncryptODFBlowfishFeedback(t *testing.T) {
+	plain := []byte("more than one block of eight bytes, and a tail")
+	e, sealed, err := officecrypt.EncryptODF("secret", plain,
+		officecrypt.WithODFCipher(officecrypt.ODFBlowfishCFB), officecrypt.WithSpinCount(1000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := sha1.Sum([]byte("secret"))
+	key, err := pbkdf2.Key(sha1.New, string(start[:]), e.Salt, 1000, 16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := legacy.NewBlowfish(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := legacy.NewCFBDecrypter(b, e.IV)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := make([]byte, len(sealed))
+	s.XORKeyStream(got, sealed)
+	if !bytes.Equal(got, plain) {
+		t.Errorf("got %q", got)
+	}
+}

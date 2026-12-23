@@ -45,7 +45,10 @@ type verification struct {
 // certificate of a signer or of a time-stamping authority. There are none by
 // default. A certificate that itself signed, or itself stamped the time, is
 // not accepted on the strength of being listed here: it needs an issuer among
-// the roots, which can say whether it has been revoked.
+// the roots, which can say whether it has been revoked. Such a certificate is
+// left out of the anchors for that reason. A revocation supplied for an anchor
+// can be overlooked unless the certificate of its issuer is there to check it
+// against, so give the issuer as a root too.
 func WithRoots(roots ...*x509.Certificate) VerifyOption {
 	return verifyOption(func(v *verification) { v.roots = append(v.roots, roots...) })
 }

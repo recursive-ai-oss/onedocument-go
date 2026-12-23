@@ -195,30 +195,102 @@ func (e *ODFEntry) Decrypt(password string, data []byte, opts ...Option) ([]byte
 	return nil, wrongPassword(password)
 }
 
+// WithODFCipher chooses the form [EncryptODF] writes. The default,
+// [ODFAES256GCM], is the current one of LibreOffice, with Argon2id. The two
+// older forms derive their key with PBKDF2 and are read by older programs:
+// [ODFAES256CBC] with a SHA-256 start key and checksum, and [ODFBlowfishCFB]
+// with SHA-1 and 64-bit feedback. Neither detects damage beyond the first 1024
+// bytes.
+func WithODFCipher(cipher ODFCipher) Option {
+	return option(func(c *config) { c.odfCipher = cipher })
+}
+
+// ODFCipherOf is the form that opts make [EncryptODF] write.
+func ODFCipherOf(opts ...Option) ODFCipher {
+	if c := newConfig(opts).odfCipher; c != 0 {
+		return c
+	}
+	return ODFAES256GCM
+}
+
+// odfIterations is the PBKDF2 count of the older forms, as LibreOffice writes
+// it. [WithSpinCount] replaces it.
+const odfIterations = 100_000
+
 // EncryptODF encrypts one entry of an OpenDocument package as LibreOffice
-// does: AES-256-GCM, under a key that Argon2id (3 passes, 64 MiB, 4 lanes)
-// derives from the SHA-256 of the password. data is the entry already
-// compressed, as [ODFEntry.Decrypt] returns it. It returns what the manifest
-// has to say and the bytes to store. [WithRandom] applies.
+// does: by default with AES-256-GCM, under a key that Argon2id (3 passes, 64
+// MiB, 4 lanes) derives from the SHA-256 of the password. data is the entry
+// already compressed, as [ODFEntry.Decrypt] returns it. It returns what the
+// manifest has to say and the bytes to store. [WithODFCipher], [WithSpinCount]
+// and [WithRandom] apply.
 func EncryptODF(password string, data []byte, opts ...Option) (*ODFEntry, []byte, error) {
 	if password == "" {
 		return nil, nil, invalid("the password is empty")
 	}
 	c := newConfig(opts)
-	e := &ODFEntry{Cipher: ODFAES256GCM, StartKeyHash: crypto.SHA256, KeySize: 32, Salt: make([]byte, 16), IV: make([]byte, 12),
-		Argon2id: &Argon2Params{Time: 3, Memory: 1 << 16, Threads: 4}}
+	iterations := odfIterations
+	if c.spin > 0 {
+		iterations = c.spin
+	}
+	var e *ODFEntry
+	switch c.odfCipher {
+	case 0, ODFAES256GCM:
+		e = &ODFEntry{Cipher: ODFAES256GCM, StartKeyHash: crypto.SHA256, KeySize: 32, IV: make([]byte, 12),
+			Argon2id: &Argon2Params{Time: 3, Memory: 1 << 16, Threads: 4}}
+	case ODFAES256CBC:
+		e = &ODFEntry{Cipher: ODFAES256CBC, StartKeyHash: crypto.SHA256, KeySize: 32, IV: make([]byte, aes.BlockSize),
+			Iterations: iterations, ChecksumHash: crypto.SHA256}
+	case ODFBlowfishCFB:
+		e = &ODFEntry{Cipher: ODFBlowfishCFB, StartKeyHash: crypto.SHA1, KeySize: 16, IV: make([]byte, 8),
+			Iterations: iterations, ChecksumHash: crypto.SHA1}
+	default:
+		return nil, nil, unsupported("the cipher is not supported")
+	}
+	e.Salt = make([]byte, 16)
 	for _, b := range [][]byte{e.Salt, e.IV} {
 		if _, err := io.ReadFull(c.random, b); err != nil {
 			return nil, nil, err
 		}
 	}
+	if e.ChecksumHash != 0 {
+		e.Checksum = digest(e.ChecksumHash, data[:min(len(data), 1024)])
+	}
 	key, err := e.key(&c, password)
 	if err != nil {
 		return nil, nil, err
 	}
+	if e.Cipher == ODFBlowfishCFB {
+		b, err := legacy.NewBlowfish(key)
+		if err != nil {
+			return nil, nil, err
+		}
+		// CFB with the whole block fed back. onecrypto offers only the
+		// decrypting side of its legacy modes, and on the first block of a
+		// stream the two directions are the same: the data XOR the encrypted
+		// IV. So each block is a stream of its own, with the ciphertext before
+		// it as the IV.
+		out, register := make([]byte, len(data)), e.IV
+		for at := 0; at < len(data); at += b.BlockSize() {
+			s, err := legacy.NewCFBDecrypter(b, register)
+			if err != nil {
+				return nil, nil, err
+			}
+			end := min(at+b.BlockSize(), len(data))
+			s.XORKeyStream(out[at:end], data[at:end])
+			register = out[at:end]
+		}
+		return e, out, nil
+	}
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		return nil, nil, err
+	}
+	if e.Cipher == ODFAES256CBC {
+		// XML Encryption padding: the last byte counts the bytes added.
+		pad := aes.BlockSize - len(data)%aes.BlockSize
+		out := append(bytes.Clone(data), bytes.Repeat([]byte{byte(pad)}, pad)...)
+		cipher.NewCBCEncrypter(block, e.IV).CryptBlocks(out, out)
+		return e, out, nil
 	}
 	gcm, err := cipher.NewGCM(block)
 	if err != nil {

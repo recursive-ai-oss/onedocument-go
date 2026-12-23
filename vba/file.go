@@ -177,7 +177,7 @@ func (f *File) read() error {
 	var signed bool
 	switch f.host {
 	case wordHost:
-		signed, err = wordSignature(f.cf, f.lim, false)
+		_, signed, err = wordSignature(f.cf, f.lim, false)
 	case excelHost, powerPointHost:
 		signed, err = summarySignature(f.cf, f.lim, false)
 	}
@@ -228,43 +228,53 @@ func (f *File) wordEncrypted() (bool, error) {
 var errEncrypted = diag.NewError(diag.ErrUnsupported, "encryption.vba-encrypted", diag.Location{}, "the file is encrypted; decrypt it first")
 
 // SetProject writes p as the file's project, in place of the one there or as a
-// new one, and removes the signature of the old one. See [Project.Compound]
+// new one, and removes the signatures of the old one, which no longer hold: the
+// report then says so. See [Project.Compound]
 // for what is written and [SetPackage] for packages. An encrypted binary file
 // is refused. The application expects the project's document modules to match
 // the document, which is the caller's part when adding a project.
-func (f *File) SetProject(p *Project) error {
+func (f *File) SetProject(p *Project) (*diag.LossReport, error) {
+	// Read before the write: afterwards the signatures are gone.
+	signed := f.project != nil && len(f.project.Signatures) > 0
+	report := &diag.LossReport{}
 	if f.host == packageHost {
-		if err := SetPackage(f.pkg, p); err != nil {
-			return err
+		report, err := SetPackage(f.pkg, p)
+		if err != nil {
+			return nil, err
 		}
-		var err error
+		if signed && len(report.Losses()) == 0 {
+			signatureLost(report)
+		}
 		f.project, f.defects, err = readPackage(f.pkg, f.lim)
-		return err
+		return report, err
 	}
 	project, err := p.Compound()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	switch f.host {
 	case bareHost:
 		f.cf = project
-		return f.read()
+		if signed {
+			signatureLost(report)
+		}
+		return report, f.read()
 	case wordHost:
 		if encrypted, err := f.wordEncrypted(); err != nil || encrypted {
-			return cmp.Or[error](err, errEncrypted)
+			return nil, cmp.Or[error](err, errEncrypted)
 		}
 		if err := graft(f.cf, docStorage, project); err != nil {
-			return err
+			return nil, err
 		}
-		_, err = wordSignature(f.cf, f.lim, true)
+		_, _, err = wordSignature(f.cf, f.lim, true)
 	case excelHost:
 		if err := workbookRecords(f.cf, f.lim, true); err != nil {
-			return err
+			return nil, err
 		}
 		err = graft(f.cf, xlsStorage, project)
 	case powerPointHost:
 		if f.ppt == nil {
-			return diag.NewError(diag.ErrFormat, "vba.no-presentation", diag.Location{}, "there is no presentation stream")
+			return nil, diag.NewError(diag.ErrFormat, "vba.no-presentation", diag.Location{}, "there is no presentation stream")
 		}
 		if _, loose := f.cf.Stat(xlsStorage); loose && len(f.ppt.projects) == 0 {
 			err = graft(f.cf, xlsStorage, project)
@@ -272,10 +282,10 @@ func (f *File) SetProject(p *Project) error {
 		}
 		var b bytes.Buffer
 		if _, err := project.WriteTo(&b); err != nil {
-			return err
+			return nil, err
 		}
 		if err := f.ppt.set(f.cf, b.Bytes()); err != nil {
-			return err
+			return nil, err
 		}
 		f.cf.Remove(xlsStorage)
 	}
@@ -283,9 +293,12 @@ func (f *File) SetProject(p *Project) error {
 		_, err = summarySignature(f.cf, f.lim, true)
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return f.read()
+	if signed {
+		signatureLost(report)
+	}
+	return report, f.read()
 }
 
 // Report says what [File.Remove] or [RemoveFromPackage] did.
@@ -349,7 +362,7 @@ func (f *File) Remove() (*Report, error) {
 		if encrypted, err := f.wordEncrypted(); err != nil || encrypted {
 			return nil, cmp.Or[error](err, errEncrypted)
 		}
-		_, err = wordSignature(f.cf, f.lim, true)
+		_, _, err = wordSignature(f.cf, f.lim, true)
 	case excelHost:
 		err = workbookRecords(f.cf, f.lim, false)
 	case powerPointHost:
