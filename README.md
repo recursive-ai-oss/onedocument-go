@@ -1,5 +1,7 @@
 # onedocument
 
+Under development. Nothing is published yet, and the API can still change.
+
 A pure-Go library for Word, Excel and PowerPoint documents. It is at an early
 stage: the package container, the XML layer and format detection are in place.
 
