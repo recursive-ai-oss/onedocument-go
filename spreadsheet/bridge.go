@@ -17,5 +17,22 @@ func init() {
 		}
 		return w, nil
 	}
+	bridge.Prepare = func(v any) error {
+		w := v.(*Workbook)
+		for _, s := range w.sheets {
+			if s.part == nil || s.kind != Worksheet {
+				continue
+			}
+			rels, err := s.part.Relationships()
+			if err != nil {
+				return err
+			}
+			if _, ok := rels.First(relTable); ok {
+				// A sheet that cannot be read is written as it was.
+				_ = s.Load()
+			}
+		}
+		return w.prepare()
+	}
 	bridge.Origin = func(w any) *any { return &w.(*Workbook).origin }
 }

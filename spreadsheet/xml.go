@@ -63,9 +63,11 @@ const (
 	ctPersons       = "application/vnd.ms-excel.person+xml"
 )
 
-// relType spells a relationship type the way the package does.
+// relType spells a relationship type the way the package does. The Strict
+// conformance class has no VML, and Excel refuses a VML drawing related by a
+// Strict type.
 func relType(p *opc.Package, typ string) string {
-	if p.Strict() {
+	if p.Strict() && typ != relVML {
 		if rest, ok := strings.CutPrefix(typ, nsRel+"/"); ok {
 			return strictRel + "/" + rest
 		}
@@ -179,7 +181,12 @@ var (
 func childAfter(parent markup.Node, order []string, name string) markup.Node {
 	rank := slices.Index(order, name)
 	for c := range parent.Elements() {
-		if c.Name().Space == nsMain && slices.Index(order, c.LocalName()) > rank {
+		// An AlternateContent stands where what it holds would.
+		at := c
+		if c.Is(markup.CompatibilityNamespace, "AlternateContent") {
+			at = c.FirstElement().FirstElement()
+		}
+		if at.Name().Space == nsMain && slices.Index(order, at.LocalName()) > rank {
 			return c
 		}
 	}

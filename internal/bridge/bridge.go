@@ -15,6 +15,9 @@ var (
 	// Origin returns the place where a *spreadsheet.Workbook keeps what the
 	// package that read it put there.
 	Origin func(workbook any) *any
+	// Prepare brings the parts of a *spreadsheet.Workbook up to what a written
+	// file needs, loading the sheets that have tables.
+	Prepare func(workbook any) error
 	// PresentationOrigin is Origin for a *presentation.Presentation. Package
 	// presentation sets it.
 	PresentationOrigin func(presentation any) *any

@@ -245,6 +245,18 @@ func (s *Sheet) AddConditionalFormat(ranges []Range, rules ...ConditionalRule) e
 			return invalid("xlsx.invalid-range", "not a range")
 		}
 	}
+	tables := s.wb.tableNames()
+	for _, r := range rules {
+		formulas := slices.Clone(r.Formulas)
+		for _, v := range r.thresholds() {
+			formulas = append(formulas, v.Value)
+		}
+		for _, f := range formulas {
+			if why := refusedInRule(f, tables); why != "" {
+				return invalid("xlsx.conditional-format", "Excel refuses "+why+" in a conditional format")
+			}
+		}
+	}
 	next := 1
 	for _, f := range s.ConditionalFormats() {
 		for _, r := range f.Rules {

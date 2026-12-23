@@ -449,6 +449,11 @@ func (w *Workbook) prepare() error {
 	w.writing.Lock()
 	defer w.writing.Unlock()
 	for _, s := range w.sheets {
+		if s.loaded.Load() {
+			if err := s.repairTableHeaders(); err != nil {
+				return err
+			}
+		}
 		if s.dirty {
 			if err := s.updateDimension(); err != nil {
 				return err

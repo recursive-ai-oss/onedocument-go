@@ -408,6 +408,42 @@ func (s *Sheet) headerAt(at Ref) (*Table, int) {
 	return nil, 0
 }
 
+// repairTableHeaders writes the header cells a table needs: Excel refuses a
+// workbook in which one does not hold the name of its column.
+func (s *Sheet) repairTableHeaders() error {
+	if s.frame.Root().Child(nsMain, "tableParts").IsZero() {
+		return nil
+	}
+	for _, t := range s.Tables() {
+		if t.HeaderRows() == 0 {
+			continue
+		}
+		g := t.Range()
+		for i, name := range t.columnNames() {
+			c := Cell{s, Ref{g.From.Row, g.From.Col + i}}
+			if name == "" || !g.Contains(c.ref) || !c.ref.Valid() {
+				continue
+			}
+			_, formula := c.Formula()
+			v := c.Value()
+			if !formula && v.Type == String && strings.EqualFold(oneNewline(v.Text), oneNewline(name)) {
+				continue
+			}
+			id, err := s.wb.addShared(pooled{text: name})
+			if err != nil {
+				return err
+			}
+			if err := c.put(kShared, id); err != nil {
+				return err
+			}
+			s.defect("xlsx.table-header", diag.Repaired, "the header cell of a table did not hold the name of its column", c.ref)
+		}
+	}
+	return nil
+}
+
+func oneNewline(s string) string { return strings.ReplaceAll(s, "\r\n", "\n") }
+
 // renameColumn gives a column another name, in the table and in the
 // references to it. It does not write the header cell.
 func (t *Table) renameColumn(i int, name string) {

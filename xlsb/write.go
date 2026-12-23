@@ -184,6 +184,9 @@ func (e *exporter) kept(p *opc.Part) bool {
 }
 
 func build(wb *spreadsheet.Workbook, c config) (*opc.Package, *diag.LossReport, error) {
+	if err := bridge.Prepare(wb); err != nil {
+		return nil, nil, err
+	}
 	e := &exporter{x: wb.Package(), lim: c.lim, loss: &diag.LossReport{}, current: -1}
 	if o, ok := (*bridge.Origin(wb)).(*origin); ok {
 		out, err := o.open()

@@ -83,7 +83,10 @@ func (s *Sheet) Validations() []Validation {
 }
 
 // AddValidation adds a data validation. Excel's limits apply: titles of 32
-// characters, messages and written-out lists of 255.
+// characters, messages and written-out lists of 255. So do its refusals: no
+// union or intersection of ranges, no reference to a table, and as the source
+// of a list only what can be a reference or a written-out list (not UNIQUE,
+// FILTER or IFNA, nor a range with a function at one end).
 func (s *Sheet) AddValidation(v Validation) error {
 	if err := s.Load(); err != nil {
 		return err
@@ -100,6 +103,16 @@ func (s *Sheet) AddValidation(v Validation) error {
 	if long(v.PromptTitle, 32) || long(v.ErrorTitle, 32) || long(v.Prompt, 255) || long(v.Error, 255) ||
 		len(v.Formula1) > 0 && v.Formula1[0] == '"' && long(v.Formula1, 257) {
 		return invalid("xlsx.validation-too-long", "a validation text is longer than Excel allows")
+	}
+	tables := s.wb.tableNames()
+	for _, f := range []string{v.Formula1, v.Formula2} {
+		why := refusedInRule(f, tables)
+		if why == "" && v.Type == "list" {
+			why = refusedAsList(v.Formula1)
+		}
+		if why != "" {
+			return invalid("xlsx.validation-formula", "Excel refuses "+why+" in a validation")
+		}
 	}
 	e := el("dataValidation").opt("type", v.Type).opt("errorStyle", v.ErrorStyle).opt("operator", v.Operator)
 	e.flag("allowBlank", v.AllowBlank).flag("showDropDown", v.HideDropDown)

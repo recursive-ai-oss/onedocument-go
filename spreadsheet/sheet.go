@@ -3,6 +3,7 @@ package spreadsheet
 import (
 	"iter"
 	"sync"
+	"sync/atomic"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/markup"
@@ -45,6 +46,7 @@ type Sheet struct {
 	key   *PasswordKey // see SetPasswordKey
 
 	once      sync.Once
+	loaded    atomic.Bool // the sheet part has been read
 	badString sync.Once
 	badStyle  sync.Once
 	err       error
@@ -133,6 +135,10 @@ func (s *Sheet) Load() error {
 				s.anchors = nil
 				s.frame = nil
 			}
+			if s.err == nil {
+				s.reportRefusedRules()
+			}
+			s.loaded.Store(s.err == nil)
 		}
 	})
 	return s.err

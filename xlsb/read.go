@@ -272,6 +272,9 @@ func read(open func() (*opc.Package, error), c config) (*spreadsheet.Workbook, *
 	}
 	w := wb.(*spreadsheet.Workbook)
 	*bridge.Origin(w) = im.origin
+	if err := bridge.Prepare(w); err != nil {
+		return nil, nil, err
+	}
 	return w, im.loss, nil
 }
 

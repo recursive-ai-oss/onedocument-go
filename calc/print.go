@@ -334,7 +334,14 @@ func (p *printer) call(n *CallNode) {
 			p.b.WriteString(name.Name)
 			continue
 		}
+		if upper == "LET" && i%2 == 1 && i < len(n.Args)-1 {
+			// A function is meant where the name it is bound to is called.
+			if name, ok := n.Args[i-1].(*NameNode); ok {
+				p.eta = called(n.Args[i+1:], name.Name)
+			}
+		}
 		p.print(a, precCompare)
+		p.eta = false
 		// A LET name is visible after its value.
 		if upper == "LET" && i%2 == 1 && i > 0 {
 			if name, ok := n.Args[i-1].(*NameNode); ok {
@@ -613,4 +620,18 @@ func takesFunction(function string, i, args int, outer bool) bool {
 		return outer
 	}
 	return false
+}
+
+// called reports whether one of the expressions calls name.
+func called(nodes []Node, name string) bool {
+	found := false
+	for _, n := range nodes {
+		Walk(n, func(n Node) bool {
+			if c, ok := n.(*CallNode); ok && strings.EqualFold(c.Name, name) {
+				found = true
+			}
+			return !found
+		})
+	}
+	return found
 }

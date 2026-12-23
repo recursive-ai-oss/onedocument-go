@@ -116,13 +116,11 @@ func (s *Sheet) AddObject(at Ref, e ole.Embedding, width, height int64) error {
 	}
 	drawing.touch()
 
-	prefix := relPrefix(s.frame.Root(), s.wb.pkg.Strict())
-	if s.frame.Root().Child(nsMain, "legacyDrawing").IsZero() {
-		rel, _ := rels.First(relType(s.wb.pkg, relVML))
-		if _, err := insert(s.frame.Root(), worksheetOrder, el("legacyDrawing", prefix+":id", rel.ID)); err != nil {
-			return err
-		}
+	rel, _ := rels.First(relVML)
+	if err := s.nameLegacyDrawing(rel.ID); err != nil {
+		return err
 	}
+	prefix := relPrefix(s.frame.Root(), s.wb.pkg.Strict())
 	list, err := ensure(s.frame.Root(), worksheetOrder, "oleObjects")
 	if err != nil {
 		return err
@@ -137,18 +135,25 @@ func (s *Sheet) AddObject(at Ref, e ole.Embedding, width, height int64) error {
 		}
 		return name
 	}
+	// The corners are elements of the sheet's own namespace that hold elements
+	// of the drawing one: Excel refuses them as xdr:from and xdr:to.
 	marker := func(name string, col int, colOff int64, row int, rowOff int64) string {
-		return "<xdr:" + name + "><xdr:col>" + itoa(col-1) + "</xdr:col><xdr:colOff>" + strconv.FormatInt(colOff, 10) +
+		return "<" + tag(name) + "><xdr:col>" + itoa(col-1) + "</xdr:col><xdr:colOff>" + strconv.FormatInt(colOff, 10) +
 			"</xdr:colOff><xdr:row>" + itoa(row-1) + "</xdr:row><xdr:rowOff>" + strconv.FormatInt(rowOff, 10) +
-			"</xdr:rowOff></xdr:" + name + ">"
+			"</xdr:rowOff></" + tag(name) + ">"
 	}
 	var progID bytes.Buffer
 	escapeAttr(&progID, e.ProgID)
-	if _, err := list.AppendXML("<" + tag("oleObject") + ` progId="` + progID.String() + `" shapeId="` + itoa(id) + `" ` +
-		prefix + `:id="` + markup.Escape(data.ID) + `"><` + tag("objectPr") + ` defaultSize="0" ` + prefix + `:id="` +
-		markup.Escape(preview.ID) + `"><` + tag("anchor") + ` xmlns:xdr="` + space + `" moveWithCells="1">` +
+	open := "<" + tag("oleObject") + ` progId="` + progID.String() + `" shapeId="` + itoa(id) + `" ` +
+		prefix + `:id="` + markup.Escape(data.ID) + `"`
+	// As Excel writes it: the anchor for those who know it, and the object
+	// alone for the others.
+	if _, err := list.AppendXML(`<mc:AlternateContent xmlns:mc="` + markup.CompatibilityNamespace + `"><mc:Choice xmlns:x14="` + nsX14 + `" Requires="x14">` +
+		open + "><" + tag("objectPr") + ` defaultSize="0" ` + prefix + `:id="` + markup.Escape(preview.ID) + `"><` +
+		tag("anchor") + ` xmlns:xdr="` + space + `" moveWithCells="1">` +
 		marker("from", at.Col, 0, at.Row, 0) + marker("to", col, colOff, row, rowOff) +
-		"</" + tag("anchor") + "></" + tag("objectPr") + "></" + tag("oleObject") + ">"); err != nil {
+		"</" + tag("anchor") + "></" + tag("objectPr") + "></" + tag("oleObject") + ">" +
+		"</mc:Choice><mc:Fallback>" + open + "/></mc:Fallback></mc:AlternateContent>"); err != nil {
 		return err
 	}
 	s.changed()

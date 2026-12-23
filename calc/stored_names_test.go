@@ -22,6 +22,8 @@ func TestFunctionPassedByName(t *testing.T) {
 		"GROUPBY(A1:A3,B1:B3,HSTACK(SUM,COUNT))": "_xlfn.GROUPBY(A1:A3,B1:B3,_xlfn.HSTACK(_xleta.SUM,_xleta.COUNT))",
 		"MAP(Rate,COUNT)":                        "_xlfn.MAP(Rate,_xleta.COUNT)",
 		"SUM(Rate,Total)":                        "SUM(Rate,Total)",
+		"LET(f,SUM,f(A1:A2))":                    "_xlfn.LET(_xlpm.f,_xleta.SUM,_xlpm.f(A1:A2))",
+		"LET(r,Rate,r*2)":                        "_xlfn.LET(_xlpm.r,Rate,_xlpm.r*2)",
 		"BYROW(A1:B2,MyLambda)":                  "_xlfn.BYROW(A1:B2,MyLambda)",
 	} {
 		f, err := calc.Parse(typed)

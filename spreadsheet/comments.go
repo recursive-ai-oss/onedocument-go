@@ -231,6 +231,43 @@ const (
 	noteTyp = "_x0000_t202"
 )
 
+// nameLegacyDrawing makes the sheet name its VML drawing, unless it already
+// does, in the open or inside an AlternateContent. In a Strict sheet, whose
+// schema has no such element, it is written as Excel writes it: for consumers
+// that know VML.
+func (s *Sheet) nameLegacyDrawing(id string) error {
+	root := s.frame.Root()
+	if !root.Child(nsMain, "legacyDrawing").IsZero() {
+		return nil
+	}
+	for c := range root.Elements() {
+		if !c.Is(markup.CompatibilityNamespace, "AlternateContent") {
+			continue
+		}
+		for branch := range c.Elements() {
+			if !branch.Child(nsMain, "legacyDrawing").IsZero() {
+				return nil
+			}
+		}
+	}
+	e := el("legacyDrawing", relPrefix(root, s.wb.pkg.Strict())+":id", id)
+	x := e.xml(root.Prefix())
+	if s.wb.pkg.Strict() {
+		x = `<mc:AlternateContent xmlns:mc="` + markup.CompatibilityNamespace + `"><mc:Choice xmlns:v="` + nsVML +
+			`" Requires="v">` + x + `</mc:Choice></mc:AlternateContent>`
+	}
+	var err error
+	if next := childAfter(root, worksheetOrder, "legacyDrawing"); !next.IsZero() {
+		_, err = next.InsertXMLBefore(x)
+	} else {
+		_, err = root.AppendXML(x)
+	}
+	if err == nil {
+		s.changed()
+	}
+	return err
+}
+
 // noteShape returns the shape of the note on a cell and its client data.
 func noteShape(x *xpart, at Ref) (shape, data markup.Node) {
 	for sh := range x.root().Elements() {
@@ -297,13 +334,9 @@ func (s *Sheet) addNoteShape(notes *notes, at Ref) error {
 			return err
 		}
 	}
-	if s.frame.Root().Child(nsMain, "legacyDrawing").IsZero() {
-		rel, _ := rels.First(relVML)
-		prefix := relPrefix(s.frame.Root(), s.wb.pkg.Strict())
-		if _, err := insert(s.frame.Root(), worksheetOrder, el("legacyDrawing", prefix+":id", rel.ID)); err != nil {
-			return err
-		}
-		s.changed()
+	rel, _ := rels.First(relVML)
+	if err := s.nameLegacyDrawing(rel.ID); err != nil {
+		return err
 	}
 	if sh, _ := noteShape(notes.drawing, at); !sh.IsZero() {
 		return nil
