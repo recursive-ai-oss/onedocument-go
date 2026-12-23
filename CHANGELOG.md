@@ -11,6 +11,8 @@ The first release: a pure-Go library for Word, Excel and PowerPoint documents.
 - Formulas and recalculation, pivot tables, fields and tracked changes.
 - Templates for all three kinds of document, and mail merge.
 - Layout and rendering to PDF (tagged), SVG and pictures.
+- Tables that name one of PowerPoint's built-in styles without defining it are
+  formatted with definitions of our own, measured from PowerPoint's output.
 - Encryption, digital signatures, redaction, sanitising and accessibility
   checks.
 - The `onedocument` command.

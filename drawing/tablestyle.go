@@ -313,7 +313,8 @@ func b2i(b bool) int {
 
 // TableCell resolves what a style gives the cell at a row and column, counted
 // from 0, of a table of rows by cols cells. props says which parts the table
-// turns on. The cell's own a:tcPr is applied with [CellStyle.Override].
+// turns on. A solid background of the table shows in a cell without a fill and
+// through a translucent one, and is mixed into the fill returned. The cell's own a:tcPr is applied with [CellStyle.Override].
 func (r *Resolver) TableCell(s TableStyle, props TableProperties, row, col, rows, cols int) CellStyle {
 	var out CellStyle
 	var text ParagraphProperties
@@ -357,8 +358,42 @@ func (r *Resolver) TableCell(s TableStyle, props TableProperties, row, col, rows
 		layer.DefaultRun.Bold, layer.DefaultRun.Italic = p.Bold, p.Italic
 		text = layer.Inherit(text)
 	}
+	out.Fill = r.onTableBackground(s, out.Fill)
 	out.Text = ListStyle{Default: r.Paragraph(text)}
 	return out
+}
+
+// onTableBackground returns a cell's fill as it looks over the background of
+// the table (a:tblBg, ECMA-376 Part 1, 20.1.4.2.25), when that is one colour.
+func (r *Resolver) onTableBackground(s TableStyle, fill Fill) Fill {
+	var under Fill
+	ctx := r.Colors(Color{})
+	if s.BackgroundFill.Kind != FillUnset {
+		under = s.BackgroundFill.Resolve(ctx)
+	} else if s.BackgroundRef.Set {
+		under = r.StyleFill(s.BackgroundRef.Value)
+	}
+	if under.Kind != SolidFill {
+		return fill
+	}
+	bottom, ok := under.Color.Resolve(ctx)
+	if !ok || bottom.A != 255 {
+		return fill
+	}
+	switch fill.Kind {
+	case FillUnset, NoFill:
+		return under
+	case SolidFill:
+		top, ok := fill.Color.Resolve(ctx)
+		if !ok || top.A == 255 {
+			return fill
+		}
+		mix := func(over, below uint8) uint8 {
+			return uint8((int(over)*int(top.A) + int(below)*(255-int(top.A)) + 127) / 255)
+		}
+		return Solid(SRGB(RGB{mix(top.R, bottom.R), mix(top.G, bottom.G), mix(top.B, bottom.B)}))
+	}
+	return fill
 }
 
 func (r *Resolver) tableLine(b TableBorder) Line {

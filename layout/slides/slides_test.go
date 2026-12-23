@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"recursiveai.org/go/onedocument/diag"
@@ -144,6 +145,41 @@ func TestTableRowsGrow(t *testing.T) {
 	got := lines(r.Pages[0])
 	if want := "after 7.2,91.8 0"; got[len(got)-1] != want {
 		t.Errorf("got %q, want the last line %q", got, want)
+	}
+}
+
+// A table that names a built-in style is painted with it, and a double border
+// is two lines that the line of the cell above does not fill.
+func TestBuiltinTableStyle(t *testing.T) {
+	p, s := deck(t)
+	shape, err := s.AddTable(3, 1, box(0, 0, 200, 90))
+	if err != nil {
+		t.Fatal(err)
+	}
+	table, _ := shape.Table()
+	// Light Style 3: a grid of 1 pt, and a double line of 4 pt over a last row.
+	properties := table.Node().Child(nsA, "tblPr")
+	props := drawing.ParseTableProperties(properties)
+	props.LastRow, props.StyleID = true, "{616DA210-FB5B-4158-B5E0-FEB733F419BA}"
+	if err := drawing.SetTableProperties(properties, props); err != nil {
+		t.Fatal(err)
+	}
+	r, err := slides.Layout(p, slides.WithFonts(fonts(t)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The last row starts at 60 pt; what lies across its top edge is level,
+	// wide and thin.
+	var heights []string
+	for _, block := range r.Pages[0].Blocks {
+		for _, f := range block.Fills {
+			if y := f.Rect.Y.Points(); y > 57 && y < 63 && f.Rect.Height.Points() < 5 && f.Rect.Width.Points() > 100 {
+				heights = append(heights, fmt.Sprintf("%.1f+%.1f", y, f.Rect.Height.Points()))
+			}
+		}
+	}
+	if want := "58.0+1.3 60.7+1.3"; strings.Join(heights, " ") != want {
+		t.Errorf("lines across the edge at %v, want %s", heights, want)
 	}
 }
 

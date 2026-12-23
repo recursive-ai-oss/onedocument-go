@@ -249,8 +249,9 @@ func (r *Resolution) CellText(c *Cell) Text {
 // of the table gives it, with the cell's own a:tcPr applied. A merged cell has
 // the right and bottom borders of the far end of the block, and a covered cell
 // the appearance of the cell that covers it. A table style that is neither
-// written in the table nor listed in the presentation's table style part, as
-// the built-in ones may be, adds nothing.
+// written in the table nor listed in the presentation's table style part is
+// looked up among PowerPoint's built-in ones, for which the definitions of
+// [drawing.BuiltinTableStyle] are used; any other adds nothing.
 func (r *Resolution) Cell(c *Cell) drawing.CellStyle {
 	t := c.table
 	rows, columns := t.Rows(), t.Columns()
@@ -274,7 +275,10 @@ func (r *Resolution) Cell(c *Cell) drawing.CellStyle {
 	props := drawing.ParseTableProperties(t.node.Child(nsA, "tblPr"))
 	style := props.Style
 	if !style.Set && props.StyleID != "" {
+		// What the file defines comes before what PowerPoint builds in.
 		if s, ok := r.tableStyles.Lookup(props.StyleID); ok {
+			style = drawing.Set(s)
+		} else if s, ok := drawing.BuiltinTableStyle(props.StyleID); ok {
 			style = drawing.Set(s)
 		}
 	}

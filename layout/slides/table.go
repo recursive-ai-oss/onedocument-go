@@ -104,6 +104,14 @@ func (b *builder) table(page *layout.Canvas, obj *Object) error {
 		mirrored = true
 	}
 	borders := &layout.Block{Source: obj}
+	// Where a cell's top border is double it is the line of that edge: a line
+	// of the cell above would fill the gap.
+	double := map[[2]int]bool{}
+	for _, tc := range cells {
+		if l := tc.Style.Top; l.Compound.Value == "dbl" && b.fillColor(l.Fill) != "" {
+			double[[2]int{tc.Row, tc.Column}] = true
+		}
+	}
 	for _, tc := range cells {
 		box := layout.Rect{X: xs[tc.Column], Y: ys[tc.Row], Width: xs[tc.Column+tc.cols] - xs[tc.Column], Height: ys[tc.Row+tc.rows] - ys[tc.Row]}
 		if mirrored {
@@ -131,7 +139,11 @@ func (b *builder) table(page *layout.Canvas, obj *Object) error {
 		if !isEmpty(tc.text) {
 			page.Blocks = append(page.Blocks, block)
 		}
-		b.borders(borders, tc.Style, box)
+		style := tc.Style
+		if double[[2]int{tc.Row + tc.rows, tc.Column}] {
+			style.Bottom = drawing.Line{}
+		}
+		b.borders(borders, style, box)
 	}
 	if len(borders.Fills)+len(borders.Strokes) > 0 {
 		page.Blocks = append(page.Blocks, borders)
@@ -151,7 +163,18 @@ func (b *builder) borders(block *layout.Block, style drawing.CellStyle, box layo
 			return
 		}
 		r := layout.Rect{X: x - t/2, Y: y - t/2, Width: w + t, Height: h + t}
-		block.Fills = append(block.Fills, layout.Fill{Rect: r, Color: color})
+		if line.Compound.Value != "dbl" {
+			block.Fills = append(block.Fills, layout.Fill{Rect: r, Color: color})
+			return
+		}
+		// Two lines of a third of the width each (ECMA-376 Part 1, 20.1.10.15).
+		first, second := r, r
+		if w == 0 {
+			first.Width, second.Width, second.X = t/3, t/3, r.X+r.Width-t/3
+		} else {
+			first.Height, second.Height, second.Y = t/3, t/3, r.Y+r.Height-t/3
+		}
+		block.Fills = append(block.Fills, layout.Fill{Rect: first, Color: color}, layout.Fill{Rect: second, Color: color})
 	}
 	edge(style.Left, box.X, box.Y, 0, box.Height)
 	edge(style.Right, box.X+box.Width, box.Y, 0, box.Height)

@@ -45,7 +45,10 @@ The layout is this library's own, not that of Office.
   to Office, elaborate ones differ, and manual moves and resizes are not applied.
 - The units of an automatically scaled chart axis can differ from Excel's.
 - PowerPoint's built-in table styles have no published definition. A table that
-  names a style the file does not define is painted without it.
+  names one the file does not define is painted with our own, measured from
+  PowerPoint's output: the colours, borders and bold text of all 74 styles under
+  the Office theme's colour slots. They do not follow the fill, line or effect
+  styles of a theme.
 - Linked pictures are not fetched and are left out. Animations and transitions
   are not painted.
 
