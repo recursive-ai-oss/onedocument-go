@@ -23,6 +23,10 @@
 // for signing documents, as any certificate under them that may sign is
 // accepted.
 //
+// An error matching [ErrUnchecked] means that something could not be judged,
+// such as a certificate whose revocation status is not known. It is not a sign
+// of forgery, which is [ErrBadSignature], and not a reason to accept either.
+//
 // Nothing is fetched and the trust store of the machine is not read. Without
 // [WithRoots] no signature is valid. Without revocation data for a
 // certificate, from [WithCRLs] or inside the signature, its status is unknown
@@ -45,6 +49,7 @@
 //
 // A VBA project has signatures of its own ([MS-OSHARED] 2.3.2), which say
 // nothing about the document around it. [VerifyMacros] judges them and
-// [SignMacros] makes them. Changing a project with package vba removes its
+// [SignMacros] makes them, in packages and in binary Word, Excel and
+// PowerPoint files. Changing a project with package vba removes its
 // signatures and reports it.
 package sign

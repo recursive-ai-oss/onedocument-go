@@ -4,12 +4,15 @@ import (
 	"bytes"
 	"context"
 	"crypto/x509"
+	"fmt"
 	"io"
 	"math"
 	"os"
 	"slices"
 	"strings"
 	"time"
+
+	"recursiveai.org/go/onecrypto/pkix"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/cfbio"
@@ -34,9 +37,11 @@ type verification struct {
 	ctx   context.Context
 	roots []*x509.Certificate
 	crls  [][]byte
-	at    time.Time
-	md5   bool
-	lim   diag.Limits
+	// revocations are crls, parsed.
+	revocations []*pkix.CRL
+	at          time.Time
+	md5         bool
+	lim         diag.Limits
 	// timestampText is the size of the time-stamp tokens seen so far.
 	timestampText int
 }
@@ -89,8 +94,8 @@ func WithLimits(l diag.Limits) Option { return limitsOption(l) }
 // package documentation. The Report is returned along with [ErrUnsigned],
 // [ErrBadSignature], [ErrUnchecked] and [ErrPartial]. It is nil when the document
 // could not be judged at all: the error then matches [diag.ErrFormat],
-// [diag.ErrLimit] or [diag.ErrUnsupported], or is one of reading the input or
-// a revocation list.
+// [diag.ErrLimit] or [diag.ErrUnsupported], or is one of reading the input. A
+// revocation list of [WithCRLs] that cannot be read is [diag.ErrInvalid].
 func Verify(data []byte, opts ...VerifyOption) (*Report, error) {
 	return VerifyContext(context.Background(), data, opts...)
 }
@@ -102,6 +107,9 @@ func VerifyContext(ctx context.Context, data []byte, opts ...VerifyOption) (*Rep
 		o.verify(v)
 	}
 	v.lim = v.lim.WithDefaults()
+	if err := v.parseCRLs(); err != nil {
+		return nil, err
+	}
 	if v.at.IsZero() {
 		v.at = time.Now()
 	}
@@ -122,6 +130,22 @@ func VerifyContext(ctx context.Context, data []byte, opts ...VerifyOption) (*Rep
 		return nil, err
 	}
 	return r, r.Err()
+}
+
+// parseCRLs reads the caller's revocation lists before anything is judged. One
+// that cannot be read is an error: it may revoke a certificate.
+func (v *verification) parseCRLs() error {
+	for i, der := range v.crls {
+		l, err := pkix.ParseCRL(der, nil)
+		if err != nil {
+			e := diag.NewError(diag.ErrInvalid, "sign.revocation-list", diag.Location{},
+				fmt.Sprintf("revocation list %d cannot be read", i+1))
+			e.Err = err
+			return e
+		}
+		v.revocations = append(v.revocations, l)
+	}
+	return nil
 }
 
 // VerifyFile is [Verify] of the file at path.

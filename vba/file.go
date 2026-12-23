@@ -179,7 +179,14 @@ func (f *File) read() error {
 	var signed bool
 	switch f.host {
 	case wordHost:
-		_, signed, err = wordSignature(f.cf, f.lim, false)
+		var u *stwUser
+		if u, err = readStwUser(f.cf, f.lim); u != nil {
+			for _, k := range wordVariables {
+				if len(u.valuesOf(k.name)) > 0 {
+					p.addSignature(k.kind)
+				}
+			}
+		}
 	case excelHost, powerPointHost:
 		signed, err = summarySignature(f.cf, f.lim, false)
 	}
@@ -222,11 +229,6 @@ func (f *File) Format() format.Format {
 	return format.Unknown
 }
 
-func (f *File) wordEncrypted() (bool, error) {
-	doc, err := readStream(f.cf, "/WordDocument", f.lim)
-	return len(doc) >= 12 && u16(doc[0x0A:])&0x0100 != 0, err
-}
-
 var errEncrypted = diag.NewError(diag.ErrUnsupported, "encryption.vba-encrypted", diag.Location{}, "the file is encrypted; decrypt it first")
 
 // SetProject writes p as the file's project, in place of the one there or as a
@@ -262,13 +264,13 @@ func (f *File) SetProject(p *Project) (*diag.LossReport, error) {
 		}
 		return report, f.read()
 	case wordHost:
-		if encrypted, err := f.wordEncrypted(); err != nil || encrypted {
+		if encrypted, err := wordEncrypted(f.cf, f.lim); err != nil || encrypted {
 			return nil, cmp.Or[error](err, errEncrypted)
 		}
 		if err := graft(f.cf, docStorage, project); err != nil {
 			return nil, err
 		}
-		_, _, err = wordSignature(f.cf, f.lim, true)
+		err = removeWordSignatures(f.cf, f.lim)
 	case excelHost:
 		if err := workbookRecords(f.cf, f.lim, true); err != nil {
 			return nil, err
@@ -358,10 +360,10 @@ func (f *File) Remove() (*Report, error) {
 	var err error
 	switch f.host {
 	case wordHost:
-		if encrypted, err := f.wordEncrypted(); err != nil || encrypted {
+		if encrypted, err := wordEncrypted(f.cf, f.lim); err != nil || encrypted {
 			return nil, cmp.Or[error](err, errEncrypted)
 		}
-		_, _, err = wordSignature(f.cf, f.lim, true)
+		err = removeWordSignatures(f.cf, f.lim)
 	case excelHost:
 		err = workbookRecords(f.cf, f.lim, false)
 	case powerPointHost:

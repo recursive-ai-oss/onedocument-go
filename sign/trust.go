@@ -22,7 +22,7 @@ func (v *verification) trust(cert *pkix.Certificate, intermediates []*pkix.Certi
 	at time.Time, proven bool) (CertificateStatus, error) {
 	var roots []*pkix.Certificate
 	for _, r := range v.roots {
-		c, err := pkix.ParseCertificate(r.Raw)
+		c, err := pkix.ParseCertificate(r.Raw, nil)
 		if err != nil {
 			return 0, err
 		}
@@ -43,18 +43,12 @@ func (v *verification) trust(cert *pkix.Certificate, intermediates []*pkix.Certi
 		// A revocation after a proven time does not reach back, unless a key
 		// was compromised.
 		PastTime:   proven,
+		CRLs:       v.revocations,
 		Revocation: validate.RequireAll,
 		// Lists and certificates that leave out what RFC 5280 asks of their
 		// issuers, such as a CRL number, are still evidence; the checks that
 		// decide trust are not relaxed.
 		LenientStructure: true,
-	}
-	for _, der := range v.crls {
-		l, err := pkix.ParseCRL(der)
-		if err != nil {
-			return 0, err
-		}
-		o.CRLs = append(o.CRLs, l)
 	}
 	unread, size := false, 0
 	for _, der := range embedded {
@@ -63,7 +57,7 @@ func (v *verification) trust(cert *pkix.Certificate, intermediates []*pkix.Certi
 			unread = true
 			break
 		}
-		if l, err := pkix.ParseCRL(der); err == nil {
+		if l, err := pkix.ParseCRL(der, nil); err == nil {
 			o.EmbeddedCRLs = append(o.EmbeddedCRLs, l)
 		} else {
 			unread = true
@@ -80,7 +74,7 @@ func (v *verification) trust(cert *pkix.Certificate, intermediates []*pkix.Certi
 	usage, present, err := cert.KeyUsage()
 	mayNotSign := err != nil || present && usage&(x509.KeyUsageDigitalSignature|x509.KeyUsageContentCommitment) == 0
 	switch {
-	case report.Revocation == validate.Revoked:
+	case report.Revocation == validate.RevocationRevoked:
 		return CertificateRevoked, nil
 	case report.Verdict == validate.Valid:
 		// Data that was passed over may have revoked a certificate, and so may

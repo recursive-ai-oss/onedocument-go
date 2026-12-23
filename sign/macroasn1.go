@@ -312,7 +312,12 @@ func (v *verification) macroValue(x *state, signed *macroSigned) (*macroChecked,
 		p.AllowExistingMD5()
 	}
 	result, err := cms.VerifyDetached(bytes.NewReader(signed.detached), bytes.NewReader(signed.content),
-		&cms.VerifyOptions{SignatureOnly: true, Time: v.at, Policy: p})
+		&cms.VerifyOptions{
+			SignatureOnly: true, Time: v.at, Policy: p,
+			// What a certificate may be used for is judged here ([MS-OSHARED]
+			// 2.3.2.4.6), not by the default for signed mail.
+			KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageAny},
+		})
 	if result == nil {
 		switch {
 		case errors.Is(err, onecrypto.ErrLimit):
@@ -421,7 +426,7 @@ func (s *signing) macroPKCS7(key crypto.Signer, cert *x509.Certificate, kind vba
 	h := s.hash.New()
 	h.Write(body.Bytes)
 	detached, err := cms.SignDigest(s.hash, h.Sum(nil),
-		[]cms.Signer{{Certificate: cert, Key: key, Chain: s.chain, Digest: s.hash}},
+		[]cms.Signer{{Certificate: cert, Key: key, Chain: s.chain, Hash: s.hash}},
 		&cms.SignOptions{ContentType: oidIndirectData, SigningTime: s.at})
 	if err != nil {
 		e := diag.NewError(diag.ErrInvalid, "sign.failed", diag.Location{}, "the signature could not be made")

@@ -225,7 +225,7 @@ func odfContent(s *Signature, x xmlSignature, missing map[string]bool) {
 			x.unchecked(errTransform)
 		case ref.Valid:
 			s.Signed = append(s.Signed, "/"+name)
-		case missing[name] || errors.Is(ref.Error, onecrypto.ErrTampered):
+		case missing[name] || errors.Is(ref.Err, onecrypto.ErrTampered):
 			x.broken(errChanged)
 			s.Changed = append(s.Changed, "/"+name)
 		}

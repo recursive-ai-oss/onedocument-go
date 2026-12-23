@@ -32,3 +32,30 @@ func ExampleVerify() {
 	// true
 	// [/_rels/.rels /word/document.xml]
 }
+
+func ExampleSignMacros() {
+	ca := newAuthority()
+	key, cert := ca.issue(2, now.AddDate(1, 0, 0))
+
+	signed, err := sign.SignMacros(docm("Sub A()\r\nEnd Sub\r\n"), key, cert, sign.WithSigningTime(signedAt))
+	if err != nil {
+		panic(err)
+	}
+	report, err := sign.VerifyMacros(signed, ca.trusting()...)
+	if err != nil {
+		panic(err)
+	}
+	for _, s := range report.Signatures {
+		fmt.Println(s.Kind, s.Status, s.Signer.Subject.CommonName)
+	}
+	// Output:
+	// legacy valid Test Signer
+	// agile valid Test Signer
+	// v3 valid Test Signer
+}
+
+func ExampleVerifyMacros() {
+	_, err := sign.VerifyMacros(docm("Sub A()\r\nEnd Sub\r\n"))
+	fmt.Println(errors.Is(err, sign.ErrUnsigned))
+	// Output: true
+}

@@ -6,7 +6,6 @@ package sign
 // for a document.
 
 import (
-	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
 	"errors"
@@ -113,8 +112,8 @@ func (v *verification) check(doc *xmldsig.Document, el xmldsig.Element, opts *xm
 	}
 	sig := res.Signatures[0]
 	out.sig = sig
-	if errors.Is(sig.Error, onecrypto.ErrLimit) {
-		return out, limitError(sig.Error)
+	if errors.Is(sig.Err, onecrypto.ErrLimit) {
+		return out, limitError(sig.Err)
 	}
 	// Entries of signed manifests are judged one by one by the caller. A
 	// failure elsewhere is judged here.
@@ -126,11 +125,11 @@ func (v *verification) check(doc *xmldsig.Document, el xmldsig.Element, opts *xm
 		switch {
 		// A reference to an element that is not there, or to a name two
 		// elements answer to, is what a wrapping attack leaves behind.
-		case errors.As(sig.Error, &e) && e.Reference >= 0 && e.Rule == "dereference" &&
+		case errors.As(sig.Err, &e) && e.Reference >= 0 && e.Rule == "dereference" &&
 			strings.HasPrefix(sig.References[e.Reference].URI, "#"):
-			out.broken(sig.Error)
+			out.broken(sig.Err)
 		default:
-			out.judged(sig.Error)
+			out.judged(sig.Err)
 		}
 	}
 	// A transform that removes content would let what is left out be changed.
@@ -204,7 +203,7 @@ func keyInfo(sig xmldsig.Element) []*pkix.Certificate {
 		}
 		descendants(k, func(e xmldsig.Element) {
 			if is(e, nsDSig, "X509Certificate") && len(out) < 16 {
-				if c, err := pkix.ParseCertificate(decode64(e.Text())); err == nil {
+				if c, err := pkix.ParseCertificate(decode64(e.Text()), nil); err == nil {
 					out = append(out, c)
 				}
 			}
@@ -242,11 +241,11 @@ func (v *verification) finish(s *Signature, x xmlSignature, extra []*x509.Certif
 		// Nothing the signature library refused may pass for sound, whatever
 		// part of it the rules of the format did not look at.
 		if !x.sig.Valid {
-			x.judged(x.sig.Error)
+			x.judged(x.sig.Err)
 		}
 	}
 	for _, c := range extra {
-		if p, err := pkix.ParseCertificate(c.Raw); err == nil {
+		if p, err := pkix.ParseCertificate(c.Raw, nil); err == nil {
 			intermediates = append(intermediates, p)
 		}
 	}
@@ -296,9 +295,6 @@ func (s *Signature) conclude(x *state) {
 	slices.Sort(s.Changed)
 	s.Signed, s.Changed = slices.Compact(s.Signed), slices.Compact(s.Changed)
 }
-
-// fingerprint tells certificates apart.
-func fingerprint(c *x509.Certificate) [32]byte { return sha256.Sum256(c.Raw) }
 
 // complete works out what each signature and all valid ones leave uncovered.
 // content lists what a signature could cover, sorted.

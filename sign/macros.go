@@ -121,8 +121,10 @@ func macroProject(p *opc.Package) (*opc.Part, error) {
 }
 
 // VerifyMacros judges the signatures of the VBA project of a document held in
-// memory: a macro-enabled Office Open XML or XLSB package, or a binary Word
-// file or workbook. It takes [WithRoots], [WithCRLs], [WithTime],
+// memory: a macro-enabled Office Open XML or XLSB package, or a binary Word,
+// Excel or PowerPoint file. A binary workbook or presentation has a place for
+// the legacy form alone, so one whose signature is valid still reports
+// [ErrPartial]: [MacroSignature.Status] says how that signature was judged. It takes [WithRoots], [WithCRLs], [WithTime],
 // [AllowLegacyMD5] and [WithLimits], judging certificates as [Verify] does.
 // A signing certificate with an extended key usage has to allow code signing,
 // and a time counts as proven only by a countersignature of a trusted
@@ -132,14 +134,17 @@ func macroProject(p *opc.Package) (*opc.Part, error) {
 // compiled code an application may keep and run in its place.
 //
 // The error is [MacroReport.Err]. The report is nil when the document could not
-// be judged at all. A binary presentation and an encrypted file are not
-// supported.
+// be judged at all. An encrypted file is not supported, except a binary
+// workbook in which a signature can be seen.
 func VerifyMacros(data []byte, opts ...VerifyOption) (*MacroReport, error) {
 	v := &verification{ctx: context.Background()}
 	for _, o := range opts {
 		o.verify(v)
 	}
 	v.lim = v.lim.WithDefaults()
+	if err := v.parseCRLs(); err != nil {
+		return nil, err
+	}
 	if v.at.IsZero() {
 		v.at = time.Now()
 	}
@@ -189,7 +194,7 @@ func (v *verification) packageMacros(data []byte) (*MacroReport, error) {
 			// A package holds at most one signature of each form; a second
 			// is never judged in place of the first.
 			if seen[k.kind] {
-				return nil, formatError("sign.macro-signature-repeated", "", "there are two signatures of one form")
+				return nil, errMacroRepeated
 			}
 			seen[k.kind] = true
 			var blob []byte
@@ -219,27 +224,33 @@ func (v *verification) binaryMacros(data []byte) (*MacroReport, error) {
 	if _, ok := f.Stat("/EncryptedPackage"); ok {
 		return nil, unsupported("sign.encrypted", "the file is encrypted")
 	}
-	if _, ok := f.Stat("/PowerPoint Document"); ok {
-		return nil, unsupported("sign.macros-ppt", "macro signatures of binary presentations are not supported")
-	}
-	root, blob, err := vba.StoredSignature(f, vba.WithLimits(v.lim))
+	project, err := vba.FindStoredProject(f, vba.WithLimits(v.lim))
 	if err != nil {
 		return nil, err
 	}
 	r := &MacroReport{}
-	if root == "" || blob == nil {
+	if project == nil {
 		return r, nil
 	}
-	s := &MacroSignature{Kind: vba.LegacySignature, Part: "/\x05DocumentSummaryInformation"}
+	part := "/\x05DocumentSummaryInformation"
 	if _, ok := f.Stat("/WordDocument"); ok {
-		s.Part = "/WordDocument"
+		part = "/WordDocument"
 	}
-	if err := v.macro(s, blob, f, root, nil); err != nil {
-		return nil, err
+	for i, stored := range project.Signatures {
+		// Signatures of one form are next to each other.
+		if i > 0 && stored.Kind == project.Signatures[i-1].Kind {
+			return nil, errMacroRepeated
+		}
+		s := &MacroSignature{Kind: stored.Kind, Part: part}
+		if err := v.macro(s, stored.Data, project.File, project.Root, nil); err != nil {
+			return nil, err
+		}
+		r.Signatures = append(r.Signatures, s)
 	}
-	r.Signatures = append(r.Signatures, s)
 	return r, nil
 }
+
+var errMacroRepeated = formatError("sign.macro-signature-repeated", "", "there are two signatures of one form")
 
 // macro judges one signature over the project at root in f.
 func (v *verification) macro(s *MacroSignature, blob []byte, f *ole.File, root string, fileErr error) error {
@@ -355,18 +366,25 @@ func macroHash(f *ole.File, root string, kind vba.SignatureKind, algorithm crypt
 	return h.Sum(nil), nil
 }
 
-// SignMacros signs the VBA project of a macro-enabled Office Open XML or XLSB
-// package and returns the package with its signatures; everything else is kept
-// byte for byte, and signatures the project had are replaced. It writes the
-// legacy, agile and V3 forms, as applications that predate the V3 form read
-// the older ones; [WithMacroKinds] chooses otherwise.
+// SignMacros signs the VBA project of a document held in memory and returns it
+// with the signatures; signatures the project had are replaced. In a
+// macro-enabled Office Open XML or XLSB package every other part is kept byte
+// for byte. In a binary Word, Excel or PowerPoint file every other stream is
+// kept, but the compound file around them is laid out anew.
+//
+// It writes the legacy, agile and V3 forms, as applications that predate the V3
+// form read the older ones; [WithMacroKinds] chooses otherwise. A binary
+// workbook or presentation has a place for the legacy form alone, which is
+// what it gets; asking it for another is [diag.ErrUnsupported]. That form
+// leaves parts of a project unsigned, so [VerifyMacros] reports [ErrPartial]
+// for it.
 //
 // It takes [WithSigningTime], [WithDigest], [WithChain], [WithRandom] and
 // [WithLimits]. The legacy form digests the project with MD5, as its
 // definition requires, under a signature of the digest chosen. No time stamp
-// is added. A package without a project is an error matching [diag.ErrInvalid],
-// as are the options that only documents take; a binary file is
-// [diag.ErrUnsupported].
+// is added. A document without a project is an error matching [diag.ErrInvalid],
+// as are the options that only documents take; an encrypted file, and a damaged
+// binary file, are [diag.ErrUnsupported].
 //
 // A signature of the document covers the project's signatures too, so sign the
 // macros first.
@@ -388,7 +406,7 @@ func SignMacros(data []byte, key crypto.Signer, cert *x509.Certificate, opts ...
 		return nil, err
 	}
 	if bytes.HasPrefix(data, []byte(cfbio.Magic)) {
-		return nil, unsupported("sign.binary", "the macros of binary and encrypted files cannot be signed")
+		return s.signBinaryMacros(data, signer.Key, cert)
 	}
 	p, err := opc.OpenBytes(data, opc.WithLimits(s.lim))
 	if err != nil {
@@ -438,22 +456,14 @@ func SignMacros(data []byte, key crypto.Signer, cert *x509.Certificate, opts ...
 		if !slices.Contains(kinds, k.kind) {
 			continue
 		}
-		algorithm := s.hash
-		if k.kind == vba.LegacySignature {
-			algorithm = crypto.MD5
-		}
-		sum, err := macroHash(f, "", k.kind, algorithm, s.lim)
-		if err != nil {
-			return nil, err
-		}
-		pkcs7, err := s.macroPKCS7(signer.Key, cert, k.kind, sum)
+		info, err := s.macroSignature(signer.Key, cert, f, "", k.kind)
 		if err != nil {
 			return nil, err
 		}
 		if p.Part(folder+k.name) != nil {
 			return nil, formatError("sign.macro-signature-name", "", "another part has the name of a signature")
 		}
-		added, err := p.Add(folder+k.name, k.content, digSigInfo(pkcs7, cert.Raw))
+		added, err := p.Add(folder+k.name, k.content, info)
 		if err != nil {
 			return nil, err
 		}
@@ -466,8 +476,70 @@ func SignMacros(data []byte, key crypto.Signer, cert *x509.Certificate, opts ...
 	return out.Bytes(), nil
 }
 
+// macroSignature makes the DigSigInfoSerialized of one form over the project
+// at root in f.
+func (s *signing) macroSignature(key crypto.Signer, cert *x509.Certificate, f *ole.File, root string,
+	kind vba.SignatureKind) ([]byte, error) {
+	algorithm := s.hash
+	if kind == vba.LegacySignature {
+		algorithm = crypto.MD5
+	}
+	sum, err := macroHash(f, root, kind, algorithm, s.lim)
+	if err != nil {
+		return nil, err
+	}
+	pkcs7, err := s.macroPKCS7(key, cert, kind, sum)
+	if err != nil {
+		return nil, err
+	}
+	return digSigInfo(pkcs7, cert.Raw), nil
+}
+
+func (s *signing) signBinaryMacros(data []byte, key crypto.Signer, cert *x509.Certificate) ([]byte, error) {
+	f, err := ole.OpenBytes(data, ole.WithLimits(s.lim))
+	if err != nil {
+		return nil, err
+	}
+	if _, ok := f.Stat("/EncryptedPackage"); ok {
+		return nil, unsupported("sign.encrypted", "the file is encrypted")
+	}
+	project, err := vba.FindStoredProject(f, vba.WithLimits(s.lim))
+	if err != nil {
+		return nil, err
+	}
+	if project == nil {
+		return nil, invalid("the document has no VBA project")
+	}
+	kinds := s.macroKinds
+	if kinds == nil {
+		kinds = []vba.SignatureKind{vba.LegacySignature}
+		if _, ok := f.Stat("/WordDocument"); ok {
+			kinds = append(kinds, vba.AgileSignature, vba.V3Signature)
+		}
+	}
+	var signatures []vba.StoredSignature
+	for _, k := range macroKinds {
+		if !slices.Contains(kinds, k.kind) {
+			continue
+		}
+		info, err := s.macroSignature(key, cert, project.File, project.Root, k.kind)
+		if err != nil {
+			return nil, err
+		}
+		signatures = append(signatures, vba.StoredSignature{Kind: k.kind, Data: info})
+	}
+	if err := vba.StoreSignatures(f, signatures, vba.WithLimits(s.lim)); err != nil {
+		return nil, err
+	}
+	var out bytes.Buffer
+	if _, err := f.WriteTo(&out); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
 // WithMacroKinds sets the forms of signature [SignMacros] writes; by default
-// all three. [Sign] ignores it.
+// all that the document has a place for. [Sign] ignores it.
 func WithMacroKinds(kinds ...vba.SignatureKind) SignOption {
 	return signOption(func(s *signing) { s.macroKinds = append([]vba.SignatureKind{}, kinds...) })
 }

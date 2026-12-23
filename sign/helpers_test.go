@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"recursiveai.org/go/onecrypto/policy"
 	"recursiveai.org/go/onecrypto/tsp"
 
 	"recursiveai.org/go/onedocument/odf"
@@ -95,7 +96,7 @@ func (a *authority) timestamper(at time.Time) func(context.Context, crypto.Hash,
 		NotBefore: signedAt.AddDate(-1, 0, 0), NotAfter: now.AddDate(5, 0, 0), KeyUsage: x509.KeyUsageDigitalSignature,
 		ExtraExtensions: []pkix.Extension{{Id: asn1.ObjectIdentifier{2, 5, 29, 37}, Critical: true, Value: usage}},
 	}, a.cert, &key.PublicKey, a.key)
-	tsa := &tsp.Authority{Certificate: cert, Signer: key, Policy: asn1.ObjectIdentifier{1, 2, 3}}
+	tsa := &tsp.Authority{Certificate: cert, Key: key, TSAPolicy: asn1.ObjectIdentifier{1, 2, 3}}
 	return func(_ context.Context, h crypto.Hash, digest []byte) ([]byte, error) {
 		request, err := tsp.NewRequest(h, digest, nil)
 		if err != nil {
@@ -105,7 +106,7 @@ func (a *authority) timestamper(at time.Time) func(context.Context, crypto.Hash,
 		if err != nil {
 			return nil, err
 		}
-		r, err := tsp.ParseResponse(response)
+		r, err := tsp.ParseResponse(response, policy.Limits{})
 		if err != nil {
 			return nil, err
 		}

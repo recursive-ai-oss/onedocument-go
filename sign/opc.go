@@ -403,11 +403,11 @@ func (v *verification) packageContent(p *opc.Package, s *Signature, x xmlSignatu
 			continue
 		}
 		if !r.Valid {
-			if missing[name] || errors.Is(r.Error, onecrypto.ErrTampered) {
+			if missing[name] || errors.Is(r.Err, onecrypto.ErrTampered) {
 				x.broken(errChanged)
 				s.Changed = append(s.Changed, name)
 			} else {
-				x.judged(r.Error)
+				x.judged(r.Err)
 			}
 			continue
 		}

@@ -494,6 +494,12 @@ func FuzzOpen(f *testing.F) {
 	f.Add(pptFile(f, storage))
 	f.Add(compound(f, map[string][]byte{"Workbook": workbook(), "_VBA_PROJECT_CUR/PROJECT": []byte("ID=\"\"\r\n")}))
 	f.Add(compound(f, map[string][]byte{"WordDocument": make([]byte, 600), "0Table": nil, "Macros/PROJECT": nil}))
+	fib := make([]byte, 34+2+2+61*8)
+	fib[2], fib[36] = 0xC1, 61
+	fib[38+60*8+4] = 22
+	variables := append([]byte{0xFF, 0xFF, 1, 0, 4, 0, 4, 0}, wideBytes("Sign")...)
+	variables = append(variables, 0, 0, 0, 0, 1, 0, 's', 0)
+	f.Add(compound(f, map[string][]byte{"WordDocument": fib, "0Table": variables, "Macros/PROJECT": nil}))
 	limits := WithLimits(diag.Limits{MaxTotalSize: 1 << 22, MaxPartSize: 1 << 20, MaxRecords: 100})
 	f.Fuzz(func(t *testing.T, b []byte) {
 		file, err := OpenBytes(b, limits)
@@ -504,5 +510,9 @@ func FuzzOpen(f *testing.F) {
 			file.SetProject(p)
 		}
 		file.Remove()
+		if cf, err := ole.OpenBytes(b, ole.WithLimits(diag.Limits{MaxTotalSize: 1 << 22})); err == nil {
+			FindStoredProject(cf, limits)
+			StoreSignatures(cf, []StoredSignature{{LegacySignature, []byte("signature")}}, limits)
+		}
 	})
 }

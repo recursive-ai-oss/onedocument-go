@@ -99,7 +99,7 @@ func (v *verification) binary(data []byte) (*Report, error) {
 func (v *verification) cryptoAPI(rec signatureRecord, intermediates []*pkix.Certificate, hash []byte, cannot error) (*Signature, error) {
 	s := &Signature{Part: "/" + signatureStream, Level: LevelCryptoAPI, SignedAt: rec.signed()}
 	cert, err := x509.ParseCertificate(rec.certificate)
-	full, err2 := pkix.ParseCertificate(rec.certificate)
+	full, err2 := pkix.ParseCertificate(rec.certificate, nil)
 	if err != nil || err2 != nil {
 		s.conclude(&state{IntegrityUnchecked, errors.New("the certificate cannot be read")})
 		return s, nil
@@ -236,7 +236,7 @@ func certificateStore(b []byte) []*pkix.Certificate {
 			break
 		}
 		if id == 0x20 {
-			if c, err := pkix.ParseCertificate(b[:n]); err == nil {
+			if c, err := pkix.ParseCertificate(b[:n], nil); err == nil {
 				out = append(out, c)
 			}
 		}

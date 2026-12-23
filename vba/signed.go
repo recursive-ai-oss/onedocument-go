@@ -13,7 +13,6 @@ import (
 	"recursiveai.org/go/onedocument/internal/codepage"
 	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/ole"
-	"recursiveai.org/go/onedocument/ole/propset"
 )
 
 // WriteSignedContent writes the bytes of a project that a signature of the
@@ -433,33 +432,4 @@ func (s *signedContent) storage(children map[string][]ole.Entry, path string) er
 		}
 	}
 	return nil
-}
-
-// StoredSignature finds the project of a binary Word file or workbook and the
-// signature kept for it: the storage that is the project's root, and a
-// DigSigBlob or WordSigBlob ([MS-OSHARED] 2.3.2.2 and 2.3.2.3), which is nil
-// when the project is not signed. The root is empty when there is no project.
-// [WithLimits] applies.
-func StoredSignature(f *ole.File, opts ...Option) (root string, signature []byte, err error) {
-	lim := newConfig(opts).lim.WithDefaults()
-	switch {
-	case hasProject(f, docStorage):
-		// The document variable "Sign" of a Word file.
-		signature, _, err = wordSignature(f, lim, false)
-		return docStorage, signature, err
-	case hasProject(f, xlsStorage):
-		b, err := readStream(f, propset.DocumentSummaryStreamName, lim)
-		if err != nil || b == nil {
-			return xlsStorage, nil, err
-		}
-		s, _, err := propset.Read(b, propset.WithLimits(lim))
-		if err != nil {
-			return xlsStorage, nil, err
-		}
-		if p, ok := s.Set(propset.DocumentSummaryInformation).Get(pidSignature); ok {
-			signature, _ = p.Value.([]byte)
-		}
-		return xlsStorage, signature, nil
-	}
-	return "", nil, nil
 }

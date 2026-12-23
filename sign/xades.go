@@ -82,7 +82,7 @@ func (v *verification) xades(data []byte, resolver xmldsig.Resolver, transforms 
 	limits.AllowDuplicateIDs = true
 	res, err := ades.VerifyXAdES(data, &ades.VerifyOptions{
 		Roots:        v.roots,
-		CRLs:         v.crls,
+		CRLs:         v.revocations,
 		Time:         v.at,
 		Certificates: certificates,
 		Resolver:     resolver,
