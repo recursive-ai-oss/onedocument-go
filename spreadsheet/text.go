@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/numfmt"
 	"recursiveai.org/go/onedocument/opc"
@@ -65,9 +66,10 @@ func (w *Workbook) ExtractText(opts ...textops.ExtractOption) (string, error) {
 }
 
 // WriteText writes the strings of the worksheets, in tab order: a line for
-// each row that holds any, the cells separated by tabs. Numbers, booleans and
-// errors are not text and are left out; a sheet that cannot be read is skipped
-// and listed by [Workbook.Defects].
+// each row that holds any, the cells separated by tabs, and then a line for
+// each paragraph of the sheet's text boxes and shapes. Numbers, booleans and
+// errors are not text and are left out; a sheet or drawing that cannot be read
+// is skipped and listed by [Workbook.Defects].
 func (w *Workbook) WriteText(out io.Writer, opts ...textops.ExtractOption) error {
 	return w.WriteTextContext(context.Background(), out, opts...)
 }
@@ -116,6 +118,7 @@ func (w *Workbook) WriteTextContext(ctx context.Context, out io.Writer, _ ...tex
 				b.WriteByte('\n')
 			}
 		}
+		s.writeShapeText(b)
 	}
 	return b.Flush()
 }
@@ -176,6 +179,43 @@ func cellOffsets(p *opc.Part) (map[string]int64, error) {
 		if ev == markup.StartElement && r.Is(nsMain, "c") {
 			if ref, ok := r.Attr("", "r"); ok {
 				out[string(ref)] = r.Offset()
+			}
+		}
+	}
+}
+
+// writeShapeText writes a line for each paragraph with text of the shapes drawn
+// on the sheet.
+func (s *Sheet) writeShapeText(out *bufio.Writer) {
+	for _, part := range s.related(relDrawing) {
+		x, err := s.wb.xml(part)
+		if err != nil {
+			s.wb.defect("xlsx.drawing-unreadable", diag.Dropped, part.Name(), err.Error())
+			continue
+		}
+		// Of alternative content only what a consumer reads counts.
+		for anchor := range drawing.SheetAnchors(x.root()) {
+			for n := range anchor.Descendants() {
+				if n.LocalName() != "p" || n.Parent().LocalName() != "txBody" {
+					continue
+				}
+				var line strings.Builder
+				for run := range n.Elements() {
+					switch run.LocalName() {
+					case "r", "fld":
+						for t := range run.Elements() {
+							if t.LocalName() == "t" {
+								line.WriteString(t.Text())
+							}
+						}
+					case "br":
+						line.WriteByte('\n')
+					}
+				}
+				if line.Len() > 0 {
+					out.WriteString(line.String())
+					out.WriteByte('\n')
+				}
 			}
 		}
 	}

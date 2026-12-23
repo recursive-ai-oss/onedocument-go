@@ -12,7 +12,10 @@ import (
 	"recursiveai.org/go/onedocument/calc/tokens"
 )
 
-const calcName = tokens.NameUse
+const (
+	calcName = tokens.NameUse
+	calcCell = tokens.CellUse
+)
 
 var firstCell = calc.Cell{Row: 1, Column: 1}
 

@@ -643,43 +643,7 @@ func (e *exporter) hyperlinks(r *records, s *outSheet) {
 		display := unescape(attr(h, "display"))
 		var b body
 		b.ref8(a)
-		b.bytes([]byte{0xD0, 0xC9, 0xEA, 0x79, 0xF9, 0xBA, 0xCE, 0x11, 0x8C, 0x82, 0x00, 0xAA, 0x00, 0x4B, 0xA9, 0x0B})
-		flags := 0
-		if display != "" {
-			flags |= 0x14
-		}
-		if target != "" {
-			flags |= 1
-			if strings.Contains(target, ":") {
-				flags |= 2
-			}
-		}
-		if location != "" {
-			flags |= 8
-		}
-		b.u32(2, flags)
-		text := func(s string) []uint16 { return append(units(s, 2083), 0) }
-		sized := func(s string) {
-			u := text(s)
-			b.u32(len(u))
-			for _, c := range u {
-				b.u16(int(c))
-			}
-		}
-		if display != "" {
-			sized(display)
-		}
-		if target != "" {
-			b.bytes(urlMoniker[:])
-			u := text(target)
-			b.u32(2 * len(u))
-			for _, c := range u {
-				b.u16(int(c))
-			}
-		}
-		if location != "" {
-			sized(location)
-		}
+		b.bytes(hyperlinkObject(display, target, location))
 		r.put(recHLink, b)
 		if tip := unescape(attr(h, "tooltip")); tip != "" {
 			var b body
@@ -1056,3 +1020,47 @@ func (e *exporter) validations(r *records, s *outSheet) {
 }
 
 // lossOnce records a loss of the whole workbook once.
+
+// hyperlinkObject is the class of a standard link and the hyperlink object
+// that follows it ([MS-OSHARED] 2.3.7.1).
+func hyperlinkObject(display, target, location string) []byte {
+	var b body
+	b.bytes([]byte{0xD0, 0xC9, 0xEA, 0x79, 0xF9, 0xBA, 0xCE, 0x11, 0x8C, 0x82, 0x00, 0xAA, 0x00, 0x4B, 0xA9, 0x0B})
+	flags := 0
+	if display != "" {
+		flags |= 0x14
+	}
+	if target != "" {
+		flags |= 1
+		if strings.Contains(target, ":") {
+			flags |= 2
+		}
+	}
+	if location != "" {
+		flags |= 8
+	}
+	b.u32(2, flags)
+	text := func(s string) []uint16 { return append(units(s, 2083), 0) }
+	sized := func(s string) {
+		u := text(s)
+		b.u32(len(u))
+		for _, c := range u {
+			b.u16(int(c))
+		}
+	}
+	if display != "" {
+		sized(display)
+	}
+	if target != "" {
+		b.bytes(urlMoniker[:])
+		u := text(target)
+		b.u32(2 * len(u))
+		for _, c := range u {
+			b.u16(int(c))
+		}
+	}
+	if location != "" {
+		sized(location)
+	}
+	return b
+}

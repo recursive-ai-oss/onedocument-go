@@ -511,8 +511,22 @@ func (sb *sheetBuilder) hyperlink(f *fields) {
 		return
 	}
 	f.skip(16 + 4)
-	flags := f.u32()
 	l := link{ref: ref}
+	if !sb.b.hyperlinkObject(f, &l) {
+		return
+	}
+	if f.bad {
+		sb.b.defect("xls.hyperlink", "a hyperlink is cut short")
+		f.bad = false
+		return
+	}
+	sb.s.links = append(sb.s.links, l)
+}
+
+// hyperlinkObject reads a hyperlink object ([MS-OSHARED] 2.3.7.1) from its
+// flags on. It reports false for a link of a kind that is not known.
+func (b *book) hyperlinkObject(f *fields, l *link) bool {
+	flags := f.u32()
 	if flags&0x10 != 0 {
 		l.display = f.sized()
 	}
@@ -534,7 +548,7 @@ func (sb *sheetBuilder) hyperlink(f *fields) {
 				if i := strings.IndexByte(string(ansi), 0); i >= 0 {
 					ansi = ansi[:i]
 				}
-				l.target = sb.b.decode(ansi)
+				l.target = b.decode(ansi)
 				f.skip(24)
 				if size := f.u32(); size > 0 {
 					n := f.u32()
@@ -545,8 +559,8 @@ func (sb *sheetBuilder) hyperlink(f *fields) {
 				}
 				l.target = strings.Repeat("../", min(up, 64)) + strings.ReplaceAll(l.target, `\`, "/")
 			default:
-				sb.b.lose("xls.hyperlink", "a link of an unknown kind is left out")
-				return
+				b.lose("xls.hyperlink", "a link of an unknown kind is left out")
+				return false
 			}
 		}
 	}
@@ -555,12 +569,7 @@ func (sb *sheetBuilder) hyperlink(f *fields) {
 	if flags&8 != 0 {
 		l.location = f.sized()
 	}
-	if f.bad {
-		sb.b.defect("xls.hyperlink", "a hyperlink is cut short")
-		f.bad = false
-		return
-	}
-	sb.s.links = append(sb.s.links, l)
+	return true
 }
 
 func (sb *sheetBuilder) tooltip(f *fields) {

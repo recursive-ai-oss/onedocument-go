@@ -50,8 +50,9 @@ type sheet struct {
 	shapes  []object
 	drawing []byte
 
-	anchors  []byte // the DrawingML of the pictures
-	pictures []int  // the pictures it shows
+	anchors    []byte // the DrawingML of the pictures
+	pictures   []int  // the pictures it shows
+	shapeLinks []link
 }
 
 type pos struct{ row, col int }
@@ -537,14 +538,11 @@ func (sb *sheetBuilder) record(r rec, f *fields) error {
 	case recNote:
 		sb.note(f)
 	case recObj:
-		sb.object(f)
+		return sb.object(r, f)
 	case recTxO:
-		sb.textObject(r)
+		return sb.textObject(r)
 	case recDrawing:
-		if int64(len(s.drawing))+int64(f.left()) > b.lim.MaxPartSize {
-			return b.count(b.lim.MaxCells + 1)
-		}
-		s.drawing = append(s.drawing, f.rest()...)
+		return sb.drawingData(f.rest())
 	case recSxView:
 		b.lose("xls.pivot-table", "pivot tables are left out; their cells are kept")
 	case recHeader, recFooter, recHCenter, recVCenter, recLeftMargin, recRightMargin, recTopMargin,

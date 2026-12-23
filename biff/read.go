@@ -58,6 +58,10 @@ func newConfig(opts []Option) config {
 // package spreadsheet writes it as Office Open XML. Opening does not
 // recalculate.
 //
+// Text boxes, shapes with preset outlines and groups of them are read into the
+// drawing of their sheet. Lines, WordArt, form controls and macros assigned to
+// shapes are left out and reported with the cell they start at.
+//
 // The report lists what the workbook does not hold of the file, such as charts
 // and macros. Damaged content is left out and recorded in the workbook's
 // defects. A file that is no binary workbook is an error matching

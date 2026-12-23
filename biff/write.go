@@ -19,6 +19,11 @@ import (
 // Write stores a workbook as BIFF8, the format of Excel 97 to 2003. With
 // [WithPassword] the file is encrypted.
 //
+// Pictures, notes, text boxes, shapes with preset outlines and groups of them
+// are written, with the formatting of their text, their fill, outline, links
+// and linked cells. Lines, charts and macros assigned to shapes are reported as
+// lost, with the cell the object starts at.
+//
 // The report lists what the format cannot hold, such as rows past 65,536,
 // columns past IV, LET and colours beyond the 56 of the palette. Tables are
 // written with their style, header and totals rows; a structured reference,

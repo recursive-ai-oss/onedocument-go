@@ -140,7 +140,10 @@ func (b *book) build() (*opc.Package, error) {
 		}
 		s.noteTexts()
 		if s.kind != kindChart {
-			s.anchors, s.pictures = b.drawingPart(s)
+			var err error
+			if s.anchors, s.pictures, s.shapeLinks, err = b.drawingPart(s); err != nil {
+				return nil, err
+			}
 		}
 		data, err := b.worksheet(s, filters[i])
 		if err != nil {
@@ -246,6 +249,16 @@ func (b *book) build() (*opc.Package, error) {
 			}
 			if err := relate(part, "rDrawing", nsRel+"/drawing", ".."+strings.TrimPrefix(name, "/xl"), false); err != nil {
 				return nil, err
+			}
+			for j, l := range s.shapeLinks {
+				target, external := l.target, true
+				if l.location != "" {
+					// A place in the workbook itself is a fragment.
+					target, external = target+"#"+l.location, target != ""
+				}
+				if err := relate(drawing, "rIdLink"+itoa(j+1), nsRel+"/hyperlink", target, external); err != nil {
+					return nil, err
+				}
 			}
 			for j, index := range used {
 				picture := b.blips[index]
