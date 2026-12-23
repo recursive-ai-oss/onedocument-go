@@ -34,8 +34,11 @@ const (
 type Option interface{ apply(*config) }
 
 type config struct {
-	lim  diag.Limits
-	part string
+	lim      diag.Limits
+	part     string
+	strict   bool
+	resolve  func(v *Values, text bool) error
+	workbook []byte
 }
 
 type option func(*config)
@@ -44,6 +47,10 @@ func (o option) apply(c *config) { o(c) }
 
 // WithLimits sets the limits on the size of the parsed XML.
 func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
+
+// AsStrict makes [Marshal] and [MarshalEmbedded] write the part for a Strict
+// package.
+func AsStrict() Option { return option(func(c *config) { c.strict = true }) }
 
 // Read parses a chart part: a c:chartSpace or a cx:chartSpace. The data is
 // retained. It fails with [diag.ErrFormat] for XML that is not well formed and

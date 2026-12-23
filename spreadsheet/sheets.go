@@ -46,12 +46,13 @@ func (w *Workbook) AddSheet(name string) (*Sheet, error) {
 	if err != nil {
 		return nil, err
 	}
-	return w.attach(name, part)
+	return w.attach(name, part, relWorksheet)
 }
 
-// attach lists a worksheet part as the last sheet.
-func (w *Workbook) attach(name string, part *opc.Part) (*Sheet, error) {
-	rel := w.main().Add(relType(w.pkg, relWorksheet), part)
+// attach lists a sheet part, related to the workbook as typ says, as the last
+// sheet.
+func (w *Workbook) attach(name string, part *opc.Part, typ string) (*Sheet, error) {
+	rel := w.main().Add(relType(w.pkg, typ), part)
 	id := 1
 	for _, o := range w.sheets {
 		id = max(id, o.id+1)
@@ -296,7 +297,7 @@ func (w *Workbook) CopySheet(src *Sheet, name string) (*Sheet, error) {
 	}
 	_, lastTable := w.tableIdentity(nil)
 	block := w.nextShapeBlock()
-	s, err := w.attach(name, part)
+	s, err := w.attach(name, part, relWorksheet)
 	if err != nil {
 		return nil, err
 	}

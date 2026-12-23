@@ -11,7 +11,6 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"log"
 	"strings"
@@ -19,7 +18,6 @@ import (
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/markup"
-	"recursiveai.org/go/onedocument/opc"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
@@ -156,7 +154,10 @@ func writeTemplate(path string) error {
 	if b.err != nil {
 		return b.err
 	}
-	return b.save(path, chart)
+	if err := addChart(chart); err != nil {
+		return err
+	}
+	return b.doc.SaveFile(path)
 }
 
 func (b *builder) theme() {
@@ -316,68 +317,4 @@ func (b *builder) items() {
 	if header, ok := table.Row(0); ok {
 		b.check(header.SetFormat(document.RowProperties{Header: document.Set(true)}))
 	}
-}
-
-// save writes the document with its chart, which package document has no
-// method for: the chart and its workbook are added as parts, and the drawing
-// that shows it as markup.
-func (b *builder) save(path string, at document.Paragraph) error {
-	if err := b.doc.Commit(); err != nil {
-		return err
-	}
-	book, err := chartData()
-	if err != nil {
-		return err
-	}
-	pkg := b.doc.Package()
-	workbook, err := pkg.Add("/word/embeddings/chart1.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", book)
-	if err != nil {
-		return err
-	}
-	chart, err := pkg.Add("/word/charts/chart1.xml", "application/vnd.openxmlformats-officedocument.drawingml.chart+xml", []byte(chartXML))
-	if err != nil {
-		return err
-	}
-	rels, err := chart.Relationships()
-	if err != nil {
-		return err
-	}
-	// The chart part names this relationship as rId1.
-	rels.Set(opc.Relationship{ID: "rId1", Type: relationship + "package", Target: "../embeddings/" + base(workbook.Name())})
-	main, err := pkg.MainPart().Relationships()
-	if err != nil {
-		return err
-	}
-	id := main.Add(relationship+"chart", chart).ID
-	if _, err := at.Node().AppendXML(fmt.Sprintf(drawingXML, id)); err != nil {
-		return err
-	}
-	return b.doc.SaveFile(path)
-}
-
-func base(name string) string { return name[strings.LastIndexByte(name, '/')+1:] }
-
-// chartData is the workbook behind the chart: a header and one row with the
-// tags of the loop.
-func chartData() ([]byte, error) {
-	wb := spreadsheet.New()
-	sheet := wb.SheetAt(0)
-	if sheet == nil {
-		var err error
-		if sheet, err = wb.AddSheet("Sheet1"); err != nil {
-			return nil, err
-		}
-	}
-	// In a fixed order, so that the file is the same every time.
-	for _, cell := range [][2]string{
-		{"A1", "Item"}, {"B1", "Amount"},
-		{"A2", "{% for l in lines %}{{ l.item }}"}, {"B2", "{{ l.quantity * l.price }}{% endfor %}"},
-	} {
-		if err := sheet.Cell(cell[0]).SetString(cell[1]); err != nil {
-			return nil, err
-		}
-	}
-	var out bytes.Buffer
-	_, err := wb.WriteTo(&out)
-	return out.Bytes(), err
 }

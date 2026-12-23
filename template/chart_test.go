@@ -47,7 +47,7 @@ func TestWordChartFollowsItsWorkbook(t *testing.T) {
 		if got := strings.Count(doc, "<c:pt "); got != 2*len(names)+1 {
 			t.Errorf("%d lines: %d cached points", len(names), got)
 		}
-		book := part(t, out.Bytes(), "/word/embeddings/chart1.xlsx")
+		book := part(t, out.Bytes(), "/word/embeddings/Microsoft_Excel_Worksheet1.xlsx")
 		if strings.Contains(book, "filledchart") {
 			t.Error("the copy of the chart is left in the workbook")
 		}

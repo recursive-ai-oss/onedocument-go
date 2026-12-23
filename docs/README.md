@@ -9,6 +9,7 @@ does not.
 | [Spreadsheets](spreadsheets.md) | cells, streaming, struct binding, calculation, pivot tables |
 | [Documents](documents.md) | paragraphs, tables, revisions, fields, content controls |
 | [Presentations](presentations.md) | slides, placeholders, text and notes |
+| [Charts](charts.md) | making and changing charts |
 | [Templates](templates.md) | the template language and mail merge |
 | [Rendering](rendering.md) | PDF, tagged PDF, pictures and fonts |
 | [Security](security.md) | untrusted files, encryption, signatures, redaction, sanitising |

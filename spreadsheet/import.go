@@ -325,7 +325,7 @@ func (m *sheetImport) run(opts ImportOptions) error {
 	}
 	_, lastTable := m.dst.tableIdentity(nil)
 	block := m.dst.nextShapeBlock()
-	s, err := m.dst.attach(m.name, part)
+	s, err := m.dst.attach(m.name, part, relWorksheet)
 	if err != nil {
 		return err
 	}

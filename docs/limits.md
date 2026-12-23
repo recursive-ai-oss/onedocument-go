@@ -8,6 +8,8 @@ What this library does not do, or does differently from Office.
   the XLS files of Excel 2 to 95.
 - Of Word 6 and 95 files only the text and some structure is read.
 - A conversion between formats is not lossless: see [Formats](formats.md).
+- Extended charts are read and painted, but not made or edited: see
+  [Charts](charts.md).
 - Charts in OpenDocument files are converted in both directions. Waterfall,
   treemap, sunburst, funnel, histogram, Pareto, box and whisker and map charts
   have no OpenDocument counterpart and are left out. What else has none is

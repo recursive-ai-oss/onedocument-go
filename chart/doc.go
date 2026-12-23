@@ -1,7 +1,12 @@
-// Package chart reads, scales, refreshes and lays out the charts of Office
-// documents: the classic charts of ECMA-376 Part 1, 21.2 (c:chartSpace) and the
+// Package chart makes, changes, reads, scales, refreshes and lays out the
+// charts of Office documents: the classic charts of ECMA-376 Part 1, 21.2 (c:chartSpace) and the
 // extended charts of MS-ODRAWXML (cx:chartSpace), in workbooks, documents and
 // presentations alike.
+//
+// A new chart is described by a [Spec]: a type, the categories and the series.
+// The hubs put it into a file, (*spreadsheet.Sheet).AddChart,
+// document.Paragraph.AddChart and the AddChart of a slide, and hand out the
+// charts a file has, which an [Editor] changes where they stand.
 //
 // Listing the charts of a file:
 //
