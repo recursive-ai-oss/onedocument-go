@@ -18,7 +18,6 @@ type styleWriter struct {
 	auto     strings.Builder // automatic styles of content.xml
 	common   strings.Builder // office:styles
 	data     map[string]string
-	codes    map[string]int
 	faces    map[string]bool
 	named    map[string]string // style names of the named styles
 	texts    map[spreadsheet.Font]string

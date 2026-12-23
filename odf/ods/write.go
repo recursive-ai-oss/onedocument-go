@@ -495,10 +495,6 @@ func (w *writer) cell(c spreadsheet.Cell, x *extra) (attrs, inner string) {
 		}
 		a.WriteString(` office:value-type="string" office:string-value="" calcext:value-type="error"`)
 		runs = plain(v.Text)
-	default:
-		if hasFormula {
-			a.WriteString(` office:value-type="string" office:string-value=""`)
-		}
 	}
 	var content strings.Builder
 	content.WriteString(x.note)
@@ -1065,6 +1061,11 @@ func (w *writer) drawings(s *spreadsheet.Sheet, at func(spreadsheet.Ref) *extra)
 	for n := range doc.Root().Elements() {
 		a, ok := drawing.ParseSheetAnchor(n)
 		if !ok {
+			// An anchor offered only as markup alternatives, as for a slicer
+			// or a newer kind of chart.
+			if n.LocalName() == "AlternateContent" {
+				w.lose("charts", "charts are left out")
+			}
 			continue
 		}
 		object := drawing.SheetObject(n)

@@ -17,7 +17,6 @@ type cell struct {
 	style      string
 	span, rows int
 	hMerge     bool
-	vMerge     bool
 }
 
 // table converts a table of a frame (Part 3, 9).

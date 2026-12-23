@@ -97,7 +97,8 @@ func cm(v drawing.EMU) string {
 
 const extraSpaces = ` xmlns:smil="urn:oasis:names:tc:opendocument:xmlns:smil-compatible:1.0"` +
 	` xmlns:loext="urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0"` +
-	` xmlns:officeooo="` + nsOfficeOOO + `"`
+	` xmlns:officeooo="` + nsOfficeOOO + `"` +
+	` xmlns:script="urn:oasis:names:tc:opendocument:xmlns:script:1.0"` + ` xmlns:dom="http://www.w3.org/2001/xml-events"`
 
 // namespaces are the declarations of the roots this package writes.
 func namespaces() string {

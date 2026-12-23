@@ -168,7 +168,32 @@ func section(n markup.Node) string {
 			}
 			decimals := count(c, "decimal-places", 0)
 			minDecimals := count(c, "min-decimal-places", decimals)
-			b.WriteString(digits(count(c, "min-integer-digits", 1), attr(c, odf.NSNumber, "grouping") == "true"))
+			whole := digits(count(c, "min-integer-digits", 1), attr(c, odf.NSNumber, "grouping") == "true")
+			texts := map[int]string{} // by the digits to their right
+			highest := 0
+			for e := range c.Elements() {
+				if p := count(e, "position", 0); e.Is(odf.NSNumber, "embedded-text") && p > 0 && p <= maxDigits {
+					texts[p] += e.Text()
+					highest = max(highest, p)
+				}
+			}
+			if highest == 0 {
+				b.WriteString(whole)
+			} else {
+				for strings.Count(whole, "0")+strings.Count(whole, "#") <= highest {
+					whole = "#" + whole
+				}
+				right := strings.Count(whole, "0") + strings.Count(whole, "#")
+				for _, r := range whole {
+					if r != ',' {
+						if t := texts[right]; t != "" {
+							literal(t)
+						}
+						right--
+					}
+					b.WriteRune(r)
+				}
+			}
 			if decimals > 0 {
 				b.WriteString("." + strings.Repeat("0", min(minDecimals, decimals)) + strings.Repeat("#", max(0, decimals-minDecimals)))
 			}
@@ -265,6 +290,16 @@ func digits(least int, grouping bool) string {
 type formatToken struct {
 	kind byte // 't' literal text, 'n' digits and their signs, 'd' date part, 'a' AM/PM, '@', '*' fill, 'G' General
 	text string
+	// embedded is the literal text inside the digits of the whole number, as
+	// in 000-0000.
+	embedded []embeddedText
+}
+
+// An embeddedText stands before the last position digits of the whole number
+// (OpenDocument 1.3 part 3, 16.29.4 <number:embedded-text>).
+type embeddedText struct {
+	position int
+	text     string
 }
 
 // splitFormat cuts a format code into its sections and their conditions and
@@ -281,7 +316,7 @@ func splitFormat(code string) (sections [][]formatToken, conditions, colors []st
 			tokens[n-1].text += text
 			return
 		}
-		tokens = append(tokens, formatToken{kind, text})
+		tokens = append(tokens, formatToken{kind: kind, text: text})
 	}
 	lower := func(i int) byte {
 		if code[i] >= 'A' && code[i] <= 'Z' {
@@ -434,11 +469,22 @@ func numberStyle(name string, tokens []formatToken, color, maps string, volatile
 			currency = currency || strings.ContainsAny(t.text, "$€£¥")
 		}
 	}
-	textElement := func(s string) {
-		if s != "" {
-			body.WriteString("<number:text>" + escape(s) + "</number:text>")
+	// The schema allows one number:text and one fill character between two
+	// other elements, so text is held back until the next one.
+	var pending strings.Builder
+	filled := false
+	flush := func() {
+		if pending.Len() > 0 {
+			body.WriteString("<number:text>" + escape(pending.String()) + "</number:text>")
+			pending.Reset()
 		}
 	}
+	element := func(x string) {
+		flush()
+		filled = false
+		body.WriteString(x)
+	}
+	textElement := func(s string) { pending.WriteString(s) }
 	style := func(isLong bool) string {
 		if isLong {
 			return ` number:style="long"`
@@ -447,19 +493,36 @@ func numberStyle(name string, tokens []formatToken, color, maps string, volatile
 	}
 	elapsed := false
 	written := false // the number element
+	if !date && !textual {
+		tokens = joinDigits(tokens)
+	}
 	for i := 0; i < len(tokens); i++ {
 		t := tokens[i]
 		switch t.kind {
 		case 't':
 			textElement(t.text)
 		case '*':
+			if filled {
+				exact = false
+				continue
+			}
+			flush()
+			filled = true
 			body.WriteString("<number:fill-character>" + escape(t.text) + "</number:fill-character>")
 		case '@':
-			body.WriteString("<number:text-content/>")
+			element("<number:text-content/>")
 		case 'a':
-			body.WriteString("<number:am-pm/>")
+			if !date {
+				exact = false
+				continue
+			}
+			element("<number:am-pm/>")
 		case 'G':
-			body.WriteString(`<number:number number:min-integer-digits="1"/>`)
+			if written || date || textual {
+				exact = false
+				continue
+			}
+			element(`<number:number number:min-integer-digits="1"/>`)
 			written = true
 		case 'd':
 			letter := t.text[0]
@@ -470,15 +533,15 @@ func numberStyle(name string, tokens []formatToken, color, maps string, volatile
 			n := len(t.text)
 			switch letter {
 			case 'y':
-				body.WriteString("<number:year" + style(n > 2) + "/>")
+				element("<number:year" + style(n > 2) + "/>")
 			case 'd':
 				if n > 2 {
-					body.WriteString("<number:day-of-week" + style(n > 3) + "/>")
+					element("<number:day-of-week" + style(n > 3) + "/>")
 				} else {
-					body.WriteString("<number:day" + style(n > 1) + "/>")
+					element("<number:day" + style(n > 1) + "/>")
 				}
 			case 'h':
-				body.WriteString("<number:hours" + style(n > 1) + "/>")
+				element("<number:hours" + style(n > 1) + "/>")
 			case 's':
 				decimals := ""
 				if i+1 < len(tokens) && tokens[i+1].kind == 'n' && strings.HasPrefix(tokens[i+1].text, ".0") ||
@@ -487,15 +550,15 @@ func numberStyle(name string, tokens []formatToken, color, maps string, volatile
 					decimals = ` number:decimal-places="` + itoa(len(tokens[i+1].text)-1-len(rest)) + `"`
 					tokens[i+1].text = rest
 				}
-				body.WriteString("<number:seconds" + style(n > 1) + decimals + "/>")
+				element("<number:seconds" + style(n > 1) + decimals + "/>")
 			case 'm':
 				if minutes(tokens, i) {
-					body.WriteString("<number:minutes" + style(n > 1) + "/>")
+					element("<number:minutes" + style(n > 1) + "/>")
 				} else if n > 2 {
-					body.WriteString(`<number:month number:textual="true"` + style(n > 3) + "/>")
+					element(`<number:month number:textual="true"` + style(n > 3) + "/>")
 					exact = exact && n < 5
 				} else {
-					body.WriteString("<number:month" + style(n > 1) + "/>")
+					element("<number:month" + style(n > 1) + "/>")
 				}
 			}
 		case 'n':
@@ -505,13 +568,21 @@ func numberStyle(name string, tokens []formatToken, color, maps string, volatile
 				continue
 			}
 			before, s, after, ok := numberElement(t.text)
+			if s != "" && (written || date || textual) {
+				// A style holds one number.
+				exact = false
+				continue
+			}
 			textElement(before)
-			body.WriteString(s)
+			if s != "" {
+				element(embed(s, t.embedded))
+				written = true
+			}
 			textElement(after)
 			exact = exact && ok
-			written = written || s != ""
 		}
 	}
+	flush()
 	kind := "number-style"
 	switch {
 	case date && datePart:
@@ -564,6 +635,76 @@ func minutes(tokens []formatToken, i int) bool {
 	return false
 }
 
+// joinDigits puts together the digit runs that are one number: the parts of
+// a fraction, and the groups of a whole number with text between them.
+func joinDigits(tokens []formatToken) []formatToken {
+	isNumber := func(t formatToken) bool { return t.kind == 'n' && strings.ContainsAny(t.text, "0#?") }
+	for i := range tokens {
+		if tokens[i].kind != 'n' || !strings.Contains(tokens[i].text, "/") {
+			continue
+		}
+		out := slices.Clone(tokens[:i])
+		fraction, rest := tokens[i], tokens[i+1:]
+		// A fixed denominator was read as text.
+		if strings.HasSuffix(fraction.text, "/") && len(rest) > 0 && rest[0].kind == 't' {
+			after := strings.TrimLeft(rest[0].text, "0123456789")
+			fraction.text += rest[0].text[:len(rest[0].text)-len(after)]
+			rest = slices.Clone(rest)
+			rest[0].text = after
+			if len(rest) > 1 && after == "" && rest[1].kind == 'n' && strings.Trim(rest[1].text, "0") == "" {
+				fraction.text += rest[1].text
+				rest = rest[2:]
+			}
+		}
+		if n := len(out); n > 1 && isNumber(out[n-2]) && out[n-1].kind == 't' && strings.Trim(out[n-1].text, " ") == "" {
+			fraction.text = out[n-2].text + " " + fraction.text
+			out = out[:n-2]
+		}
+		return append(append(out, fraction), rest...)
+	}
+	first := slices.IndexFunc(tokens, isNumber)
+	if first < 0 {
+		return tokens
+	}
+	last := first
+	for last+2 < len(tokens) && tokens[last+1].kind == 't' && isNumber(tokens[last+2]) &&
+		!strings.ContainsAny(tokens[last].text, ".E%") {
+		last += 2
+	}
+	if last == first {
+		return tokens
+	}
+	joined := formatToken{kind: 'n'}
+	right := 0 // digits of the whole number to the right
+	for i := last; i >= first; i-- {
+		if t := tokens[i]; t.kind == 't' {
+			if right > 0 && t.text != "" {
+				joined.embedded = append(joined.embedded, embeddedText{right, t.text})
+			}
+		} else {
+			joined.text = t.text + joined.text
+			whole, _, _ := strings.Cut(t.text, ".")
+			right += strings.Count(whole, "0") + strings.Count(whole, "#") + strings.Count(whole, "?")
+		}
+	}
+	slices.Reverse(joined.embedded)
+	return append(append(slices.Clone(tokens[:first]), joined), tokens[last+1:]...)
+}
+
+// embed puts the embedded texts into a number:number element.
+func embed(element string, texts []embeddedText) string {
+	open, ok := strings.CutSuffix(element, "/>")
+	if len(texts) == 0 || !ok || !strings.HasPrefix(element, "<number:number ") {
+		return element
+	}
+	var b strings.Builder
+	b.WriteString(open + ">")
+	for _, t := range texts {
+		b.WriteString(`<number:embedded-text number:position="` + itoa(t.position) + `">` + escape(t.text) + "</number:embedded-text>")
+	}
+	return b.String() + "</number:number>"
+}
+
 // numberElement writes the digits of a section, with the percent signs
 // around them, which are text.
 func numberElement(s string) (before, element, after string, exact bool) {
@@ -600,7 +741,9 @@ func digitElement(s string) (string, bool) {
 		} else {
 			out += ` number:min-denominator-digits="` + itoa(len(denominator)) + `"`
 		}
-		return out + "/>", false
+		plain := strings.Trim(whole, "#0") == "" && strings.Trim(numerator, "?") == "" &&
+			(strings.Trim(denominator, "?") == "" || strings.Trim(denominator, "0123456789") == "")
+		return out + "/>", plain && exponent == ""
 	}
 	scale := len(s) - len(strings.TrimRight(s, ","))
 	s = strings.TrimRight(s, ",")

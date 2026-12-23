@@ -119,12 +119,11 @@ type sheetState struct {
 }
 
 type column struct {
-	min, max  int
-	width     float64 // characters, 0 for the default
-	style     string  // default cell style
-	hidden    bool
-	outline   int
-	collapsed bool
+	min, max int
+	width    float64 // characters, 0 for the default
+	style    string  // default cell style
+	hidden   bool
+	outline  int
 }
 
 type reader struct {

@@ -183,7 +183,6 @@ func (w *writer) master(l *presentation.Layout) error {
 	name := w.masterNames[l]
 	display := "Default"
 	var shapes, background strings.Builder
-	var styled []presentation.Surface
 	boxes := map[string]presentation.Rect{}
 	footers := w.footers[name]
 	if footers == nil {
@@ -198,7 +197,6 @@ func (w *writer) master(l *presentation.Layout) error {
 		at := place{res: res, pool: &w.own, master: name, on: l}
 		bg, _ := res.Background()
 		background.WriteString(w.fill(bg, at.colors(), res.BackgroundPicture(), false))
-		styled = append(styled, l)
 		m := l.Master()
 		if m != nil && m.Load() == nil && l.ShowsMasterShapes() {
 			mat := place{res: m.Resolve(), pool: &w.own, master: name, on: m}
@@ -337,13 +335,10 @@ func (w *writer) notes(out *strings.Builder, n *presentation.Notes, master strin
 		size = drawing.Size{CX: 6858000, CY: 9144000}
 	}
 	res := n.Resolve()
-	for sh := range n.Shapes() {
-		if ph, ok := sh.Placeholder(); !ok || ph.Type != presentation.PlaceholderBody {
-			continue
-		}
+	if sh := w.notesShape(n); sh != nil {
 		t, ok := res.Text(sh)
 		if !ok {
-			break
+			return nil
 		}
 		text, err := w.text(place{res: res, pool: &w.auto, master: master, on: n}, sh, t)
 		if err != nil {
@@ -356,14 +351,38 @@ func (w *writer) notes(out *strings.Builder, n *presentation.Notes, master strin
 		out.WriteString("<presentation:notes><draw:page-thumbnail" + position(presentation.Rect{X: size.CX / 10, Y: size.CY / 10,
 			Width: size.CX * 8 / 10, Height: size.CY * 35 / 100}) + ` presentation:class="page"/><draw:frame presentation:style-name="` +
 			style + `" presentation:class="notes"` + position(box) + "><draw:text-box>" + text + "</draw:text-box></draw:frame></presentation:notes>")
-		break
 	}
 	return nil
 }
 
+// notesShape returns the shape that holds the speaker notes: the body
+// placeholder or, on a notes page without one, the first shape with text that
+// is not a placeholder. OpenDocument holds no other text on a notes page.
+func (w *writer) notesShape(n *presentation.Notes) *presentation.Shape {
+	var body, plain *presentation.Shape
+	others := false
+	for sh := range n.Shapes() {
+		ph, held := sh.Placeholder()
+		switch {
+		case held && ph.Type == presentation.PlaceholderBody && body == nil:
+			body = sh
+		case !held && sh.Text() != "" && plain == nil:
+			plain = sh
+		case !held && sh.Text() != "":
+			others = true
+		}
+	}
+	if others || body != nil && plain != nil {
+		w.lose("notes-shapes", "text on a notes page outside the notes themselves is left out")
+	}
+	if body != nil {
+		return body
+	}
+	return plain
+}
+
 func (w *writer) comments(out *strings.Builder, s *presentation.Slide) {
-	var one func(c presentation.Comment)
-	one = func(c presentation.Comment) {
+	one := func(c presentation.Comment) {
 		x, y := drawing.EMU(max(0, min(c.X, 1<<30))*914400/576), drawing.EMU(max(0, min(c.Y, 1<<30))*914400/576)
 		out.WriteString(`<officeooo:annotation svg:x="` + cm(x) + `" svg:y="` + cm(y) + `">`)
 		if c.Author != "" {

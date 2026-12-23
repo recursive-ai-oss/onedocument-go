@@ -456,6 +456,10 @@ func (w *writer) connector(out *strings.Builder, at place, sh *presentation.Shap
 			kind = "line"
 		}
 		ends += ` draw:type="` + kind + `"`
+		// The schema asks a connector for a view box, here its extent in
+		// hundredths of a millimetre; the route is left to the reader.
+		extent := func(a, b float64) string { return strconv.FormatInt(max(1, int64(math.Round(math.Abs(b-a)/360))), 10) }
+		ends += ` svg:viewBox="0 0 ` + extent(x1, x2) + " " + extent(y1, y2) + `"`
 		for _, c := range [...]struct {
 			name string
 			to   presentation.Connection
