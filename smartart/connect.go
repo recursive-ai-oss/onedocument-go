@@ -465,6 +465,11 @@ func (c *item) lineBetween(from, to *item) {
 	for _, p := range path {
 		x0, y0, x1, y1 = min(x0, p[0]), min(y0, p[1]), max(x1, p[0]), max(y1, p[1])
 	}
+	// PowerPoint gives an elbow that runs all but straight down a box 0.1 inch
+	// wide, about the point it starts from.
+	if c.param("connRout", "stra") == "bend" && x1-x0 < 7.2 && y1-y0 >= 7.2 {
+		x0, x1 = sx-3.6, sx+3.6
+	}
 	c.box = rect{x0, y0, x1 - x0, y1 - y0}
 	c.path, c.geometry = path, "custom"
 	c.head, c.tail = c.param("begSty", "noArr") == "arr", c.param("endSty", "noArr") == "arr"

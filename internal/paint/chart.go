@@ -15,6 +15,7 @@ func (p *Painter) Chart(box layout.Rect, c *chart.Chart) {
 		return
 	}
 	d := c.Layout(box.Width, box.Height, chart.WithFonts(p.cfg.Fonts))
+	p.substituted(d.Substitutions)
 	if d == nil {
 		return
 	}

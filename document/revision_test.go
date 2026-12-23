@@ -74,7 +74,8 @@ func ExampleDocument_Revisions() {
 		fmt.Println(err)
 	}
 	for _, r := range revisions {
-		fmt.Printf("%s %q by %s\n", r.Kind, r.Text(), r.Author)
+		p, _ := r.Paragraph()
+		fmt.Printf("%s %q by %s, %s in %q\n", r.Kind, r.Text(), r.Author, r.Kind.Scope(), p.Text())
 	}
 	// Keep the deletion out and the insertion in.
 	if err := d.Accept(revisions[0]); err != nil {
@@ -85,8 +86,8 @@ func ExampleDocument_Revisions() {
 	}
 	fmt.Println(p.Text())
 	// Output:
-	// insert "and " by Ann
-	// delete " two" by Ann
+	// insert "and " by Ann, content in "and one"
+	// delete " two" by Ann, content in "and one"
 	// and one two
 }
 

@@ -242,7 +242,12 @@ func (it *item) lookup(name string) float64 {
 
 // presents reports a node made for, or showing, a point of a type.
 func (it *item) presents(typ string) bool {
-	return matches(it.ptype(), typ) || slices.ContainsFunc(it.of, func(p *dnode) bool { return matches(p.typ, typ) })
+	// PowerPoint does not apply a constraint for a point type to a step of a
+	// hierarchy that presents no point.
+	if matches(it.ptype(), typ) && (it.selects || !hierarchical(it.alg)) {
+		return true
+	}
+	return slices.ContainsFunc(it.of, func(p *dnode) bool { return matches(p.typ, typ) })
 }
 
 // chosen are the nodes a constraint or rule names: the node itself, its

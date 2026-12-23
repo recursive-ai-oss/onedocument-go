@@ -3,6 +3,8 @@ package chart
 import (
 	"image/color"
 	"math"
+
+	"recursiveai.org/go/onedocument/layout"
 )
 
 // Fonts measures text. *Fonts of the layout package is one.
@@ -225,4 +227,8 @@ type Drawing struct {
 	Description string
 	// Notes say what was left out or drawn differently from Office.
 	Notes []string
+	// Substitutions are the families of the chart's text that the fonts of
+	// [WithFonts] did not have, sorted by the name asked for. They are known
+	// when the fonts are a *layout.Fonts, or have its Substitute method.
+	Substitutions []layout.Substitution
 }

@@ -20,6 +20,8 @@ func (it *item) connector() bool { return it.alg == "conn" }
 // spacer reports a node that only takes up room.
 func (it *item) spacer() bool { return it.alg == "sp" || it.alg == "conn" }
 
+func (it *item) ellipse() bool { return it.shape != nil && it.shape.geometry == "ellipse" }
+
 // drawn reports a node whose definition gives it a shape that is seen.
 func (it *item) drawn() bool {
 	s := it.shape
@@ -452,6 +454,13 @@ func (x *expander) snake(it *item) error {
 	}
 	gap := 0.0
 	for _, k := range between {
+		// PowerPoint leaves no room for a space whose presOf selects nothing
+		// at all when only a constraint for a point type gives it a size.
+		if !k.selects && slices.ContainsFunc(it.constraints, func(c *constraint) bool {
+			return c.typ == gapName && c.target.forName == "" && c.target.ptType != ""
+		}) {
+			continue
+		}
 		if v, ok := k.prop(gapName); ok {
 			gap = max(0, v)
 			break
@@ -562,6 +571,10 @@ func radians(degrees float64) float64 { return float64(degrees*math.Pi) / 180 }
 // at which their outlines just meet.
 func apart(a, b *item, as, bs [2]float64, ux, uy float64) float64 {
 	w, h := float64((as[0]+bs[0])/2), float64((as[1]+bs[1])/2)
+	// PowerPoint keeps ellipses as far apart as circles of their longer axis.
+	if a.ellipse() && b.ellipse() {
+		return max(w, h)
+	}
 	d := math.Inf(1)
 	if c := math.Abs(ux); c > 1e-9 {
 		d = w / c
@@ -570,6 +583,41 @@ func apart(a, b *item, as, bs [2]float64, ux, uy float64) float64 {
 		d = min(d, h/c)
 	}
 	return d
+}
+
+// spot is a node of a ring: the direction of its place from the middle, in
+// radii, and its size.
+type spot struct{ ux, uy, w, h float64 }
+
+// bounds is what the nodes of a ring cover, from its middle.
+func bounds(places []spot, radius float64) (x0, y0, x1, y1 float64) {
+	x0, y0, x1, y1 = math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
+	for _, p := range places {
+		x, y := float64(p.ux*radius), float64(p.uy*radius)
+		x0, x1 = min(x0, x-float64(p.w/2)), max(x1, x+float64(p.w/2))
+		y0, y1 = min(y0, y-float64(p.h/2)), max(y1, y+float64(p.h/2))
+	}
+	return x0, y0, x1, y1
+}
+
+// widest is the largest radius at which the nodes of a ring fit a frame, 0 if
+// no two places differ.
+func widest(places []spot, W, H float64) float64 {
+	r := math.Inf(1)
+	for _, p := range places {
+		for _, q := range places {
+			if d := p.ux - q.ux; d > 1e-9 {
+				r = min(r, (W-float64((p.w+q.w)/2))/d)
+			}
+			if d := p.uy - q.uy; d > 1e-9 {
+				r = min(r, (H-float64((p.h+q.h)/2))/d)
+			}
+		}
+	}
+	if math.IsInf(r, 1) {
+		return 0
+	}
+	return r
 }
 
 // cycle places the nodes at equal angles on a circle or an arc, clockwise from
@@ -609,10 +657,7 @@ func (x *expander) cycle(it *item) error {
 	for i, k := range nodes {
 		sizes[i][0], sizes[i][1] = it.sizeOf([]*item{k})
 	}
-	sib, ok := it.prop("sibSp")
-	if !ok {
-		sib = float64(0.3 * min(w, h))
-	}
+	sib, _ := it.prop("sibSp")
 	// The least radius that keeps neighbours, and the centre, apart.
 	radius := 0.0
 	if chord := math.Abs(math.Sin(radians(step) / 2)); n > 1 && chord > 1e-6 {
@@ -644,11 +689,29 @@ func (x *expander) cycle(it *item) error {
 	arcs = arcs && n > 1
 	// With a ring drawn, what is fitted is measured from the places
 	// themselves, below.
+	// A ring of equals is fitted by what its nodes cover: PowerPoint shrinks
+	// them until the ring that keeps them apart fits, then opens it until it
+	// fills the frame.
+	var places []spot
+	if !arcs && centre == nil && n > 1 {
+		if err := x.spend(n * n); err != nil {
+			return err
+		}
+		for i := range n {
+			a := radians(start + float64(float64(i)*step))
+			places = append(places, spot{math.Sin(a), -math.Cos(a), sizes[i][0], sizes[i][1]})
+		}
+	}
 	s := 1.0
-	if tw := float64(2*radius) + w; !arcs && tw > it.box.w && tw > 0 {
+	tw, th := float64(2*radius)+w, float64(2*radius)+h
+	if places != nil {
+		x0, y0, x1, y1 := bounds(places, radius)
+		tw, th = x1-x0, y1-y0
+	}
+	if !arcs && tw > it.box.w && tw > 0 {
 		s = it.box.w / tw
 	}
-	if th := float64(2*radius) + h; !arcs && th > it.box.h && th > 0 {
+	if !arcs && th > it.box.h && th > 0 {
 		s = min(s, it.box.h/th)
 	}
 	w, h, radius = float64(w*s), float64(h*s), float64(radius*s)
@@ -656,6 +719,14 @@ func (x *expander) cycle(it *item) error {
 		sizes[i][0], sizes[i][1] = float64(sizes[i][0]*s), float64(sizes[i][1]*s)
 	}
 	cx, cy := it.box.cx(), it.box.cy()
+	if places != nil {
+		for i := range places {
+			places[i].w, places[i].h = sizes[i][0], sizes[i][1]
+		}
+		radius = max(radius, widest(places, it.box.w, it.box.h))
+		x0, y0, x1, y1 := bounds(places, radius)
+		cx, cy = cx-float64((x0+x1)/2), cy-float64((y0+y1)/2)
+	}
 	if arcs {
 		// The ring is part of the picture: nodes and ring are centred together.
 		outer := radius + float64(0.1*w)
@@ -961,7 +1032,7 @@ func (x *expander) spread(it *item, blocks []tree) (tree, error) {
 	if len(blocks) == 0 {
 		return out, nil
 	}
-	gap := it.gap("sibSp", float64(0.2*min(blocks[0].root.w, blocks[0].root.h*2)))
+	gap := it.gap("sibSp", 0)
 	for _, b := range blocks {
 		if down {
 			out.w = max(out.w, b.w)
@@ -1078,7 +1149,7 @@ func (it *item) under(tops []part, blocks []tree, W, H float64) tree {
 	}
 	// The blocks, assistants and the rest, stack.
 	var below tree
-	gapDown := it.gap("sp", float64(0.3*root.h))
+	gapDown := it.gap("sp", 0)
 	for _, b := range blocks {
 		below.w = max(below.w, b.w)
 	}
@@ -1104,7 +1175,7 @@ func (it *item) under(tops []part, blocks []tree, W, H float64) tree {
 	case len(below.parts) == 0:
 		out.w, out.h = root.w, root.h
 	case align[0] == 'l' || align[0] == 'r':
-		gap := it.gap("sp", float64(0.3*root.w))
+		gap := it.gap("sp", 0)
 		out.w, out.h = root.w+gap+below.w, max(root.h, below.h)
 		root.y = float64((out.h - root.h) / 2)
 		if align == "lCtrCh" || align == "rCtrCh" {

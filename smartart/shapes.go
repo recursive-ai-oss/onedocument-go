@@ -133,6 +133,9 @@ type Result struct {
 	Reason Reason
 	// Shapes are in the order to paint them.
 	Shapes []*Shape
+	// Substitutions are the families of the text of the shapes that the fonts
+	// of [WithFonts] did not have, sorted by the name asked for.
+	Substitutions []layout.Substitution
 }
 
 // Blocks returns the shapes as blocks of a [layout.Canvas], two for a shape
@@ -162,11 +165,18 @@ type config struct {
 	colors       func(drawing.Color) string
 	regeneration Regeneration
 	x, y         layout.Length
+	// replaced collects the fonts stood in for, when set.
+	replaced *[]layout.Substitution
 }
 
 // WithFonts sets the fonts to measure and set text with. Without any, text is
 // measured with the widths of a typical sans-serif face and no Lines are set.
 func WithFonts(f *layout.Fonts) Option { return option(func(c *config) { c.fonts = f }) }
+
+// replacedInto collects the fonts stood in for while the text is set.
+func replacedInto(into *[]layout.Substitution) Option {
+	return option(func(c *config) { c.replaced = into })
+}
 
 // WithFontScheme sets the theme fonts of the host, which text without a font
 // of its own uses. Without it that is Calibri.
@@ -595,9 +605,10 @@ func (d *Diagram) Shapes(width, height layout.Length, options ...Option) (*Resul
 func (d *Diagram) ShapesContext(ctx context.Context, width, height layout.Length, options ...Option) (*Result, error) {
 	c := newConfig(options)
 	var stored []*Shape
+	var storedFonts, laidFonts []layout.Substitution
 	if c.regeneration != Always {
 		var err error
-		if stored, err = d.Stored(options...); err != nil && !errors.Is(err, diag.ErrFormat) {
+		if stored, err = d.Stored(append(slices.Clip(options), replacedInto(&storedFonts))...); err != nil && !errors.Is(err, diag.ErrFormat) {
 			return nil, err
 		}
 	}
@@ -608,7 +619,7 @@ func (d *Diagram) ShapesContext(ctx context.Context, width, height layout.Length
 			result.Reason = NotAllowed
 			return result, nil
 		}
-		result.Source, result.Shapes = StoredDrawing, stored
+		result.Source, result.Shapes, result.Substitutions = StoredDrawing, stored, storedFonts
 		return result, nil
 	case c.regeneration == Always:
 		result.Reason = Forced
@@ -617,17 +628,17 @@ func (d *Diagram) ShapesContext(ctx context.Context, width, height layout.Length
 	case d.stale(stored):
 		result.Reason = Stale
 	default:
-		result.Source, result.Shapes = StoredDrawing, stored
+		result.Source, result.Shapes, result.Substitutions = StoredDrawing, stored, storedFonts
 		return result, nil
 	}
-	shapes, err := d.LayoutContext(ctx, width, height, options...)
+	shapes, err := d.LayoutContext(ctx, width, height, append(slices.Clip(options), replacedInto(&laidFonts))...)
 	switch {
 	case err == nil:
-		result.Source, result.Shapes = LaidOut, shapes
+		result.Source, result.Shapes, result.Substitutions = LaidOut, shapes, laidFonts
 	case ctx.Err() != nil:
 		return nil, err
 	case stored != nil:
-		result.Source, result.Shapes = StoredDrawing, stored
+		result.Source, result.Shapes, result.Substitutions = StoredDrawing, stored, storedFonts
 	}
 	return result, nil
 }

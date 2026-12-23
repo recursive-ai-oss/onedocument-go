@@ -84,6 +84,15 @@ func (p *Painter) ReportLayout(notes []string, substitutions []layout.Substituti
 	p.doc.Substitutions = append(p.doc.Substitutions, substitutions...)
 }
 
+// substituted records the fonts that were replaced in text set while painting.
+func (p *Painter) substituted(subs []layout.Substitution) {
+	for _, s := range subs {
+		if !slices.ContainsFunc(p.doc.Substitutions, func(o layout.Substitution) bool { return o.Requested == s.Requested }) {
+			p.doc.Substitutions = append(p.doc.Substitutions, s)
+		}
+	}
+}
+
 // Finish returns the document. It fails when the context ended or a page holds
 // more than a display list takes.
 func (p *Painter) Finish() (*Book, error) {

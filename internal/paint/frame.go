@@ -177,6 +177,7 @@ func (p *Painter) textBody(o *Objects, body markup.Node, box layout.Rect) {
 			}
 			continue
 		}
+		p.substituted(shaped.Substitutions())
 		for at, n := 0, 0; n < maxTextRuns; n++ {
 			line := shaped.Line(at, width)
 			line.Shift(0, height)

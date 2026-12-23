@@ -2,6 +2,7 @@ package smartart
 
 import (
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -62,6 +63,21 @@ type setting struct {
 	setter textset.Setter
 	// budget bounds the characters shaped in one layout.
 	budget int
+}
+
+// replaced records the fonts stood in for, each family once.
+func (s *setting) replaced(subs []layout.Substitution) {
+	if s.c.replaced == nil {
+		return
+	}
+	for _, sub := range subs {
+		at, found := slices.BinarySearchFunc(*s.c.replaced, sub.Requested, func(o layout.Substitution, name string) int {
+			return strings.Compare(o.Requested, name)
+		})
+		if !found {
+			*s.c.replaced = slices.Insert(*s.c.replaced, at, sub)
+		}
+	}
 }
 
 // textArea is the room a geometry leaves to text, before its margins.
@@ -205,6 +221,9 @@ func (s *setting) set(sh *Shape, size, width float64, centred, keep bool) (lines
 				in.Label = &layout.Label{Text: "•", Style: in.Mark, Suffix: layout.SuffixSpace}
 			}
 			shaped, _ = s.setter.Shape(in)
+			if shaped != nil {
+				s.replaced(shaped.Substitutions())
+			}
 		}
 		if shaped == nil {
 			count, ok := estimate(p.Text, sz, room, s.calibri(p))

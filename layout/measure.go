@@ -1,5 +1,15 @@
 package layout
 
+// Substitute reports the family used for one the set does not have, and
+// false when the set has it or holds no font at all.
+func (f *Fonts) Substitute(family string, bold, italic bool) (Substitution, bool) {
+	e, kind := f.match(family, bold, italic)
+	if e == nil || kind == Exact {
+		return Substitution{}, false
+	}
+	return Substitution{family, e.family, kind}, true
+}
+
 // MeasureText returns the advance width of one line of text and the room it
 // takes above and below its baseline, all in points like size. Fonts that are
 // not in the set are substituted as layout does; an empty set gives zeros.

@@ -64,6 +64,47 @@ func (k RevisionKind) String() string {
 	return ""
 }
 
+// RevisionScope is what a change is made to.
+type RevisionScope int
+
+// The scopes of a revision.
+const (
+	ContentScope       RevisionScope = iota + 1 // inserted, deleted or moved content, math and custom XML included
+	ParagraphMarkScope                          // a paragraph mark
+	FormattingScope                             // run, mark, paragraph or section properties
+	TableScope                                  // a table, its grid, rows or cells
+	NumberingScope                              // list numbering
+)
+
+var scopeNames = [...]string{"", "content", "paragraphMark", "formatting", "table", "numbering"}
+
+// String returns "content", "paragraphMark", "formatting", "table" or
+// "numbering"; "" for a value that is no scope.
+func (s RevisionScope) String() string {
+	if s >= 0 && int(s) < len(scopeNames) {
+		return scopeNames[s]
+	}
+	return ""
+}
+
+// Scope returns what a change of the kind is made to; 0 for a value that is no
+// kind.
+func (k RevisionKind) Scope() RevisionScope {
+	switch {
+	case k >= InsertedContent && k <= MovedToContent, k >= InsertedMathControl && k <= MovedToCustomXML:
+		return ContentScope
+	case k >= InsertedMark && k <= MovedToMark:
+		return ParagraphMarkScope
+	case k >= RunPropertyChange && k <= SectionPropertyChange:
+		return FormattingScope
+	case k >= TablePropertyChange && k <= MergedCell:
+		return TableScope
+	case k == NumberingChanged || k == NumberingInserted:
+		return NumberingScope
+	}
+	return 0
+}
+
 // Revision is one tracked change. It is a view of the element that records it,
 // and is no longer usable once it has been accepted or rejected.
 type Revision struct {
@@ -94,6 +135,19 @@ func (r Revision) Node() markup.Node { return r.node }
 // MoveName returns the name that pairs the source and the destination of a
 // move, "" for anything else.
 func (r Revision) MoveName() string { return r.moveName }
+
+// Paragraph returns the paragraph that holds the revision: for a change to a
+// paragraph mark, the paragraph the mark ends. It reports false for a change
+// recorded outside any paragraph, as those of a table, a row or a cell and of
+// the last section are.
+func (r Revision) Paragraph() (Paragraph, bool) {
+	for n := r.node; !n.IsZero(); n = n.Parent() {
+		if name := n.Name(); name.Space == nsW && name.Local == "p" {
+			return Paragraph{r.d, r.part, n}, true
+		}
+	}
+	return Paragraph{}, false
+}
 
 // In reports whether the revision is recorded inside the block.
 func (r Revision) In(b Block) bool {

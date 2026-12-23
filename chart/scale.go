@@ -80,7 +80,7 @@ func round(v float64) float64 {
 // the first major unit above max * 1.05 when max - min is more than a sixth of
 // max. Otherwise the maximum is the first major unit above
 // max + (max - min) / 20 and the minimum the first one below
-// min - (max - min) / 2. Negative data mirror this. The major unit is the
+// min - (max - min) / 20. Negative data mirror this. The major unit is the
 // smallest of 1, 2 or 5 times a power of ten that gives at most ten intervals.
 func ScaleAxis(a *Axis, dataMin, dataMax float64, percentStacked bool) Scale {
 	return scaleAxis(a, dataMin, dataMax, percentStacked, 10)

@@ -2,7 +2,9 @@ package onedocument
 
 import (
 	"context"
+	"fmt"
 	"io"
+	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/format"
@@ -132,6 +134,9 @@ func (f *File) renderTo(ctx context.Context, w io.Writer, to format.Format) (*di
 	for _, c := range painted.Conditions {
 		report.Add(to.String()+"."+string(c), diag.Approximated, diag.Location{}, "painting reported "+string(c))
 	}
+	if len(painted.Substitutions) > 0 {
+		report.Add(to.String()+".font-substituted", diag.Approximated, diag.Location{}, replacedFonts(painted.Substitutions))
+	}
 	if to != format.PDF && to != format.TIFF && f.paint.pages != "" && len(chosen.Pages) > 1 {
 		return nil, invalid("a file of this format holds one page, and several are asked for")
 	}
@@ -154,4 +159,22 @@ func (f *File) renderTo(ctx context.Context, w io.Writer, to format.Format) (*di
 		image.Format = format.PNG
 	}
 	return report, chosen.WriteImageContext(ctx, w, 0, image)
+}
+
+// replacedFonts names the fonts that were not there and those that stood in.
+func replacedFonts(subs []layout.Substitution) string {
+	const most = 20
+	var b strings.Builder
+	b.WriteString("fonts were replaced:")
+	for i, s := range subs {
+		if i == most {
+			fmt.Fprintf(&b, " and %d more", len(subs)-most)
+			break
+		}
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		fmt.Fprintf(&b, " %q drawn with %q", s.Requested, s.Actual)
+	}
+	return b.String()
 }

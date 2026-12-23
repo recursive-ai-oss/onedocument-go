@@ -20,6 +20,8 @@ type MathSource struct {
 	Box *mathbox.Box
 
 	options mathbox.Options
+	// replaced are the fonts stood in for in Box.
+	replaced []Substitution
 }
 
 // Equation is an equation on a line. Its glyphs are among the line's runs, its
@@ -37,6 +39,44 @@ type Equation struct {
 }
 
 type mathFonts struct{ f *Fonts }
+
+// mathRecorder notes the families an equation asked for and did not get.
+type mathRecorder struct {
+	mathFonts
+	subs []Substitution
+	// missed is a family with no stand-in by name, drawn with whatever has
+	// the characters.
+	missed string
+}
+
+func (m *mathRecorder) note(requested, actual string, kind SubstitutionKind) {
+	if !slices.ContainsFunc(m.subs, func(s Substitution) bool { return s.Requested == requested }) {
+		m.subs = append(m.subs, Substitution{requested, actual, kind})
+	}
+}
+
+func (m *mathRecorder) Face(family string, bold, italic bool) (*onefont.Face, string) {
+	face, used := m.mathFonts.Face(family, bold, italic)
+	switch key := strings.ToLower(family); {
+	case face == nil:
+		m.missed = family
+	case strings.EqualFold(used, family):
+	case strings.EqualFold(metricCompatible[key], used):
+		m.note(family, used, MetricCompatible)
+	default:
+		m.note(family, used, Approximate)
+	}
+	return face, used
+}
+
+func (m *mathRecorder) Covering(r rune, bold, italic bool) (*onefont.Face, string) {
+	face, used := m.mathFonts.Covering(r, bold, italic)
+	if face != nil && m.missed != "" {
+		m.note(m.missed, used, Generic)
+		m.missed = ""
+	}
+	return face, used
+}
 
 func (m mathFonts) Face(family string, bold, italic bool) (*onefont.Face, string) {
 	e := m.f.find(family, bold, italic)
@@ -67,11 +107,20 @@ func (f *Fonts) MathFonts() mathbox.Fonts { return mathFonts{f} }
 
 // setMath is textset.SetMath.
 func setMath(found equation.Found, o mathbox.Options, owner any) (*MathSource, error) {
+	var recorder *mathRecorder
+	if fonts, ok := o.Fonts.(mathFonts); ok {
+		recorder = &mathRecorder{mathFonts: fonts}
+		o.Fonts = recorder
+	}
 	box, err := mathbox.Layout(found.Equation, o)
 	if err != nil {
 		return nil, err
 	}
-	return &MathSource{Found: found, Owner: owner, Box: box, options: o}, nil
+	m := &MathSource{Found: found, Owner: owner, Box: box, options: o}
+	if recorder != nil {
+		m.replaced = recorder.subs
+	}
+	return m, nil
 }
 
 // span is textset.MathSpan.

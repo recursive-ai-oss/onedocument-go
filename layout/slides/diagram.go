@@ -26,6 +26,11 @@ func (b *builder) diagram(page *layout.Canvas, obj *Object) error {
 		var result *smartart.Result
 		if result, err = d.ShapesContext(b.ctx, obj.Box.Width, obj.Box.Height, options...); err == nil {
 			obj.Diagram = result
+			for _, s := range result.Substitutions {
+				if _, ok := b.subs[s.Requested]; !ok {
+					b.subs[s.Requested] = s
+				}
+			}
 			if result.Source == smartart.NoSource {
 				b.note("layout.smartart")
 			}

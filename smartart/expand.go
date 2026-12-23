@@ -16,7 +16,9 @@ type item struct {
 	params         map[string]string
 	shape          *shapeDef
 	// of are the points the node presents.
-	of          []*dnode
+	of []*dnode
+	// selects reports a presOf that says which points to take, even if none.
+	selects     bool
 	constraints []*constraint
 	rules       []rule
 	vars        map[string]string
@@ -133,7 +135,7 @@ func (x *expander) body(it *item, body []*element, s scope) error {
 				if err != nil {
 					return err
 				}
-				it.of = of
+				it.of, it.selects = of, true
 			}
 		case defConstraints:
 			if err := x.spend(len(e.constraints)); err != nil {

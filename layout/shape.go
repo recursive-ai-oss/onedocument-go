@@ -224,6 +224,14 @@ func (sh *shaper) covering(r rune, bold, italic bool) *fontEntry {
 	return e
 }
 
+// replaced records a font stood in for, each family once.
+func (sh *shaper) replaced(s Substitution) {
+	if !sh.asked[s.Requested] {
+		sh.asked[s.Requested] = true
+		sh.s.subs = append(sh.s.subs, s)
+	}
+}
+
 func (sh *shaper) resolve(f face) *fontEntry {
 	key := face{family: f.family, bold: f.bold, italic: f.italic}
 	found, ok := sh.cache.found[key]
@@ -231,9 +239,8 @@ func (sh *shaper) resolve(f face) *fontEntry {
 		found.entry, found.kind = sh.fonts.match(f.family, f.bold, f.italic)
 		sh.cache.found[key] = found
 	}
-	if e := found.entry; e != nil && found.kind != Exact && !sh.asked[f.family] {
-		sh.asked[f.family] = true
-		sh.s.subs = append(sh.s.subs, Substitution{f.family, e.family, found.kind})
+	if e := found.entry; e != nil && found.kind != Exact {
+		sh.replaced(Substitution{f.family, e.family, found.kind})
 	}
 	return found.entry
 }
@@ -343,6 +350,11 @@ func (f *Fonts) shapeWhole(p Paragraph, cache *fontCache) (*Shaped, error) {
 			text = "\t"
 		case ObjectSpan:
 			text = "\uFFFC"
+			if m, ok := sp.Source.(*MathSource); ok {
+				for _, sub := range m.replaced {
+					sh.replaced(sub)
+				}
+			}
 		default:
 			text = "\u2028"
 		}

@@ -427,7 +427,9 @@ func (p *plotter) scaleAxes() {
 		if y.lo > y.hi {
 			y.lo, y.hi = 0, 1
 		}
-		each := float64(p.lineHeight(p.base) * 2)
+		// Excel divides a value axis into as many as ten intervals, each at
+		// least a little longer than a line of its labels is high.
+		each := float64(p.lineHeight(p.base) * 1.05)
 		length := p.r.Height
 		if p.horizontal {
 			each, length = float64(p.base.size*4), p.r.Width

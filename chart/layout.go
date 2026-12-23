@@ -158,12 +158,32 @@ func (l *layouter) lineHeight(st textStyle) float64 {
 	return a + d
 }
 
+// substituted records that the family of a text is not the one drawn.
+func (l *layouter) substituted(st textStyle) {
+	fonts, ok := l.fonts.(interface {
+		Substitute(family string, bold, italic bool) (layout.Substitution, bool)
+	})
+	if !ok {
+		return
+	}
+	at, found := slices.BinarySearchFunc(l.d.Substitutions, st.family, func(o layout.Substitution, name string) int {
+		return strings.Compare(o.Requested, name)
+	})
+	if found {
+		return
+	}
+	if sub, ok := fonts.Substitute(st.family, st.bold, st.italic); ok {
+		l.d.Substitutions = slices.Insert(l.d.Substitutions, at, sub)
+	}
+}
+
 // text places a line of text so that the middle of its box is at (cx, cy),
 // turned by rotation degrees about that middle. It returns the turned bounds.
 func (l *layouter) text(s string, st textStyle, cx, cy, rotation float64) Rect {
 	if s == "" {
 		return Rect{X: cx, Y: cy}
 	}
+	l.substituted(st)
 	w, a, d := l.measure(s, st)
 	// The start of the baseline relative to the middle of the unturned box.
 	dx, dy := -w/2, (a-d)/2

@@ -199,6 +199,7 @@ func (p *Painter) shape(text string, style *layout.Style) *layout.Line {
 		}
 		return nil
 	}
+	p.substituted(s.Substitutions())
 	line := s.Line(0, layout.Pt(1e8))
 	return &line
 }

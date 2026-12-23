@@ -98,6 +98,7 @@ func (p *Painter) smartArt(o *Objects, relIDs markup.Node, box layout.Rect) bool
 	if result == nil || result.Source == smartart.NoSource {
 		return false
 	}
+	p.substituted(result.Substitutions)
 	for _, s := range result.Shapes {
 		p.Diagram(s, r)
 		p.DiagramText(s.Lines)
