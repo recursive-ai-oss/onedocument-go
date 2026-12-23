@@ -349,3 +349,23 @@ func TestParseText(t *testing.T) {
 		t.Error("Parse accepts abc")
 	}
 }
+
+// What desktop Excel shows.
+func TestAsExcelAnswers(t *testing.T) {
+	for _, c := range []struct {
+		code string
+		v    float64
+		want string
+	}{
+		{"1.5", 3, "13.5"},
+		{"[DBNum2][$-804]yy", 45000, "贰拾叁"},
+	} {
+		f, err := Parse(c.code)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := f.FormatNumber(c.v, Options{}); got != c.want {
+			t.Errorf("%s of %v = %q, want %q", c.code, c.v, got, c.want)
+		}
+	}
+}

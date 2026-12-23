@@ -119,10 +119,11 @@ func TestConditionalExamples(t *testing.T) {
 		"COUNTBLANK": {table(row{6, nil}, row{nil, 27}, row{4, 34}), map[string]string{
 			`COUNTBLANK(A1:B3)`: "2",
 		}},
-		// TRUE is 1 and FALSE 0 in the values of SUMIFS and AVERAGEIFS.
+		// Excel leaves TRUE and FALSE out of the values of SUMIFS and
+		// AVERAGEIFS, though their reference pages count them as 1 and 0.
 		"logical values": {table(row{true, "x"}, row{false, "x"}, row{5, "x"}), map[string]string{
-			`SUMIFS(A1:A3,B1:B3,"x")`:     "6",
-			`AVERAGEIFS(A1:A3,B1:B3,"x")`: "2",
+			`SUMIFS(A1:A3,B1:B3,"x")`:     "5",
+			`AVERAGEIFS(A1:A3,B1:B3,"x")`: "5",
 			`SUMIF(B1:B3,"x",A1:A3)`:      "5",
 			`MAXIFS(A1:A3,B1:B3,"x")`:     "5",
 		}},

@@ -108,7 +108,7 @@ func (s *Sheet) AddValidation(v Validation) error {
 	for _, f := range []string{v.Formula1, v.Formula2} {
 		why := refusedInRule(f, tables)
 		if why == "" && v.Type == "list" {
-			why = refusedAsList(v.Formula1)
+			why, _ = refusedAsList(v.Formula1)
 		}
 		if why != "" {
 			return invalid("xlsx.validation-formula", "Excel refuses "+why+" in a validation")

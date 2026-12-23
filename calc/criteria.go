@@ -109,8 +109,9 @@ func (cr *criterion) matches(c *Call, v Value) bool {
 	case opNotEqual:
 		return !cr.equals(c, v)
 	}
-	// An order holds only between values of one type.
-	if v.kind != cr.want.kind {
+	// An order holds only between values of one type, and no value is before or
+	// after nothing: ">" alone matches no cell.
+	if v.kind != cr.want.kind || cr.want.kind == KindText && cr.want.str == "" {
 		return false
 	}
 	var order int
@@ -161,7 +162,15 @@ func (cr *criterion) equals(c *Call, v Value) bool {
 		}
 		return v.kind == KindBlank || v.kind == KindText && v.str == ""
 	}
-	return v.kind == KindText && matchWildcard(c, cr.want.str, v.str)
+	if v.kind != KindText {
+		return false
+	}
+	// Text with neither wildcard is looked for as it is written, its tildes
+	// included, as Excel does.
+	if !strings.ContainsAny(cr.want.str, "*?") {
+		return strings.EqualFold(cr.want.str, v.str)
+	}
+	return matchWildcard(c, cr.want.str, v.str)
 }
 
 // Criteria is a condition as the criteria arguments of COUNTIF, SUMIFS and

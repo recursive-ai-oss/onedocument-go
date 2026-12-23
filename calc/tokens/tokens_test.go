@@ -125,3 +125,12 @@ func FuzzDecodeTokens(f *testing.F) {
 		}
 	})
 }
+
+// The high bit of the number in PtgFuncVar names a macro command ([MS-XLS]
+// 2.5.198.63), not the function with the other bits.
+func TestTokensOfAMacroCommandAreRefused(t *testing.T) {
+	_, err := tokens.Decode([]byte{0x42, 0x00, 0x01, 0x80}, nil, tokens.Context{Format: tokens.BIFF8})
+	if !errors.Is(err, tokens.ErrTokens) {
+		t.Errorf("%v, want tokens.ErrTokens", err)
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/pyscript"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/numfmt"
 )
@@ -609,6 +610,9 @@ func (c Cell) Date() (time.Time, bool) {
 // the workbook is calculated; Excel is asked to calculate it on opening. The
 // text is stored as given, except where the file format spells it differently,
 // as with the functions added after 2007 (_xlfn.XLOOKUP).
+//
+// A formula that calls PY is refused unless the workbook was opened with the
+// scripts it numbers: Excel does not open a file that calls a script it lacks.
 func (c Cell) SetFormula(text string) error {
 	return c.setFormula(formula{text: text, si: -1}, c.ref)
 }
@@ -632,6 +636,9 @@ func (c Cell) setFormula(f formula, anchor Ref) error {
 	}
 	if len(f.text) > MaxFormulaLength {
 		return &diag.LimitError{Limit: "MaxFormulaLength", Max: MaxFormulaLength, Location: c.location()}
+	}
+	if pyscript.Called(f.text) && !pyscript.Present(c.s.wb.pkg) {
+		return errNoScripts()
 	}
 	if f.text != "" {
 		stored, err := storedFormula(f.text, c.s.tableNameAt(c.ref))

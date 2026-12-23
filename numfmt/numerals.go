@@ -8,7 +8,7 @@ var (
 	chinese2  = runes("零壹贰叁肆伍陆柒捌玖")
 	taiwan2   = runes("零壹貳參肆伍陸柒捌玖")
 	japanese2 = runes("〇壱弐参四伍六七八九")
-	korean2   = runes("\uf9b2壹貳\uf96b四伍陸柒捌玖")
+	korean2   = runes("\uf9b2壹貳\uf96b四伍六七八九")
 	fullWidth = runes("０１２３４５６７８９")
 )
 

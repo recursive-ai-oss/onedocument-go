@@ -80,7 +80,8 @@ func (w *writer) padded(v, width int) {
 // year writes a y or b field of n codes.
 func (w *writer) year(year, n int) {
 	if n <= 2 {
-		w.padded(year%100, 2)
+		// Under [DBNum2] the two digits are a place-value numeral.
+		w.dateNumber(year%100, 2)
 	} else {
 		w.padded(year, 4)
 	}

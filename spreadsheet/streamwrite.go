@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/pyscript"
 	"recursiveai.org/go/onedocument/internal/xmltok"
 	"recursiveai.org/go/onedocument/internal/zipio"
 	"recursiveai.org/go/onedocument/markup"
@@ -484,6 +485,10 @@ func (sh *SheetWriter) Cell(c OutCell) error {
 		text := strings.TrimPrefix(c.Formula, "=")
 		if text == "" || len(text) > MaxFormulaLength {
 			return invalid("xlsx.invalid-formula", "a formula has 1 to 8,192 characters")
+		}
+		// A written stream holds no scripts.
+		if pyscript.Called(text) {
+			return errNoScripts()
 		}
 		var err error
 		table := ""

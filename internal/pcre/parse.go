@@ -10,8 +10,8 @@
 // Not supported: backtracking control verbs other than (*FAIL), option verbs
 // such as (*UCP), \X, \C, duplicate group names, and lookbehinds that
 // hold a backreference, a call or a condition, or have no upper bound on
-// their length. \d, \s, \w and the POSIX classes
-// match ASCII only, as in PCRE2 without UCP.
+// their length. \d, \s, \w, \b and the POSIX
+// classes follow Unicode properties, as in PCRE2 with UCP.
 package pcre
 
 import (
@@ -779,15 +779,11 @@ func (p *parser) shorthand(r rune) *class {
 	c := &class{}
 	switch r {
 	case 'd', 'D':
-		c.add('0', '9')
+		c.sets = []*class{{is: unicode.IsDigit}}
 	case 's', 'S':
-		c.add('\t', '\r')
-		c.add(' ', ' ')
+		c.sets = []*class{{is: unicode.IsSpace}}
 	case 'w', 'W':
-		c.add('0', '9')
-		c.add('A', 'Z')
-		c.add('a', 'z')
-		c.add('_', '_')
+		c.sets = []*class{{is: isWord}}
 	case 'h', 'H':
 		for _, x := range []rune{'\t', ' ', 0xA0, 0x1680, 0x180E, 0x202F, 0x205F, 0x3000} {
 			c.add(x, x)
@@ -842,26 +838,30 @@ func (p *parser) property(negate bool) *class {
 	return &class{negate: negate, sets: []*class{{is: is}}}
 }
 
+// The POSIX classes under UCP, as pcre2pattern defines them.
 var posix = map[string]func(rune) bool{
-	"alnum":  func(r rune) bool { return isLetter(r) || isDigit(r) },
-	"alpha":  isLetter,
-	"ascii":  func(r rune) bool { return r < 128 },
-	"blank":  func(r rune) bool { return r == ' ' || r == '\t' },
-	"cntrl":  func(r rune) bool { return r < 32 || r == 127 },
-	"digit":  isDigit,
-	"graph":  func(r rune) bool { return r > 32 && r < 127 },
-	"lower":  func(r rune) bool { return r >= 'a' && r <= 'z' },
-	"print":  func(r rune) bool { return r >= 32 && r < 127 },
-	"punct":  func(r rune) bool { return r > 32 && r < 127 && !isLetter(r) && !isDigit(r) },
-	"space":  func(r rune) bool { return r == ' ' || r >= '\t' && r <= '\r' },
-	"upper":  func(r rune) bool { return r >= 'A' && r <= 'Z' },
-	"word":   isWord,
-	"xdigit": func(r rune) bool { return isDigit(r) || r >= 'a' && r <= 'f' || r >= 'A' && r <= 'F' },
+	"alnum": func(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) },
+	"alpha": unicode.IsLetter,
+	"ascii": func(r rune) bool { return r < 128 },
+	"blank": func(r rune) bool { return r == '\t' || unicode.Is(unicode.Zs, r) },
+	"cntrl": unicode.IsControl,
+	"digit": unicode.IsDigit,
+	"graph": func(r rune) bool { return unicode.IsGraphic(r) && !unicode.IsSpace(r) },
+	"lower": unicode.IsLower,
+	"print": func(r rune) bool { return unicode.IsGraphic(r) },
+	"punct": func(r rune) bool { return unicode.IsPunct(r) || r < 128 && unicode.IsSymbol(r) },
+	"space": unicode.IsSpace,
+	"upper": unicode.IsUpper,
+	"word":  isWord,
+	"xdigit": func(r rune) bool {
+		return r >= '0' && r <= '9' || r >= 'a' && r <= 'f' || r >= 'A' && r <= 'F'
+	},
 }
 
+func isWord(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsNumber(r) }
+
+// isLetter reports an ASCII letter, as the syntax of a pattern uses.
 func isLetter(r rune) bool { return r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' }
-func isDigit(r rune) bool  { return r >= '0' && r <= '9' }
-func isWord(r rune) bool   { return r == '_' || isLetter(r) || isDigit(r) }
 
 // maxClassSets bounds the escapes and named classes of one class, which are
 // tested one by one.

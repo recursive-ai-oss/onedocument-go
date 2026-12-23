@@ -135,27 +135,3 @@ func TestStructuredReferenceNamesTheTableSheet(t *testing.T) {
 		t.Errorf("the reference names sheets %d to %d, the table is on sheet 1", first, last)
 	}
 }
-
-// Excel does not open a binary workbook that calls PY without the script the
-// call names, so the formula is left out and reported.
-func TestPythonFormulaIsNotWritten(t *testing.T) {
-	w := spreadsheet.New()
-	if err := w.SheetAt(0).Cell("D1").SetFormula("PY(0,0)"); err != nil {
-		t.Fatal(err)
-	}
-	var out bytes.Buffer
-	loss, err := xlsb.Write(&out, w)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if l := loss.Losses(); len(l) != 1 || l[0].Code != "xlsb.formula" {
-		t.Errorf("losses: %v", l)
-	}
-	r, _, err := xlsb.ReadBytes(out.Bytes())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if f, ok := r.SheetAt(0).Cell("D1").Formula(); ok {
-		t.Errorf("D1 has the formula %q", f.Text)
-	}
-}

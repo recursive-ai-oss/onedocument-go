@@ -12,7 +12,8 @@ import (
 
 // Excel refuses some forms of formula that cells accept in validations and
 // conditional formats. They are refused when added. A file that holds one
-// reports it, unless Excel is known to open that file.
+// reports it, unless Excel is known to open that file: it opens one whose
+// list is made by a function.
 
 // referenceFunctions are the functions whose call can be the source of a
 // list: they may return a reference.
@@ -58,11 +59,12 @@ func refusedInRule(text string, tables []string) string {
 }
 
 // refusedAsList returns what Excel refuses in the source of a list, which has
-// to be a reference or written out, or "".
-func refusedAsList(text string) string {
+// to be a reference or written out, and whether it does so only when the
+// source is typed. It returns "" for a source Excel accepts.
+func refusedAsList(text string) (why string, typedOnly bool) {
 	f, err := calc.Parse(text)
 	if err != nil {
-		return ""
+		return "", false
 	}
 	bare := func(n calc.Node) calc.Node {
 		for p, ok := n.(*calc.ParenNode); ok; p, ok = n.(*calc.ParenNode) {
@@ -73,7 +75,7 @@ func refusedAsList(text string) string {
 	switch n := bare(f.Root).(type) {
 	case *calc.CallNode:
 		if !slices.Contains(referenceFunctions, strings.ToUpper(n.Name)) {
-			return listMadeBy(strings.ToUpper(n.Name))
+			return "a list made by " + strconv.Quote(strings.ToUpper(n.Name)), true
 		}
 	case *calc.BinaryNode:
 		// A range with a function at one end, as in INDEX(A1:A3,1):A3.
@@ -84,7 +86,7 @@ func refusedAsList(text string) string {
 			switch end := end.(type) {
 			case *calc.CallNode:
 				if n.Op == calc.OpRange {
-					return "a list over a range built by a function"
+					return "a list over a range built by a function", false
 				}
 			case *calc.BinaryNode:
 				if end.Op == calc.OpRange {
@@ -93,10 +95,8 @@ func refusedAsList(text string) string {
 			}
 		}
 	}
-	return ""
+	return "", false
 }
-
-func listMadeBy(function string) string { return "a list made by " + strconv.Quote(function) }
 
 // tableNames returns the names of the tables of the workbook.
 func (w *Workbook) tableNames() []string {
@@ -120,11 +120,8 @@ func (s *Sheet) reportRefusedRules() {
 		case name == "formula" || name == "f" || n.Name().Space == nsMain && (name == "formula1" || name == "formula2"):
 			text := textOf(n)
 			if why = refusedInRule(text, nil); why == "" && list && (name == "formula1" || n.Parent().LocalName() == "formula1") {
-				why = refusedAsList(text)
-				// Excel refuses a list made by SUM only when it is typed: a
-				// file that holds one opens and keeps it.
-				if why == listMadeBy("SUM") {
-					why = ""
+				if listed, typedOnly := refusedAsList(text); !typedOnly {
+					why = listed
 				}
 			}
 		}

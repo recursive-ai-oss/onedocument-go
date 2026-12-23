@@ -28,6 +28,10 @@ func storedFormula(text, table string) (string, error) {
 	return text, nil
 }
 
+func errNoScripts() error {
+	return invalid("xlsx.python-formula", "PY calls a script of the workbook's Python part, which this workbook does not have")
+}
+
 // storedText returns the formula of a name, a validation or a conditional
 // format as a file holds it, with the prefixes of newer functions
 // ([MS-XLSX] 2.2.2). Text that needs none, or that cannot be read, is returned

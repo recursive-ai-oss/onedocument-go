@@ -514,7 +514,12 @@ func (d *tokenDecoder) token() error {
 		return d.call(f.name, f.min)
 	case t == ptgFuncVar:
 		n := d.code.u8()
-		id := uint16(d.code.u16()) & 0x7FFF
+		id := uint16(d.code.u16())
+		// The high bit, fCeFunc, makes the number one of a macro command
+		// ([MS-XLS] 2.5.198.63), which no cell formula calls.
+		if id&0x8000 != 0 {
+			return tokenError("a call of macro command %d", id&0x7FFF)
+		}
 		if id == userFunction {
 			return d.userCall(n)
 		}

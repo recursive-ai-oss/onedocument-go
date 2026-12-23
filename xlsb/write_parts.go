@@ -443,9 +443,10 @@ func dxfBody(n markup.Node) body {
 	}
 	if num := child(n, "numFmt"); !num.IsZero() {
 		u := utf16.Encode([]rune(unescape(attr(num, "formatCode"))))
+		// A count and the characters, with no byte of flags between them:
+		// with one, Excel shows ######## (seen in Excel 16.0).
 		var data body
 		data.u16(len(u))
-		data.u8(1)
 		for _, x := range u {
 			data.u16(int(x))
 		}

@@ -310,10 +310,15 @@ func dxfXML(w *xmlWriter, f *fields) {
 	if d := props[propFormatID]; len(d) >= 2 {
 		formatID = itoa(int(d[0]) | int(d[1])<<8)
 	}
-	if d := props[propFormat]; len(d) >= 3 {
+	if d := props[propFormat]; len(d) >= 2 {
+		// Excel writes a count and the characters. The string of [MS-XLS] has a byte
+		// of flags between them, which the length tells apart.
 		c := fields{b: d}
-		n, wide := c.u16(), c.u8()
-		if wide&1 != 0 {
+		n, wide := c.u16(), 1
+		if len(d) != 2+2*n {
+			wide = c.u8() & 1
+		}
+		if wide != 0 {
 			code = decodeUTF16(c.wideBytes(n))
 		} else {
 			r := []rune{}

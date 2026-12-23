@@ -14,6 +14,7 @@ import (
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/internal/pyscript"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/numfmt"
 	"recursiveai.org/go/onedocument/odf"
@@ -431,6 +432,11 @@ func (w *writer) cell(c spreadsheet.Cell, x *extra) (attrs, inner string) {
 		case f.Kind == spreadsheet.ArrayFormula && f.Range.From != c.Ref():
 			hasFormula = false
 		}
+	}
+	// The format has no place for the scripts PY numbers.
+	if hasFormula && pyscript.Called(f.Text) {
+		w.lose("formulas", "a formula that calls PY, whose script this format cannot hold, is written as its value")
+		hasFormula = false
 	}
 	if hasFormula {
 		a.WriteString(` table:formula="` + escape(w.formula(f.Text)) + `"`)

@@ -1,6 +1,7 @@
 package biff
 
 import (
+	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/cfbio"
+	"recursiveai.org/go/onedocument/internal/pyscript"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/numfmt"
 	"recursiveai.org/go/onedocument/opc"
@@ -532,6 +534,10 @@ func (e *exporter) tokens(text string, use tokens.Use, row, col int) (rgce, extr
 	f, err := calc.Parse(text, calc.WithMaxLength(e.lim.MaxFormulaLength), calc.WithMaxDepth(e.lim.MaxFormulaDepth))
 	if err != nil {
 		return nil, nil, err
+	}
+	// The format has no place for the scripts PY numbers.
+	if pyscript.Called(text) {
+		return nil, nil, errors.New("PY calls a script, which this format cannot hold")
 	}
 	rgce, extra, err = tokens.Encode(f.Root, tokens.Context{Format: tokens.BIFF8, Use: use,
 		Origin: calc.Cell{Row: row + 1, Col: col + 1}, Index: e})

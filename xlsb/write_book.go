@@ -7,6 +7,7 @@ import (
 
 	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/calc/tokens"
+	"recursiveai.org/go/onedocument/internal/pyscript"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
 )
@@ -343,10 +344,10 @@ func (e *exporter) IndexOfName(sheet calc.SheetSpec, name string) (int, bool) {
 	}
 	// Newer functions and the names bound in formulas are hidden names of the
 	// file ([MS-XLSB] 2.4.718, fFutureFunction).
-	// A call of PY names a script of a part that this format is not written
-	// with ([MS-XLSX] 2.2.2, py-params), and Excel does not open a file whose
-	// formula names a script that is not there.
-	if !hiddenName(0, name) || strings.EqualFold(name, "_xlfn._xlws.PY") {
+	// A call of PY names a script of the workbook's Python part ([MS-XLSX]
+	// 2.2.2, py-params), and Excel does not open a file whose formula names a
+	// script that is not there.
+	if !hiddenName(0, name) || strings.EqualFold(name, "_xlfn._xlws.PY") && !pyscript.Present(e.x) {
 		return 0, false
 	}
 	flags := nameHidden | nameFunc | nameProc | nameFuture

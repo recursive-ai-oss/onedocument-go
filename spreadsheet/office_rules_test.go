@@ -174,7 +174,7 @@ func TestRefusedRuleInAFileIsKeptAndReported(t *testing.T) {
 		t.Fatal(err)
 	}
 	data := withPart(t, fileOf(t, w), "xl/worksheets/sheet1.xml", func(x string) string {
-		return strings.Replace(x, "$A$1:$A$4", "_xlfn.UNIQUE($A$1:$A$4)", 1)
+		return strings.Replace(x, "$A$1:$A$4", "INDEX($A$1:$A$4,1):$A$4", 1)
 	})
 	r, err := spreadsheet.OpenBytes(data)
 	if err != nil {
@@ -183,7 +183,7 @@ func TestRefusedRuleInAFileIsKeptAndReported(t *testing.T) {
 	if err := r.SheetAt(0).Cell("A1").SetNumber(1); err != nil {
 		t.Fatal(err)
 	}
-	if sheet := zipParts(t, fileOf(t, r))["xl/worksheets/sheet1.xml"]; !strings.Contains(sheet, "_xlfn.UNIQUE($A$1:$A$4)") {
+	if sheet := zipParts(t, fileOf(t, r))["xl/worksheets/sheet1.xml"]; !strings.Contains(sheet, "INDEX($A$1:$A$4,1):$A$4") {
 		t.Errorf("the formula was not kept: %s", sheet)
 	}
 	for _, d := range r.Defects() {
@@ -256,34 +256,51 @@ func TestObjectAnchorCorners(t *testing.T) {
 	}
 }
 
-// Excel refuses a list made by SUM when it is typed, but opens a file that
-// holds one, so only adding it is refused.
-func TestListMadeBySumInAFileIsNotADefect(t *testing.T) {
+// Excel refuses a list made by a function when it is typed, but opens a file
+// that holds one, so only adding it is refused.
+func TestListMadeByAFunctionInAFileIsNotADefect(t *testing.T) {
 	w := spreadsheet.New()
 	area, err := spreadsheet.ParseRange("C2")
 	if err != nil {
 		t.Fatal(err)
 	}
-	rule := spreadsheet.Validation{Ranges: []spreadsheet.Range{area}, Type: "list", Formula1: "SUM($A$1:$A$4)"}
-	if err := w.SheetAt(0).AddValidation(rule); err == nil {
-		t.Error("a list made by SUM was added")
-	}
-	rule.Formula1 = "$A$1:$A$4"
+	rule := spreadsheet.Validation{Ranges: []spreadsheet.Range{area}, Type: "list", Formula1: "$A$1:$A$4"}
 	if err := w.SheetAt(0).AddValidation(rule); err != nil {
 		t.Fatal(err)
 	}
-	r, err := spreadsheet.OpenBytes(withPart(t, fileOf(t, w), "xl/worksheets/sheet1.xml", func(x string) string {
-		return strings.Replace(x, "$A$1:$A$4", "SUM($A$1:$A$4)", 1)
-	}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := r.SheetAt(0).Cell("A1").SetNumber(1); err != nil {
-		t.Fatal(err)
-	}
-	for _, d := range r.Defects() {
-		if d.Code == "xlsx.refused-formula" {
-			t.Errorf("defect: %v", d)
+	data := fileOf(t, w)
+	for _, made := range []string{"SUM", "_xlfn.UNIQUE", "_xlfn._xlws.SORT", "_xlfn.IFNA", "MAX", "_xlfn._xlws.FILTER"} {
+		rule.Formula1 = made + "($A$1:$A$4)"
+		if err := w.SheetAt(0).AddValidation(rule); err == nil {
+			t.Errorf("a list made by %s was added", made)
 		}
+		r, err := spreadsheet.OpenBytes(withPart(t, data, "xl/worksheets/sheet1.xml", func(x string) string {
+			return strings.Replace(x, "$A$1:$A$4", rule.Formula1, 1)
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := r.SheetAt(0).Cell("A1").SetNumber(1); err != nil {
+			t.Fatal(err)
+		}
+		for _, d := range r.Defects() {
+			if d.Code == "xlsx.refused-formula" {
+				t.Errorf("%s: defect: %v", made, d)
+			}
+		}
+	}
+}
+
+// PY numbers a script of the workbook, so a workbook without scripts takes no
+// call of it.
+func TestPythonFormulaNeedsItsScript(t *testing.T) {
+	c := spreadsheet.New().SheetAt(0).Cell("A1")
+	for _, formula := range []string{"PY(0,0)", "=_xlfn._xlws.PY(0,1)+1", "SUM(py(0,0))"} {
+		if err := c.SetFormula(formula); err == nil {
+			t.Errorf("%s was set", formula)
+		}
+	}
+	if err := c.SetFormula(`"PY("&A2`); err != nil {
+		t.Error(err)
 	}
 }
