@@ -49,7 +49,9 @@ type book struct {
 	blips     []blip
 	drawGroup []byte
 
-	cells       int
+	cells int
+	// reserved is how many cells room was made for ahead of reading them.
+	reserved    int
 	formulaText int
 	madeXTI     map[xti]int
 	externals   int

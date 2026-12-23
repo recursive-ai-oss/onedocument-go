@@ -310,6 +310,45 @@ func (o *Owners) Levels(n int, members []int32, output func(int32) Rect, reads f
 	// still to be visited.
 	type frame struct{ node, read, col int32 }
 	var stack []frame
+	// The two things asked of a node's reads. The functions are made once for
+	// all nodes: reads is not known here, so each would be allocated.
+	var f *frame
+	var child, read, l int32
+	// next finds a member the node reads that is still to be visited.
+	next := func(r Rect) {
+		at := read
+		read++
+		if child >= 0 || at < f.read {
+			return
+		}
+		k := int32(0)
+		o.columns(r, func(_ int, c *column) bool {
+			if at == f.read && k < f.col {
+				k++
+				return true
+			}
+			x := colOf(c)
+			lo, hi := c.span(r.Row1, r.Row2)
+			for i := find(x, lo); i < hi; i = find(x, i+1) {
+				if node := c.node[i]; state[node] == unseen {
+					child, f.read, f.col = node, at, k
+					return false
+				}
+				x.next[i] = int32(i + 1)
+			}
+			k++
+			return true
+		})
+	}
+	// highest leaves in l the highest level the node reads.
+	highest := func(r Rect) {
+		o.columns(r, func(_ int, c *column) bool {
+			if lo, hi := c.span(r.Row1, r.Row2); lo < hi {
+				l = max(l, colOf(c).values.max(lo, hi))
+			}
+			return true
+		})
+	}
 	for _, root := range members {
 		if state[root] != unseen {
 			continue
@@ -318,48 +357,18 @@ func (o *Owners) Levels(n int, members []int32, output func(int32) Rect, reads f
 		setValue(root, cyclic)
 		stack = append(stack[:0], frame{node: root})
 		for len(stack) > 0 {
-			f := &stack[len(stack)-1]
-			v, child, read := f.node, int32(-1), int32(0)
-			reads(v, func(r Rect) {
-				at := read
-				read++
-				if child >= 0 || at < f.read {
-					return
-				}
-				k := int32(0)
-				o.columns(r, func(_ int, c *column) bool {
-					if at == f.read && k < f.col {
-						k++
-						return true
-					}
-					x := colOf(c)
-					lo, hi := c.span(r.Row1, r.Row2)
-					for i := find(x, lo); i < hi; i = find(x, i+1) {
-						if node := c.node[i]; state[node] == unseen {
-							child, f.read, f.col = node, at, k
-							return false
-						}
-						x.next[i] = int32(i + 1)
-					}
-					k++
-					return true
-				})
-			})
+			f = &stack[len(stack)-1]
+			v := f.node
+			child, read = -1, 0
+			reads(v, next)
 			if child >= 0 {
 				state[child] = open
 				setValue(child, cyclic)
 				stack = append(stack, frame{node: child})
 				continue
 			}
-			l := int32(0)
-			reads(v, func(r Rect) {
-				o.columns(r, func(_ int, c *column) bool {
-					if lo, hi := c.span(r.Row1, r.Row2); lo < hi {
-						l = max(l, colOf(c).values.max(lo, hi))
-					}
-					return true
-				})
-			})
+			l = 0
+			reads(v, highest)
 			if l != cyclic {
 				l++
 			}

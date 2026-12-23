@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The jobs of the rows that have no competitor in Go, done by the
+       published .NET packages, used as a black box. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="RecursiveAI.OneDocument" Version="[1.0.1]" />
+    <PackageReference Include="RecursiveAI.OneDocument.Documents" Version="[1.0.1]" />
+    <PackageReference Include="RecursiveAI.OneDocument.Spreadsheets" Version="[1.0.1]" />
+    <PackageReference Include="RecursiveAI.OneDocument.Presentations" Version="[1.0.1]" />
+    <PackageReference Include="RecursiveAI.OneDocument.Rendering" Version="[1.0.1]" />
+  </ItemGroup>
+</Project>

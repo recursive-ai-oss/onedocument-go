@@ -168,6 +168,9 @@ func (b *book) readSheet(s *sheet, c *cursor, starts map[int]bool) error {
 			}
 			continue
 		}
+		if r.typ == recDimensions || r.typ == recDimensions2 {
+			b.reserve(s, r)
+		}
 		f := r.fields()
 		if err := sb.record(r, &f); err != nil {
 			return err
@@ -179,6 +182,33 @@ func (b *book) readSheet(s *sheet, c *cursor, starts map[int]bool) error {
 	return nil
 }
 
+// dimensions reads the rows and columns a sheet says it uses, both counted
+// from 0 and ending before r2 and c2.
+func (b *book) dimensions(r rec) (r1, r2, c1, c2 int, ok bool) {
+	f := r.fields()
+	if r.typ == recDimensions && b.version >= 8 {
+		r1, r2 = f.u32(), f.u32()
+	} else {
+		r1, r2 = f.u16(), f.u16()
+	}
+	c1, c2 = f.u16(), f.u16()
+	return r1, r2, c1, c2, !f.bad && r1 < r2 && c1 < c2 && r2 <= maxRow+1 && c2 <= maxCol+1
+}
+
+// reserve makes room for the cells a sheet says it has, so that a large one
+// is not copied as it grows. The file is not taken at its word: all sheets
+// together reserve no more than one cell for every six bytes of the stream.
+func (b *book) reserve(s *sheet, r rec) {
+	r1, r2, c1, c2, ok := b.dimensions(r)
+	if !ok || len(s.cells) > 0 {
+		return
+	}
+	if n := min((r2-r1)*(c2-c1), len(b.src.stream)/6-b.reserved, b.lim.MaxCells-b.cells); n > 0 {
+		b.reserved += n
+		s.cells = make([]cell, 0, n)
+	}
+}
+
 // add puts a cell on the sheet.
 func (sb *sheetBuilder) add(c cell) error {
 	if c.col > maxCol || c.row > maxRow {
@@ -187,6 +217,11 @@ func (sb *sheetBuilder) add(c cell) error {
 	}
 	if err := sb.b.count(1); err != nil {
 		return err
+	}
+	// Grow by doubling: append's smaller steps copy a large sheet's cells
+	// several times over.
+	if n := len(sb.s.cells); n == cap(sb.s.cells) && n >= 1024 {
+		sb.s.cells = slices.Grow(sb.s.cells, n)
 	}
 	sb.s.cells = append(sb.s.cells, c)
 	return nil

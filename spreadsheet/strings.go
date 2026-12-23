@@ -112,7 +112,9 @@ func encodeText(s string) string {
 // than one t element, the content as written.
 func readString(r *markup.Reader, scratch []byte) (p pooled, buf []byte, err error) {
 	scratch = scratch[:0]
-	var text []byte
+	// Most strings are short enough to gather without allocating.
+	var short [64]byte
+	text := short[:0]
 	depth := r.Depth()
 	simple := true
 	children := 0

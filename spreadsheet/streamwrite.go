@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/xmltok"
 	"recursiveai.org/go/onedocument/internal/zipio"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/numfmt"
@@ -313,6 +314,8 @@ type SheetWriter struct {
 	name  string
 	state Visibility
 	index int
+	// values is where WriteRow gathers a row, kept from one row to the next.
+	values []OutCell
 
 	row, col int
 	rowOpen  bool
@@ -557,7 +560,7 @@ func appendText(b []byte, s string) []byte {
 		b = append(b, ` xml:space="preserve"`...)
 	}
 	b = append(b, '>')
-	b = append(b, markup.Escape(encodeText(s))...)
+	b = xmltok.AppendEscaped(b, encodeText(s), true)
 	return append(b, "</t>"...)
 }
 
@@ -591,7 +594,12 @@ func (sw *StreamWriter) share(s string) int {
 // bool, a string, an integer or floating-point number, a [time.Time], a
 // [Value] or an [OutCell].
 func (sh *SheetWriter) WriteRow(values ...any) error {
-	cells := make([]OutCell, len(values))
+	if cap(sh.values) < len(values) {
+		sh.values = make([]OutCell, len(values))
+	}
+	cells := sh.values[:len(values)]
+	// Nothing the caller passed is held past the call.
+	defer clear(cells)
 	col := 0
 	for i, v := range values {
 		col++

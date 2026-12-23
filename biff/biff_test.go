@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"math"
+	"runtime"
 	"testing"
 	"unicode/utf16"
 
@@ -180,6 +181,22 @@ func TestDamageAndLimits(t *testing.T) {
 	}
 	if _, _, err := ReadBytes([]byte("not a workbook")); !errors.Is(err, diag.ErrFormat) {
 		t.Errorf("text: %v", err)
+	}
+}
+
+// Room is made ahead for the cells a sheet says it has, within what its bytes
+// could hold.
+func TestDimensionsAreNotTakenAtTheirWord(t *testing.T) {
+	// Every row and column, in a stream of a few hundred bytes.
+	claim := Record{recDimensions, data(uint32(0), uint32(65536), 0, 256, 0)}
+	file := workbook8(t, nil, claim, Record{recNumber, data(0, 0, 0, 1.0)})
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	w := read(t, file)
+	runtime.ReadMemStats(&after)
+	check(t, w, "A1", "1")
+	if n := after.TotalAlloc - before.TotalAlloc; n > 4<<20 {
+		t.Errorf("reading allocated %d bytes", n)
 	}
 }
 

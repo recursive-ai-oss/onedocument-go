@@ -2,6 +2,7 @@ package biff
 
 import (
 	"cmp"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -363,6 +364,8 @@ func (b *book) sheetData(w *xmlWriter, s *sheet) error {
 			defaultHeight = int(h*20 + 0.5)
 		}
 	}
+	// About what a cell and its row take.
+	w.b = slices.Grow(w.b, 44*len(s.cells))
 	w.open("sheetData")
 	cells, rows := s.cells, s.rows
 	for len(cells) > 0 || len(rows) > 0 {
@@ -432,37 +435,61 @@ func (b *book) cell(w *xmlWriter, s *sheet, c *cell) error {
 			return err
 		}
 	}
-	kind, value := "", ""
-	has := true
+	// Cells are most of a workbook, so they are appended as they are, with no
+	// string made for any part of one.
+	kind, has := "", true
 	switch c.kind {
 	case cellBlank:
 		has = false
-	case cellNumber:
-		value = num(c.num)
 	case cellShared:
-		kind, value = "s", itoa(c.str)
+		kind = "s"
 	case cellBool:
-		kind, value = "b", bit(c.num != 0)
+		kind = "b"
 	case cellError:
-		kind, value = "e", errorText(byte(c.num))
+		kind = "e"
 	case cellText:
-		kind, value = "str", c.text
+		kind = "str"
 	}
-	style := ""
+	w.b = append(w.b, `<c r="`...)
+	w.b = append(w.b, calc.ColumnName(c.col+1)...)
+	w.b = strconv.AppendInt(w.b, int64(c.row+1), 10)
+	w.b = append(w.b, '"')
 	if n := b.styleOf(c.xf); n != 0 {
-		style = itoa(n)
+		w.b = strconv.AppendInt(append(w.b, ` s="`...), int64(n), 10)
+		w.b = append(w.b, '"')
 	}
-	attrs := []string{"r", cellName(c.row, c.col), "s", style, "t", kind}
+	if kind != "" {
+		w.b = append(append(append(w.b, ` t="`...), kind...), '"')
+	}
 	if !has && len(f.b) == 0 {
-		w.empty("c", attrs...)
+		w.b = append(w.b, '/', '>')
 		return nil
 	}
-	w.open("c", attrs...)
+	w.b = append(w.b, '>')
 	w.b = append(w.b, f.b...)
-	if has {
-		w.elem("v", value)
+	switch {
+	case !has:
+	case c.kind == cellText:
+		w.elem("v", c.text)
+	default:
+		w.b = append(w.b, "<v>"...)
+		switch c.kind {
+		case cellNumber:
+			if math.IsNaN(c.num) || math.IsInf(c.num, 0) {
+				w.b = append(w.b, '0')
+			} else {
+				w.b = strconv.AppendFloat(w.b, c.num, 'g', -1, 64)
+			}
+		case cellShared:
+			w.b = strconv.AppendInt(w.b, int64(c.str), 10)
+		case cellBool:
+			w.b = append(w.b, bit(c.num != 0)...)
+		case cellError:
+			w.text(errorText(byte(c.num)))
+		}
+		w.b = append(w.b, "</v>"...)
 	}
-	w.close("c")
+	w.b = append(w.b, "</c>"...)
 	return nil
 }
 

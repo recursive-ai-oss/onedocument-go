@@ -571,15 +571,7 @@ func (rr *RowReader) step() error {
 		}
 		return nil
 	case recDimensions, recDimensions2:
-		f := r.fields()
-		var r1, r2 int
-		if r.typ == recDimensions && b.version >= 8 {
-			r1, r2 = f.u32(), f.u32()
-		} else {
-			r1, r2 = f.u16(), f.u16()
-		}
-		c1, c2 := f.u16(), f.u16()
-		if !f.bad && r1 < r2 && c1 < c2 && r2 <= maxRow+1 && c2 <= maxCol+1 {
+		if r1, r2, c1, c2, ok := b.dimensions(r); ok {
 			rr.dim = spreadsheet.Range{From: spreadsheet.Ref{Row: r1 + 1, Col: c1 + 1}, To: spreadsheet.Ref{Row: r2, Col: c2}}
 			rr.hasDim = true
 		}
