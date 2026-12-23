@@ -11,7 +11,7 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/equation"
-	"recursiveai.org/go/onedocument/internal/embedfonts"
+	"recursiveai.org/go/onedocument/internal/embedfonts/docfonts"
 	"recursiveai.org/go/onedocument/internal/fieldhook"
 	"recursiveai.org/go/onedocument/internal/pagesink"
 	"recursiveai.org/go/onedocument/internal/wordfield"
@@ -80,7 +80,7 @@ func LayoutContext(ctx context.Context, d *document.Document, options ...Option)
 	}
 	refused := false
 	if !c.noEmbedded {
-		c.fonts, refused = embedfonts.Prefer(d, c.fonts)
+		c.fonts, refused = docfonts.Prefer(d, c.fonts)
 	}
 	if described := d.FontDescriptions(); len(described) > 0 {
 		hints := make([]layout.FontHint, len(described))

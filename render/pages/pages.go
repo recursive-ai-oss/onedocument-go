@@ -12,7 +12,7 @@ import (
 
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/document"
-	"recursiveai.org/go/onedocument/internal/embedfonts"
+	"recursiveai.org/go/onedocument/internal/embedfonts/docfonts"
 	"recursiveai.org/go/onedocument/internal/pagesink"
 	"recursiveai.org/go/onedocument/internal/rtfread"
 	"recursiveai.org/go/onedocument/layout"
@@ -53,7 +53,7 @@ func paint(ctx context.Context, d *document.Document, options []render.Option) (
 	// The fonts the document embeds draw its charts and diagrams too.
 	refused := false
 	if !c.NoEmbeddedFonts {
-		c.Fonts, refused = embedfonts.Prefer(d, c.Fonts)
+		c.Fonts, refused = docfonts.Prefer(d, c.Fonts)
 		options = append(slices.Clip(options), render.WithFonts(c.Fonts))
 	}
 	parts := map[*markup.Document]*opc.Part{}

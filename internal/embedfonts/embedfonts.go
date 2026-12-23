@@ -1,40 +1,23 @@
-// Package embedfonts puts the fonts a document or presentation embeds in front of a font set.
+// Package embedfonts puts the fonts a file embeds in front of a font set. Its
+// subpackages take them from each kind of file, so that laying out one kind
+// does not link the model of another.
 package embedfonts
 
 import (
 	"encoding/binary"
 
-	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/layout"
-	"recursiveai.org/go/onedocument/presentation"
 	"recursiveai.org/go/onefont"
 )
 
 // maxFaces bounds the embedded fonts of one document that are used.
 const maxFaces = 256
 
-// Prefer returns a set in which the fonts d embeds serve their own families
-// before the fonts of f. A font whose embedding rights do not let it go into
-// what is made from the document is left out, and refused says so. The bytes
-// come from the file and are not trusted.
-func Prefer(d *document.Document, f *layout.Fonts) (set *layout.Fonts, refused bool) {
-	var faces []layout.FontFace
-	for _, e := range d.EmbeddedFonts() {
-		faces = append(faces, layout.FontFace{Data: e.Data, Family: e.Family, Bold: e.Bold, Italic: e.Italic})
-	}
-	return prefer(faces, f)
-}
-
-// PreferSlides is [Prefer] for the fonts a presentation embeds.
-func PreferSlides(p *presentation.Presentation, f *layout.Fonts) (set *layout.Fonts, refused bool) {
-	var faces []layout.FontFace
-	for _, e := range p.EmbeddedFonts() {
-		faces = append(faces, layout.FontFace{Data: e.Data, Family: e.Family, Bold: e.Bold, Italic: e.Italic})
-	}
-	return prefer(faces, f)
-}
-
-func prefer(all []layout.FontFace, f *layout.Fonts) (set *layout.Fonts, refused bool) {
+// Prefer returns a set in which the embedded fonts, all, serve their own
+// families before the fonts of f. A font whose embedding rights do not let it
+// go into what is made from the document is left out, and refused says so. The
+// bytes come from the file and are not trusted.
+func Prefer(all []layout.FontFace, f *layout.Fonts) (set *layout.Fonts, refused bool) {
 	var faces []layout.FontFace
 	for _, face := range all {
 		if len(faces) == maxFaces {

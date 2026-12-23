@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"recursiveai.org/go/onedocument/diag"
-	"recursiveai.org/go/onedocument/internal/embedfonts"
+	"recursiveai.org/go/onedocument/internal/embedfonts/slidefonts"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/presentation"
 	"recursiveai.org/go/onedocument/smartart"
@@ -116,7 +116,7 @@ func LayoutContext(ctx context.Context, p *presentation.Presentation, options ..
 	}
 	refused := false
 	if !c.noEmbed {
-		c.fonts, refused = embedfonts.PreferSlides(p, c.fonts)
+		c.fonts, refused = slidefonts.Prefer(p, c.fonts)
 	}
 	b := &builder{
 		ctx: ctx, p: p, fonts: c.fonts, setter: c.fonts.Setter(), config: c,

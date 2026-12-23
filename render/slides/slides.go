@@ -13,7 +13,7 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/drawing"
-	"recursiveai.org/go/onedocument/internal/embedfonts"
+	"recursiveai.org/go/onedocument/internal/embedfonts/slidefonts"
 	"recursiveai.org/go/onedocument/layout"
 	slidelayout "recursiveai.org/go/onedocument/layout/slides"
 	"recursiveai.org/go/onedocument/markup"
@@ -62,7 +62,7 @@ func PaintContext(ctx context.Context, p *presentation.Presentation, options ...
 	// The fonts the presentation embeds draw its charts and diagrams too.
 	refused := false
 	if !c.NoEmbeddedFonts {
-		c.Fonts, refused = embedfonts.PreferSlides(p, c.Fonts)
+		c.Fonts, refused = slidefonts.Prefer(p, c.Fonts)
 		options = append(slices.Clip(options), render.WithFonts(c.Fonts))
 	}
 	settings := []slidelayout.Option{slidelayout.WithoutEmbeddedFonts(), slidelayout.WithFonts(c.Fonts), slidelayout.WithMaxPages(c.MaxPages),
