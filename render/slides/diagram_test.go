@@ -27,7 +27,7 @@ func mathFonts(t testing.TB) *layout.Fonts {
 }
 
 // written returns the slides painted as SVG and as an uncompressed tagged PDF.
-func written(t testing.TB, p *presentation.Presentation) (svg, pdf string, painted *render.Document) {
+func written(t testing.TB, p *presentation.Presentation) (svg, pdf string, painted *render.Result) {
 	t.Helper()
 	painted, err := slides.Paint(p, render.WithFonts(mathFonts(t)))
 	if err != nil {

@@ -9,6 +9,7 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/textset"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/markup"
 )
@@ -43,7 +44,7 @@ func (d *Diagram) Stored(options ...Option) ([]*Shape, error) {
 	}
 	s := &setting{c: c, budget: maxText}
 	if c.fonts != nil {
-		s.setter = c.fonts.Setter()
+		s.setter = textset.NewSetter(c.fonts)
 	}
 	for _, sh := range r.out {
 		sh.TextBox.X += c.x

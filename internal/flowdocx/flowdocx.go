@@ -1,5 +1,5 @@
 // Package flowdocx makes a word-processing document of the block tree of
-// package flow (ECMA-376 Part 1, clause 17).
+// package layout/pages (ECMA-376 Part 1, clause 17).
 package flowdocx
 
 import (

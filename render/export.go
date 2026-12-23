@@ -11,17 +11,8 @@ import (
 	"recursiveai.org/go/onerender/raster"
 
 	"recursiveai.org/go/onedocument/diag"
-)
-
-// ImageFormat is a format pages are written in as pictures.
-type ImageFormat uint8
-
-// The formats.
-const (
-	PNG ImageFormat = iota
-	JPEG
-	TIFF
-	WebP
+	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/internal/paint"
 )
 
 // TIFFCompression is how the pixels of a TIFF file are packed.
@@ -38,7 +29,7 @@ const (
 // ImageOptions say how pages are drawn and written. The zero value is a PNG
 // file at [DefaultDPI] pixels to the inch on white paper.
 type ImageOptions struct {
-	Format ImageFormat
+	Format format.Format
 	// DPI is the resolution in pixels to the inch, 1 to [MaxDPI]; 0 means
 	// [DefaultDPI]. Width and Height, in pixels, take its place: with one of
 	// them the other follows the shape of the page, and with both the page
@@ -63,7 +54,7 @@ func invalid(what string) error {
 
 func (o ImageOptions) check() error {
 	switch {
-	case o.Format > WebP:
+	case o.Format != format.Unknown && o.Format != format.PNG && o.Format != format.JPEG && o.Format != format.TIFF && o.Format != format.WebP:
 		return invalid("there is no such image format")
 	case !(o.DPI == 0 || o.DPI >= 1 && o.DPI <= MaxDPI):
 		return invalid("the resolution is not between 1 and 2400")
@@ -78,12 +69,12 @@ func (o ImageOptions) check() error {
 }
 
 // draw draws page i as the options say.
-func (d *Document) draw(ctx context.Context, i int, o ImageOptions) (*image.NRGBA, error) {
+func (d *Result) draw(ctx context.Context, i int, o ImageOptions) (*image.NRGBA, error) {
 	if i < 0 || i >= len(d.Pages) {
 		return nil, diag.NewError(diag.ErrInvalid, "render.page", diag.Location{}, "there is no such page")
 	}
 	page := d.Pages[i]
-	wide, high := px(page.Width), px(page.Height)
+	wide, high := paint.Px(page.Width), paint.Px(page.Height)
 	if !(wide > 0 && high > 0) {
 		return nil, invalid("the page has no size")
 	}
@@ -109,7 +100,7 @@ func (d *Document) draw(ctx context.Context, i int, o ImageOptions) (*image.NRGB
 		return nil, diag.NewError(diag.ErrLimit, "render.image-size", diag.Location{}, "the image of the page would be too large")
 	}
 	opts := raster.Options{DevicePixelRatio: scale, Images: d}
-	if o.Transparent && o.Format != JPEG {
+	if o.Transparent && o.Format != format.JPEG {
 		opts.Background = color.Transparent
 	}
 	img, err := raster.RenderContext(ctx, page.List, int(w), int(h), opts)
@@ -123,13 +114,13 @@ func (d *Document) draw(ctx context.Context, i int, o ImageOptions) (*image.NRGB
 // [diag.ErrInvalid] for a page that does not exist or an option out of range,
 // and with [diag.ErrLimit] when the picture would have more than 64 Mi pixels
 // or a side over 16384.
-func (d *Document) WriteImage(w io.Writer, i int, o ImageOptions) error {
+func (d *Result) WriteImage(w io.Writer, i int, o ImageOptions) error {
 	return d.WriteImageContext(context.Background(), w, i, o)
 }
 
-// WriteImageContext is [Document.WriteImage], stopping with the context's
+// WriteImageContext is [Result.WriteImage], stopping with the context's
 // error when the context ends.
-func (d *Document) WriteImageContext(ctx context.Context, w io.Writer, i int, o ImageOptions) error {
+func (d *Result) WriteImageContext(ctx context.Context, w io.Writer, i int, o ImageOptions) error {
 	if err := o.check(); err != nil {
 		return err
 	}
@@ -142,12 +133,12 @@ func (d *Document) WriteImageContext(ctx context.Context, w io.Writer, i int, o 
 		quality = 90
 	}
 	switch o.Format {
-	case JPEG:
+	case format.JPEG:
 		// Full colour resolution: halved, the edges of text fringe.
 		return oneimage.EncodeJPEG(w, img, &oneimage.JPEGOptions{Quality: quality, Subsampling: oneimage.JPEGSubsample444})
-	case TIFF:
+	case format.TIFF:
 		return oneimage.EncodeTIFF(w, img, o.tiff())
-	case WebP:
+	case format.WebP:
 		return oneimage.EncodeWebP(w, img, &oneimage.WebPOptions{Lossless: !o.Lossy, Quality: quality})
 	}
 	return raster.EncodePNG(w, img)
@@ -163,16 +154,16 @@ func (o ImageOptions) tiff() *oneimage.TIFFOptions {
 const maxTIFFPixels = 256 << 20
 
 // WriteTIFF writes every page into one TIFF file, a page to a directory. The
-// Format of the options is not read. It fails as [Document.WriteImage] does,
+// Format of the options is not read. It fails as [Result.WriteImage] does,
 // and with [diag.ErrLimit] for more than 256 Mi pixels in all.
-func (d *Document) WriteTIFF(w io.Writer, o ImageOptions) error {
+func (d *Result) WriteTIFF(w io.Writer, o ImageOptions) error {
 	return d.WriteTIFFContext(context.Background(), w, o)
 }
 
-// WriteTIFFContext is [Document.WriteTIFF], stopping with the context's error
+// WriteTIFFContext is [Result.WriteTIFF], stopping with the context's error
 // when the context ends.
-func (d *Document) WriteTIFFContext(ctx context.Context, w io.Writer, o ImageOptions) error {
-	o.Format = TIFF
+func (d *Result) WriteTIFFContext(ctx context.Context, w io.Writer, o ImageOptions) error {
+	o.Format = format.TIFF
 	if err := o.check(); err != nil {
 		return err
 	}

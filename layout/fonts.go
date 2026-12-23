@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/textcore"
 	"recursiveai.org/go/onefont"
 )
 
@@ -71,7 +72,7 @@ var approximate = map[string]string{
 type fontEntry struct {
 	family       string
 	bold, italic bool
-	// own marks a font put in front by Preferring: it serves its own family,
+	// own marks a font put in front by preferring: it serves its own family,
 	// and stands in for others only when the set has nothing else.
 	own     bool
 	once    sync.Once
@@ -225,19 +226,11 @@ func (f *Fonts) AddSystem() error {
 	return nil
 }
 
-// FontFace is a font file to be known by a family name and style of its own, as
-// a font that a document embeds is.
-type FontFace struct {
-	Data         []byte
-	Family       string
-	Bold, Italic bool
-}
-
-// Preferring returns a set that looks in the given fonts before those of f,
+// preferring returns a set that looks in the given fonts before those of f,
 // which is not changed. Each serves the family it is given: for a family the
 // set lacks, or a character the font of a text lacks, the fonts of f are tried
 // first. Data that is not a font is passed over.
-func (f *Fonts) Preferring(faces ...FontFace) *Fonts {
+func (f *Fonts) preferring(faces ...textcore.FontFace) *Fonts {
 	var first []*fontEntry
 	for _, face := range faces {
 		if got, err := parseFaces(face.Data, face.Family); err == nil && len(got) > 0 {

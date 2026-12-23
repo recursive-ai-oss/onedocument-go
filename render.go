@@ -3,11 +3,11 @@ package onedocument
 import (
 	"context"
 	"io"
-	"sync"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/internal/pagesink"
+	"recursiveai.org/go/onedocument/internal/sysfonts"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/render"
 	"recursiveai.org/go/onedocument/render/pages"
@@ -59,7 +59,7 @@ func WithRenderOptions(options ...render.Option) Option {
 	return paintOption(func(p *painting) { p.options = append(p.options, options...) })
 }
 
-// WithPages chooses the pages written, as [render.Document.Select] reads them:
+// WithPages chooses the pages written, as [render.Result.Select] reads them:
 // "1-3,5". Without it they are all.
 func WithPages(pages string) Option { return paintOption(func(p *painting) { p.pages = pages }) }
 
@@ -79,17 +79,11 @@ func WithImageOptions(o render.ImageOptions) Option {
 	return paintOption(func(p *painting) { p.image = o })
 }
 
-// systemFonts is the fonts of the machine, read once.
-var systemFonts = sync.OnceValues(func() (*layout.Fonts, error) {
-	fonts := layout.NewFonts()
-	return fonts, fonts.AddSystem()
-})
-
 // Paint lays out and paints the pages of the file: the pages of a Word
 // document, the printed pages of a workbook or the slides of a presentation.
 // [WithFonts] and [WithRenderOptions] apply, over those the file was opened
 // with when options are given.
-func (f *File) Paint(ctx context.Context, opts ...Option) (*render.Document, error) {
+func (f *File) Paint(ctx context.Context, opts ...Option) (*render.Result, error) {
 	p := f.paint
 	if c := newConfig(opts); c.paint.set {
 		p = c.paint
@@ -97,7 +91,7 @@ func (f *File) Paint(ctx context.Context, opts ...Option) (*render.Document, err
 	fonts := p.fonts
 	if fonts == nil {
 		var err error
-		if fonts, err = systemFonts(); err != nil {
+		if fonts, err = sysfonts.Get(); err != nil {
 			return nil, err
 		}
 	}
@@ -153,11 +147,11 @@ func (f *File) renderTo(ctx context.Context, w io.Writer, to format.Format) (*di
 	case format.TIFF:
 		return report, chosen.WriteTIFFContext(ctx, w, image)
 	case format.JPEG:
-		image.Format = render.JPEG
+		image.Format = format.JPEG
 	case format.WebP:
-		image.Format = render.WebP
+		image.Format = format.WebP
 	default:
-		image.Format = render.PNG
+		image.Format = format.PNG
 	}
 	return report, chosen.WriteImageContext(ctx, w, 0, image)
 }

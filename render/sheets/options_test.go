@@ -41,7 +41,7 @@ func book(t *testing.T) *spreadsheet.Workbook {
 	return w
 }
 
-func paintSVG(t *testing.T, w *spreadsheet.Workbook, o render.SVGOptions, options ...render.Option) (string, *render.Document) {
+func paintSVG(t *testing.T, w *spreadsheet.Workbook, o render.SVGOptions, options ...render.Option) (string, *render.Result) {
 	t.Helper()
 	fonts := layout.NewFonts()
 	if err := fonts.Add(testFont("Calibri")); err != nil {

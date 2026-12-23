@@ -2,6 +2,7 @@ package mathbox
 
 import (
 	"recursiveai.org/go/onedocument/equation"
+	"recursiveai.org/go/onedocument/layout/mathbox/mathtable"
 	"recursiveai.org/go/onefont"
 )
 
@@ -25,9 +26,9 @@ func (s style) cramp() style {
 func (l *layouter) percent(level int) int64 {
 	switch level {
 	case 1:
-		return int64(max(1, min(l.consts[ScriptPercentScaleDown], 100)))
+		return int64(max(1, min(l.consts[mathtable.ScriptPercentScaleDown], 100)))
 	case 2:
-		return int64(max(1, min(l.consts[ScriptScriptPercentScaleDown], 100)))
+		return int64(max(1, min(l.consts[mathtable.ScriptScriptPercentScaleDown], 100)))
 	}
 	return 100
 }
@@ -38,7 +39,7 @@ func (l *layouter) size(st style, base Length) Length {
 }
 
 // k is a constant of the font as a length in the style.
-func (l *layouter) k(st style, c Constant) Length {
+func (l *layouter) k(st style, c mathtable.Constant) Length {
 	return l.scaled(int64(l.consts[c]), l.size(st, l.o.Size))
 }
 

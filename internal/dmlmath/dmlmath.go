@@ -7,6 +7,7 @@ import (
 
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/equation"
+	"recursiveai.org/go/onedocument/internal/textset"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/layout/mathbox"
 	"recursiveai.org/go/onedocument/markup"
@@ -136,7 +137,7 @@ func (s *Setter) Append(out []layout.Span, found []equation.Found) []layout.Span
 				break
 			}
 		}
-		m, err := layout.SetMath(f, mathbox.Options{
+		m, err := textset.SetMath(f, mathbox.Options{
 			Fonts: s.Fonts.MathFonts(), Size: mathbox.Length(base.Size), Color: base.Color, Display: f.Display,
 			Format: func(run equation.Item) mathbox.Format { return s.look(run.Node()) },
 		}, s.Owner)
@@ -147,7 +148,7 @@ func (s *Setter) Append(out []layout.Span, found []equation.Found) []layout.Span
 		for _, note := range m.Box.Notes {
 			s.Note("layout." + note)
 		}
-		out = append(out, m.Span(&base, 0))
+		out = append(out, textset.MathSpan(m, &base, 0))
 	}
 	return out
 }

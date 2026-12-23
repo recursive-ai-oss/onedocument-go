@@ -1,5 +1,5 @@
 // Package layout is the text and drawing core that the layout of every kind of
-// document is built on. It knows nothing of documents: package flow lays out
+// document is built on. It knows nothing of documents: package pages lays out
 // word-processing documents, package slides presentations and package sheets
 // workbooks, each in a directory below this one, so that a program links only
 // the format it lays out.
@@ -11,7 +11,7 @@
 // indents, line spacing and font fallback. It knows nothing of pages: a
 // [Paragraph] is shaped once with [Fonts.Shape] and then broken one line at a
 // time, each at whatever width the caller has there.
-// An equation set with [SetMath] is a span of the paragraph like any other: its
+// An equation of a document is a span of its paragraph like any other: its
 // glyphs become runs of its line.
 //
 // # Canvas
@@ -27,9 +27,10 @@
 //
 // # Fonts
 //
-// Layout uses only the fonts it is given: those added to a [Fonts] set, those a
-// document embeds when its layout is asked to use them, and those installed on
-// the system when [Fonts.AddSystem] is called.
+// The text core uses only the fonts of its [Fonts] set: those added to it, and
+// those installed on the system when [Fonts.AddSystem] is called. The layout of
+// a document, without fonts given to it, uses those of the system; it also uses
+// the fonts a document embeds.
 //
 // # Concurrency
 //

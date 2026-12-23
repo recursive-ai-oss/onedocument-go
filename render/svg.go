@@ -19,6 +19,7 @@ import (
 	"recursiveai.org/go/onerender/raster"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/paint"
 )
 
 // SVGText says how the text of an SVG file is written.
@@ -53,7 +54,7 @@ type SVGOptions struct {
 	// 3.
 	Precision int
 	// Title and Language (a BCP 47 tag) are written in place of those of the
-	// [Document]. A Title that is set is written also with Untagged.
+	// [Result]. A Title that is set is written also with Untagged.
 	Title, Language string
 	// Images, when set, is asked for the address of each picture, so that a
 	// caller can encode it its own way or keep it in a file beside the SVG.
@@ -71,17 +72,17 @@ type SVGOptions struct {
 const maxSVGBytes = 256 << 20
 
 // WriteSVG writes page i, counted from 0, as an SVG 1.1 file. Pictures are
-// inside it, links are as far as [Painter.Link] allows, and fonts are named, not
+// inside it, links are those of [Result.WritePDF], and fonts are named, not
 // embedded. The same document and options give the same bytes. It fails with
 // [diag.ErrInvalid] for a page that does not exist or an option out of range
 // and with [diag.ErrLimit] for a file over 256 MiB.
-func (d *Document) WriteSVG(w io.Writer, i int, o SVGOptions) error {
+func (d *Result) WriteSVG(w io.Writer, i int, o SVGOptions) error {
 	return d.WriteSVGContext(context.Background(), w, i, o)
 }
 
-// WriteSVGContext is [Document.WriteSVG], stopping with the context's error
+// WriteSVGContext is [Result.WriteSVG], stopping with the context's error
 // when the context ends.
-func (d *Document) WriteSVGContext(ctx context.Context, w io.Writer, i int, o SVGOptions) error {
+func (d *Result) WriteSVGContext(ctx context.Context, w io.Writer, i int, o SVGOptions) error {
 	if i < 0 || i >= len(d.Pages) {
 		return diag.NewError(diag.ErrInvalid, "render.page", diag.Location{}, "there is no such page")
 	}
@@ -105,7 +106,7 @@ func (d *Document) WriteSVGContext(ctx context.Context, w io.Writer, i int, o SV
 	}
 	page := d.Pages[i]
 	s := &svgWriter{d: d, o: o, l: page.List, ids: map[onerender.ImageHandle]string{}}
-	width, height := px(page.Width), px(page.Height)
+	width, height := paint.Px(page.Width), paint.Px(page.Height)
 	items := page.List.Items()
 	for k := range items {
 		if k&255 == 0 {
@@ -143,7 +144,7 @@ func (d *Document) WriteSVGContext(ctx context.Context, w io.Writer, i int, o SV
 }
 
 type svgWriter struct {
-	d          *Document
+	d          *Result
 	o          SVGOptions
 	l          *onerender.DisplayList
 	body, defs bytes.Buffer
@@ -296,7 +297,7 @@ func (s *svgWriter) tag(t *onerender.TagData) {
 		s.push("", "")
 		return
 	}
-	if link, ok := link(t.Link, s.d.localLinks); ok && t.Role == onerender.TagLink {
+	if link, ok := paint.Link(t.Link, s.d.localLinks()); ok && t.Role == onerender.TagLink {
 		s.push(`<a href="`+escapeXML(link)+`">`, "</a>")
 		return
 	}
@@ -447,7 +448,7 @@ func imageAddress(href string) string {
 	if len(href) > 11 && strings.EqualFold(href[:11], "data:image/") {
 		return escapeXML(href)
 	}
-	if to, ok := link(href, false); ok {
+	if to, ok := paint.Link(href, false); ok {
 		return escapeXML(to)
 	}
 	return ""

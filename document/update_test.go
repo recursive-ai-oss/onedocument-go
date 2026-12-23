@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"recursiveai.org/go/onedocument/document"
-	pager "recursiveai.org/go/onedocument/layout/flow"
+	pager "recursiveai.org/go/onedocument/layout/pages"
 )
 
 func field(instr, result string) string {

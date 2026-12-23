@@ -93,24 +93,20 @@ type Stroke struct {
 	Dash []Length
 }
 
-// Setter shapes many paragraphs, remembering the fonts it has looked up. It is
-// for one goroutine.
-type Setter struct {
+// setter is textset.Setter.
+type setter struct {
 	fonts *Fonts
 	cache *fontCache
 }
 
-// Setter returns a setter of paragraphs with the fonts of the set.
-func (f *Fonts) Setter() *Setter { return &Setter{f, newFontCache()} }
-
-// Shape is [Fonts.Shape].
-func (s *Setter) Shape(p Paragraph) (*Shaped, error) { return s.fonts.shape(p, s.cache) }
+// Shape shapes a paragraph as [Fonts.Shape] does.
+func (s *setter) Shape(p Paragraph) (*Shaped, error) { return s.fonts.shape(p, s.cache) }
 
 // Symbol returns the text and the family to draw text in a symbol font with.
 // When the set has no such font, characters that lists commonly use are
 // replaced by their Unicode equivalents, the family is empty and the caller
 // keeps its own.
-func (s *Setter) Symbol(text, family string) (string, string) {
+func (s *setter) Symbol(text, family string) (string, string) {
 	if m, ok := symbolBullets[strings.ToLower(family)]; ok && s.fonts.find(family, false, false) == nil {
 		return strings.Map(func(r rune) rune {
 			if to, ok := m[r|0xF000]; ok {

@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/numfmt"
 )
@@ -379,10 +380,11 @@ func WithFonts(f Fonts) LayoutOption {
 // The gap between the parts of a chart and its edge, in points.
 const pad = 7
 
-// Layout lays the chart out in a box of the given size in points, at (0, 0).
-// Sizes that are not positive give an empty drawing. The same chart, size and
-// fonts give the same drawing.
-func (c *Chart) Layout(width, height float64, opts ...LayoutOption) *Drawing {
+// Layout lays the chart out in a box of the given size, at (0, 0). The
+// drawing is in points. Sizes that are not positive give an empty drawing. The
+// same chart, size and fonts give the same drawing.
+func (c *Chart) Layout(w, h layout.Length, opts ...LayoutOption) *Drawing {
+	width, height := w.Points(), h.Points()
 	d := &Drawing{Width: width, Height: height}
 	if !(width > 0 && height > 0 && width < 1e6 && height < 1e6) {
 		d.Width, d.Height = 0, 0

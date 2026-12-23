@@ -8,6 +8,7 @@ import (
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/equation"
 	"recursiveai.org/go/onedocument/internal/dmlmath"
+	"recursiveai.org/go/onedocument/internal/textset"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/presentation"
 )
@@ -19,7 +20,7 @@ type builder struct {
 	p      *presentation.Presentation
 	fonts  *layout.Fonts
 	config config
-	setter *layout.Setter
+	setter textset.Setter
 	notes  map[string]bool
 	subs   map[string]layout.Substitution
 
@@ -301,7 +302,7 @@ func (b *builder) paragraphs(text presentation.Text) ([]paragraph, error) {
 		if len(math.After) > 0 {
 			equations(math.After, b.styleOf(p.End, scale))
 		}
-		in.Spans = layout.SplitDisplayMath(in.Spans)
+		in.Spans = textset.SplitDisplayMath(in.Spans)
 		empty := first == nil
 		if empty {
 			end := b.styleOf(p.End, scale)

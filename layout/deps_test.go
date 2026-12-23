@@ -17,7 +17,7 @@ func TestHubsLinked(t *testing.T) {
 		hubs []string
 	}{
 		{"layout", nil},
-		{"layout/flow", []string{"document"}},
+		{"layout/pages", []string{"document"}},
 		{"layout/slides", []string{"presentation"}},
 		{"layout/sheets", []string{"spreadsheet"}},
 		{"smartart", nil},

@@ -14,9 +14,10 @@ import (
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/internal/embedfonts/docfonts"
 	"recursiveai.org/go/onedocument/internal/pagesink"
+	"recursiveai.org/go/onedocument/internal/paint"
 	"recursiveai.org/go/onedocument/internal/rtfread"
 	"recursiveai.org/go/onedocument/layout"
-	"recursiveai.org/go/onedocument/layout/flow"
+	layoutpages "recursiveai.org/go/onedocument/layout/pages"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
 	"recursiveai.org/go/onedocument/render"
@@ -31,21 +32,24 @@ import (
 // it with.
 //
 // [diag.ErrUnsupported]: recursiveai.org/go/onedocument/diag.ErrUnsupported
-func Paint(d *document.Document, options ...render.Option) (*render.Document, error) {
+func Paint(d *document.Document, options ...render.Option) (*render.Result, error) {
 	return PaintContext(context.Background(), d, options...)
 }
 
 // PaintContext is [Paint], stopping with the context's error when the context
 // ends.
-func PaintContext(ctx context.Context, d *document.Document, options ...render.Option) (*render.Document, error) {
+func PaintContext(ctx context.Context, d *document.Document, options ...render.Option) (*render.Result, error) {
 	if d == nil {
 		return nil, errors.New("pages: nil document")
 	}
-	return paint(ctx, d, options)
+	return paintDocument(ctx, d, options)
 }
 
-func paint(ctx context.Context, d *document.Document, options []render.Option) (*render.Document, error) {
-	c := render.NewConfig(options...)
+func paintDocument(ctx context.Context, d *document.Document, options []render.Option) (*render.Result, error) {
+	c, err := paint.NewConfig(options)
+	if err != nil {
+		return nil, err
+	}
 	stories, err := d.Stories()
 	if err != nil {
 		return nil, err
@@ -54,7 +58,6 @@ func paint(ctx context.Context, d *document.Document, options []render.Option) (
 	refused := false
 	if !c.NoEmbeddedFonts {
 		c.Fonts, refused = docfonts.Prefer(d, c.Fonts)
-		options = append(slices.Clip(options), render.WithFonts(c.Fonts))
 	}
 	parts := map[*markup.Document]*opc.Part{}
 	for _, s := range stories {
@@ -93,13 +96,13 @@ func paint(ctx context.Context, d *document.Document, options []render.Option) (
 	var b *builder
 	// start begins the painting, again when layout takes back what it gave.
 	start := func() {
-		b = &builder{p: render.NewPainter(ctx, options...), parts: parts, language: language, bookmarks: marks,
-			objects: render.Objects{Drawing: d.DrawingResolver(), Charts: render.Charts(d.Package()), Package: d.Package()},
+		b = &builder{p: paint.NewPainter(ctx, c), parts: parts, language: language, bookmarks: marks,
+			objects: paint.Objects{Drawing: d.DrawingResolver(), Charts: paint.Charts(d.Package()), Package: d.Package()},
 			links:   map[markup.Node]map[markup.Node]string{}, headings: map[markup.Node]bool{},
 			headers: map[markup.Node][]bool{}, rows: map[cellKey]int{}}
 		b.p.Describe(title, language)
 		if refused {
-			b.p.Report(render.EmbeddedFontRefused)
+			b.p.Report(paint.EmbeddedFontRefused)
 		}
 	}
 	start()
@@ -107,17 +110,17 @@ func paint(ctx context.Context, d *document.Document, options []render.Option) (
 	layoutContext := ctx
 	if pagesink.PDFFrom(ctx) != nil {
 		layoutContext = pagesink.WithLayout(ctx, &pagesink.Layout{Page: func(page, inlineText any) {
-			b.inlineText, _ = inlineText.(map[markup.Node]*flow.Float)
-			b.page(page.(*flow.Page), background)
+			b.inlineText, _ = inlineText.(map[markup.Node]*layoutpages.Float)
+			b.page(page.(*layoutpages.Page), background)
 		}, Reset: start})
 	}
-	layoutOptions := []flow.Option{flow.WithFonts(c.Fonts), flow.WithMaxPages(c.MaxPages), flow.WithTime(c.Time), flow.WithFileName(c.FileName),
+	layoutOptions := []layoutpages.Option{layoutpages.WithFonts(c.Fonts), layoutpages.WithMaxPages(c.MaxPages), layoutpages.WithTime(c.Time), layoutpages.WithFileName(c.FileName),
 		// The fonts of the document are in the set already, or are not wanted.
-		flow.WithoutEmbeddedFonts()}
+		layoutpages.WithoutEmbeddedFonts()}
 	if c.UpdateFields {
-		layoutOptions = append(layoutOptions, flow.WithUpdatedFields())
+		layoutOptions = append(layoutOptions, layoutpages.WithUpdatedFields())
 	}
-	laid, err := flow.LayoutContext(layoutContext, d, layoutOptions...)
+	laid, err := layoutpages.LayoutContext(layoutContext, d, layoutOptions...)
 	if err != nil {
 		return nil, err
 	}
@@ -130,15 +133,15 @@ func paint(ctx context.Context, d *document.Document, options []render.Option) (
 		}
 		b.page(page, background)
 	}
-	return b.p.Finish()
+	return finish(b.p)
 }
 
 type builder struct {
-	p *render.Painter
+	p *paint.Painter
 	// inlineText is that of the layout; painted counts the pages painted.
-	inlineText map[markup.Node]*flow.Float
+	inlineText map[markup.Node]*layoutpages.Float
 	painted    int
-	objects    render.Objects
+	objects    paint.Objects
 	parts      map[*markup.Document]*opc.Part
 	// drawn counts the objects painted of each run of the page, which tells
 	// the next one.
@@ -175,13 +178,13 @@ type cellKey struct {
 }
 
 // on is the objects of the part that n is in.
-func (b *builder) on(n markup.Node) *render.Objects {
+func (b *builder) on(n markup.Node) *paint.Objects {
 	o := b.objects
 	o.Part = b.parts[n.Document()]
 	return &o
 }
 
-func (b *builder) page(page *flow.Page, background string) {
+func (b *builder) page(page *layoutpages.Page, background string) {
 	b.painted++
 	b.p.AddPage(page.Width, page.Height)
 	if len(background) == 6 {
@@ -189,7 +192,7 @@ func (b *builder) page(page *flow.Page, background string) {
 	}
 	b.drawn = map[markup.Node]int{}
 	floats := slices.Clone(page.Floats)
-	slices.SortStableFunc(floats, func(x, y *flow.Float) int { return cmp.Compare(x.ZOrder, y.ZOrder) })
+	slices.SortStableFunc(floats, func(x, y *layoutpages.Float) int { return cmp.Compare(x.ZOrder, y.ZOrder) })
 	for _, f := range floats {
 		if f.Behind {
 			b.float(f)
@@ -241,7 +244,7 @@ func (b *builder) page(page *flow.Page, background string) {
 
 // before reports whether the table comes before the line: it starts higher, in
 // the columns the line is in or left of it.
-func before(t *flow.Table, l *layout.Line) bool {
+func before(t *layoutpages.Table, l *layout.Line) bool {
 	if t.X+t.Width <= l.Left {
 		return true
 	}
@@ -254,7 +257,7 @@ type cell func(paint func())
 // inStructure says that tables are part of the structure.
 func (b *builder) inStructure() cell { return func(paint func()) { paint() } }
 
-func (b *builder) tables(tables []*flow.Table, within cell) {
+func (b *builder) tables(tables []*layoutpages.Table, within cell) {
 	for _, t := range tables {
 		node := t.Table.Node()
 		headers, ok := b.headers[node]
@@ -300,7 +303,7 @@ func (b *builder) tables(tables []*flow.Table, within cell) {
 	}
 }
 
-func (b *builder) float(f *flow.Float) {
+func (b *builder) float(f *layoutpages.Float) {
 	if !f.Node.IsZero() {
 		if f.Node.LocalName() == "anchor" {
 			b.p.Graphic(b.on(f.Node), f.Node, f.Rect)
@@ -580,4 +583,12 @@ func (b *builder) boxText(drawing markup.Node, at layout.Rect) {
 		b.p.Line(moved)
 	}
 	b.p.Fills(fills, true)
+}
+
+func finish(p *paint.Painter) (*render.Result, error) {
+	b, err := p.Finish()
+	if err != nil {
+		return nil, err
+	}
+	return paint.Wrap(b).(*render.Result), nil
 }

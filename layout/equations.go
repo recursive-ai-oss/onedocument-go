@@ -9,11 +9,11 @@ import (
 	"recursiveai.org/go/onefont"
 )
 
-// MathSource is the [Span.Source] of an equation, and so the [Run.Source] of
-// the glyph runs that draw it. [SetMath] makes one.
+// MathSource is the [Span.Source] of an equation in the layout of a document,
+// and so the [Run.Source] of the glyph runs that draw it.
 type MathSource struct {
 	equation.Found
-	// Owner is what holds the equation, as given to [SetMath]: the
+	// Owner is what holds the equation: the
 	// document.Paragraph of a word-processing document.
 	Owner any
 	// Box is the equation as it is set on the line.
@@ -30,7 +30,7 @@ type Equation struct {
 	// Display reports one on a line of its own.
 	Display bool
 	// Source is the object's [Span.Source], a *MathSource for an equation that
-	// [SetMath] made.
+	// the layout of a document set.
 	Source any
 	// Box holds what is drawn, from X and the line's baseline.
 	Box *mathbox.Box
@@ -65,11 +65,8 @@ func (m mathFonts) Covering(r rune, bold, italic bool) (*onefont.Face, string) {
 // equation on its own.
 func (f *Fonts) MathFonts() mathbox.Fonts { return mathFonts{f} }
 
-// SetMath sets an equation for a line. o gives the fonts, the size and the
-// rest that the equation is set with, and is kept to break the equation when it
-// is wider than the line's room. owner comes back as [MathSource.Owner]. The
-// error is that of [mathbox.Layout].
-func SetMath(found equation.Found, o mathbox.Options, owner any) (*MathSource, error) {
+// setMath is textset.SetMath.
+func setMath(found equation.Found, o mathbox.Options, owner any) (*MathSource, error) {
 	box, err := mathbox.Layout(found.Equation, o)
 	if err != nil {
 		return nil, err
@@ -77,9 +74,8 @@ func SetMath(found equation.Found, o mathbox.Options, owner any) (*MathSource, e
 	return &MathSource{Found: found, Owner: owner, Box: box, options: o}, nil
 }
 
-// Span returns the object span that stands for the equation in a paragraph,
-// with the given style and [Span.Start].
-func (m *MathSource) Span(style *Style, start int) Span {
+// span is textset.MathSpan.
+func (m *MathSource) span(style *Style, start int) Span {
 	return Span{Kind: ObjectSpan, Width: Length(m.Box.Width), Height: Length(m.Box.Ascent),
 		Depth: Length(m.Box.Descent), Style: style, Source: m, Start: start}
 }
@@ -94,9 +90,8 @@ func displayMath(sp *Span) *MathSource {
 	return nil
 }
 
-// SplitDisplayMath returns the spans of a paragraph with every display
-// equation on a line of its own. It returns spans itself when there is none.
-func SplitDisplayMath(spans []Span) []Span {
+// splitDisplayMath is textset.SplitDisplayMath.
+func splitDisplayMath(spans []Span) []Span {
 	if !slices.ContainsFunc(spans, func(s Span) bool { return displayMath(&s) != nil }) {
 		return spans
 	}

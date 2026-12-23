@@ -1,6 +1,10 @@
 package mathbox
 
-import "recursiveai.org/go/onedocument/equation"
+import (
+	"recursiveai.org/go/onedocument/equation"
+
+	"recursiveai.org/go/onedocument/layout/mathbox/mathtable"
+)
 
 // maxCells bounds the cells of one matrix or equation array.
 const maxCells = 10_000
@@ -55,7 +59,7 @@ func (l *layouter) rows(cells [][]*box, xs [][]Length, width Length, p equation.
 	case "bottom", "bot":
 		dy = -last
 	default:
-		dy = -l.k(st, AxisHeight) - (last+lastDesc-firstAsc)/2
+		dy = -l.k(st, mathtable.AxisHeight) - (last+lastDesc-firstAsc)/2
 	}
 	for i, row := range cells {
 		for j, c := range row {

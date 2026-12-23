@@ -1,6 +1,10 @@
 package mathbox
 
-import "recursiveai.org/go/onefont"
+import (
+	"recursiveai.org/go/onefont"
+
+	"recursiveai.org/go/onedocument/layout/mathbox/mathtable"
+)
 
 // box is a piece of an equation, its parts placed from its own left edge and
 // baseline.
@@ -109,7 +113,7 @@ func (l *layouter) stretch(r rune, target, size Length, color string, vertical, 
 	if !vertical {
 		s = l.table.Horizontal(base.id)
 	}
-	form := func(v Variant) *box {
+	form := func(v mathtable.Variant) *box {
 		if v.Glyph == base.id {
 			return base
 		}
@@ -146,10 +150,10 @@ const maxParts = 512
 // assemble builds a glyph of at least target from its parts, repeating the
 // extenders and overlapping all joints alike (OpenType specification, MATH
 // table, "Glyph assembly"). A vertical one stands on the baseline.
-func (l *layouter) assemble(parts []Part, target, size Length, color string, vertical bool) *box {
+func (l *layouter) assemble(parts []mathtable.Part, target, size Length, color string, vertical bool) *box {
 	want := (int64(target)*l.upem + int64(size) - 1) / int64(size)
 	overlap := int64(l.table.MinConnectorOverlap)
-	var list []Part
+	var list []mathtable.Part
 	var total int64
 	for repeat := 0; ; repeat++ {
 		list, total = list[:0], 0

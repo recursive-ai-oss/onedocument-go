@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"recursiveai.org/go/onedocument/internal/testfont"
+	"recursiveai.org/go/onedocument/internal/textcore"
+	"recursiveai.org/go/onedocument/internal/textset"
 	"recursiveai.org/go/onedocument/layout"
 )
 
@@ -30,20 +32,20 @@ func TestHints(t *testing.T) {
 		}
 	}
 	for _, c := range []struct {
-		hint layout.FontHint
+		hint textcore.FontHint
 		want string
 	}{
-		{layout.FontHint{}, "Test"},
-		{layout.FontHint{Class: "roman"}, "Liberation Serif"},
-		{layout.FontHint{Class: "swiss"}, "Liberation Sans"},
-		{layout.FontHint{Class: "modern"}, "Liberation Mono"},
-		{layout.FontHint{Class: "swiss", Panose: "02020603050405020304"}, "Liberation Serif"},
-		{layout.FontHint{Panose: "020B0604020202020204"}, "Liberation Sans"},
-		{layout.FontHint{Panose: "02070309020205020404"}, "Liberation Mono"},
-		{layout.FontHint{Class: "auto", Panose: "zz"}, "Test"},
+		{textcore.FontHint{}, "Test"},
+		{textcore.FontHint{Class: "roman"}, "Liberation Serif"},
+		{textcore.FontHint{Class: "swiss"}, "Liberation Sans"},
+		{textcore.FontHint{Class: "modern"}, "Liberation Mono"},
+		{textcore.FontHint{Class: "swiss", Panose: "02020603050405020304"}, "Liberation Serif"},
+		{textcore.FontHint{Panose: "020B0604020202020204"}, "Liberation Sans"},
+		{textcore.FontHint{Panose: "02070309020205020404"}, "Liberation Mono"},
+		{textcore.FontHint{Class: "auto", Panose: "zz"}, "Test"},
 	} {
 		c.hint.Family = "Unheard Of"
-		if got := drawnIn(t, f.WithHints(c.hint), "Unheard Of"); got != c.want {
+		if got := drawnIn(t, textset.WithHints(f, c.hint), "Unheard Of"); got != c.want {
 			t.Errorf("%+v: %q, want %q", c.hint, got, c.want)
 		}
 	}

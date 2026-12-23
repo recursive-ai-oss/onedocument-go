@@ -106,7 +106,7 @@ type Line struct {
 	// Column is the column of the page, from 0.
 	Column int
 	// Source is what the line is of, as the caller of the text core describes
-	// it; nil for a line of the core alone. Package flow sets the
+	// it; nil for a line of the core alone. Package pages sets the
 	// document.Paragraph.
 	Source any
 	// Number is the line's number in the margin, 0 for an unnumbered line.

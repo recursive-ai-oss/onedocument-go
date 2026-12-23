@@ -1,6 +1,8 @@
 package layout
 
 import (
+	"recursiveai.org/go/onedocument/internal/textcore"
+
 	"crypto/sha256"
 	"encoding/hex"
 	"maps"
@@ -71,23 +73,10 @@ func (p *provided) entry(family string, bold, italic bool) *fontEntry {
 	return best
 }
 
-// FontHint is what a document says about a font it names, which helps to choose
-// a stand-in when the set lacks the family (ECMA-376 Part 1, 17.8.3).
-type FontHint struct {
-	Family string
-	// Class is the w:family value of 17.8.3.10: "roman" has serifs, "swiss"
-	// has none and "modern" has one width for all characters. Other values
-	// say nothing.
-	Class string
-	// Panose is the PANOSE number of 17.8.3.13, twenty hexadecimal digits,
-	// or empty. It decides before Class where it says anything.
-	Panose string
-}
-
-// WithHints returns a set that chooses the stand-ins for missing families by
+// withHints returns a set that chooses the stand-ins for missing families by
 // what is said about them; f is not changed. Without a usable hint the choice
 // is that of f.
-func (f *Fonts) WithHints(hints ...FontHint) *Fonts {
+func (f *Fonts) withHints(hints ...textcore.FontHint) *Fonts {
 	out := *f
 	out.entries, out.fallback = slices.Clip(f.entries), slices.Clip(f.fallback)
 	out.hints = maps.Clone(f.hints)
@@ -103,7 +92,7 @@ func (f *Fonts) WithHints(hints ...FontHint) *Fonts {
 }
 
 // hintedKind is "serif", "sans", "mono" or "".
-func hintedKind(h FontHint) string {
+func hintedKind(h textcore.FontHint) string {
 	// PANOSE of Latin text (family kind 2): the second digit is the serif
 	// style, 11 to 13 being without serifs, and a proportion of 9 is
 	// monospaced.

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"recursiveai.org/go/onedocument/internal/textset"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/numfmt"
 	"recursiveai.org/go/onedocument/spreadsheet"
@@ -16,7 +17,7 @@ type builder struct {
 	config config
 	w      *spreadsheet.Workbook
 	styles *spreadsheet.Styles
-	setter *layout.Setter
+	setter textset.Setter
 	notes  map[string]bool
 	subs   map[string]layout.Substitution
 
@@ -48,7 +49,7 @@ type cellStyle struct {
 
 func newBuilder(ctx context.Context, w *spreadsheet.Workbook, c config) *builder {
 	b := &builder{
-		ctx: ctx, config: c, w: w, styles: w.Styles(), setter: c.fonts.Setter(),
+		ctx: ctx, config: c, w: w, styles: w.Styles(), setter: textset.NewSetter(c.fonts),
 		notes: map[string]bool{}, subs: map[string]layout.Substitution{},
 		formats: map[string]*numfmt.Format{}, cells: map[int]*cellStyle{},
 	}

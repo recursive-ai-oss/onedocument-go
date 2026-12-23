@@ -11,6 +11,7 @@ import (
 
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/paint"
 	"recursiveai.org/go/onedocument/layout"
 	sheetlayout "recursiveai.org/go/onedocument/layout/sheets"
 	"recursiveai.org/go/onedocument/render"
@@ -30,17 +31,20 @@ import (
 // no font to draw it with.
 //
 // [diag.ErrUnsupported]: recursiveai.org/go/onedocument/diag.ErrUnsupported
-func Paint(w *spreadsheet.Workbook, options ...render.Option) (*render.Document, error) {
+func Paint(w *spreadsheet.Workbook, options ...render.Option) (*render.Result, error) {
 	return PaintContext(context.Background(), w, options...)
 }
 
 // PaintContext is [Paint], stopping with the context's error when the context
 // ends.
-func PaintContext(ctx context.Context, w *spreadsheet.Workbook, options ...render.Option) (*render.Document, error) {
+func PaintContext(ctx context.Context, w *spreadsheet.Workbook, options ...render.Option) (*render.Result, error) {
 	if w == nil {
 		return nil, errors.New("sheets: nil workbook")
 	}
-	c := render.NewConfig(options...)
+	c, err := paint.NewConfig(options)
+	if err != nil {
+		return nil, err
+	}
 	settings := []sheetlayout.Option{sheetlayout.WithFonts(c.Fonts), sheetlayout.WithMaxPages(c.MaxPages),
 		sheetlayout.WithTime(c.Time), sheetlayout.WithSheets(c.Sheets...), sheetlayout.WithFileName(c.FileName)}
 	if c.Hidden {
@@ -50,8 +54,8 @@ func PaintContext(ctx context.Context, w *spreadsheet.Workbook, options ...rende
 	if err != nil {
 		return nil, err
 	}
-	b := &builder{p: render.NewPainter(ctx, options...), config: c, sheets: map[*spreadsheet.Sheet]*sheet{},
-		objects: render.Objects{Drawing: w.DrawingResolver(), Charts: render.Charts(w.Package()), Package: w.Package()}}
+	b := &builder{p: paint.NewPainter(ctx, c), config: c, sheets: map[*spreadsheet.Sheet]*sheet{},
+		objects: paint.Objects{Drawing: w.DrawingResolver(), Charts: paint.Charts(w.Package()), Package: w.Package()}}
 	b.p.ReportLayout(laid.Notes, laid.Substitutions)
 	title, language := "", ""
 	if props, err := w.Properties(); err == nil {
@@ -75,13 +79,13 @@ func PaintContext(ctx context.Context, w *spreadsheet.Workbook, options ...rende
 	if len(laid.Pages) == 0 {
 		b.p.AddPage(layout.Pt(612), layout.Pt(792))
 	}
-	return b.p.Finish()
+	return finish(b.p)
 }
 
 type builder struct {
-	p       *render.Painter
-	config  render.Config
-	objects render.Objects
+	p       *paint.Painter
+	config  paint.Config
+	objects paint.Objects
 	sheets  map[*spreadsheet.Sheet]*sheet
 }
 
@@ -211,7 +215,7 @@ func (b *builder) page(number int, page *layout.Canvas) {
 			}
 		case *sheetlayout.HeaderPicture:
 			// Headers and footers are decoration: no element is opened.
-			b.p.VML(&render.Objects{Part: src.Part}, src.Shape, src.Box)
+			b.p.VML(&paint.Objects{Part: src.Part}, src.Shape, src.Box)
 			continue
 		case *sheetlayout.Object:
 			paint := func() { b.object(number, src) }
@@ -235,7 +239,7 @@ func (b *builder) object(page int, src *sheetlayout.Object) {
 		b.p.SheetObject(&objects, drawing.SheetObject(src.Anchor), src.Box)
 	}
 	if b.config.ObjectPainter != nil {
-		b.config.ObjectPainter(render.SheetObject{Sheet: src.Sheet.Name(), Page: page, Anchor: src.Anchor,
+		b.config.ObjectPainter(paint.SheetObject{Sheet: src.Sheet.Name(), Page: page, Anchor: src.Anchor,
 			Box: src.Box, List: b.p.List(), NewID: b.p.NewID})
 	}
 	if b.config.ObjectPlaceholders {
@@ -279,4 +283,12 @@ func (b *builder) cell(number int, block *layout.Block, source *sheetlayout.Cell
 			})
 		})
 	})
+}
+
+func finish(p *paint.Painter) (*render.Result, error) {
+	b, err := p.Finish()
+	if err != nil {
+		return nil, err
+	}
+	return paint.Wrap(b).(*render.Result), nil
 }

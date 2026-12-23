@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"recursiveai.org/go/onedocument/chart"
+	"recursiveai.org/go/onedocument/layout"
 )
 
 // dated is a chart of one series against dates.
@@ -51,7 +52,7 @@ func TestDateAxis(t *testing.T) {
 			[]float64{40 + 24, 32, 40 + 80 + 24, 32, 40 + 240 + 24, 32},
 			[]string{"1/1/2025", "3/1/2025"}, []string{"2/1/2025", "4/1/2025"}},
 	} {
-		d := read(t, dated("barChart", "", tc.axis, tc.days, []string{"50", "50", "50"}[:len(tc.days)])).Layout(400, 300)
+		d := read(t, dated("barChart", "", tc.axis, tc.days, []string{"50", "50", "50"}[:len(tc.days)])).Layout(400*layout.Point, 300*layout.Point)
 		got := boxes(d)
 		if len(got) != len(tc.want) {
 			t.Errorf("%s: columns %v", tc.name, got)
@@ -80,7 +81,7 @@ func TestDateAxisLine(t *testing.T) {
 	c := read(t, dated("lineChart", "", "", []string{"45658", "45659", "45662"}, []string{"10", "20", "30"}))
 	c.Blanks = chart.BlanksGap
 	var lines []int
-	for _, it := range c.Layout(400, 300).Items {
+	for _, it := range c.Layout(400*layout.Point, 300*layout.Point).Items {
 		if it.Stroke != nil && it.Stroke.Color == (color.NRGBA{0x4f, 0x81, 0xbd, 0xff}) || it.Stroke != nil && it.Stroke.Width == 2.25 {
 			lines = append(lines, len(it.Path))
 		}
@@ -92,13 +93,13 @@ func TestDateAxisLine(t *testing.T) {
 }
 
 func TestDateAxisBounded(t *testing.T) {
-	d := read(t, dated("barChart", "", `<c:baseTimeUnit val="days"/>`, []string{"1", "2958465", "1e300"}, []string{"1", "2", "3"})).Layout(400, 300)
+	d := read(t, dated("barChart", "", `<c:baseTimeUnit val="days"/>`, []string{"1", "2958465", "1e300"}, []string{"1", "2", "3"})).Layout(400*layout.Point, 300*layout.Point)
 	if len(d.Items) > 5000 || !slices.ContainsFunc(d.Notes, func(s string) bool { return strings.Contains(s, "made larger") }) {
 		t.Errorf("%d items, notes %v", len(d.Items), d.Notes)
 	}
 	// Categories that are not numbers are not dates.
 	data := strings.ReplaceAll(string(columns()), "catAx", "dateAx")
-	if got := texts(read(t, []byte(data)).Layout(400, 300)); !slices.Contains(got, "North") {
+	if got := texts(read(t, []byte(data)).Layout(400*layout.Point, 300*layout.Point)); !slices.Contains(got, "North") {
 		t.Errorf("texts %v", got)
 	}
 }
@@ -110,7 +111,7 @@ func TestDataTable(t *testing.T) {
 	if c.Table == nil || !c.Table.HorizontalBorder || !c.Table.Keys || c.Table.Outline || c.Table.VerticalBorder {
 		t.Fatalf("table %+v", c.Table)
 	}
-	d := c.Layout(400, 300)
+	d := c.Layout(400*layout.Point, 300*layout.Point)
 	got := texts(d)
 	for _, s := range []string{"20", "80", "Series 0"} {
 		if !slices.Contains(got, s) {
@@ -167,7 +168,9 @@ func lightness(c color.NRGBA) int { return int(c.R) + int(c.G) + int(c.B) }
 func TestBuiltInStyles(t *testing.T) {
 	// The accents of the Office theme.
 	accent1, accent2, accent3 := color.NRGBA{0x44, 0x72, 0xc4, 0xff}, color.NRGBA{0xed, 0x7d, 0x31, 0xff}, color.NRGBA{0xa5, 0xa5, 0xa5, 0xff}
-	lay := func(style, n int) *chart.Drawing { return read(t, styled(style, n)).Layout(400, 300) }
+	lay := func(style, n int) *chart.Drawing {
+		return read(t, styled(style, n)).Layout(400*layout.Point, 300*layout.Point)
+	}
 	if got := colours(lay(2, 3)); !slices.Equal(got, []color.NRGBA{accent1, accent2, accent3}) {
 		t.Errorf("style 2: %v", got)
 	}
@@ -223,7 +226,7 @@ func TestStyleParts(t *testing.T) {
 	if err := c.SetStyleParts([]byte(stylePart), []byte(colorPart)); err != nil {
 		t.Fatal(err)
 	}
-	d := c.Layout(400, 300)
+	d := c.Layout(400*layout.Point, 300*layout.Point)
 	if got := d.Items[0].Fill.Color; got != (color.NRGBA{0xee, 0xee, 0xee, 0xff}) {
 		t.Errorf("chart area %v", got)
 	}
@@ -268,14 +271,14 @@ func TestFindStyleParts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := colours(found[0].Chart.Layout(400, 300)); len(got) != 2 || got[0] != (color.NRGBA{0x10, 0x20, 0x30, 0xff}) {
+	if got := colours(found[0].Chart.Layout(400*layout.Point, 300*layout.Point)); len(got) != 2 || got[0] != (color.NRGBA{0x10, 0x20, 0x30, 0xff}) {
 		t.Errorf("columns %v", got)
 	}
 }
 
 func TestPatternFill(t *testing.T) {
 	const patt = `<c:spPr><a:pattFill prst="dkHorz"><a:fgClr><a:srgbClr val="FF0000"/></a:fgClr><a:bgClr><a:srgbClr val="0000FF"/></a:bgClr></a:pattFill></c:spPr>`
-	d := read(t, []byte(strings.Replace(string(columns()), red, patt, 1))).Layout(400, 300)
+	d := read(t, []byte(strings.Replace(string(columns()), red, patt, 1))).Layout(400*layout.Point, 300*layout.Point)
 	n := 0
 	for _, it := range d.Items {
 		if p := it.Fill; p != nil && p.Pattern != nil {
@@ -294,7 +297,7 @@ func TestPatternFill(t *testing.T) {
 
 func TestSurfaceBands(t *testing.T) {
 	data := classic(group("surfaceChart", "", series(0, "", "0", "10", "20", "30")+series(1, "", "10", "20", "30", "40"))+axes, `<c:legend/>`)
-	got := texts(read(t, data).Layout(400, 300))
+	got := texts(read(t, data).Layout(400*layout.Point, 300*layout.Point))
 	// The legend names the bands of the scale of 0 to 100, not the series.
 	if !slices.Contains(got, "0-20") || !slices.Contains(got, "80-100") {
 		t.Errorf("texts %v", got)
@@ -311,7 +314,7 @@ func TestBubbleSizeIsWidth(t *testing.T) {
 		ratio   float64
 	}{{"", 2}, {`<c:sizeRepresents val="area"/>`, 2}, {`<c:sizeRepresents val="w"/>`, 4}} {
 		var widths []float64
-		for _, it := range read(t, classic(`<c:bubbleChart>`+ser+tc.setting+`<c:axId val="1"/><c:axId val="2"/></c:bubbleChart>`+ax, "")).Layout(400, 300).Items {
+		for _, it := range read(t, classic(`<c:bubbleChart>`+ser+tc.setting+`<c:axId val="1"/><c:axId val="2"/></c:bubbleChart>`+ax, "")).Layout(400*layout.Point, 300*layout.Point).Items {
 			if it.Fill != nil && slices.ContainsFunc(it.Path, func(s chart.Segment) bool { return s.Kind == chart.CubicTo }) {
 				widths = append(widths, it.Path.Bounds().Width)
 			}
@@ -328,7 +331,7 @@ func FuzzStyleParts(f *testing.F) {
 	f.Fuzz(func(t *testing.T, style, colors []byte) {
 		c := read(t, styled(2, 8))
 		if c.SetStyleParts(style, colors) == nil {
-			c.Layout(400, 300)
+			c.Layout(400*layout.Point, 300*layout.Point)
 		}
 	})
 }
@@ -336,7 +339,7 @@ func FuzzStyleParts(f *testing.F) {
 func TestRadarPointMarker(t *testing.T) {
 	const point = `<c:marker><c:symbol val="square"/></c:marker><c:dPt><c:idx val="1"/><c:marker><c:symbol val="square"/>` +
 		`<c:spPr><a:solidFill><a:srgbClr val="00FF00"/></a:solidFill></c:spPr></c:marker></c:dPt>`
-	d := read(t, classic(group("radarChart", "", series(0, point, "20", "80", "40", "100"))+axes, "")).Layout(400, 300)
+	d := read(t, classic(group("radarChart", "", series(0, point, "20", "80", "40", "100"))+axes, "")).Layout(400*layout.Point, 300*layout.Point)
 	if got := filled(d, 0, 0xff, 0); len(got) != 1 {
 		t.Errorf("markers in the point's colour: %v", got)
 	}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"recursiveai.org/go/onedocument/chart"
+	"recursiveai.org/go/onedocument/layout"
 )
 
 func ExampleRead() {
@@ -33,7 +34,7 @@ func ExampleChart_Layout() {
 		panic(err)
 	}
 	// With chart.WithFonts, text is measured rather than estimated.
-	d := c.Layout(400, 300)
+	d := c.Layout(400*layout.Point, 300*layout.Point)
 	for _, item := range d.Items {
 		if item.Fill != nil && item.Fill.Color.R == 0xff && item.Fill.Color.G == 0 {
 			b := item.Path.Bounds()
@@ -83,7 +84,7 @@ func ExampleChart_SetStyleParts() {
 		panic(err)
 	}
 	// The series has a fill of its own, which still wins.
-	for _, item := range c.Layout(400, 300).Items {
+	for _, item := range c.Layout(400*layout.Point, 300*layout.Point).Items {
 		if item.Fill != nil && item.Fill.Color.R == 0xff && item.Fill.Color.G == 0 {
 			fmt.Println("red")
 			break

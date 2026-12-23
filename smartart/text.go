@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/textset"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/markup"
 )
@@ -58,7 +59,7 @@ func readParagraph(n markup.Node) Paragraph {
 
 type setting struct {
 	c      *config
-	setter *layout.Setter
+	setter textset.Setter
 	// budget bounds the characters shaped in one layout.
 	budget int
 }
@@ -291,7 +292,7 @@ func estimate(text string, size, width float64, proportional []bool) (lines int,
 func (x *expander) typeset(all []drawn, c *config) error {
 	s := &setting{c: c, budget: maxText}
 	if c.fonts != nil {
-		s.setter = c.fonts.Setter()
+		s.setter = textset.NewSetter(c.fonts)
 	}
 	areas := make([]textArea, len(all))
 	sizes := map[*item]float64{}

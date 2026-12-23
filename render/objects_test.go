@@ -1,11 +1,11 @@
 package render_test
 
 import (
-	"context"
 	"strconv"
 	"strings"
 	"testing"
 
+	"recursiveai.org/go/onedocument/internal/paint"
 	"recursiveai.org/go/onedocument/internal/testfont"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/markup"
@@ -14,7 +14,7 @@ import (
 )
 
 // paintObject paints what paint does on one page and returns it as SVG.
-func paintObject(t *testing.T, paint func(p *render.Painter)) (string, []render.Condition) {
+func paintObject(t *testing.T, paint func(p *paint.Painter)) (string, []render.Condition) {
 	t.Helper()
 	fonts := layout.NewFonts()
 	for _, data := range [][]byte{testFont("Calibri"), testfont.BuildMath("Cambria Math")} {
@@ -22,10 +22,10 @@ func paintObject(t *testing.T, paint func(p *render.Painter)) (string, []render.
 			t.Fatal(err)
 		}
 	}
-	p := render.NewPainter(context.Background(), render.WithFonts(fonts))
+	p := newPainter(t, render.WithFonts(fonts))
 	p.AddPage(layout.Pt(400), layout.Pt(300))
 	paint(p)
-	d, err := p.Finish()
+	d, err := finish(p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,8 +54,8 @@ func TestShapeTextEquation(t *testing.T) {
 		`<mc:Choice xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main" Requires="a14"><a14:m>`+
 		`<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x</m:t></m:r></m:oMath>`+
 		`</a14:m></mc:Choice><mc:Fallback><a:r><a:t>fallback</a:t></a:r></mc:Fallback></mc:AlternateContent></a:p></xdr:txBody></xdr:sp>`)
-	svg, _ := paintObject(t, func(p *render.Painter) {
-		p.SheetObject(&render.Objects{}, shape, layout.Rect{Width: layout.Pt(200), Height: layout.Pt(100)})
+	svg, _ := paintObject(t, func(p *paint.Painter) {
+		p.SheetObject(&paint.Objects{}, shape, layout.Rect{Width: layout.Pt(200), Height: layout.Pt(100)})
 	})
 	if strings.Contains(svg, "fallback") || !strings.Contains(svg, "\U0001D465") || !strings.Contains(svg, ">so</text>") {
 		t.Errorf("the text is not painted: %s", svg)
@@ -94,8 +94,8 @@ func TestDiagramFrame(t *testing.T) {
 	frame := parse(t, `<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" `+ns+` xmlns:r="`+rel+`">`+
 		`<wp:docPr id="1" name="d"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/diagram">`+
 		`<dgm:relIds r:dm="`+data.ID+`" r:lo="`+def.ID+`"/></a:graphicData></a:graphic></wp:inline>`)
-	svg, conditions := paintObject(t, func(p *render.Painter) {
-		p.Graphic(&render.Objects{Part: host, Package: pkg}, frame, layout.Rect{Width: layout.Pt(200), Height: layout.Pt(100)})
+	svg, conditions := paintObject(t, func(p *paint.Painter) {
+		p.Graphic(&paint.Objects{Part: host, Package: pkg}, frame, layout.Rect{Width: layout.Pt(200), Height: layout.Pt(100)})
 	})
 	if !strings.Contains(svg, ">Plan</text>") || len(conditions) != 0 {
 		t.Errorf("the diagram is not painted: %v %s", conditions, svg)

@@ -11,6 +11,7 @@ import (
 
 	"recursiveai.org/go/onedocument/chart"
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/opc"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
@@ -178,7 +179,7 @@ func TestLabelSkip(t *testing.T) {
 }
 
 func TestLayoutColumns(t *testing.T) {
-	d := read(t, columns()).Layout(400, 300)
+	d := read(t, columns()).Layout(400*layout.Point, 300*layout.Point)
 	// A slot of 80 points holds a column and a gap of one and a half columns.
 	// The legend key, painted last, is the fourth box.
 	want := []chart.Rect{{X: 64, Y: 222, Width: 32, Height: 48}, {X: 144, Y: 78, Width: 32, Height: 192}, {X: 304, Y: 30, Width: 32, Height: 240}}
@@ -194,7 +195,7 @@ func TestLayoutColumns(t *testing.T) {
 		}
 	}
 	for _, size := range [][2]float64{{0, 10}, {-1, -1}, {math.NaN(), 10}, {math.Inf(1), 10}} {
-		if d := read(t, columns()).Layout(size[0], size[1]); len(d.Items) != 0 {
+		if d := read(t, columns()).Layout(layout.Pt(size[0]), layout.Pt(size[1])); len(d.Items) != 0 {
 			t.Errorf("%v: drew %d items", size, len(d.Items))
 		}
 	}
@@ -223,19 +224,19 @@ func TestLayoutEveryType(t *testing.T) {
 	}
 	for name, plot := range plots {
 		c := read(t, classic(plot, `<c:legend/><c:title/>`))
-		d := c.Layout(400, 300)
+		d := c.Layout(400*layout.Point, 300*layout.Point)
 		if len(d.Items) < 8 || d.Title == nil || d.Legend == nil {
 			t.Errorf("%s: %d items", name, len(d.Items))
 		}
 		finite(t, name, d)
 	}
-	for _, layout := range []string{"waterfall", "sunburst", "treemap", "clusteredColumn", "boxWhisker", "funnel", "regionMap", "novel"} {
-		c := read(t, extended(layout))
-		d := c.Layout(400, 300)
+	for _, id := range []string{"waterfall", "sunburst", "treemap", "clusteredColumn", "boxWhisker", "funnel", "regionMap", "novel"} {
+		c := read(t, extended(id))
+		d := c.Layout(400*layout.Point, 300*layout.Point)
 		if len(d.Items) < 3 || d.Title == nil {
-			t.Errorf("%s: %d items", layout, len(d.Items))
+			t.Errorf("%s: %d items", id, len(d.Items))
 		}
-		finite(t, layout, d)
+		finite(t, id, d)
 	}
 }
 
@@ -290,7 +291,7 @@ func TestLayoutLarge(t *testing.T) {
 	short := strings.Repeat(`<c:ser><c:val><c:numLit><c:ptCount val="1"/><c:pt idx="0"><c:v>1</c:v></c:pt></c:numLit></c:val></c:ser>`, 4000)
 	for _, name := range []string{"barChart", "lineChart", "areaChart"} {
 		for _, grouping := range []string{"standard", "stacked"} {
-			d := read(t, classic(group(name, `<c:grouping val="`+grouping+`"/>`, long+short)+axes, `<c:legend/>`)).Layout(400, 300)
+			d := read(t, classic(group(name, `<c:grouping val="`+grouping+`"/>`, long+short)+axes, `<c:legend/>`)).Layout(400*layout.Point, 300*layout.Point)
 			if len(d.Items) > 100000 {
 				t.Errorf("%s %s: %d items", name, grouping, len(d.Items))
 			}
@@ -303,7 +304,7 @@ func TestLayoutMixedExtended(t *testing.T) {
 	data := string(extended("waterfall"))
 	for _, other := range []string{"boxWhisker", "clusteredColumn"} {
 		both := strings.Replace(data, "</cx:plotAreaRegion>", `<cx:series layoutId="`+other+`"/></cx:plotAreaRegion>`, 1)
-		read(t, []byte(both)).Layout(400, 300)
+		read(t, []byte(both)).Layout(400*layout.Point, 300*layout.Point)
 	}
 }
 
@@ -441,8 +442,8 @@ func FuzzRead(f *testing.F) {
 		if err != nil {
 			return
 		}
-		c.Layout(400, 300)
-		c.Layout(3, 2)
+		c.Layout(400*layout.Point, 300*layout.Point)
+		c.Layout(3*layout.Point, 2*layout.Point)
 		c.Refresh(src)
 		if _, err := chart.Read(c.Bytes()); err != nil && !errors.Is(err, diag.ErrLimit) {
 			t.Fatalf("refreshed part no longer reads: %v", err)

@@ -14,6 +14,8 @@ import (
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/internal/embedfonts/slidefonts"
+	"recursiveai.org/go/onedocument/internal/paint"
+	"recursiveai.org/go/onedocument/internal/textset"
 	"recursiveai.org/go/onedocument/layout"
 	slidelayout "recursiveai.org/go/onedocument/layout/slides"
 	"recursiveai.org/go/onedocument/markup"
@@ -34,20 +36,23 @@ import (
 //
 // [diag.ErrUnsupported]: recursiveai.org/go/onedocument/diag.ErrUnsupported
 // [diag.ErrInvalid]: recursiveai.org/go/onedocument/diag.ErrInvalid
-func Paint(p *presentation.Presentation, options ...render.Option) (*render.Document, error) {
+func Paint(p *presentation.Presentation, options ...render.Option) (*render.Result, error) {
 	return PaintContext(context.Background(), p, options...)
 }
 
 // PaintContext is [Paint], stopping with the context's error when the context
 // ends.
-func PaintContext(ctx context.Context, p *presentation.Presentation, options ...render.Option) (*render.Document, error) {
+func PaintContext(ctx context.Context, p *presentation.Presentation, options ...render.Option) (*render.Result, error) {
 	if p == nil {
 		return nil, errors.New("slides: nil presentation")
 	}
-	c := render.NewConfig(options...)
+	c, err := paint.NewConfig(options)
+	if err != nil {
+		return nil, err
+	}
 	outputs := c.Outputs
 	if len(outputs) == 0 {
-		outputs = []render.Output{render.Slides}
+		outputs = []paint.Output{paint.Slides}
 	}
 	if len(outputs) > 3 {
 		return nil, diag.NewError(diag.ErrInvalid, "render.option", diag.Location{}, "too many outputs are asked for")
@@ -63,7 +68,6 @@ func PaintContext(ctx context.Context, p *presentation.Presentation, options ...
 	refused := false
 	if !c.NoEmbeddedFonts {
 		c.Fonts, refused = slidefonts.Prefer(p, c.Fonts)
-		options = append(slices.Clip(options), render.WithFonts(c.Fonts))
 	}
 	settings := []slidelayout.Option{slidelayout.WithoutEmbeddedFonts(), slidelayout.WithFonts(c.Fonts), slidelayout.WithMaxPages(c.MaxPages),
 		slidelayout.WithAutofit(c.Autofit), slidelayout.WithTime(c.Time), slidelayout.WithDiagrams(c.Diagrams)}
@@ -74,11 +78,11 @@ func PaintContext(ctx context.Context, p *presentation.Presentation, options ...
 	if err != nil {
 		return nil, err
 	}
-	b := &builder{p: render.NewPainter(ctx, options...), pres: p, charts: render.Charts(p.Package()),
-		setter: c.Fonts.Setter(), numbers: map[*presentation.Slide]int{}}
+	b := &builder{p: paint.NewPainter(ctx, c), pres: p, charts: paint.Charts(p.Package()),
+		setter: textset.NewSetter(c.Fonts), numbers: map[*presentation.Slide]int{}}
 	b.p.ReportLayout(laid.Notes, laid.Substitutions)
 	if refused {
-		b.p.Report(render.EmbeddedFontRefused)
+		b.p.Report(paint.EmbeddedFontRefused)
 	}
 	title, language := "", ""
 	if props, err := p.Properties(); err == nil {
@@ -103,7 +107,7 @@ func PaintContext(ctx context.Context, p *presentation.Presentation, options ...
 	}
 	for _, output := range outputs {
 		switch output {
-		case render.Slides:
+		case paint.Slides:
 			for _, page := range laid.Pages {
 				if err := room(); err != nil {
 					return nil, err
@@ -116,7 +120,7 @@ func PaintContext(ctx context.Context, p *presentation.Presentation, options ...
 				b.page(page)
 				b.p.Counts().SlidePages++
 			}
-		case render.NotesPages:
+		case paint.NotesPages:
 			for _, page := range laid.Pages {
 				if err := room(); err != nil {
 					return nil, err
@@ -124,7 +128,7 @@ func PaintContext(ctx context.Context, p *presentation.Presentation, options ...
 				b.notes(page)
 				b.p.Counts().NotesPages++
 			}
-		case render.Handouts:
+		case paint.Handouts:
 			for at := 0; at < len(laid.Pages); at += c.PerPage {
 				if err := room(); err != nil {
 					return nil, err
@@ -135,14 +139,14 @@ func PaintContext(ctx context.Context, p *presentation.Presentation, options ...
 			return nil, diag.NewError(diag.ErrInvalid, "render.option", diag.Location{}, "there is no such output")
 		}
 	}
-	return b.p.Finish()
+	return finish(b.p)
 }
 
 type builder struct {
-	p       *render.Painter
+	p       *paint.Painter
 	pres    *presentation.Presentation
-	charts  render.ChartLookup
-	setter  *layout.Setter
+	charts  paint.ChartLookup
+	setter  textset.Setter
 	res     *presentation.Resolution
 	slide   *presentation.Slide
 	numbers map[*presentation.Slide]int
@@ -199,15 +203,15 @@ func (b *builder) page(page *layout.Canvas) {
 		case *slidelayout.Cell:
 			if len(block.Lines) == 0 && (len(block.Fills) == 0 || block.Fills[0].Rect == src.Box) {
 				fill := src.Style.Fill.Resolve(b.colors())
-				s := render.Shape{Box: src.Box, Fill: fill, Colors: b.colors()}
+				s := paint.Shape{Box: src.Box, Fill: fill, Colors: b.colors()}
 				if fill.Kind == drawing.PictureFill {
 					if _, id := find(src.Cell.Node(), "blip", "embed"); id != "" {
-						if part := render.Related(src.Table.Shape.Surface().Part(), id); part != nil {
+						if part := paint.Related(src.Table.Shape.Surface().Part(), id); part != nil {
 							s.FillData, _ = part.Data()
 						}
 					}
 					if s.FillData == nil {
-						b.p.Report(render.PictureMissing)
+						b.p.Report(paint.PictureMissing)
 					}
 				}
 				b.p.Shape(s)
@@ -229,7 +233,7 @@ func (b *builder) alternative(s *presentation.Shape) string {
 	if !b.own(s) {
 		return ""
 	}
-	return render.AlternativeText(s.Node())
+	return paint.AlternativeText(s.Node())
 }
 
 // address is what a link of the slide leads to, "" for one that is not made.
@@ -469,7 +473,7 @@ func (b *builder) background(page *layout.Canvas) {
 	if fill.Kind == drawing.FillUnset || fill.Kind == drawing.NoFill {
 		return
 	}
-	s := render.Shape{Box: layout.Rect{Width: page.Width, Height: page.Height}, Fill: fill.Resolve(b.colors()), Colors: b.colors()}
+	s := paint.Shape{Box: layout.Rect{Width: page.Width, Height: page.Height}, Fill: fill.Resolve(b.colors()), Colors: b.colors()}
 	if part := b.res.BackgroundPicture(); part != nil {
 		s.FillData, _ = part.Data()
 	}
@@ -495,24 +499,24 @@ func (b *builder) object(obj *slidelayout.Object) {
 				return
 			}
 		}
-		b.p.Report(render.ContentSkipped)
+		b.p.Report(paint.ContentSkipped)
 		return
 	case presentation.KindOLEObject, presentation.KindGraphicFrame:
 		// An embedded object shows the picture that was saved with it.
 		if _, id := find(s.Node(), "blip", "embed"); id != "" {
-			if pic := render.PartPicture(render.Related(part, id), nil); pic != nil {
-				b.p.Shape(render.Shape{Box: obj.Box, Rotation: obj.Rotation, FlipH: obj.FlipH, FlipV: obj.FlipV, Picture: pic})
+			if pic := paint.PartPicture(paint.Related(part, id), nil); pic != nil {
+				b.p.Shape(paint.Shape{Box: obj.Box, Rotation: obj.Rotation, FlipH: obj.FlipH, FlipV: obj.FlipV, Picture: pic})
 				return
 			}
 		}
-		b.p.Report(render.ContentSkipped)
+		b.p.Report(paint.ContentSkipped)
 		return
 	case presentation.KindContentPart:
-		b.p.Report(render.ContentSkipped)
+		b.p.Report(paint.ContentSkipped)
 		return
 	}
 	look := obj.Look
-	shape := render.Shape{Box: obj.Box, Rotation: obj.Rotation, FlipH: obj.FlipH, FlipV: obj.FlipV,
+	shape := paint.Shape{Box: obj.Box, Rotation: obj.Rotation, FlipH: obj.FlipH, FlipV: obj.FlipV,
 		Geometry: look.Geometry, Fill: look.Fill, Line: look.Line, Effects: look.Effects, Colors: b.colors()}
 	if shape.Fill.Kind == drawing.GroupFill {
 		// No group around the shape has a fill.
@@ -525,9 +529,9 @@ func (b *builder) object(obj *slidelayout.Object) {
 	if blip := s.Node().Child(nsP, "blipFill"); !blip.IsZero() {
 		fill := drawing.ParseFill(blip).Resolve(shape.Colors)
 		if img := s.Picture(); img != nil {
-			shape.Picture = render.PartPicture(img, fill.Picture)
+			shape.Picture = paint.PartPicture(img, fill.Picture)
 		} else {
-			b.p.Report(render.PictureMissing)
+			b.p.Report(paint.PictureMissing)
 		}
 	}
 	b.p.Shape(shape)
@@ -548,4 +552,12 @@ func find(n markup.Node, local, name string) (markup.Node, string) {
 		}
 	}
 	return markup.Node{}, ""
+}
+
+func finish(p *paint.Painter) (*render.Result, error) {
+	b, err := p.Finish()
+	if err != nil {
+		return nil, err
+	}
+	return paint.Wrap(b).(*render.Result), nil
 }

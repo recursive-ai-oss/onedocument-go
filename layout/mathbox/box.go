@@ -2,6 +2,7 @@ package mathbox
 
 import (
 	"math"
+	"recursiveai.org/go/onedocument/layout/mathbox/mathtable"
 	"slices"
 
 	"recursiveai.org/go/onedocument/diag"
@@ -115,8 +116,8 @@ type layouter struct {
 	s      equation.Settings
 	face   *onefont.Face
 	family string
-	table  *FontTable
-	consts [NumConstants]int32
+	table  *mathtable.Table
+	consts [mathtable.NumConstants]int32
 	upem   int64
 	atoms  int
 	// drawn counts the glyphs, rules and strokes copied from box to box.
@@ -160,7 +161,7 @@ func Layout(eq equation.Equation, o Options) (*Box, error) {
 		return nil, diag.NewError(diag.ErrUnsupported, "math.no-font", diag.Location{}, "there is no font to set the equation with")
 	}
 	l.upem = int64(max(16, l.face.UnitsPerEm()))
-	table, err := ReadFontTable(l.face)
+	table, err := mathtable.Read(l.face)
 	switch {
 	case err != nil:
 		l.note("math.font-table")
@@ -171,7 +172,7 @@ func Layout(eq equation.Equation, o Options) (*Box, error) {
 		l.table, l.consts = table, table.Constants
 	} else {
 		for i, v := range plainConstants {
-			if c := Constant(i); c != ScriptPercentScaleDown && c != ScriptScriptPercentScaleDown && c != RadicalDegreeBottomRaisePercent {
+			if c := mathtable.Constant(i); c != mathtable.ScriptPercentScaleDown && c != mathtable.ScriptScriptPercentScaleDown && c != mathtable.RadicalDegreeBottomRaisePercent {
 				v = int32(mulDiv(int64(v), l.upem, 1000))
 			}
 			l.consts[i] = v
@@ -185,7 +186,7 @@ func Layout(eq equation.Equation, o Options) (*Box, error) {
 
 // plainConstants stand in for the table a font does not have, in thousandths of
 // the em, after the proportions of TeX (The TeXbook, appendix G).
-var plainConstants = [NumConstants]int32{70, 50, 1500, 1200, 150, 250, 450, 660, 200, 360, 50, 360, 290, 110, 390, 180,
+var plainConstants = [mathtable.NumConstants]int32{70, 50, 1500, 1200, 150, 250, 450, 660, 200, 360, 50, 360, 290, 110, 390, 180,
 	360, 50, 110, 300, 135, 600, 440, 680, 345, 690, 150, 300, 300, 600, 100, 110, 400, 680, 345, 690, 50, 120, 50, 50, 120,
 	100, 50, 150, 50, 50, 150, 50, 50, 60, 150, 50, 50, 270, -550, 60}
 

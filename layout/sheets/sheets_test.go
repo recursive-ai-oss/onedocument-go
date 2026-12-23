@@ -341,7 +341,7 @@ func TestObjectOnItsSide(t *testing.T) {
 func TestNoFont(t *testing.T) {
 	w, s := book(t)
 	s.Cell("A1").SetString("a")
-	if _, err := sheets.Layout(w); !errors.Is(err, diag.ErrUnsupported) {
+	if _, err := sheets.Layout(w, sheets.WithFonts(layout.NewFonts())); !errors.Is(err, diag.ErrUnsupported) {
 		t.Errorf("no font: %v", err)
 	}
 }

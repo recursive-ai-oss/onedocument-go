@@ -6,6 +6,8 @@ package embedfonts
 import (
 	"encoding/binary"
 
+	"recursiveai.org/go/onedocument/internal/textcore"
+	"recursiveai.org/go/onedocument/internal/textset"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onefont"
 )
@@ -17,8 +19,8 @@ const maxFaces = 256
 // families before the fonts of f. A font whose embedding rights do not let it
 // go into what is made from the document is left out, and refused says so. The
 // bytes come from the file and are not trusted.
-func Prefer(all []layout.FontFace, f *layout.Fonts) (set *layout.Fonts, refused bool) {
-	var faces []layout.FontFace
+func Prefer(all []textcore.FontFace, f *layout.Fonts) (set *layout.Fonts, refused bool) {
+	var faces []textcore.FontFace
 	for _, face := range all {
 		if len(faces) == maxFaces {
 			break
@@ -32,7 +34,7 @@ func Prefer(all []layout.FontFace, f *layout.Fonts) (set *layout.Fonts, refused 
 	if faces == nil {
 		return f, refused
 	}
-	return f.Preferring(faces...), refused
+	return textset.Prefer(f, faces...), refused
 }
 
 // permitted reads fsType of the OS/2 table. Output embeds a subset of the

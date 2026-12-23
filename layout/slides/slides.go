@@ -11,7 +11,8 @@
 // looks like. A SmartArt diagram adds the blocks of its shapes after its
 // frame's, two for one with text, with a *[smartart.Shape] as their Source.
 //
-// Slides are laid out with the fonts given to [WithFonts] only.
+// Slides are laid out with the fonts given to [WithFonts], or else those of
+// the system.
 package slides
 
 import (
@@ -23,6 +24,8 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/embedfonts/slidefonts"
+	"recursiveai.org/go/onedocument/internal/sysfonts"
+	"recursiveai.org/go/onedocument/internal/textset"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/presentation"
 	"recursiveai.org/go/onedocument/smartart"
@@ -106,7 +109,11 @@ func LayoutContext(ctx context.Context, p *presentation.Presentation, options ..
 		o.apply(&c)
 	}
 	if c.fonts == nil {
-		c.fonts = layout.NewFonts()
+		fonts, err := sysfonts.Get()
+		if err != nil {
+			return nil, err
+		}
+		c.fonts = fonts
 	}
 	if c.maxPages <= 0 {
 		c.maxPages = DefaultMaxPages
@@ -119,7 +126,7 @@ func LayoutContext(ctx context.Context, p *presentation.Presentation, options ..
 		c.fonts, refused = slidefonts.Prefer(p, c.fonts)
 	}
 	b := &builder{
-		ctx: ctx, p: p, fonts: c.fonts, setter: c.fonts.Setter(), config: c,
+		ctx: ctx, p: p, fonts: c.fonts, setter: textset.NewSetter(c.fonts), config: c,
 		notes: map[string]bool{}, subs: map[string]layout.Substitution{},
 	}
 	if refused {

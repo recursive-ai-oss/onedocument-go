@@ -9,6 +9,7 @@ import (
 	"recursiveai.org/go/onerender/pdf"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/paint"
 )
 
 // PDFProfile selects the conformance claims a PDF file makes. Profiles
@@ -27,7 +28,7 @@ const (
 // compressed file that claims no profile.
 type PDFOptions struct {
 	// Title, Author, Subject and Keywords are the document information. An
-	// empty Title is that of the [Document].
+	// empty Title is that of the [Result].
 	Title, Author, Subject, Keywords string
 	// Language is a BCP 47 tag; empty is that of the Document.
 	Language string
@@ -40,20 +41,22 @@ type PDFOptions struct {
 
 // WritePDF writes the pages as a PDF file: text as text in embedded fonts,
 // shapes as vectors, headings, lists, tables and figures as the structure of
-// the file, headings as its outline and links as far as [Painter.Link] allows.
+// the file, headings as its outline and links to web, mail and
+// telephone addresses and places in the document, and to files only with
+// [WithLocalLinks].
 // Effects that PDF cannot express, such as blurred shadows, are pictures. The
 // same document and options give the same bytes.
 //
 // It fails with [diag.ErrInvalid] for a document without pages, with
 // [diag.ErrUnsupported] when the profile asked for cannot be met, and with
 // [diag.ErrLimit] for a page larger than a PDF holds.
-func (d *Document) WritePDF(w io.Writer, o PDFOptions) error {
+func (d *Result) WritePDF(w io.Writer, o PDFOptions) error {
 	return d.WritePDFContext(context.Background(), w, o)
 }
 
-// WritePDFContext is [Document.WritePDF], stopping with the context's error
+// WritePDFContext is [Result.WritePDF], stopping with the context's error
 // when the context ends.
-func (d *Document) WritePDFContext(ctx context.Context, w io.Writer, o PDFOptions) error {
+func (d *Result) WritePDFContext(ctx context.Context, w io.Writer, o PDFOptions) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -90,7 +93,7 @@ func pdfError(err error) error {
 }
 
 // newPDF starts the file that the pages of d go into.
-func (d *Document) newPDF(ctx context.Context, o PDFOptions) (*pdf.Writer, error) {
+func (d *Result) newPDF(ctx context.Context, o PDFOptions) (*pdf.Writer, error) {
 	if o.Title == "" {
 		o.Title = d.Title
 	}
@@ -122,16 +125,16 @@ func (d *Document) newPDF(ctx context.Context, o PDFOptions) (*pdf.Writer, error
 
 // addPDFPage writes page i of the file.
 func addPDFPage(file *pdf.Writer, i int, page *Page) error {
-	if err := file.AddPage(page.List, px(page.Width), px(page.Height)); err != nil {
+	if err := file.AddPage(page.List, paint.Px(page.Width), paint.Px(page.Height)); err != nil {
 		return pdfError(err)
 	}
 	for _, a := range page.anchors {
-		if err := file.AddDestination(a.name, i, a.y); err != nil {
+		if err := file.AddDestination(a.Name, i, a.Y); err != nil {
 			return pdfError(err)
 		}
 	}
 	for _, h := range page.headings {
-		if err := file.AddBookmark(h.title, h.level, i, h.y); err != nil {
+		if err := file.AddBookmark(h.Title, h.Level, i, h.Y); err != nil {
 			return pdfError(err)
 		}
 	}

@@ -315,7 +315,7 @@ func (c *invocation) render(in string, to format.Format, r *renderFlags) error {
 
 // renderPages writes a file for each page chosen, named by the page's number
 // when there are several.
-func (c *invocation) renderPages(o *outputs, in string, to format.Format, r *renderFlags, painted, chosen *render.Document, image render.ImageOptions) error {
+func (c *invocation) renderPages(o *outputs, in string, to format.Format, r *renderFlags, painted, chosen *render.Result, image render.ImageOptions) error {
 	numbers := map[*render.Page]int{}
 	for i, p := range painted.Pages {
 		numbers[p] = i + 1
@@ -333,11 +333,11 @@ func (c *invocation) renderPages(o *outputs, in string, to format.Format, r *ren
 	}
 	switch to {
 	case format.JPEG:
-		image.Format = render.JPEG
+		image.Format = format.JPEG
 	case format.WebP:
-		image.Format, image.Lossy = render.WebP, r.quality != 0
+		image.Format, image.Lossy = format.WebP, r.quality != 0
 	default:
-		image.Format = render.PNG
+		image.Format = format.PNG
 	}
 	svg := render.SVGOptions{DPI: r.dpi, Untagged: r.noTags, Transparent: r.transparent}
 	switch r.glyphs {

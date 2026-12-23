@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/internal/testfont"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/render"
@@ -13,7 +14,7 @@ import (
 )
 
 // everyFormat writes all pages in every format.
-func everyFormat(t *testing.T, d *render.Document) map[string][]byte {
+func everyFormat(t *testing.T, d *render.Result) map[string][]byte {
 	t.Helper()
 	out := map[string][]byte{}
 	write := func(name string, to func(*bytes.Buffer) error) {
@@ -25,8 +26,8 @@ func everyFormat(t *testing.T, d *render.Document) map[string][]byte {
 	}
 	write("pdf", func(b *bytes.Buffer) error { return d.WritePDF(b, render.PDFOptions{}) })
 	write("svg", func(b *bytes.Buffer) error { return d.WriteSVG(b, 0, render.SVGOptions{}) })
-	for name, format := range map[string]render.ImageFormat{"png": render.PNG, "jpeg": render.JPEG, "tiff": render.TIFF, "webp": render.WebP} {
-		write(name, func(b *bytes.Buffer) error { return d.WriteImage(b, 0, render.ImageOptions{Format: format}) })
+	for name, kind := range map[string]format.Format{"png": format.PNG, "jpeg": format.JPEG, "tiff": format.TIFF, "webp": format.WebP} {
+		write(name, func(b *bytes.Buffer) error { return d.WriteImage(b, 0, render.ImageOptions{Format: kind}) })
 	}
 	return out
 }
@@ -34,7 +35,7 @@ func everyFormat(t *testing.T, d *render.Document) map[string][]byte {
 // An equation is painted with its diagonal and tagged as a formula, and the
 // same input gives the same bytes in every format.
 func TestEquationAndSameBytes(t *testing.T) {
-	paint := func() *render.Document {
+	paint := func() *render.Result {
 		fonts := layout.NewFonts()
 		for _, data := range [][]byte{testfont.Build("Calibri"), testfont.BuildMath("Cambria Math")} {
 			if err := fonts.Add(data); err != nil {

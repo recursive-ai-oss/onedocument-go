@@ -3,9 +3,9 @@ package slides
 import (
 	"recursiveai.org/go/onerender"
 
+	"recursiveai.org/go/onedocument/internal/paint"
 	"recursiveai.org/go/onedocument/layout"
 	slidelayout "recursiveai.org/go/onedocument/layout/slides"
-	"recursiveai.org/go/onedocument/render"
 	"recursiveai.org/go/onedocument/smartart"
 )
 
@@ -19,7 +19,7 @@ func (b *builder) startDiagram(obj *slidelayout.Object, next []*layout.Block) {
 			return
 		}
 	}
-	b.p.Report(render.ContentSkipped)
+	b.p.Report(paint.ContentSkipped)
 }
 
 // diagramShape paints a shape of a SmartArt diagram, or its text.

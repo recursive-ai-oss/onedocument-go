@@ -22,7 +22,7 @@
 // drawing. Each has a block whose Source is an [Object] that says where it is
 // and whose Clip is what of it the page shows.
 //
-// Layout uses the fonts given to [WithFonts] only.
+// Layout uses the fonts given to [WithFonts], or else those of the system.
 package sheets
 
 import (
@@ -33,6 +33,7 @@ import (
 	"time"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/sysfonts"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
@@ -67,7 +68,9 @@ type option func(*config)
 
 func (o option) apply(c *config) { o(c) }
 
-// WithFonts sets the fonts to draw with. Layout fails on text without a font.
+// WithFonts sets the fonts to draw with. Without it, and with nil, they are
+// those installed on the system, read once for the program, so that the layout
+// depends on the machine. Layout fails on text that there is no font for.
 func WithFonts(f *layout.Fonts) Option { return option(func(c *config) { c.fonts = f }) }
 
 // WithMaxPages stops after n pages and notes that it did; zero or less means
@@ -138,7 +141,11 @@ func LayoutContext(ctx context.Context, w *spreadsheet.Workbook, options ...Opti
 		o.apply(&c)
 	}
 	if c.fonts == nil {
-		c.fonts = layout.NewFonts()
+		fonts, err := sysfonts.Get()
+		if err != nil {
+			return nil, err
+		}
+		c.fonts = fonts
 	}
 	if c.maxPages <= 0 {
 		c.maxPages = DefaultMaxPages

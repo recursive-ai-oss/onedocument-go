@@ -1,6 +1,7 @@
 package mathbox
 
 import (
+	"recursiveai.org/go/onedocument/layout/mathbox/mathtable"
 	"unicode/utf8"
 
 	"recursiveai.org/go/onedocument/equation"
@@ -115,8 +116,8 @@ func (l *layouter) fraction(it equation.Item, p equation.Properties, st style, d
 	den := l.arg(it.Arg("den"), inner.cramp(), depth)
 	out := &box{}
 	size := l.size(st, l.o.Size)
-	axis := l.k(st, AxisHeight)
-	pick := func(display, other Constant) Length {
+	axis := l.k(st, mathtable.AxisHeight)
+	pick := func(display, other mathtable.Constant) Length {
 		if st.display {
 			return l.k(st, display)
 		}
@@ -130,7 +131,7 @@ func (l *layouter) fraction(it equation.Item, p equation.Properties, st style, d
 			out.w += b.w
 		}
 	case "skw":
-		half := l.k(st, SkewedFractionVerticalGap) / 2
+		half := l.k(st, mathtable.SkewedFractionVerticalGap) / 2
 		up := -(axis + half) - num.desc
 		down := -(axis - half) + den.asc
 		slash := l.stretch('/', num.asc+num.desc+den.asc+den.desc, size, l.o.Color, true, false)
@@ -142,20 +143,20 @@ func (l *layouter) fraction(it equation.Item, p equation.Properties, st style, d
 		out.w = max(num.w, den.w)
 		var up, down Length
 		if p.FractionType == "noBar" {
-			up = pick(StackTopDisplayStyleShiftUp, StackTopShiftUp)
-			down = pick(StackBottomDisplayStyleShiftDown, StackBottomShiftDown)
+			up = pick(mathtable.StackTopDisplayStyleShiftUp, mathtable.StackTopShiftUp)
+			down = pick(mathtable.StackBottomDisplayStyleShiftDown, mathtable.StackBottomShiftDown)
 			gap := (up - num.desc) - (den.asc - down)
-			if lack := pick(StackDisplayStyleGapMin, StackGapMin) - gap; lack > 0 {
+			if lack := pick(mathtable.StackDisplayStyleGapMin, mathtable.StackGapMin) - gap; lack > 0 {
 				up += (lack + 1) / 2
 				down += lack / 2
 			}
 		} else {
-			t := l.k(st, FractionRuleThickness)
+			t := l.k(st, mathtable.FractionRuleThickness)
 			top := axis + t/2
-			up = max(pick(FractionNumeratorDisplayStyleShiftUp, FractionNumeratorShiftUp),
-				top+pick(FractionNumDisplayStyleGapMin, FractionNumeratorGapMin)+num.desc)
-			down = max(pick(FractionDenominatorDisplayStyleShiftDown, FractionDenominatorShiftDown),
-				-(top-t)+pick(FractionDenomDisplayStyleGapMin, FractionDenominatorGapMin)+den.asc)
+			up = max(pick(mathtable.FractionNumeratorDisplayStyleShiftUp, mathtable.FractionNumeratorShiftUp),
+				top+pick(mathtable.FractionNumDisplayStyleGapMin, mathtable.FractionNumeratorGapMin)+num.desc)
+			down = max(pick(mathtable.FractionDenominatorDisplayStyleShiftDown, mathtable.FractionDenominatorShiftDown),
+				-(top-t)+pick(mathtable.FractionDenomDisplayStyleGapMin, mathtable.FractionDenominatorGapMin)+den.asc)
 			l.ruled(out, 0, -top, out.w, t)
 			out.asc = top
 		}
@@ -170,27 +171,27 @@ func (l *layouter) fraction(it equation.Item, p equation.Properties, st style, d
 func (l *layouter) shifts(base, sub, sup *box, st style) (up, down Length) {
 	boxed := !base.single
 	if sup != nil {
-		up = l.k(st, SuperscriptShiftUp)
+		up = l.k(st, mathtable.SuperscriptShiftUp)
 		if st.cramped {
-			up = l.k(st, SuperscriptShiftUpCramped)
+			up = l.k(st, mathtable.SuperscriptShiftUpCramped)
 		}
 		if boxed {
-			up = max(up, base.asc-l.k(st, SuperscriptBaselineDropMax))
+			up = max(up, base.asc-l.k(st, mathtable.SuperscriptBaselineDropMax))
 		}
-		up = max(up, l.k(st, SuperscriptBottomMin)+sup.desc)
+		up = max(up, l.k(st, mathtable.SuperscriptBottomMin)+sup.desc)
 	}
 	if sub != nil {
-		down = l.k(st, SubscriptShiftDown)
+		down = l.k(st, mathtable.SubscriptShiftDown)
 		if boxed {
-			down = max(down, base.desc+l.k(st, SubscriptBaselineDropMin))
+			down = max(down, base.desc+l.k(st, mathtable.SubscriptBaselineDropMin))
 		}
 		if sup == nil {
-			down = max(down, sub.asc-l.k(st, SubscriptTopMax))
+			down = max(down, sub.asc-l.k(st, mathtable.SubscriptTopMax))
 		}
 	}
 	if sub != nil && sup != nil {
-		if lack := l.k(st, SubSuperscriptGapMin) - ((up - sup.desc) - (sub.asc - down)); lack > 0 {
-			rise := min(lack, max(0, l.k(st, SuperscriptBottomMaxWithSubscript)-(up-sup.desc)))
+		if lack := l.k(st, mathtable.SubSuperscriptGapMin) - ((up - sup.desc) - (sub.asc - down)); lack > 0 {
+			rise := min(lack, max(0, l.k(st, mathtable.SuperscriptBottomMaxWithSubscript)-(up-sup.desc)))
 			up += rise
 			down += lack - rise
 		}
@@ -217,7 +218,7 @@ func (l *layouter) scripts(base, sub, sup *box, st style, aligned bool) *box {
 		l.put(out, sub, base.w, down)
 		w = max(w, sub.w)
 	}
-	out.w = base.w + w + l.k(st, SpaceAfterScript)
+	out.w = base.w + w + l.k(st, mathtable.SpaceAfterScript)
 	return out
 }
 
@@ -227,7 +228,7 @@ func (l *layouter) prescripts(base, sub, sup *box, st style) *box {
 	out := &box{}
 	l.put(out, sup, w-sup.w, -up)
 	l.put(out, sub, w-sub.w, down)
-	w += l.k(st, SpaceAfterScript)
+	w += l.k(st, mathtable.SpaceAfterScript)
 	l.put(out, base, w, 0)
 	out.w = w + base.w
 	return out
@@ -235,11 +236,11 @@ func (l *layouter) prescripts(base, sub, sup *box, st style) *box {
 
 func (l *layouter) radical(it equation.Item, p equation.Properties, st style, depth int) *box {
 	e := l.arg(it.Arg("e"), st.cramp(), depth)
-	gap := l.k(st, RadicalVerticalGap)
+	gap := l.k(st, mathtable.RadicalVerticalGap)
 	if st.display {
-		gap = l.k(st, RadicalDisplayStyleVerticalGap)
+		gap = l.k(st, mathtable.RadicalDisplayStyleVerticalGap)
 	}
-	t := l.k(st, RadicalRuleThickness)
+	t := l.k(st, mathtable.RadicalRuleThickness)
 	need := e.asc + e.desc + gap + t
 	sign := l.stretch('√', need, l.size(st, l.o.Size), l.o.Color, true, false)
 	height := sign.asc + sign.desc
@@ -252,22 +253,24 @@ func (l *layouter) radical(it equation.Item, p equation.Properties, st style, de
 	var x Length
 	if !p.HideDegree {
 		if deg := l.arg(it.Arg("deg"), style{level: 2, cramped: st.cramped}, depth); deg.w > 0 {
-			before := l.k(st, RadicalKernBeforeDegree)
-			x = max(0, before+deg.w+l.k(st, RadicalKernAfterDegree))
-			raise := Length(mulDiv(int64(height), int64(max(0, min(l.consts[RadicalDegreeBottomRaisePercent], 100))), 100))
+			before := l.k(st, mathtable.RadicalKernBeforeDegree)
+			x = max(0, before+deg.w+l.k(st, mathtable.RadicalKernAfterDegree))
+			raise := Length(mulDiv(int64(height), int64(max(0, min(l.consts[mathtable.RadicalDegreeBottomRaisePercent], 100))), 100))
 			l.put(out, deg, before, dy+sign.desc-raise-deg.desc)
 		}
 	}
 	l.put(out, sign, x, dy)
 	l.ruled(out, x+sign.w, top, e.w, t)
 	l.put(out, e, x+sign.w, 0)
-	out.asc = max(out.asc, -top+l.k(st, RadicalExtraAscender))
+	out.asc = max(out.asc, -top+l.k(st, mathtable.RadicalExtraAscender))
 	out.w = x + sign.w + e.w
 	return out
 }
 
 // centre is how far down a tall sign goes for its middle to be on the axis.
-func (l *layouter) centre(b *box, st style) Length { return (b.asc-b.desc)/2 - l.k(st, AxisHeight) }
+func (l *layouter) centre(b *box, st style) Length {
+	return (b.asc-b.desc)/2 - l.k(st, mathtable.AxisHeight)
+}
 
 // limits sets a lower and an upper limit, either of which may be nil, centred
 // under and over a base. lean is the italics correction of the operator, which
@@ -283,11 +286,11 @@ func (l *layouter) limits(base, lower, upper *box, st style, lean Length) *box {
 	out := &box{w: w}
 	l.put(out, base, (w-base.w)/2, 0)
 	if upper != nil {
-		rise := base.asc + max(l.k(st, UpperLimitGapMin)+upper.desc, l.k(st, UpperLimitBaselineRiseMin))
+		rise := base.asc + max(l.k(st, mathtable.UpperLimitGapMin)+upper.desc, l.k(st, mathtable.UpperLimitBaselineRiseMin))
 		l.put(out, upper, (w-upper.w)/2+lean/2, -rise)
 	}
 	if lower != nil {
-		drop := base.desc + max(l.k(st, LowerLimitGapMin)+lower.asc, l.k(st, LowerLimitBaselineDropMin))
+		drop := base.desc + max(l.k(st, mathtable.LowerLimitGapMin)+lower.asc, l.k(st, mathtable.LowerLimitBaselineDropMin))
 		l.put(out, lower, (w-lower.w)/2-lean/2, drop)
 	}
 	return out
@@ -301,7 +304,7 @@ func (l *layouter) nary(it equation.Item, p equation.Properties, st style, depth
 	if ch != 0 {
 		var target Length
 		if st.display {
-			target = l.k(st, DisplayOperatorMinHeight)
+			target = l.k(st, mathtable.DisplayOperatorMinHeight)
 		}
 		if p.Grow {
 			target = max(target, e.asc+e.desc)
@@ -363,7 +366,7 @@ func (l *layouter) delimiter(it equation.Item, p equation.Properties, st style, 
 		parts = append(parts, b)
 		asc, desc = max(asc, b.asc), max(desc, b.desc)
 	}
-	axis := l.k(st, AxisHeight)
+	axis := l.k(st, mathtable.AxisHeight)
 	match := p.Shape == "match"
 	var target Length
 	if p.Grow {
@@ -432,7 +435,7 @@ func (l *layouter) accent(e *box, p equation.Properties, st style) *box {
 	}
 	out := &box{w: e.w}
 	l.put(out, e, 0, 0)
-	l.put(out, mark, at-own, -max(0, e.asc-l.k(st, AccentBaseHeight)))
+	l.put(out, mark, at-own, -max(0, e.asc-l.k(st, mathtable.AccentBaseHeight)))
 	return out
 }
 
@@ -440,21 +443,21 @@ func (l *layouter) bar(e *box, top bool, st style) *box {
 	out := &box{w: e.w}
 	l.put(out, e, 0, 0)
 	if top {
-		t := l.k(st, OverbarRuleThickness)
-		y := -(e.asc + l.k(st, OverbarVerticalGap) + t)
+		t := l.k(st, mathtable.OverbarRuleThickness)
+		y := -(e.asc + l.k(st, mathtable.OverbarVerticalGap) + t)
 		l.ruled(out, 0, y, e.w, t)
-		out.asc = -y + l.k(st, OverbarExtraAscender)
+		out.asc = -y + l.k(st, mathtable.OverbarExtraAscender)
 	} else {
-		t := l.k(st, UnderbarRuleThickness)
-		y := e.desc + l.k(st, UnderbarVerticalGap)
+		t := l.k(st, mathtable.UnderbarRuleThickness)
+		y := e.desc + l.k(st, mathtable.UnderbarVerticalGap)
 		l.ruled(out, 0, y, e.w, t)
-		out.desc = y + t + l.k(st, UnderbarExtraDescender)
+		out.desc = y + t + l.k(st, mathtable.UnderbarExtraDescender)
 	}
 	return out
 }
 
 func (l *layouter) borderBox(e *box, p equation.Properties, st style) *box {
-	t := l.k(st, FractionRuleThickness)
+	t := l.k(st, mathtable.FractionRuleThickness)
 	pad := l.size(st, l.o.Size)/5 + t
 	w, asc, desc := e.w+2*pad, e.asc+pad, e.desc+pad
 	out := &box{w: w, asc: asc, desc: desc}
@@ -515,9 +518,9 @@ func (l *layouter) groupChar(e *box, p equation.Properties, st style) *box {
 	mark := l.stretch(ch, e.w, l.size(st, l.o.Size), l.o.Color, false, false)
 	var y Length
 	if top {
-		y = -max(l.k(st, StretchStackTopShiftUp), e.asc+l.k(st, StretchStackGapAboveMin)+mark.desc)
+		y = -max(l.k(st, mathtable.StretchStackTopShiftUp), e.asc+l.k(st, mathtable.StretchStackGapAboveMin)+mark.desc)
 	} else {
-		y = max(l.k(st, StretchStackBottomShiftDown), e.desc+l.k(st, StretchStackGapBelowMin)+mark.asc)
+		y = max(l.k(st, mathtable.StretchStackBottomShiftDown), e.desc+l.k(st, mathtable.StretchStackGapBelowMin)+mark.asc)
 	}
 	// The base is on the baseline unless the character is asked to be.
 	var base Length

@@ -13,14 +13,16 @@ import (
 	"recursiveai.org/go/onerender"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/internal/paint"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/render"
 )
 
 // linked paints one page with a link of each address and a figure.
-func linked(t testing.TB, addresses []string, options ...render.Option) *render.Document {
+func linked(t testing.TB, addresses []string, options ...render.Option) *render.Result {
 	t.Helper()
-	p := render.NewPainter(context.Background(), options...)
+	p := newPainter(t, options...)
 	p.Describe(`a "title" <b>`, "en")
 	p.AddPage(layout.Pt(200), layout.Pt(200))
 	for i, address := range addresses {
@@ -31,14 +33,14 @@ func linked(t testing.TB, addresses []string, options ...render.Option) *render.
 	p.Figure(`"><script>alert(1)</script>`, func() {
 		p.FillRect(layout.Rect{Width: layout.Pt(3), Height: layout.Pt(3)}, "00FF00")
 	})
-	d, err := p.Finish()
+	d, err := finish(p)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return d
 }
 
-func written(t testing.TB, d *render.Document) (pdf, svg string) {
+func written(t testing.TB, d *render.Result) (pdf, svg string) {
 	t.Helper()
 	var a, b bytes.Buffer
 	if err := d.WritePDF(&a, render.PDFOptions{Uncompressed: true}); err != nil {
@@ -106,11 +108,11 @@ func TestSameBytes(t *testing.T) {
 }
 
 func TestSelect(t *testing.T) {
-	p := render.NewPainter(context.Background())
+	p := newPainter(t)
 	for i := 1; i <= 5; i++ {
 		p.AddPage(layout.Pt(float64(i)), layout.Pt(10))
 	}
-	d, err := p.Finish()
+	d, err := finish(p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,9 +142,9 @@ func TestImageOptions(t *testing.T) {
 		{render.ImageOptions{DPI: 2401}, diag.ErrInvalid},
 		{render.ImageOptions{Quality: 101}, diag.ErrInvalid},
 		{render.ImageOptions{Width: 20000}, diag.ErrLimit},
-		{render.ImageOptions{Format: render.JPEG}, nil},
-		{render.ImageOptions{Format: render.WebP, Lossy: true}, nil},
-		{render.ImageOptions{Format: render.TIFF, Compression: render.PackBits}, nil},
+		{render.ImageOptions{Format: format.JPEG}, nil},
+		{render.ImageOptions{Format: format.WebP, Lossy: true}, nil},
+		{render.ImageOptions{Format: format.TIFF, Compression: render.PackBits}, nil},
 	} {
 		if err := d.WriteImage(io.Discard, 0, c.o); !errors.Is(err, c.want) {
 			t.Errorf("%+v: %v", c.o, err)
@@ -162,11 +164,16 @@ func TestImageOptions(t *testing.T) {
 	}
 }
 
-func ExampleDocument_WriteSVG() {
-	p := render.NewPainter(context.Background())
+func ExampleResult_WriteSVG() {
+	c, err := paint.NewConfig(nil)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	p := paint.NewPainter(context.Background(), c)
 	p.AddPage(layout.Pt(75), layout.Pt(75))
 	p.FillRect(layout.Rect{Width: layout.Pt(30), Height: layout.Pt(15)}, "FF0000")
-	d, err := p.Finish()
+	d, err := finish(p)
 	if err != nil {
 		fmt.Println(err)
 		return

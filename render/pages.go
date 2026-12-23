@@ -13,8 +13,8 @@ import (
 // last page. It fails with [diag.ErrInvalid] for a range that cannot be read,
 // runs backwards or starts past the last page, and with [diag.ErrLimit] when
 // more than [DefaultMaxPages] pages would be chosen.
-func (d *Document) Select(pages string) (*Document, error) {
-	bad := func() (*Document, error) {
+func (d *Result) Select(pages string) (*Result, error) {
+	bad := func() (*Result, error) {
 		return nil, diag.NewError(diag.ErrInvalid, "render.page-range", diag.Location{}, "the pages asked for cannot be chosen")
 	}
 	spec := strings.TrimSpace(pages)
