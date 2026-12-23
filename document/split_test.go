@@ -26,8 +26,7 @@ func ExampleDocument_SplitBefore() {
 	for _, s := range []string{"one", "two", "three"} {
 		body.AddParagraph(s)
 	}
-	// A new document starts with an empty paragraph, which is block 0.
-	pieces, _ := d.SplitBefore(2)
+	pieces, _ := d.SplitBefore(1)
 	for _, p := range pieces {
 		text, _ := p.ExtractText()
 		fmt.Println(strings.Fields(text))

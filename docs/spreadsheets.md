@@ -36,6 +36,31 @@ if err := wb.SaveFile("book.xlsx"); err != nil {
   call on it or its cells that can fail says so.
 - A workbook is safe for concurrent reads, not while it is changed.
 
+## Number formats
+
+A number format is the code Excel shows under "Custom". `RestyleRange` sets it
+on every cell of a range, empty ones included, and keeps the rest of each
+cell's look:
+
+```go
+wb := spreadsheet.New()
+sheet := wb.SheetAt(0)
+sheet.Cell("B2").SetNumber(1234.5)
+prices, err := spreadsheet.ParseRange("B2:B100")
+if err != nil {
+	return err
+}
+if err := sheet.RestyleRange(prices, func(st *spreadsheet.Style) {
+	st.NumberFormat = "#,##0.00"
+}); err != nil {
+	return err
+}
+fmt.Println(sheet.Cell("B2").DisplayText()) // 1,234.50
+```
+
+For a whole column or row, give `Sheet.Column(n)` or `Sheet.Row(n)` a style
+with `SetStyle`.
+
 ## Reading and writing large sheets
 
 `Sheet.Stream` holds one row at a time, so memory does not grow with the sheet:

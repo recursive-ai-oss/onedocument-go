@@ -3,6 +3,7 @@ package pages_test
 import (
 	"context"
 	"fmt"
+	"testing"
 
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/internal/testfont"
@@ -19,8 +20,7 @@ func ExampleLayout() {
 	}
 	d := document.New()
 	body, _ := d.Body()
-	first, _ := body.Paragraph(0)
-	first.SetText("Hello, world")
+	body.AddParagraph("Hello, world")
 
 	result, err := pages.Layout(d, pages.WithFonts(fonts))
 	if err != nil {
@@ -80,7 +80,7 @@ func ExampleResult_Pieces() {
 		fmt.Println("page", piece.Page, len(piece.Blocks), "blocks")
 	}
 	// Output:
-	// page 1 2 blocks
+	// page 1 1 blocks
 	// page 2 1 blocks
 }
 
@@ -107,4 +107,18 @@ func ExampleWithUpdatedFields() {
 	// Output:
 	// Status: draft
 	// Status: final
+}
+
+func TestLayoutOfNewDocument(t *testing.T) {
+	fonts := layout.NewFonts()
+	if err := fonts.Add(testfont.Build("Test")); err != nil {
+		t.Fatal(err)
+	}
+	result, err := pages.Layout(document.New(), pages.WithFonts(fonts))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := len(result.Pages); n != 1 {
+		t.Errorf("a new document has %d pages", n)
+	}
 }

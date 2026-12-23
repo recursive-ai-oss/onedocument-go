@@ -14,6 +14,6 @@ func ExampleDocument_ReplaceText() {
 	fmt.Println(len(report.Items), err)
 	fmt.Println(p.Text())
 	// Output:
-	// 2 <nil>
-	// Example Ltd agrees with Example Ltd.
+	// 1 <nil>
+	// Example Ltd agrees with ACME LTD.
 }

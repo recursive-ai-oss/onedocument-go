@@ -16,8 +16,7 @@ func TestEquationsInParagraphs(t *testing.T) {
 	}
 	d := document.New()
 	body, _ := d.Body()
-	p, _ := body.Paragraph(0)
-	p.SetText("ab ")
+	p, _ := body.AddParagraph("ab ")
 	if _, err := p.AppendEquation("x/y"); err != nil {
 		t.Fatal(err)
 	}

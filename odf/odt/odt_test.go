@@ -30,9 +30,7 @@ func sample(t testing.TB, lines ...string) *document.Document {
 	if err != nil {
 		t.Fatal(err)
 	}
-	first, _ := body.Paragraph(0)
-	first.SetText(lines[0])
-	for _, s := range lines[1:] {
+	for _, s := range lines {
 		if _, err := body.AddParagraph(s); err != nil {
 			t.Fatal(err)
 		}

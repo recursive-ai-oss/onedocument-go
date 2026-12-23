@@ -23,7 +23,7 @@ func ExampleStory_InsertParagraph() {
 		fmt.Println(err)
 	}
 	fmt.Printf("%q\n", body.Text())
-	// Output: "Title\na\tb\n"
+	// Output: "Title\na\tb"
 }
 
 func ExampleTable_Remove() {

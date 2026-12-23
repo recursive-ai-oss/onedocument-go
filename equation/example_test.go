@@ -9,7 +9,7 @@ import (
 func Example() {
 	d := document.New()
 	body, _ := d.Body()
-	p, _ := body.Paragraph(0)
+	p, _ := body.AddParagraph("")
 	eq, err := p.AppendEquation("x=(a+b)/2")
 	if err != nil {
 		fmt.Println(err)

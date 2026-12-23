@@ -14,12 +14,9 @@ func Example() {
 	if err != nil {
 		panic(err)
 	}
-	if _, err := d.Styles().AddBuiltIn("Heading 1"); err != nil {
+	if _, err := body.AddStyledParagraph("Report", "Heading 1"); err != nil {
 		panic(err)
 	}
-	title, _ := body.Paragraph(0)
-	title.SetText("Report")
-	title.SetStyle("Heading 1")
 
 	id, _ := d.Numbering().AddList(document.NumberedList())
 	for _, s := range []string{"Plan", "Build"} {
@@ -114,7 +111,7 @@ func ExampleDocument_ExtractText() {
 	}
 	fmt.Printf("%q\n", text)
 	// Output:
-	// "\nHello, world\n"
+	// "Hello, world\n"
 }
 
 func ExampleDocument_Properties() {
@@ -179,8 +176,8 @@ func ExampleTable_Merge() {
 func ExampleDocument_Compare() {
 	d := document.New()
 	body, _ := d.Body()
+	first, _ := body.AddParagraph("first")
 	p, _ := body.AddParagraph("second")
-	first, _ := body.Paragraph(0)
 	fmt.Println(d.Compare(document.Position{Paragraph: first}, document.Position{Paragraph: p, Offset: 2}))
 	// Output:
 	// -1

@@ -50,9 +50,7 @@ Total {{ SUM(items.price * items.qty) }}`)
 func letter(lines ...string) []byte {
 	d := document.New()
 	body, _ := d.Body()
-	first, _ := body.Paragraph(0)
-	first.AddRun(lines[0])
-	for _, l := range lines[1:] {
+	for _, l := range lines {
 		body.AddParagraph(l)
 	}
 	var b bytes.Buffer

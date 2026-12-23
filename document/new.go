@@ -1,13 +1,14 @@
 package document
 
 import (
+	"strconv"
 	"strings"
 
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/opc"
 )
 
-const newBody = `<w:body><w:p/><w:sectPr><w:pgSz w:w="12240" w:h="15840"/>` +
+const newBody = `<w:body><w:sectPr><w:pgSz w:w="12240" w:h="15840"/>` +
 	`<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>` +
 	`<w:cols w:space="720"/></w:sectPr></w:body>`
 
@@ -23,11 +24,12 @@ const newStyles = `<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:asciiTheme="m
 const newSettings = `<w:defaultTabStop w:val="720"/><w:characterSpacingControl w:val="doNotCompress"/>` +
 	`<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>`
 
-// New returns a document with one empty paragraph on a US Letter page, the
-// default styles (the theme's Calibri, 11 point), a theme and the settings of a
-// current Word document. Further built-in styles are added with [Styles.AddBuiltIn].
-// [Story.AddParagraph] appends after that empty paragraph; to have text on the
-// first line, set it with the paragraph's SetText.
+// New returns a document with an empty body on a US Letter page, the default
+// styles (the theme's Calibri, 11 point), a theme and the settings of a current
+// Word document. The body holds no paragraph, so the first [Story.AddParagraph]
+// writes the first line; a document saved or laid out as it is has one empty
+// page. Built-in styles are added when they are first named, as by
+// [Story.AddStyledParagraph], or with [Styles.AddBuiltIn].
 func New(opts ...Option) *Document {
 	c := newConfig(opts)
 	pkg := opc.New(opc.WithLimits(c.lim))
@@ -143,7 +145,8 @@ func (s Styles) named(idOrName string, t StyleType) (Style, error) {
 	case TableStyle:
 		kind = "table"
 	}
-	return Style{}, invalid("docx.style-not-found", "no "+kind+" style "+idOrName)
+	return Style{}, invalid("docx.style-not-found", "the document has no "+kind+" style "+strconv.Quote(idOrName)+
+		" and no built-in one has that name; Styles.Add defines one")
 }
 
 // AddBuiltIn returns the style of that name, adding one of Word's built-in

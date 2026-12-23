@@ -292,12 +292,12 @@ func TestListsAuthored(t *testing.T) {
 	}
 	ps = paragraphs(t, open(t, save(t, d)))
 	var got []string
-	for _, p := range ps[1:] {
+	for _, p := range ps {
 		l, _ := p.ListLabel()
 		got = append(got, l.Text)
 	}
-	if !slices.Equal(got, []string{"1.", "2.", "1."}) || ps[1].Format().IndentStart != 720 {
-		t.Errorf("labels %q, format %+v", got, ps[1].Format())
+	if !slices.Equal(got, []string{"1.", "2.", "1."}) || ps[0].Format().IndentStart != 720 {
+		t.Errorf("labels %q, format %+v", got, ps[0].Format())
 	}
 }
 
@@ -498,8 +498,8 @@ func TestAuthoring(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	first, _ := body.Paragraph(0)
-	must(first.SetText("Title line"))
+	first, err := body.AddParagraph("Title line")
+	must(err)
 	_, err = d.Styles().AddBuiltIn("Heading 1")
 	must(err)
 	must(first.SetStyle("heading 1"))

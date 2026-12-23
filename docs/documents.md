@@ -31,15 +31,18 @@ if err := doc.SaveFile("final.docx"); err != nil {
 }
 ```
 
-- `document.New` starts with one empty paragraph, and `AddParagraph` appends
-  after it: write the first line into `body.Paragraph(0)`.
+- `document.New` has an empty body: the first `AddParagraph` writes the first
+  line.
+- `body.AddStyledParagraph("Summary", "Heading 1")` writes a heading. Word's
+  built-in styles are added as they are named; another name must be a style of
+  the document, which `Styles().Add` defines.
 - `Table.SetColumnWidth` sets the width of a column of a table, merged cells
   included.
-- `ReplaceText(old, new)` replaces a phrase; `Replace` takes a `textops.Query`
-  for whole words, case or regular expressions.
+- `ReplaceText(old, new)` replaces a phrase, matching case; `Replace` takes a
+  `textops.Query` for whole words, any case or regular expressions.
 - `Paragraph`, `Run` and `Table` are views over the file's XML. Editing through
   one changes only what it must.
-- A search ignores case unless `Query.MatchCase` is set, and never crosses a
+- A `textops.Query` ignores case unless `Query.MatchCase` is set, and never crosses a
   paragraph.
 - Formatting has two faces: what an object states itself (`RunProperties`,
   `ParagraphProperties`) and what results from styles, lists and defaults

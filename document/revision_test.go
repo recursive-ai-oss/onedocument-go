@@ -25,8 +25,8 @@ func example(text string) (*document.Document, document.Paragraph) {
 	if err != nil {
 		panic(err)
 	}
-	p, _ := body.Paragraph(0)
-	if err := p.SetText(text); err != nil {
+	p, err := body.AddParagraph(text)
+	if err != nil {
 		panic(err)
 	}
 	return d, p

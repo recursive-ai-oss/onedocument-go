@@ -26,7 +26,8 @@ The first release: a pure-Go library for Word, Excel and PowerPoint documents.
   each layout and master once.
 - Tables that name one of PowerPoint's built-in styles without defining it are
   formatted with definitions of our own, measured from PowerPoint's output.
-- `ReplaceText` in all three kinds of document, column widths of Word tables,
+- `ReplaceText` (which matches case) in all three kinds of document,
+  `AddStyledParagraph`, column widths of Word tables,
   and `Value.AsNumber`, `AsText` and `AsBool`.
 - Damaged ZIP packages are recovered where possible.
 - Encryption, digital signatures, redaction, sanitising and accessibility

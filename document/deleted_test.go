@@ -9,8 +9,7 @@ import (
 func ExampleParagraph_ItemsWithDeletions() {
 	d := document.New()
 	body, _ := d.Body()
-	p, _ := body.Paragraph(0)
-	p.SetText("kept dropped")
+	p, _ := body.AddParagraph("kept dropped")
 	tracker, _ := d.Track("Ann")
 	tracker.DeleteText(p, 5, 7)
 	var plain, all string

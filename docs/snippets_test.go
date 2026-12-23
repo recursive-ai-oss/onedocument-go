@@ -428,6 +428,24 @@ func pageSpreadsheets1() error {
 	return nil
 }
 
+// pageSpreadsheetsFormats is the code of "Number formats" in spreadsheets.md.
+func pageSpreadsheetsFormats() error {
+	wb := spreadsheet.New()
+	sheet := wb.SheetAt(0)
+	sheet.Cell("B2").SetNumber(1234.5)
+	prices, err := spreadsheet.ParseRange("B2:B100")
+	if err != nil {
+		return err
+	}
+	if err := sheet.RestyleRange(prices, func(st *spreadsheet.Style) {
+		st.NumberFormat = "#,##0.00"
+	}); err != nil {
+		return err
+	}
+	fmt.Println(sheet.Cell("B2").DisplayText()) // 1,234.50
+	return nil
+}
+
 // pageSpreadsheets2 is code block 2 of spreadsheets.md.
 func pageSpreadsheets2() error {
 	wb, err := spreadsheet.OpenFile("book.xlsx")
@@ -1507,6 +1525,7 @@ var snippets = []struct {
 	{"pageSecurity4", pageSecurity4},
 	{"pageSecurity5", pageSecurity5},
 	{"pageSpreadsheets1", pageSpreadsheets1},
+	{"pageSpreadsheetsFormats", pageSpreadsheetsFormats},
 	{"pageSpreadsheets2", pageSpreadsheets2},
 	{"pageSpreadsheets3", pageSpreadsheets3},
 	{"pageSpreadsheets4", pageSpreadsheets4},

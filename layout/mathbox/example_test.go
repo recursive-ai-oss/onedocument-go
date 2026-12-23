@@ -18,7 +18,7 @@ func ExampleLayout() {
 	}
 	d := document.New()
 	body, _ := d.Body()
-	p, _ := body.Paragraph(0)
+	p, _ := body.AddParagraph("")
 	eq, _ := p.AppendEquation("a/b")
 
 	box, err := mathbox.Layout(eq, mathbox.Options{Fonts: fonts.MathFonts(), Display: true})

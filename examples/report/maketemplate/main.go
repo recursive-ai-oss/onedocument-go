@@ -87,9 +87,8 @@ func (b *builder) check(err error) {
 
 // add appends a paragraph in a style.
 func (b *builder) add(s *document.Story, style, text string) document.Paragraph {
-	p, err := s.AddParagraph(text)
+	p, err := s.AddStyledParagraph(text, style)
 	b.check(err)
-	b.check(p.SetStyle(style))
 	return p
 }
 
@@ -129,10 +128,7 @@ func writeTemplate(path string) error {
 	_, err = foot.AddSimpleField("PAGE", "1")
 	b.check(err)
 
-	// The body starts with the one paragraph of a new document.
-	title, _ := b.body.Paragraph(0)
-	b.check(title.SetText("Invoice {{ number }}"))
-	b.check(title.SetStyle("Title"))
+	b.add(b.body, "Title", "Invoice {{ number }}")
 	b.add(b.body, "Subtitle", `Issued {{ TEXT(date, "d mmmm yyyy") }}  ·  due {{ TEXT(date + 30, "d mmmm yyyy") }}`)
 	b.add(b.body, "Label", "BILLED TO")
 	b.add(b.body, "No Spacing", "{{ customer }}")

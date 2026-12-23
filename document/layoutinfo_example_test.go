@@ -22,7 +22,7 @@ func ExampleDocument_DetachedParagraphs() {
 func ExampleDocument_NoteSeparator() {
 	d := document.New()
 	body, _ := d.Body()
-	p, _ := body.Paragraph(0)
+	p, _ := body.AddParagraph("text")
 	if _, err := d.AddFootnote(document.Position{Paragraph: p}, "a note"); err != nil {
 		fmt.Println(err)
 		return

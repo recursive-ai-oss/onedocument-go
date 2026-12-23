@@ -15,7 +15,6 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/spreadsheet"
-	"recursiveai.org/go/onedocument/textops"
 )
 
 func convertToPDF() error {
@@ -72,7 +71,7 @@ func editWordFile() error {
 		return err
 	}
 	defer doc.Close()
-	if _, err := doc.Replace(textops.Query{Find: "Acme Ltd"}, "Example Ltd"); err != nil {
+	if _, err := doc.ReplaceText("Acme Ltd", "Example Ltd"); err != nil {
 		return err
 	}
 	// Everything that was not edited is written back as it was read.

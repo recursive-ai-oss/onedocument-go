@@ -20,8 +20,7 @@ func hello() *document.Document {
 	if err != nil {
 		log.Fatal(err)
 	}
-	p, _ := body.Paragraph(0)
-	if err := p.SetText("Hello"); err != nil {
+	if _, err := body.AddParagraph("Hello"); err != nil {
 		log.Fatal(err)
 	}
 	return d

@@ -44,8 +44,7 @@ func TestEquationAndSameBytes(t *testing.T) {
 		}
 		d := document.New()
 		body, _ := d.Body()
-		p, _ := body.Paragraph(0)
-		p.SetText("so ")
+		p, _ := body.AddParagraph("so ")
 		if _, err := p.Node().AppendXML(`<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">` +
 			`<m:borderBox><m:borderBoxPr><m:strikeBLTR m:val="1"/></m:borderBoxPr><m:e><m:r><m:t>x</m:t></m:r></m:e></m:borderBox></m:oMath>`); err != nil {
 			t.Fatal(err)
