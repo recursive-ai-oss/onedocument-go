@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"strings"
 	"testing"
 
 	"recursiveai.org/go/onedocument/diag"
@@ -191,4 +192,54 @@ func FuzzReader(f *testing.F) {
 		}
 		walk("", 0)
 	})
+}
+
+// An entry that no sibling or child link reaches is in no storage ([MS-CFB]
+// 2.6.4): the file reads, and says that it was left out.
+func TestUnreachableEntry(t *testing.T) {
+	var b bytes.Buffer
+	if err := Write(&b, []Item{Bytes("Big", make([]byte, 6000)), Bytes("small", []byte("small"))}); err != nil {
+		t.Fatal(err)
+	}
+	data := b.Bytes()
+	// "Big" hangs on the left link of "small" (2.6.1, at offset 68).
+	at := bytes.Index(data, []byte("s\x00m\x00a\x00l\x00l\x00"))
+	copy(data[at+68:], []byte{0xff, 0xff, 0xff, 0xff})
+	f, err := NewReader(bytes.NewReader(data), int64(len(data)), diag.Limits{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := f.Stat("Big"); ok {
+		t.Error("the entry is listed")
+	}
+	if d := f.Defects(); len(d) != 1 || d[0].Severity != diag.Dropped || d[0].Location.Part != "Big" {
+		t.Errorf("defects = %v", d)
+	}
+}
+
+// Produced streams are written in the order of their items, and an error of one
+// is returned as it is.
+func TestWriteFuncs(t *testing.T) {
+	var order []string
+	item := func(name string, err error) Item {
+		return Item{Path: name, Size: 5000, Write: func(w io.Writer) error {
+			order = append(order, name)
+			if err != nil {
+				return err
+			}
+			_, werr := w.Write(make([]byte, 5000))
+			return werr
+		}}
+	}
+	var b bytes.Buffer
+	if err := Write(&b, []Item{item("second in the tree", nil), item("a", nil)}); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(order, ",") != "second in the tree,a" {
+		t.Errorf("order = %q", order)
+	}
+	failed := errors.New("failed")
+	if err := Write(io.Discard, []Item{item("a", failed)}); err != failed {
+		t.Errorf("err = %v", err)
+	}
 }

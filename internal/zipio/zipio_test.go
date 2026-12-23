@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"io"
+	"slices"
 	"testing"
 
 	"recursiveai.org/go/onedocument/diag"
@@ -190,5 +191,75 @@ func TestChecksum(t *testing.T) {
 	data[31] = 'z' // the first byte of the content
 	if _, err := read(t, data).Entries()[0].ReadAll(); err == nil {
 		t.Error("a wrong CRC-32 was accepted")
+	}
+}
+
+// An extra field length that leads elsewhere in a local header is made up for,
+// and reported when the archive is opened.
+func TestDamagedExtraLength(t *testing.T) {
+	var b bytes.Buffer
+	w := NewWriter(&b)
+	extra := []byte{0xfe, 0xca, 4, 0, 1, 2, 3, 4}
+	w.Add(Header{Name: "a", Method: Deflate, Extra: extra}, []byte("content content"))
+	w.Close()
+	data := b.Bytes()
+	data[28] = 3 // APPNOTE 4.3.7: the extra field length
+	r := read(t, data)
+	if got, err := r.Entries()[0].ReadAll(); string(got) != "content content" || err != nil {
+		t.Errorf("ReadAll = %q, %v", got, err)
+	}
+	if d := r.Damage(); len(d) != 1 || d[0].Severity != diag.Repaired || d[0].Location.Part != "a" {
+		t.Errorf("damage = %v", d)
+	}
+	if c := read(t, copyAll(t, r)); len(c.Damage()) != 0 {
+		t.Errorf("the copy is damaged: %v", c.Damage())
+	}
+}
+
+// An entry that the end of the file cuts short is left out, so that what is
+// listed can be saved.
+func TestRecoveryLeavesOutCutEntry(t *testing.T) {
+	var b bytes.Buffer
+	w := NewWriter(&b)
+	w.Add(Header{Name: "a", Method: Store}, []byte("0123456789"))
+	w.Add(Header{Name: "b", Method: Store}, []byte("0123456789"))
+	w.Close()
+	data := b.Bytes()
+	second := bytes.LastIndex(data[:bytes.Index(data, []byte("PK\x01\x02"))], []byte(localSig))
+	r := read(t, data[:second+35])
+	if e := r.Entries(); len(e) != 1 || e[0].Name != "a" {
+		t.Fatalf("%d entries", len(e))
+	}
+	if !slices.ContainsFunc(r.Damage(), func(d diag.Defect) bool { return d.Severity == diag.Dropped && d.Location.Part == "b" }) {
+		t.Errorf("damage = %v", r.Damage())
+	}
+	if c := read(t, copyAll(t, r)); len(c.Entries()) != 1 || len(c.Damage()) != 0 {
+		t.Errorf("the copy is damaged: %v", c.Damage())
+	}
+	// With nothing whole there is no archive.
+	_, err := NewReader(bytes.NewReader(data[:35]), 35, diag.Limits{})
+	if !errors.Is(err, diag.ErrFormat) {
+		t.Errorf("err = %v", err)
+	}
+}
+
+// The search of a damaged archive decodes an entry to find where it ends. One
+// that asks for a large window is not decoded.
+func TestRecoveryBoundsWindow(t *testing.T) {
+	// A local header with a data descriptor to follow (APPNOTE 4.3.7), then a
+	// Zstandard frame (RFC 8878 3.1.1) holding "hello" in a raw block. The file
+	// ends there: no descriptor and no directory.
+	data := []byte("PK\x03\x04\x14\x00\x08\x00\x5d\x00")
+	data = append(data, make([]byte, 16)...)
+	data = append(data, 1, 0, 0, 0, 'a')
+	window := len(data) + 5 // the window descriptor, 2 to the power of 10 plus its upper five bits
+	data = append(data, 0x28, 0xb5, 0x2f, 0xfd, 0, 0, 5<<3|1, 0, 0, 'h', 'e', 'l', 'l', 'o')
+	data[window] = 13 << 3 // 8 MiB
+	if e := read(t, data).Entries(); len(e) != 1 || e[0].Size != 5 {
+		t.Fatalf("%d entries", len(e))
+	}
+	data[window] = 17 << 3 // 128 MiB
+	if _, err := NewReader(bytes.NewReader(data), int64(len(data)), diag.Limits{}); !errors.Is(err, diag.ErrFormat) {
+		t.Errorf("err = %v", err)
 	}
 }

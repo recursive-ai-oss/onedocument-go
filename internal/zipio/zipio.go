@@ -9,7 +9,6 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
-	"hash"
 	"hash/crc32"
 	"io"
 	"slices"
@@ -19,7 +18,6 @@ import (
 	"recursiveai.org/go/onearchive/zip"
 
 	"recursiveai.org/go/onedocument/diag"
-	"recursiveai.org/go/onedocument/internal/limits"
 )
 
 // Compression methods (APPNOTE 4.4.5).
@@ -38,6 +36,14 @@ const (
 	deflation = 6        // the compression level of what is written
 
 	ratioFloor = 32 << 20 // the expansion ratio is not judged below this size
+
+	// maxWindow bounds what a decoder may set aside for its window or model
+	// because a file asks for it. Only Deflate is read here, which needs 32 KiB,
+	// but the search of a damaged archive decodes entries of other methods too.
+	maxWindow = 8 << 20
+
+	localSig   = "PK\x03\x04" // starts a local file header (APPNOTE 4.3.7)
+	maxVersion = 63           // the highest version needed APPNOTE 4.4.3.2 has
 )
 
 // Header describes one entry.
@@ -59,9 +65,9 @@ type Header struct {
 // Entry is one entry of an archive that is being read.
 type Entry struct {
 	Header
-	z    *zip.Entry // nil for an entry found by scanning
-	data []byte     // the stored bytes of such an entry
-	lim  diag.Limits
+	z       *zip.Entry
+	scanned bool // found from its local header, the directory being unusable
+	lim     diag.Limits
 }
 
 // Reader reads an archive. Its entries may be read concurrently.
@@ -141,54 +147,132 @@ func limitName(name string) string {
 }
 
 // NewReader reads the directory of an archive. When the directory cannot be
-// used the local file headers are scanned instead, and what that found wrong is
-// returned by Damage.
+// used the local file headers are scanned instead, and entries of which not all
+// the data is there are left out. Damage returns what was found wrong.
 func NewReader(r io.ReaderAt, size int64, lim diag.Limits) (*Reader, error) {
 	lim = lim.WithDefaults()
 	src := source{r}
-	zr, err := zip.NewReader(src, size,
+	opts := []zip.ReaderOption{
 		// Every limit is set here: a zero field would mean the zip package's
 		// own default.
 		zip.WithLimits(zip.Limits{
 			MaxEntries: int64(lim.MaxParts), MaxTotalSize: lim.MaxTotalSize,
 			MaxExpansionRatio: lim.MaxExpansionRatio,
 			MaxNameLength:     zip.Unlimited, MaxNameDepth: zip.Unlimited,
+			MaxWindowSize: maxWindow, MaxMemory: maxWindow,
 		}),
 		// Room for long names and extra fields in every record.
-		zip.WithMaxDirectorySize(max(128<<20, int64(min(lim.MaxParts, 1<<40))*512)))
-	if err != nil {
-		var io_ *ioError
-		var ze *zip.LimitError
-		if errors.As(err, &io_) || errors.As(err, &ze) {
-			return nil, wrap(err, "")
-		}
-		out, rerr := recoverEntries(src, size, lim)
-		var le *diag.LimitError
-		if errors.As(rerr, &le) {
-			return nil, rerr
-		}
-		if rerr != nil {
-			return nil, wrap(err, "")
-		}
-		return out, out.check(size, lim)
+		zip.WithMaxDirectorySize(max(128<<20, int64(min(lim.MaxParts, 1<<40))*512)),
 	}
+	// Damage is made up for only in a file that starts as an archive does:
+	// anything else may hold an archive that is not the file itself.
+	var sig [len(localSig)]byte
+	n, _ := src.ReadAt(sig[:], 0)
+	recovery := n == len(sig) && string(sig[:]) == localSig
+	if recovery {
+		opts = append(opts, zip.WithRecovery(),
+			// Headers inside damaged data must not make the same bytes be
+			// examined over and over.
+			zip.WithMaxRecoveryBytes(4*min(size, 1<<60)+1<<20))
+	}
+	zr, err := zip.NewReader(src, size, opts...)
+	// At the limit of the search the reader holds what was found before it.
+	if err != nil && (zr == nil || !errors.Is(err, zip.ErrLimit)) {
+		return nil, wrap(err, "")
+	}
+	scanned := slices.ContainsFunc(zr.Damage(), func(d zip.Damage) bool { return d.Kind == zip.DirectoryUnusable })
 	out := &Reader{comment: string(zr.RawComment())}
 	for f, err := range zr.Entries() {
 		if err != nil {
 			return nil, wrap(err, "")
 		}
-		out.entries = append(out.entries, &Entry{
+		e := &Entry{
 			Header: Header{
 				Name: string(f.RawName), Comment: string(f.RawComment), Extra: f.Extra, Method: uint16(f.Method), Flags: f.Flags,
 				CRC32: f.CRC32, CompressedSize: uint64(f.CompressedSize), Size: uint64(f.Size),
 				VersionNeeded: f.ReaderVersion, CreatorVersion: f.CreatorVersion,
 				DOSDate: f.DOSDate, DOSTime: f.DOSTime, ExternalAttrs: f.ExternalAttrs,
 			},
-			z:   f,
-			lim: lim,
-		})
+			z:       f,
+			scanned: scanned,
+			lim:     lim,
+		}
+		if scanned && e.VersionNeeded > maxVersion {
+			e.VersionNeeded = version20
+		}
+		out.entries = append(out.entries, e)
 	}
-	return out, out.check(size, lim)
+	// The limits apply to what is listed, so entries found by scanning are
+	// checked only once those that cannot be read are gone.
+	if !scanned {
+		if err := out.check(size, lim); err != nil {
+			return nil, err
+		}
+	}
+	if !recovery {
+		return out, nil
+	}
+	// Looking at each local header now finds what is wrong with it while the
+	// damage can still be reported with the rest.
+	var lost []*Entry
+	broken := map[int64]bool{}
+	for _, e := range out.entries {
+		if _, err := e.z.OpenRaw(); errors.Is(err, zip.ErrFormat) || scanned && errors.Is(err, zip.ErrLimit) {
+			broken[e.z.Offset] = true
+			if scanned {
+				lost = append(lost, e)
+			}
+		}
+	}
+	for _, d := range zr.Damage() {
+		out.note(lim, damage(d, broken[d.Offset]))
+	}
+	if len(lost) > 0 {
+		out.entries = slices.DeleteFunc(out.entries, func(e *Entry) bool { return broken[e.z.Offset] })
+		for _, e := range lost {
+			out.note(lim, diag.Defect{Code: damagedCode, Severity: diag.Dropped, Message: "an entry could not be recovered",
+				Location: diag.At(e.Name, e.z.Offset)})
+		}
+	}
+	if scanned {
+		if len(out.entries) == 0 {
+			return nil, wrap(errors.New("no entries could be recovered"), "")
+		}
+		if err := out.check(size, lim); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+const damagedCode = "packaging.zip-damaged"
+
+func (r *Reader) note(lim diag.Limits, d diag.Defect) {
+	if len(r.damage) < lim.MaxDefects {
+		r.damage = append(r.damage, d)
+	}
+}
+
+// damage describes what the zip reader found. unreadable says that the entry
+// concerned cannot be read all the same.
+func damage(d zip.Damage, unreadable bool) diag.Defect {
+	sev, msg := diag.Repaired, "the zip container is damaged"
+	switch d.Kind {
+	case zip.DirectoryUnusable:
+		msg = "the zip directory is unusable; entries were found by scanning"
+	case zip.SkippedBytes:
+		msg = "bytes that belong to no entry were passed over"
+	case zip.DamagedEntry:
+		msg = "an entry is damaged"
+	case zip.Truncated:
+		sev, msg = diag.Dropped, "the zip file ends early"
+	case zip.SearchCut:
+		sev, msg = diag.Dropped, "the search for entries stopped at its limit"
+	}
+	if unreadable {
+		sev = diag.Dropped
+	}
+	return diag.Defect{Code: damagedCode, Severity: sev, Message: msg, Location: diag.At(d.Name, d.Offset)}
 }
 
 // check applies the limits to the sizes the directory declares. Reading an
@@ -217,9 +301,6 @@ func (r *Reader) check(size int64, lim diag.Limits) error {
 
 // OpenRaw returns the entry's stored, still compressed, bytes.
 func (e *Entry) OpenRaw() (io.Reader, error) {
-	if e.z == nil {
-		return bytes.NewReader(e.data), nil
-	}
 	r, err := e.z.OpenRaw()
 	if err != nil {
 		return nil, wrap(err, e.Name)
@@ -249,19 +330,11 @@ func (e *Entry) Open() (io.ReadCloser, error) {
 	if e.Size > uint64(e.lim.MaxPartSize) {
 		return nil, limit("MaxPartSize", e.lim.MaxPartSize, e.Name)
 	}
-	if e.z != nil {
-		r, err := e.z.Open()
-		if err != nil {
-			return nil, wrap(err, e.Name)
-		}
-		return &reading{r, e.Name}, nil
+	r, err := e.z.Open()
+	if err != nil {
+		return nil, wrap(err, e.Name)
 	}
-	c := &checked{e: e, r: bytes.NewReader(e.data), sum: crc32.NewIEEE()}
-	if e.Method == Deflate {
-		// The declared size bounds what is read.
-		c.r = flate.NewReader(c.r, flate.WithLimits(flate.Limits{MaxTotalSize: flate.Unlimited, MaxExpansionRatio: flate.Unlimited}))
-	}
-	return io.NopCloser(c), nil
+	return &reading{r, e.Name}, nil
 }
 
 // reading gives the errors of an entry's reader the module's types.
@@ -278,37 +351,6 @@ func (r *reading) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// checked holds an entry found by scanning to its size and CRC-32.
-type checked struct {
-	e   *Entry
-	r   io.Reader
-	sum hash.Hash32
-	n   uint64
-	err error
-}
-
-func (c *checked) Read(p []byte) (int, error) {
-	if c.err != nil {
-		return 0, c.err
-	}
-	n, err := c.r.Read(p)
-	c.n += uint64(n)
-	c.sum.Write(p[:n])
-	switch {
-	case c.n > c.e.Size:
-		n -= int(min(uint64(n), c.n-c.e.Size))
-		err = wrap(errors.New("entry is longer than its declared size"), c.e.Name)
-	case err == io.EOF && c.n != c.e.Size:
-		err = wrap(io.ErrUnexpectedEOF, c.e.Name)
-	case err == io.EOF && c.sum.Sum32() != c.e.CRC32:
-		err = wrap(zip.ErrChecksum, c.e.Name)
-	case err != nil && err != io.EOF:
-		err = wrap(err, c.e.Name)
-	}
-	c.err = err
-	return n, err
-}
-
 // ReadAll returns the whole content of the entry, which must not exceed the
 // MaxPartSize limit.
 func (e *Entry) ReadAll() ([]byte, error) {
@@ -318,22 +360,14 @@ func (e *Entry) ReadAll() ([]byte, error) {
 	if err := e.supported(); err != nil {
 		return nil, err
 	}
-	if e.z != nil {
-		data, err := e.z.Append(nil)
-		if err != nil {
-			return nil, wrap(err, e.Name)
-		}
-		if data == nil {
-			data = []byte{}
-		}
-		return data, nil
-	}
-	r, err := e.Open()
+	data, err := e.z.Append(nil)
 	if err != nil {
-		return nil, err
+		return nil, wrap(err, e.Name)
 	}
-	defer r.Close()
-	return limits.ReadAll(r, e.lim, diag.Location{Part: e.Name})
+	if data == nil {
+		data = []byte{}
+	}
+	return data, nil
 }
 
 // Writer writes an archive to a stream. Its output depends only on the calls
@@ -462,7 +496,7 @@ func (b *buffered) Close() error { return b.w.Add(b.h, b.Bytes()) }
 func (w *Writer) Copy(e *Entry) error {
 	// An OpenDocument mimetype entry must need version 2.0 or applications
 	// refuse the file, so an older one is written again.
-	if e.z != nil && (e.Name != "mimetype" || e.VersionNeeded >= version20) {
+	if !e.scanned && (e.Name != "mimetype" || e.VersionNeeded >= version20) {
 		if err := w.zw.Copy(e.z); err != nil {
 			return copyError(err, e.Name)
 		}

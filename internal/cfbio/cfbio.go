@@ -47,6 +47,7 @@ func entry(e *cfb.Entry) Entry {
 type Reader struct {
 	r   *cfb.Reader
 	lim diag.Limits
+	cut bool // the search of a damaged file stopped at its limit
 }
 
 // Defects lists what had to be repaired or left out to read the file; it is
@@ -63,11 +64,26 @@ func (f *Reader) Defects() []diag.Defect {
 		if d.Err != nil {
 			msg += ": " + d.Err.Error()
 		}
-		out = append(out, diag.Defect{Code: "packaging.compound-damaged", Severity: sev, Message: msg,
+		out = append(out, diag.Defect{Code: damagedCode, Severity: sev, Message: msg,
 			Location: diag.At("", d.Offset)})
+	}
+	if f.cut {
+		out = append(out, diag.Defect{Code: damagedCode, Severity: diag.Dropped,
+			Message: "the search of the damaged file stopped at its limit"})
+	}
+	// [MS-CFB] 2.6.4: every entry is in the tree of its storage. One that no
+	// link reaches is in no storage, so it is not listed with the others.
+	for _, e := range f.r.Unreachable() {
+		if len(out) >= f.lim.MaxDefects {
+			break
+		}
+		out = append(out, diag.Defect{Code: damagedCode, Severity: diag.Dropped,
+			Message: "a directory entry that no link reaches was ignored", Location: diag.Location{Part: e.Name}})
 	}
 	return out
 }
+
+const damagedCode = "packaging.compound-damaged"
 
 // NewReader reads the allocation tables and the directory of the compound file
 // of the given size in r. At most lim.MaxParts streams and storages are
@@ -85,10 +101,11 @@ func NewReader(r io.ReaderAt, size int64, lim diag.Limits) (*Reader, error) {
 		}),
 		// The last directory sector may have up to 31 unused places.
 		cfb.WithMaxDirectoryEntries(int(min(int64(lim.MaxParts), math.MaxInt32-32))+32))
-	if err != nil {
+	// At the limit of the search the reader holds what was found before it.
+	if err != nil && (f == nil || !errors.Is(err, cfb.ErrLimit)) {
 		return nil, readError(err, lim)
 	}
-	return &Reader{f, lim}, nil
+	return &Reader{f, lim, err != nil}, nil
 }
 
 // readError gives an error of the container the module's type; a failure of
@@ -240,10 +257,14 @@ type Item struct {
 	CLSID             [16]byte
 	StateBits         uint32
 	Created, Modified uint64
-	// Size is the length of the stream, which Content holds. Content is read
-	// while the file is written.
+	// Size is the length of the stream, which Content holds or Write produces.
+	// Content is read while the file is written.
 	Size    int64
 	Content io.ReaderAt
+	// Write, when set, writes exactly Size bytes while the file is written. The
+	// functions run in the order of their items, so one can use what an earlier
+	// one computed. A stream under 4096 bytes is held in memory.
+	Write func(io.Writer) error
 }
 
 // Bytes is the item of a stream held in memory.
@@ -264,13 +285,31 @@ func WriteVersion(w io.Writer, version int, items []Item) error {
 	if version != 4 {
 		version = 3
 	}
-	f := cfb.NewWriter(w, cfb.WithDirectoryLimit(-1), cfb.WithVersion(version))
+	f := newWriter(w, cfb.WithVersion(version))
+	// An error of an item's own Write is returned as it is.
+	var failed error
 	for i := range items {
-		if err := add(f, &items[i]); err != nil {
+		it := items[i]
+		if write := it.Write; write != nil {
+			it.Write = func(w io.Writer) error {
+				failed = write(w)
+				return failed
+			}
+		}
+		if err := add(f, &it); err != nil {
 			return writeError(err)
 		}
 	}
-	return writeError(f.Close())
+	err := f.Close()
+	if failed != nil {
+		return failed
+	}
+	return writeError(err)
+}
+
+// newWriter returns a writer bounded only by what the format can hold.
+func newWriter(w io.Writer, opts ...cfb.WriterOption) *cfb.Writer {
+	return cfb.NewWriter(w, append(opts, cfb.WithWriterMaxDirectoryEntries(-1))...)
 }
 
 func add(f *cfb.Writer, it *Item) error {
@@ -287,12 +326,15 @@ func add(f *cfb.Writer, it *Item) error {
 		}
 		return s.SetMetadata(m)
 	}
-	if it.Size > 0 && it.Content == nil {
+	if it.Size > 0 && it.Content == nil && it.Write == nil {
 		return &fs.PathError{Op: "create", Path: it.Path, Err: fs.ErrInvalid}
 	}
 	s, err := f.Root().At(names[:len(names)-1]...)
 	if err != nil {
 		return err
+	}
+	if it.Write != nil {
+		return s.AddFunc(names[len(names)-1], it.Size, it.Write)
 	}
 	return s.AddReaderAt(names[len(names)-1], it.Content, it.Size)
 }
@@ -322,7 +364,7 @@ func writeError(err error) error {
 // by path, in place of their own. Storages, streams and their metadata are
 // otherwise kept.
 func (f *Reader) Rewrite(w io.Writer, replace map[string][]byte) error {
-	out := cfb.NewWriter(w, cfb.WithDirectoryLimit(-1))
+	out := newWriter(w)
 	if err := rewrite(out.Root(), f.r.Root(), "", replace); err != nil {
 		return writeError(err)
 	}

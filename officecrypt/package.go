@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/hmac"
 	"errors"
+	"hash"
 	"io"
 	"slices"
 	"strconv"
@@ -354,9 +355,8 @@ func checkNewPassword(password string) error {
 
 // Encrypt writes the Office Open XML package of the given size in src to w as a
 // password-protected file: agile encryption with AES-256 and SHA-512, unless
-// the options say otherwise. It writes w once, and reads src once, or twice
-// for agile encryption, whose integrity value precedes the package; neither is
-// held in memory. It does not look at what src holds.
+// the options say otherwise. It reads src once and writes w once, in order, and
+// holds neither in memory. It does not look at what src holds.
 //
 // [WithScheme], [WithKeyBits], [WithHash], [WithSpinCount] and [WithRandom]
 // apply. A password has at most 255 UTF-16 code units; a longer one is an
@@ -386,10 +386,11 @@ func EncryptContext(ctx context.Context, w io.Writer, src io.ReaderAt, size int6
 		return invalid("negative size")
 	}
 	var (
-		seal  func(int64, []byte)
-		agile func(*sealedPackage) ([]byte, error) // the descriptor, which covers the package
-		info  []byte
-		name  string // of the cipher, in the transform
+		seal   func(int64, []byte)
+		mac    hash.Hash              // of the package stream, under agile encryption
+		finish func() ([]byte, error) // the descriptor, which covers the package
+		info   []byte                 // the descriptor, or a stand-in of its length
+		name   string                 // of the cipher, in the transform
 	)
 	switch c.scheme {
 	case Unencrypted, Agile:
@@ -402,16 +403,18 @@ func EncryptContext(ctx context.Context, w io.Writer, src io.ReaderAt, size int6
 			return err
 		}
 		seal = a.segments(b, false)
-		agile = func(p *sealedPackage) ([]byte, error) {
-			mac := hmac.New(a.data.hash.New, hmacKey)
-			if _, err := io.Copy(mac, io.NewSectionReader(p, 0, p.Size())); err != nil {
-				return nil, err
-			}
-			if err := a.seal(key, hmacKey, mac.Sum(nil)); err != nil {
+		mac = hmac.New(a.data.hash.New, hmacKey)
+		describe := func(sum []byte) ([]byte, error) {
+			if err := a.seal(key, hmacKey, sum); err != nil {
 				return nil, err
 			}
 			return a.encryptionInfo(), nil
 		}
+		// The descriptor's length does not depend on the integrity value.
+		if info, err = describe(make([]byte, a.data.hash.Size())); err != nil {
+			return err
+		}
+		finish = func() ([]byte, error) { return describe(mac.Sum(nil)) }
 	case Standard:
 		b, header, err := newStandard(ctx, &c, password)
 		if err != nil {
@@ -425,18 +428,26 @@ func EncryptContext(ctx context.Context, w io.Writer, src io.ReaderAt, size int6
 	}
 
 	body := &sealedPackage{ctx: ctx, src: src, size: size, seal: seal, segment: -1}
-	if agile != nil {
-		// The descriptor precedes the package in the file and holds its
-		// integrity value, so the package is encrypted once to compute that and
-		// again as it is written.
-		var err error
-		if info, err = agile(body); err != nil {
-			return err
-		}
-	}
+	// The package is added first, so it is written, and its integrity value
+	// computed, before the descriptor that holds that value is produced.
 	items := append(dataSpaces(name),
-		cfbio.Item{Path: streamPackage, Size: body.Size(), Content: body},
-		cfbio.Bytes(streamInfo, info),
+		cfbio.Item{Path: streamPackage, Size: body.Size(), Write: func(out io.Writer) error {
+			if mac != nil {
+				out = io.MultiWriter(out, mac)
+			}
+			_, err := io.Copy(out, io.NewSectionReader(body, 0, body.Size()))
+			return err
+		}},
+		cfbio.Item{Path: streamInfo, Size: int64(len(info)), Write: func(out io.Writer) error {
+			if finish != nil {
+				var err error
+				if info, err = finish(); err != nil {
+					return err
+				}
+			}
+			_, err := out.Write(info)
+			return err
+		}},
 	)
 	return cfbio.Write(w, items)
 }

@@ -515,3 +515,38 @@ func TestODFBlowfishVectors(t *testing.T) {
 		}
 	}
 }
+
+// readCount counts what is read of a source.
+type readCount struct {
+	r io.ReaderAt
+	n int
+}
+
+func (c *readCount) ReadAt(p []byte, off int64) (int, error) {
+	n, err := c.r.ReadAt(p, off)
+	c.n += n
+	return n, err
+}
+
+// The integrity value precedes the package in the file's directory but is
+// computed as the package is written, so the source is read once.
+func TestEncryptReadsOnce(t *testing.T) {
+	for _, size := range []int{100, 100_000} {
+		src := &readCount{r: bytes.NewReader(pattern(size))}
+		var out bytes.Buffer
+		if err := officecrypt.Encrypt(&out, src, int64(size), "pw", officecrypt.WithSpinCount(1000)); err != nil {
+			t.Fatal(err)
+		}
+		if src.n != size {
+			t.Errorf("read %d bytes of %d", src.n, size)
+		}
+		if got, err := officecrypt.Decrypt(out.Bytes(), "pw"); err != nil || !bytes.Equal(got, pattern(size)) {
+			t.Errorf("Decrypt: %v", err)
+		}
+	}
+	// A source shorter than it is said to be fails the whole write.
+	err := officecrypt.Encrypt(io.Discard, bytes.NewReader(pattern(10)), 10_000, "pw", officecrypt.WithSpinCount(1000))
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Errorf("short source: %v", err)
+	}
+}
