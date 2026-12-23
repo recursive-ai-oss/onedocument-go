@@ -562,7 +562,7 @@ func pageTemplates1() error {
 	return nil
 }
 
-// pageTemplates2 is code block 2 of templates.md.
+// pageTemplates2 is code block 3 of templates.md.
 func pageTemplates2() error {
 	letter, err := document.OpenFile("letter.docx")
 	if err != nil {
@@ -578,6 +578,58 @@ func pageTemplates2() error {
 		if err := os.WriteFile(fmt.Sprintf("letter-%d.docx", i+1), file, 0o600); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// pageTemplates3 is code block 2 of templates.md.
+func pageTemplates3() error {
+	t, err := template.Open("invoice-template.docx")
+	if err != nil {
+		return err
+	}
+	var filled bytes.Buffer
+	report, err := t.Render(&filled, map[string]any{"customer": "Ada"})
+	if err != nil {
+		return err
+	}
+	for _, d := range report.Defects {
+		fmt.Println(d.Code, d.Message)
+	}
+	f, err := onedocument.OpenBytes(filled.Bytes())
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	for _, name := range []string{"invoice.docx", "invoice.pdf"} {
+		losses, err := f.SaveFile(name)
+		if err != nil {
+			return err
+		}
+		for _, l := range losses.Losses() {
+			fmt.Println(name, l.Code, l.Message)
+		}
+	}
+	return nil
+}
+
+// pageReadme1 is code block 1 of README.md.
+func pageReadme1() error {
+	losses, err := onedocument.Convert("report.docx", "report.pdf")
+	if err != nil {
+		return err // nothing was written
+	}
+	for _, l := range losses.Losses() {
+		fmt.Println(l.Kind, l.Code, l.Count, l.Message)
+	}
+
+	filled, err := onedocument.RenderTemplate("invoice-template.docx",
+		map[string]any{"customer": "Ada"}, "invoice.pdf")
+	if err != nil {
+		return err
+	}
+	for _, d := range filled.Defects {
+		fmt.Println(d.Severity, d.Code, d.Message)
 	}
 	return nil
 }
@@ -1459,6 +1511,8 @@ var snippets = []struct {
 	{"pageSpreadsheets6", pageSpreadsheets6},
 	{"pageTemplates1", pageTemplates1},
 	{"pageTemplates2", pageTemplates2},
+	{"pageTemplates3", pageTemplates3},
+	{"pageReadme1", pageReadme1},
 	{"pkgRoot", pkgRoot},
 	{"pkgDocument", pkgDocument},
 	{"pkgSpreadsheet", pkgSpreadsheet},

@@ -354,7 +354,7 @@ func (p *pvPlan) writeCells() error {
 			}
 		}
 		for _, at := range clear {
-			if err := (Cell{s, at}).Clear(); err != nil {
+			if err := (Cell{s: s, ref: at}).Clear(); err != nil {
 				return err
 			}
 		}
@@ -377,7 +377,7 @@ func (p *pvPlan) writeCells() error {
 	looks := map[look]int{}
 	styles := s.wb.Styles()
 	for _, at := range order {
-		pc, c := written[at], Cell{s, at}
+		pc, c := written[at], Cell{s: s, ref: at}
 		var err error
 		switch pc.value.kind {
 		case pvNumber, pvDate:

@@ -18,7 +18,7 @@ func (s *Sheet) stored(g Range) []Cell {
 	for i := first; i < len(rows) && int(rows[i].num) <= g.To.Row; i++ {
 		for _, c := range rows[i].cells {
 			if int(c.col) >= g.From.Column && int(c.col) <= g.To.Column {
-				out = append(out, Cell{s, Ref{int(rows[i].num), int(c.col)}})
+				out = append(out, Cell{s: s, ref: Ref{int(rows[i].num), int(c.col)}})
 			}
 		}
 	}
@@ -84,7 +84,7 @@ func (s *Sheet) RestyleRange(g Range, change func(*Style)) error {
 	changed := map[int]int{}
 	for row := g.From.Row; row <= g.To.Row; row++ {
 		for col := g.From.Column; col <= g.To.Column; col++ {
-			c := Cell{s, Ref{row, col}}
+			c := Cell{s: s, ref: Ref{row, col}}
 			old := c.StyleIndex()
 			to, ok := changed[old]
 			if !ok {
@@ -132,7 +132,7 @@ func (s *Sheet) SetValues(at Ref, values [][]any) error {
 	}
 	for i, row := range values {
 		for j, v := range row {
-			if err := (Cell{s, Ref{at.Row + i, at.Column + j}}).set(v); err != nil {
+			if err := (Cell{s: s, ref: Ref{at.Row + i, at.Column + j}}).set(v); err != nil {
 				return err
 			}
 		}

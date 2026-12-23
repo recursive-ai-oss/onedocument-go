@@ -30,7 +30,10 @@ if err := wb.SaveFile("book.xlsx"); err != nil {
 - A sheet is parsed when it is first used. One that cannot be parsed reads as
   empty, so check `Sheet.Err`.
 - `Cell.DisplayText` is what Excel shows; `Cell.Number` and `Cell.Text` give the
-  stored value.
+  stored value. `Cell.Number`, `Bool` and `Date` report false for a cell of
+  another kind, as `Value().AsText` does for one that holds no text.
+- `Workbook.Sheet` returns nil for a name the workbook does not have; every
+  call on it or its cells that can fail says so.
 - A workbook is safe for concurrent reads, not while it is changed.
 
 ## Reading and writing large sheets

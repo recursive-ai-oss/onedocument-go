@@ -83,6 +83,9 @@ func (s *Sheet) Workbook() *Workbook { return s.wb }
 // SetVisibility shows or hides the sheet. A workbook keeps at least one
 // visible sheet.
 func (s *Sheet) SetVisibility(v Visibility) error {
+	if s == nil {
+		return noSheet()
+	}
 	if v != Visible && s.wb.visibleBesides(s) == 0 {
 		return invalid("xlsx.no-visible-sheet", "a workbook needs a visible sheet")
 	}
@@ -115,11 +118,18 @@ func invalid(code, msg string) error {
 	return diag.NewError(diag.ErrInvalid, code, diag.Location{}, msg)
 }
 
+// noSheet is what every call on a sheet that is not there, and on its cells,
+// fails with: [Workbook.Sheet] returns nil for a name the workbook does not
+// have.
+func noSheet() error {
+	return invalid("xlsx.no-sheet", "the workbook has no sheet of that name")
+}
+
 // Load reads the sheet if it has not been read, and returns why it cannot be.
 // There is no need to call it: every method that uses the content does.
 func (s *Sheet) Load() error {
 	if s == nil {
-		return invalid("xlsx.no-sheet", "there is no such sheet")
+		return noSheet()
 	}
 	s.once.Do(func() {
 		switch {
@@ -220,22 +230,29 @@ func (s *Sheet) NumCells() int {
 }
 
 // Cell returns the cell at an address such as "B2". A bad address, or a nil
-// Sheet, gives a Cell that reads as empty and refuses changes.
+// Sheet, gives a Cell that reads as empty and refuses changes, with an error
+// that says which of the two it was.
 func (s *Sheet) Cell(address string) Cell {
-	r, err := ParseRef(address)
-	if s == nil || err != nil {
+	if s == nil {
 		return Cell{}
 	}
-	return Cell{s, r}
+	r, err := ParseRef(address)
+	if err != nil {
+		return Cell{bad: true}
+	}
+	return Cell{s: s, ref: r}
 }
 
 // CellAt is [Sheet.Cell] by row and column, both from 1.
 func (s *Sheet) CellAt(row, col int) Cell {
 	r := Ref{row, col}
-	if s == nil || !r.Valid() {
+	if s == nil {
 		return Cell{}
 	}
-	return Cell{s, r}
+	if !r.Valid() {
+		return Cell{bad: true}
+	}
+	return Cell{s: s, ref: r}
 }
 
 // Cells iterates over the used cells, row by row and left to right. The sheet
@@ -248,7 +265,7 @@ func (s *Sheet) Cells() iter.Seq[Cell] {
 		for i := range s.data.rows {
 			r := &s.data.rows[i]
 			for j := range r.cells {
-				if !yield(Cell{s, Ref{int(r.num), int(r.cells[j].col)}}) {
+				if !yield(Cell{s: s, ref: Ref{int(r.num), int(r.cells[j].col)}}) {
 					return
 				}
 			}

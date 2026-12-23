@@ -711,8 +711,10 @@ func (s *Shaped) measure(l *Line, at, end int, hasLabel bool) {
 		}
 	}
 	// The paragraph mark counts on the line that holds it, and gives a display
-	// equation the height of a line of text at least.
-	if !found || l.Last || s.mathAt(at) != nil {
+	// equation the height of a line of text at least. A paragraph that states no
+	// mark has none to count beside its text: the default font only stands in on
+	// a line with nothing else.
+	if !found || l.Last && s.p.Mark != nil || s.mathAt(at) != nil {
 		add(&s.markItem)
 	}
 	natural := asc + desc

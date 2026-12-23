@@ -31,6 +31,12 @@ if err := doc.SaveFile("final.docx"); err != nil {
 }
 ```
 
+- `document.New` starts with one empty paragraph, and `AddParagraph` appends
+  after it: write the first line into `body.Paragraph(0)`.
+- `Table.SetColumnWidth` sets the width of a column of a table, merged cells
+  included.
+- `ReplaceText(old, new)` replaces a phrase; `Replace` takes a `textops.Query`
+  for whole words, case or regular expressions.
 - `Paragraph`, `Run` and `Table` are views over the file's XML. Editing through
   one changes only what it must.
 - A search ignores case unless `Query.MatchCase` is set, and never crosses a

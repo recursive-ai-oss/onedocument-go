@@ -219,13 +219,19 @@ func (s *Sheet) AutoFilter() (Range, bool) {
 const filterName = "_xlnm._FilterDatabase"
 
 // SetAutoFilter gives the first row of the range filter buttons. A filter
-// already there is replaced, with its criteria.
+// already there is replaced, with its criteria. A range that overlaps a table,
+// which has filter buttons of its own, is refused.
 func (s *Sheet) SetAutoFilter(g Range) error {
 	if err := s.Load(); err != nil {
 		return err
 	}
 	if !g.Valid() {
 		return invalid("xlsx.invalid-range", "not a range")
+	}
+	for _, t := range s.Tables() {
+		if t.Range().Overlaps(g) {
+			return invalid("xlsx.overlap", "the range overlaps the table "+t.Name())
+		}
 	}
 	if _, err := replaceChild(s.frame.Root(), worksheetOrder, el("autoFilter", "ref", g.stored())); err != nil {
 		return err

@@ -10,6 +10,9 @@ package spreadsheet
 // of them may be the zero Ref, for a table of one variable. The results are
 // computed by [Workbook.Recalculate], and by Excel when it opens the file.
 func (c Cell) SetDataTableFormula(fill Range, rowInput, columnInput Ref) error {
+	if c.s == nil {
+		return c.missing()
+	}
 	bad := func(msg string) error { return invalid("xlsx.data-table", msg) }
 	if !fill.Valid() || fill.From != c.ref || fill.From.Row < 2 || fill.From.Column < 2 {
 		return bad("the table must start at the cell, below the first row and right of the first column")

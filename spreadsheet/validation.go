@@ -131,6 +131,9 @@ func (s *Sheet) AddValidation(v Validation) error {
 
 // RemoveValidation removes validation i of [Sheet.Validations].
 func (s *Sheet) RemoveValidation(i int) error {
+	if s == nil {
+		return noSheet()
+	}
 	nodes := s.validationNodes()
 	if i < 0 || i >= len(nodes) {
 		return invalid("xlsx.no-validation", "there is no validation "+strconv.Itoa(i))

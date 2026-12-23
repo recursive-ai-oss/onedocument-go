@@ -160,7 +160,7 @@ func (s *Sheet) headers(g Range, write bool, keep []string) ([]string, error) {
 	used, given := map[string]bool{}, map[string]bool{}
 	held := func(i int) string {
 		if write {
-			return Cell{s, Ref{g.From.Row, g.From.Column + i}}.DisplayText()
+			return Cell{s: s, ref: Ref{g.From.Row, g.From.Column + i}}.DisplayText()
 		}
 		if i < len(keep) {
 			return keep[i]
@@ -172,7 +172,7 @@ func (s *Sheet) headers(g Range, write bool, keep []string) ([]string, error) {
 	}
 	next := 1
 	for i := range g.To.Column - g.From.Column + 1 {
-		c := Cell{s, Ref{g.From.Row, g.From.Column + i}}
+		c := Cell{s: s, ref: Ref{g.From.Row, g.From.Column + i}}
 		name := held(i)
 		base := name
 		if base == "" {
@@ -220,7 +220,9 @@ func (s *Sheet) checkTableRange(g Range, header int, except *Table) error {
 }
 
 // AddTable makes a table of a range. With a header row, its cells give the
-// column names, and those without text are written.
+// column names, and those without text are written. A table filters its own
+// rows and may not lie over the sheet's filter ([Sheet.SetAutoFilter]): one it
+// overlaps is removed, as Excel does.
 func (s *Sheet) AddTable(name string, g Range, o TableOptions) (*Table, error) {
 	if err := s.Load(); err != nil {
 		return nil, err
@@ -272,6 +274,9 @@ func (s *Sheet) AddTable(name string, g Range, o TableOptions) (*Table, error) {
 	prefix := relPrefix(s.frame.Root(), s.wb.pkg.Strict())
 	if err := s.addListed("tableParts", false, el("tablePart", prefix+":id", rel.ID)); err != nil {
 		return nil, err
+	}
+	if f, ok := s.AutoFilter(); ok && f.Overlaps(g) {
+		s.RemoveAutoFilter()
 	}
 	s.countTableParts()
 	x, err := s.wb.xml(part)
@@ -432,7 +437,7 @@ func (s *Sheet) repairTableHeaders() error {
 		}
 		g := t.Range()
 		for i, name := range t.columnNames() {
-			c := Cell{s, Ref{g.From.Row, g.From.Column + i}}
+			c := Cell{s: s, ref: Ref{g.From.Row, g.From.Column + i}}
 			if name == "" || !g.Contains(c.ref) || !c.ref.Valid() {
 				continue
 			}
@@ -522,7 +527,7 @@ func (t *Table) Resize(g Range) error {
 	for i := len(keep); i < width; i++ {
 		name := ""
 		if t.HeaderRows() > 0 {
-			name = (Cell{t.s, Ref{g.From.Row, g.From.Column + i}}).DisplayText()
+			name = (Cell{s: t.s, ref: Ref{g.From.Row, g.From.Column + i}}).DisplayText()
 		}
 		keep = append(keep, name)
 	}
@@ -532,7 +537,7 @@ func (t *Table) Resize(g Range) error {
 	}
 	if t.HeaderRows() > 0 {
 		for i, name := range names {
-			c := Cell{t.s, Ref{g.From.Row, g.From.Column + i}}
+			c := Cell{s: t.s, ref: Ref{g.From.Row, g.From.Column + i}}
 			if v := c.Value(); v.Type != String || v.Text != name {
 				if err := c.SetString(name); err != nil {
 					return err

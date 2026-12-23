@@ -167,7 +167,11 @@ func (p *Painter) textBody(o *Objects, body markup.Node, box layout.Rect) {
 		}
 		equations(math.After, style(child(para, "endParaRPr")))
 		in.Spans = textset.SplitDisplayMath(in.Spans)
-		in.Mark = style(child(para, "endParaRPr"))
+		// a:endParaRPr says how text typed after the last run would look
+		// (ECMA-376 Part 1, 21.1.2.2.3): beside text it takes no room.
+		if n := len(in.Spans); n == 0 || in.Spans[n-1].Kind != layout.TextSpan || in.Spans[n-1].Text == "" {
+			in.Mark = style(child(para, "endParaRPr"))
+		}
 		shaped, err := p.setter.Shape(in)
 		if err != nil {
 			// Without a font there is no text to draw: that is an error

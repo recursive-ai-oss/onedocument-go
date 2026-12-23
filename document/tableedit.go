@@ -357,6 +357,122 @@ func (t Table) gridCols() []markup.Node {
 	return out
 }
 
+// maxWidth is the widest a column is made: 22 inches, the widest page Word
+// takes.
+const maxWidth = 31680
+
+// SetColumnWidth sets the width of a grid column, from zero; [Table.Grid]
+// reads the widths. The grid and the cells are kept in step: every cell that
+// covers the column, merged ones included, gets the sum of the widths of its
+// columns as its preferred width, and so does the table where it states a
+// width. A grid that does not have a column for every place of the table is
+// completed with columns as wide as the average of those it has.
+//
+// Word may still widen a column whose content does not fit, unless the table
+// has a fixed layout ([TableProperties.FixedLayout]).
+func (t Table) SetColumnWidth(column int, width Twips) error {
+	columns := t.Logical().Columns
+	if column < 0 || column >= columns {
+		return invalid("docx.table", "no such column")
+	}
+	if width <= 0 || width > maxWidth {
+		return invalid("docx.table", "a column is wider than nothing and at most 22 inches")
+	}
+	if columns > maxColumns {
+		return invalid("docx.table", "the table has more columns than Word takes")
+	}
+	if err := t.completeGrid(columns); err != nil {
+		return err
+	}
+	if err := t.gridCols()[column].SetAttr(nsW, "w", itoa(int(width))); err != nil {
+		return err
+	}
+	widths := t.Grid()
+	sum := func(from, to int) int {
+		total := 0
+		for _, v := range widths[max(from, 0):min(max(to, 0), len(widths))] {
+			total += int(v)
+		}
+		return total
+	}
+	for _, row := range t.rowNodes() {
+		cells, before, after := places(row)
+		for _, c := range cells {
+			if column < c.start || column >= c.end {
+				continue
+			}
+			if err := t.cell(c.node).SetFormat(CellProperties{Width: Set(Width{"dxa", sum(c.start, c.end)})}); err != nil {
+				return err
+			}
+		}
+		// The room left before and after the cells of a row.
+		end := before
+		if len(cells) > 0 {
+			end = cells[len(cells)-1].end
+		}
+		trPr := child(row, "trPr")
+		for _, side := range []struct {
+			local    string
+			from, to int
+		}{{"wBefore", 0, before}, {"wAfter", end, end + after}} {
+			n := child(trPr, side.local)
+			if n.IsZero() || column < side.from || column >= side.to || attrS(n, "type") != "dxa" {
+				continue
+			}
+			if err := n.SetAttr(nsW, "w", itoa(sum(side.from, side.to))); err != nil {
+				return err
+			}
+		}
+	}
+	switch stated := t.Direct().Width.Value; stated.Type {
+	case "dxa":
+		return t.SetFormat(TableProperties{Width: Set(Width{"dxa", sum(0, len(widths))})})
+	case "pct":
+		// A share of the page no longer says what the columns do.
+		return t.SetFormat(TableProperties{Width: Set(Width{Type: "auto"})})
+	}
+	return nil
+}
+
+// completeGrid gives the grid at least a number of columns.
+func (t Table) completeGrid(columns int) error {
+	cols := t.gridCols()
+	if len(cols) >= columns {
+		return nil
+	}
+	total, stated := 0, 0
+	for _, v := range t.Grid() {
+		if v > 0 {
+			total, stated = total+int(v), stated+1
+		}
+	}
+	// An inch, where no column says how wide it is.
+	average := 1440
+	if stated > 0 {
+		average = min(total/stated, maxWidth)
+	}
+	w := writer(t.node)
+	grid := child(t.node, "tblGrid")
+	if grid.IsZero() {
+		tblPr, err := ensureFirst(t.node, "tblPr")
+		if err != nil {
+			return err
+		}
+		if _, err := tblPr.InsertXMLAfter(w.el("tblGrid", "")); err != nil {
+			return err
+		}
+		grid = child(t.node, "tblGrid")
+	}
+	add := strings.Repeat(w.el("gridCol", "", "w", itoa(average)), columns-len(cols))
+	// The record of an earlier grid stays last (ECMA-376 Part 1, 17.4.49).
+	if change := child(grid, "tblGridChange"); !change.IsZero() {
+		_, err := change.InsertXMLBefore(add)
+		return err
+	}
+	_, err := grid.AppendXML(add)
+	return err
+}
+
 // InsertColumn inserts a grid column before the column, or after the last one
 // when column is the number of columns. Cells that span the place grow wider;
 // elsewhere rows gain an empty cell.

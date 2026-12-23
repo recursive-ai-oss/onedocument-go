@@ -110,7 +110,7 @@ func (r *Resolver) cell(c calc.Cell) (Cell, bool) {
 	if s == nil || !at.Valid() {
 		return Cell{}, false
 	}
-	return Cell{s, at}, true
+	return Cell{s: s, ref: at}, true
 }
 
 var calcErrors = func() map[string]calc.ErrorCode {
@@ -163,7 +163,7 @@ func (r *Resolver) Cells(a calc.Area, visit func(row, col int, v calc.Value) boo
 				continue
 			}
 			at := Ref{int(row.num), int(row.cells[i].col)}
-			if !visit(at.Row, at.Column, calcValue(Cell{s, at}.Value())) {
+			if !visit(at.Row, at.Column, calcValue(Cell{s: s, ref: at}.Value())) {
 				return
 			}
 		}
@@ -294,7 +294,7 @@ func (r *Resolver) Formula(c calc.Cell) (string, bool) {
 		if !g.Contains(at.ref) {
 			continue
 		}
-		f, ok := (Cell{at.s, g.From}).Formula()
+		f, ok := (Cell{s: at.s, ref: g.From}).Formula()
 		if ok && f.Kind == ArrayFormula {
 			if !f.Spill {
 				return "{=" + f.Text + "}", true

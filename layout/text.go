@@ -155,7 +155,9 @@ type Label struct {
 // to set it. It knows nothing of pages.
 type Paragraph struct {
 	Spans []Span
-	// Mark gives an empty paragraph and the last line their height.
+	// Mark is the formatting of the paragraph mark: it gives an empty
+	// paragraph its height and counts in that of the last line. Nil is no mark
+	// of its own, so that text alone decides the height of its lines.
 	Mark  *Style
 	Label *Label
 

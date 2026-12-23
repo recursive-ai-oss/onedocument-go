@@ -261,7 +261,7 @@ func (p *pvShown) lookup(field string, items []calc.PivotItem) (calc.Value, bool
 			if !at.Valid() {
 				continue
 			}
-			if v := (Cell{p.sheet, at}).Value(); v.Type != Empty {
+			if v := (Cell{s: p.sheet, ref: at}).Value(); v.Type != Empty {
 				return calcValue(v), true
 			}
 		}

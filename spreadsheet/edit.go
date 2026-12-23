@@ -349,7 +349,7 @@ func (s *Sheet) shift(e shift, n int) error {
 	headers := s.shiftTables(e)
 	s.shiftCells(e)
 	for _, h := range headers {
-		(Cell{s, h.at}).SetString(h.name)
+		(Cell{s: s, ref: h.at}).SetString(h.name)
 	}
 	w.adjust(sheets, e.edit(s.name))
 	s.shiftRanges(e)

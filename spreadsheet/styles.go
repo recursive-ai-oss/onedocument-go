@@ -1046,7 +1046,7 @@ func (c Cell) StyleIndex() int {
 // SetStyleIndex gives the cell a format of the style sheet.
 func (c Cell) SetStyleIndex(i int) error {
 	if c.s == nil {
-		return invalid("xlsx.invalid-reference", "there is no such cell")
+		return c.missing()
 	}
 	if i < 0 || i >= c.s.wb.Styles().Len() {
 		return invalid("xlsx.unknown-style", "there is no cell format "+strconv.Itoa(i))
@@ -1092,7 +1092,7 @@ func (c Cell) Style() Style {
 //	err := c.SetStyle(st)
 func (c Cell) SetStyle(st Style) error {
 	if c.s == nil {
-		return invalid("xlsx.invalid-reference", "there is no such cell")
+		return c.missing()
 	}
 	if err := c.s.Load(); err != nil {
 		return err

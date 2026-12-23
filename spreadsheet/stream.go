@@ -156,7 +156,7 @@ type SheetReader struct {
 // must be closed.
 func (s *Sheet) Stream(opts ...StreamOption) (*SheetReader, error) {
 	if s == nil {
-		return nil, diag.NewError(diag.ErrInvalid, "xlsx.no-sheet", diag.Location{}, "there is no such sheet")
+		return nil, noSheet()
 	}
 	if s.kind != Worksheet || s.part == nil {
 		return nil, diag.NewError(diag.ErrUnsupported, "xlsx.not-a-worksheet", diag.Location{Sheet: s.name},

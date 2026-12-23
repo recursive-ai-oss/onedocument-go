@@ -71,6 +71,41 @@ for _, d := range report.Defects {
 - A `Template` can be rendered any number of times, from several goroutines.
 - `onedocument.RenderTemplate` also converts the result, for example to PDF.
 
+## One template, several formats
+
+Render once into memory, open the result and save it as often as needed. A
+workbook template that is to be converted needs `template.Recalculate()`, which
+`RenderTemplate` adds by itself.
+
+```go
+t, err := template.Open("invoice-template.docx")
+if err != nil {
+	return err
+}
+var filled bytes.Buffer
+report, err := t.Render(&filled, map[string]any{"customer": "Ada"})
+if err != nil {
+	return err
+}
+for _, d := range report.Defects {
+	fmt.Println(d.Code, d.Message)
+}
+f, err := onedocument.OpenBytes(filled.Bytes())
+if err != nil {
+	return err
+}
+defer f.Close()
+for _, name := range []string{"invoice.docx", "invoice.pdf"} {
+	losses, err := f.SaveFile(name)
+	if err != nil {
+		return err
+	}
+	for _, l := range losses.Losses() {
+		fmt.Println(name, l.Code, l.Message)
+	}
+}
+```
+
 ## Where a block repeats
 
 In a Word document the place of a block's tags decides what repeats: tags in
@@ -80,7 +115,7 @@ row, in different sections the sections. `scope=` overrides it
 holds only block tags leaves nothing behind. Every story is filled, headers and
 text boxes included.
 
-A chart in a Word document is filled through the workbook it plots, the one
+A chart in a Word document or on a slide is filled through the workbook it plots, the one
 "Edit data" opens: tags typed into its cells are filled as in any workbook, and
 the series grow with the rows. The chart reads the data as a whole, not the
 variables of a loop around it. A chart without tags is left as it is.
@@ -92,7 +127,8 @@ and formulas are moved with their cells. `template.Recalculate()` calculates the
 result; without it the workbook asks to be calculated when opened.
 
 In a presentation, a block repeats paragraphs, table rows, shapes or whole
-slides (`scope=slide`). Charts are left as they are.
+slides (`scope=slide`). A copy of a slide has a chart of its own, filled like
+the first.
 
 ## Mail merge
 

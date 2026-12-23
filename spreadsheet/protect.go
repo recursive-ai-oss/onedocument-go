@@ -29,6 +29,9 @@ func protectionHash(e *elem, prefix, password, what string, opts []officecrypt.O
 // the protected sheet; without a password anyone may. A range of the same name
 // is replaced (ECMA-376 Part 1, 18.3.1.69).
 func (s *Sheet) AddProtectedRange(name string, ranges []Range, password string, opts ...officecrypt.Option) error {
+	if s == nil {
+		return noSheet()
+	}
 	if name == "" || len(ranges) == 0 {
 		return invalid("xlsx.protected-range", "a protected range needs a name and cells")
 	}

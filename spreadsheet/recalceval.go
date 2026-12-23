@@ -248,7 +248,7 @@ func (h *host) LookupCache() *calc.LookupCache {
 // displayed rounds a number to what its cell's format shows (ECMA-376 Part 1,
 // 18.2.2, fullPrecision).
 func (r *run) displayed(s *Sheet, at Ref, v float64) float64 {
-	c := Cell{s, at}
+	c := Cell{s: s, ref: at}
 	var index uint32
 	if x, _ := s.data.lookup(at); x != nil {
 		index = x.style
@@ -636,7 +636,7 @@ func (s *Sheet) setArrayRange(at Ref, fill Range) {
 }
 
 // value is what is stored in a cell.
-func (r *run) value(sheet int32, at Ref) Value { return Cell{r.sheets[sheet], at}.Value() }
+func (r *run) value(sheet int32, at Ref) Value { return Cell{s: r.sheets[sheet], ref: at}.Value() }
 
 // write stores a computed value in a cell, leaving its formula. A cell that
 // has the value already is not touched, and false is returned.
@@ -644,7 +644,7 @@ func (r *run) write(s *Sheet, at Ref, v calc.Value) bool {
 	if r.settings.PrecisionAsDisplayed && v.Kind() == calc.KindNumber {
 		v = calc.NumberValue(r.displayed(s, at, v.Num()))
 	}
-	c := Cell{s, at}
+	c := Cell{s: s, ref: at}
 	x, fid := s.data.lookup(at)
 	kind, bits, text := kEmpty, uint64(0), ""
 	switch v.Kind() {

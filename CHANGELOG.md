@@ -15,7 +15,8 @@ The first release: a pure-Go library for Word, Excel and PowerPoint documents.
   spreadsheets and presentations.
 - Templates for all three kinds of document, and mail merge, with address
   blocks, greeting lines, `COMPARE` and database tables from rows you supply.
-  A chart in a Word template is filled through the workbook it plots.
+  A chart in a Word or PowerPoint template is filled through the workbook
+  it plots.
 - Layout and rendering to PDF (tagged), SVG and pictures, including charts,
   SmartArt, equations, cell patterns and gradients. Render results and loss
   reports name every font that was replaced by another.
@@ -23,6 +24,8 @@ The first release: a pure-Go library for Word, Excel and PowerPoint documents.
   each layout and master once.
 - Tables that name one of PowerPoint's built-in styles without defining it are
   formatted with definitions of our own, measured from PowerPoint's output.
+- `ReplaceText` in all three kinds of document, column widths of Word tables,
+  and `Value.AsNumber`, `AsText` and `AsBool`.
 - Damaged ZIP packages are recovered where possible.
 - Encryption, digital signatures, redaction, sanitising and accessibility
   checks.

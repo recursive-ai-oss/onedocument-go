@@ -87,11 +87,10 @@ func (t *Template) binderFor(document []byte) (binder, error) {
 // its tags stand in; scope=slide, table-row, table, shape, paragraph,
 // list-item or inline overrides this. An image tag that is all a shape holds
 // puts the picture in the shape's place (fit=contain, the default, cover or
-// stretch). Charts are left as they are, and html and markdown values are
-// inserted as plain text.
+// stretch). html and markdown values are inserted as plain text.
 //
-// In a word-processing document a chart is filled through the workbook it
-// plots: tags typed into that workbook are filled as those of a workbook, and
+// In a word-processing document or a presentation a chart is filled through
+// the workbook it plots: tags typed into that workbook are filled as those of a workbook, and
 // the series grow with the rows. Such a chart reads the data as a whole, not
 // the variables of a loop around it, and a chart without tags is left as it
 // is.
@@ -155,11 +154,18 @@ func (t *Template) Fields() []string {
 		var open []*binding
 		f.walk(s, &env, &open)
 	}
-	if w, ok := t.bind.(*wordBinder); ok {
-		for _, c := range w.charts {
-			for _, name := range c.fill.Fields() {
-				f.seen[name] = true
-			}
+	var charts []*officeChart
+	switch b := t.bind.(type) {
+	case *wordBinder:
+		charts = b.charts
+	case *deckBinder:
+		for _, c := range b.charts {
+			charts = append(charts, c.fill)
+		}
+	}
+	for _, c := range charts {
+		for _, name := range c.fill.Fields() {
+			f.seen[name] = true
 		}
 	}
 	return slices.Sorted(maps.Keys(f.seen))

@@ -87,6 +87,9 @@ func (w *Workbook) order() []string {
 // SetName renames the sheet, and with it every reference in formulas, names,
 // links, charts and pivot tables.
 func (s *Sheet) SetName(name string) error {
+	if s == nil {
+		return noSheet()
+	}
 	w := s.wb
 	if err := w.checkSheetName(name, s); err != nil {
 		return err
@@ -189,7 +192,7 @@ func (w *Workbook) MoveSheet(s *Sheet, to int) error {
 func (w *Workbook) RemoveSheet(s *Sheet) error {
 	i := slices.Index(w.sheets, s)
 	if i < 0 {
-		return invalid("xlsx.no-sheet", "there is no such sheet")
+		return noSheet()
 	}
 	if w.visibleBesides(s) == 0 {
 		return invalid("xlsx.no-visible-sheet", "a workbook needs a visible sheet")
@@ -271,7 +274,7 @@ func (w *Workbook) copyRels(from, to *opc.Part, done map[*opc.Part]*opc.Part) er
 // scoped to it.
 func (w *Workbook) CopySheet(src *Sheet, name string) (*Sheet, error) {
 	if !slices.Contains(w.sheets, src) {
-		return nil, invalid("xlsx.no-sheet", "there is no such sheet")
+		return nil, noSheet()
 	}
 	if err := src.Load(); err != nil {
 		return nil, err

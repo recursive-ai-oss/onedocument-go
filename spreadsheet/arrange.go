@@ -422,7 +422,7 @@ func (s *Sheet) arrange(rows bool, through int, layout []Stretch) ([]int, error)
 		return adjustFormula(text, host, outside)
 	})
 	for _, h := range headers {
-		if err := (Cell{s, h.at}).SetString(h.name); err != nil {
+		if err := (Cell{s: s, ref: h.at}).SetString(h.name); err != nil {
 			return nil, err
 		}
 	}

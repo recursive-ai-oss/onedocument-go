@@ -29,7 +29,7 @@ func (c Cell) Evaluate(formula string, opts ...CalcOption) (calc.Value, error) {
 // EvaluateContext is [Cell.Evaluate], abandoned when ctx is done.
 func (c Cell) EvaluateContext(ctx context.Context, formula string, opts ...CalcOption) (calc.Value, error) {
 	if c.s == nil {
-		return calc.Value{}, invalid("xlsx.invalid-reference", "there is no such cell")
+		return calc.Value{}, c.missing()
 	}
 	if err := c.s.Load(); err != nil {
 		return calc.Value{}, err
@@ -168,7 +168,7 @@ func (r *run) fillDataTables() (changed []nodeKey, err error) {
 		}
 		sc := r.scenario(inputs...)
 		top, left := t.ref.From.Row-1, t.ref.From.Column-1
-		held := func(row, col int) calc.Value { return calcValue(Cell{s, Ref{row, col}}.Value()) }
+		held := func(row, col int) calc.Value { return calcValue(Cell{s: s, ref: Ref{row, col}}.Value()) }
 		for row := t.ref.From.Row; row <= t.ref.To.Row; row++ {
 			for col := t.ref.From.Column; col <= t.ref.To.Column; col++ {
 				if err := r.ctx.Err(); err != nil {

@@ -31,6 +31,15 @@ type deckBinder struct {
 	data   []byte
 	root   *node
 	slides []*node
+	// The charts that hold tags, by slide and by the slide's relationship to
+	// each, which a copy of the slide keeps.
+	charts []slideChart
+}
+
+type slideChart struct {
+	slide int
+	rel   string
+	fill  *officeChart
 }
 
 type deckKind uint8
@@ -76,6 +85,9 @@ func newDeckBinder(t *Template, data []byte) (*deckBinder, error) {
 		}
 		root := s.Node()
 		n := &node{ref: &deckRef{kind: deckSlide, index: len(b.slides)}, size: len(root.XML())}
+		if err := b.bindCharts(s, len(b.slides)); err != nil {
+			return nil, err
+		}
 		loc := diag.Location{Part: s.Part().Name()}
 		var kids []*node
 		has := false
@@ -96,6 +108,54 @@ func newDeckBinder(t *Template, data []byte) (*deckBinder, error) {
 		b.root = nil
 	}
 	return b, nil
+}
+
+// bindCharts finds the charts of a slide whose data holds tags. A chart that
+// two slides share is filled once.
+func (b *deckBinder) bindCharts(s *presentation.Slide, index int) error {
+	rels, err := s.Part().Relationships()
+	if err != nil {
+		return err
+	}
+	for rel := range rels.ByType(relDoc + "chart") {
+		p := rels.Part(rel)
+		if p == nil || slices.ContainsFunc(b.charts, func(c slideChart) bool { return c.fill.chart == p.Name() }) {
+			continue
+		}
+		c, err := b.t.newChart(p)
+		if err != nil {
+			return err
+		}
+		if c != nil {
+			b.charts = append(b.charts, slideChart{index, rel.ID, c})
+		}
+	}
+	return nil
+}
+
+// fillCharts fills the charts of the slides that are shown, copies included.
+// copies holds, for each slide of the template, the slides made of it.
+func (b *deckBinder) fillCharts(r *run, p *presentation.Presentation, copies [][]*presentation.Slide) error {
+	// Slides made of one may share a chart, which is filled once.
+	done := map[string]bool{}
+	for _, c := range b.charts {
+		for _, s := range copies[c.slide] {
+			rels, err := s.Part().Relationships()
+			if err != nil {
+				return err
+			}
+			rel, _ := rels.ByID(c.rel)
+			chart := rels.Part(rel)
+			if chart == nil || done[chart.Name()] {
+				continue
+			}
+			done[chart.Name()] = true
+			if err := c.fill.renderCopy(r, p.Package(), chart); err != nil || r.stopped() {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // tree builds the node of a shape tree and reports whether it holds a tag.
@@ -370,6 +430,15 @@ func (b *deckBinder) render(r *run, w io.Writer) error {
 		if err := b.fill(r, p); err != nil || r.stopped() {
 			return err
 		}
+	} else if len(b.charts) > 0 {
+		// Only the charts hold tags: every slide is shown once.
+		var as [][]*presentation.Slide
+		for s := range p.Slides() {
+			as = append(as, []*presentation.Slide{s})
+		}
+		if err := b.fillCharts(r, p, as); err != nil || r.stopped() {
+			return err
+		}
 	}
 	if f := r.t.cfg.output; f != format.Unknown {
 		if err := p.SetFormat(f); err != nil {
@@ -417,6 +486,7 @@ func (b *deckBinder) fill(r *run, p *presentation.Presentation) error {
 			copies[i] = append(copies[i], n)
 		}
 	}
+	made := slices.Clone(copies)
 	result := make([]*presentation.Slide, len(outs))
 	for i, o := range outs {
 		at := o.src.ref.(*deckRef).index
@@ -427,6 +497,9 @@ func (b *deckBinder) fill(r *run, p *presentation.Presentation) error {
 		if r.stopped() {
 			return nil
 		}
+	}
+	if err := b.fillCharts(r, p, made); err != nil || r.stopped() {
+		return err
 	}
 	for i, s := range slides {
 		if count[i] == 0 {

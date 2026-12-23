@@ -115,7 +115,7 @@ func (w *Workbook) ImportSheet(src *Sheet, opts ImportOptions) (*Sheet, ImportRe
 
 func (w *Workbook) importSheet(src *Sheet, opts ImportOptions, check *stop.Check) (*Sheet, ImportReport, error) {
 	if src == nil {
-		return nil, ImportReport{}, invalid("xlsx.no-sheet", "there is no such sheet")
+		return nil, ImportReport{}, noSheet()
 	}
 	name := opts.Name
 	if name == "" {

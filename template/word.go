@@ -45,7 +45,7 @@ var noteKinds = map[string]wordKind{
 
 // wordBinder binds a word-processing document. It is read-only once built.
 type wordBinder struct {
-	charts []*wordChart
+	charts []*officeChart
 	t      *Template
 	data   []byte
 	parts  []*wordPart // the body first, then headers, footers and notes
@@ -184,7 +184,7 @@ func (b *wordBinder) bindCharts(story *opc.Part, seen map[*opc.Part]bool) error 
 			continue
 		}
 		seen[p] = true
-		c, err := b.t.newWordChart(p)
+		c, err := b.t.newChart(p)
 		if err != nil {
 			return err
 		}

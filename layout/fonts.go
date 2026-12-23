@@ -1,12 +1,15 @@
 package layout
 
 import (
+	"cmp"
 	"errors"
 	"io/fs"
 	"iter"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 
@@ -206,8 +209,12 @@ func (f *Fonts) AddDir(dir string) error {
 
 // AddSystem adds the fonts installed on the machine, from the usual font
 // directories of its operating system. Layout then depends on what is
-// installed.
+// installed. For a family that nothing is made to stand in for, the common
+// Latin families are tried before the others of the machine, which may be made
+// for another script.
 func (f *Fonts) AddSystem() error {
+	start := len(f.entries)
+	defer func() { latinFirst(f.entries[start:]) }()
 	home, _ := os.UserHomeDir()
 	var dirs []string
 	switch runtime.GOOS {
@@ -224,6 +231,20 @@ func (f *Fonts) AddSystem() error {
 		}
 	}
 	return nil
+}
+
+// latinFirst moves the common Latin families to the front, keeping the order of
+// the others.
+func latinFirst(entries []*fontEntry) {
+	rank := func(e *fontEntry) int {
+		for i, family := range []string{"liberation sans", "arial", "dejavu sans", "noto sans"} {
+			if strings.EqualFold(e.family, family) {
+				return i
+			}
+		}
+		return math.MaxInt
+	}
+	slices.SortStableFunc(entries, func(a, b *fontEntry) int { return cmp.Compare(rank(a), rank(b)) })
 }
 
 // preferring returns a set that looks in the given fonts before those of f,

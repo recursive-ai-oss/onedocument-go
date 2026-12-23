@@ -403,6 +403,9 @@ func (s *Sheet) PrintArea() []Range {
 // SetPrintArea sets the ranges that are printed; with none, the whole sheet
 // is.
 func (s *Sheet) SetPrintArea(ranges ...Range) error {
+	if s == nil {
+		return noSheet()
+	}
 	if len(ranges) == 0 {
 		s.wb.RemoveName(printAreaName, s.name)
 		return nil
@@ -420,6 +423,9 @@ func (s *Sheet) SetPrintArea(ranges ...Range) error {
 // SetPrintTitles sets the rows and columns printed on every page, given as
 // first and last; zeros leave that direction without any.
 func (s *Sheet) SetPrintTitles(firstRow, lastRow, firstCol, lastCol int) error {
+	if s == nil {
+		return noSheet()
+	}
 	var parts []string
 	if firstCol != 0 || lastCol != 0 {
 		g := Range{Ref{1, firstCol}, Ref{MaxRows, lastCol}}

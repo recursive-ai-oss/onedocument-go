@@ -251,7 +251,10 @@ func ConvertContext(ctx context.Context, in, out string, opts ...Option) (*diag.
 //
 // [WithTemplateOptions], [WithLimits], [WithEncryption] and the options of
 // painting, such as [WithFonts], apply too. The report lists what was missing
-// or left out, including what a conversion could not carry over.
+// or left out, including what a conversion could not carry over; look at it
+// while a template is new, and before the result goes to someone else. For one
+// filling saved in several formats, render into memory with
+// [template.Template.Render] and save what [OpenBytes] makes of it.
 func RenderTemplate(path string, data any, out string, opts ...Option) (*template.Report, error) {
 	return RenderTemplateContext(context.Background(), path, data, out, opts...)
 }

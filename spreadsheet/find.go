@@ -46,7 +46,7 @@ func (w *Workbook) searched(opts []SearchOption) (searchConfig, error) {
 	}
 	for _, s := range c.sheets {
 		if !slices.Contains(w.sheets, s) {
-			return c, invalid("xlsx.no-sheet", "there is no such sheet")
+			return c, noSheet()
 		}
 	}
 	return c, nil
@@ -73,7 +73,7 @@ func (w *Workbook) searchCells(c searchConfig, visit func(cl Cell, value pooled,
 			}
 		}
 		for _, ref := range refs {
-			cl := Cell{s, ref}
+			cl := Cell{s: s, ref: ref}
 			x, fid := cl.get()
 			if x == nil {
 				continue

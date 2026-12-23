@@ -479,7 +479,8 @@ func (w *Workbook) Sheets() iter.Seq[*Sheet] { return slices.Values(slices.Clone
 // NumSheets returns the number of sheets.
 func (w *Workbook) NumSheets() int { return len(w.sheets) }
 
-// SheetAt returns the sheet at position i in tab order, from 0, or nil.
+// SheetAt returns the sheet at position i in tab order, from 0, or nil,
+// which behaves as [Workbook.Sheet] says.
 func (w *Workbook) SheetAt(i int) *Sheet {
 	if i < 0 || i >= len(w.sheets) {
 		return nil
@@ -488,7 +489,8 @@ func (w *Workbook) SheetAt(i int) *Sheet {
 }
 
 // Sheet returns the sheet with the given name, compared without regard to
-// case, or nil.
+// case, or nil. A nil sheet and its cells read as empty, and every call on
+// them that can fail says that the workbook has no sheet of that name.
 func (w *Workbook) Sheet(name string) *Sheet {
 	for _, s := range w.sheets {
 		if strings.EqualFold(s.name, name) {

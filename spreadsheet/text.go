@@ -102,7 +102,7 @@ func (w *Workbook) WriteTextContext(ctx context.Context, out io.Writer, _ ...tex
 				if x.kind != kShared && x.kind != kStr && x.kind != kInline {
 					continue
 				}
-				text := Cell{s, Ref{int(r.num), int(x.col)}}.str(x).text
+				text := Cell{s: s, ref: Ref{int(r.num), int(x.col)}}.str(x).text
 				if text == "" {
 					continue
 				}
@@ -148,7 +148,7 @@ func (w *Workbook) NormalizedText(ctx context.Context) ([]textops.Paragraph, err
 					continue
 				}
 				ref := Ref{int(r.num), int(x.col)}
-				if text := (Cell{s, ref}).str(x).text; text != "" {
+				if text := (Cell{s: s, ref: ref}).str(x).text; text != "" {
 					out = append(out, textops.Paragraph{Text: text, Part: s.part.Name(), Offset: offsets[ref.String()], InTable: true})
 				}
 			}

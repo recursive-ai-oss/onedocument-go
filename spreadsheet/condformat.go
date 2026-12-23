@@ -393,6 +393,9 @@ func (s *Sheet) SetConditionalPriority(format, rule, priority int) error {
 
 // RemoveConditionalFormat removes group i of [Sheet.ConditionalFormats].
 func (s *Sheet) RemoveConditionalFormat(i int) error {
+	if s == nil {
+		return noSheet()
+	}
 	groups := s.conditionalGroups()
 	if i < 0 || i >= len(groups) {
 		return invalid("xlsx.conditional-format", "there is no conditional format "+strconv.Itoa(i))

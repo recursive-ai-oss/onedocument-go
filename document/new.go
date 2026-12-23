@@ -26,6 +26,8 @@ const newSettings = `<w:defaultTabStop w:val="720"/><w:characterSpacingControl w
 // New returns a document with one empty paragraph on a US Letter page, the
 // default styles (the theme's Calibri, 11 point), a theme and the settings of a
 // current Word document. Further built-in styles are added with [Styles.AddBuiltIn].
+// [Story.AddParagraph] appends after that empty paragraph; to have text on the
+// first line, set it with the paragraph's SetText.
 func New(opts ...Option) *Document {
 	c := newConfig(opts)
 	pkg := opc.New(opc.WithLimits(c.lim))

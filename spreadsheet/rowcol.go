@@ -326,7 +326,7 @@ func (r Row) Cells() iter.Seq[Cell] {
 			return
 		}
 		for _, c := range x.cells {
-			if !yield(Cell{r.s, Ref{r.n, int(c.col)}}) {
+			if !yield(Cell{s: r.s, ref: Ref{r.n, int(c.col)}}) {
 				return
 			}
 		}

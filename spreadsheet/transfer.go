@@ -515,8 +515,8 @@ func (m *transfer) gapStyles(cells []carried) map[Ref]uint32 {
 		if has[at] {
 			return
 		}
-		src := Cell{m.src, Ref{at.Row - m.dRow, at.Column - m.dCol}}.inheritedStyle()
-		if src != (Cell{m.dst, at}).inheritedStyle() {
+		src := Cell{s: m.src, ref: Ref{at.Row - m.dRow, at.Column - m.dCol}}.inheritedStyle()
+		if src != (Cell{s: m.dst, ref: at}).inheritedStyle() {
 			out[at] = src
 		}
 	}

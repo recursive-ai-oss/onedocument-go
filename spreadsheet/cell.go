@@ -34,7 +34,9 @@ func (t ValueType) String() string {
 	return "unknown"
 }
 
-// Value is the value of a cell. Only the field that goes with Type is set.
+// Value is the value of a cell. Only the field that goes with Type is set; the
+// others are zero, so [Value.AsNumber], [Value.AsText] and [Value.AsBool] tell
+// a zero from a value of another type.
 //
 // It is what a file stores in one cell, so it is a small struct that is read
 // and written without allocating. [calc.Value] is what formulas compute with and
@@ -47,6 +49,21 @@ type Value struct {
 	Text string
 	Bool bool
 }
+
+// AsNumber returns the number, and false for a value that is not a Number.
+func (v Value) AsNumber() (float64, bool) { return v.Number, v.Type == Number }
+
+// AsText returns the text of a String, and false for any other value, error
+// values included.
+func (v Value) AsText() (string, bool) {
+	if v.Type != String {
+		return "", false
+	}
+	return v.Text, true
+}
+
+// AsBool returns the boolean, and false for ok when the value is not a Bool.
+func (v Value) AsBool() (value, ok bool) { return v.Bool, v.Type == Bool }
 
 // FormulaKind says how a formula is stored (ECMA-376 Part 1, 18.18.6).
 type FormulaKind uint8
@@ -85,6 +102,16 @@ type Formula struct {
 type Cell struct {
 	s   *Sheet
 	ref Ref
+	// bad marks a cell asked for by an address that is none.
+	bad bool
+}
+
+// missing says why a cell without a sheet cannot be used.
+func (c Cell) missing() error {
+	if c.bad {
+		return invalid("xlsx.invalid-reference", "there is no cell at that address")
+	}
+	return noSheet()
 }
 
 // Ref returns the address of the cell.
@@ -174,7 +201,8 @@ func isoSerial(s string, system numfmt.DateSystem) (float64, bool) {
 // Type returns the type of the value.
 func (c Cell) Type() ValueType { return c.Value().Type }
 
-// Number returns the value of a numeric cell.
+// Number returns the value of a numeric cell, and false for any other. For a
+// text see [Value.AsText]: name, ok := c.Value().AsText().
 func (c Cell) Number() (float64, bool) {
 	v := c.Value()
 	return v.Number, v.Type == Number
@@ -276,7 +304,7 @@ func parseRuns(p pooled, prefix string, w *Workbook) []TextRun {
 // cell's index in it, adding the cell if need be.
 func (c Cell) ready() (*row, int, error) {
 	if c.s == nil {
-		return nil, 0, invalid("xlsx.invalid-reference", "there is no such cell")
+		return nil, 0, c.missing()
 	}
 	if err := c.s.Load(); err != nil {
 		return nil, 0, err
@@ -285,7 +313,7 @@ func (c Cell) ready() (*row, int, error) {
 		if a.From != c.ref && a.Contains(c.ref) {
 			// A value typed where a formula has spilled takes the cell; the
 			// next calculation shows #SPILL! in the formula's cell.
-			if f, ok := (Cell{c.s, a.From}).Formula(); ok && f.Spill {
+			if f, ok := (Cell{s: c.s, ref: a.From}).Formula(); ok && f.Spill {
 				c.s.unspill(a, c.ref)
 				break
 			}
@@ -466,7 +494,7 @@ func (c Cell) setString(p pooled) error {
 		return &diag.LimitError{Limit: "MaxTextLength", Max: MaxTextLength, Location: c.location()}
 	}
 	if c.s == nil {
-		return invalid("xlsx.invalid-reference", "there is no such cell")
+		return c.missing()
 	}
 	if err := c.s.Load(); err != nil {
 		return err
@@ -502,7 +530,7 @@ func (c Cell) location() diag.Location {
 // SetRichText sets a text value made of runs with their own fonts.
 func (c Cell) SetRichText(runs []TextRun) error {
 	if c.s == nil {
-		return invalid("xlsx.invalid-reference", "there is no such cell")
+		return c.missing()
 	}
 	ss := c.s.wb.strings()
 	prefix := ""
@@ -541,6 +569,9 @@ var errorCodes = []string{"#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#N
 // SetError sets an error value: "#NULL!", "#DIV/0!", "#VALUE!", "#REF!",
 // "#NAME?", "#NUM!", "#N/A" or "#GETTING_DATA".
 func (c Cell) SetError(code string) error {
+	if c.s == nil {
+		return c.missing()
+	}
 	if !slices.Contains(errorCodes, code) {
 		return invalid("xlsx.invalid-error-value", "not an error value: "+code)
 	}
@@ -555,6 +586,9 @@ func (c Cell) SetError(code string) error {
 // short date format, with the time if t has one. Dates before the workbook's
 // first are refused.
 func (c Cell) SetDate(t time.Time) error {
+	if c.s == nil {
+		return c.missing()
+	}
 	if err := c.s.Load(); err != nil {
 		return err
 	}
@@ -625,6 +659,9 @@ func (c Cell) SetFormula(text string) error {
 // SetArrayFormula sets one formula that fills the range, whose top left corner
 // must be the cell.
 func (c Cell) SetArrayFormula(fill Range, text string) error {
+	if c.s == nil {
+		return c.missing()
+	}
 	if !fill.Valid() || fill.From != c.ref {
 		return invalid("xlsx.array-range", "the array range must start at the cell")
 	}
@@ -635,6 +672,9 @@ func (c Cell) SetArrayFormula(fill Range, text string) error {
 const MaxFormulaLength = 8192
 
 func (c Cell) setFormula(f formula, anchor Ref) error {
+	if c.s == nil {
+		return c.missing()
+	}
 	f.text = strings.TrimPrefix(f.text, "=")
 	if f.text == "" && f.kind != DataTableFormula {
 		return invalid("xlsx.empty-formula", "a formula needs text")
@@ -693,7 +733,7 @@ func (c Cell) setFormula(f formula, anchor Ref) error {
 		// The other cells of the range hold results only.
 		for row := fill.From.Row; row <= fill.To.Row; row++ {
 			for col := fill.From.Column; col <= fill.To.Column; col++ {
-				other := Cell{c.s, Ref{row, col}}
+				other := Cell{s: c.s, ref: Ref{row, col}}
 				if x, id := other.get(); other.ref != c.ref && x != nil {
 					ro, j := c.s.data.make(other.ref, 0)
 					if id != 0 {
@@ -714,6 +754,9 @@ func (c Cell) setFormula(f formula, anchor Ref) error {
 // corner of the range its result fills. Excel resizes the range when it
 // calculates.
 func (c Cell) SetSpillFormula(fill Range, text string) error {
+	if c.s == nil {
+		return c.missing()
+	}
 	if err := c.s.Load(); err != nil {
 		return err
 	}
@@ -737,7 +780,7 @@ func (c Cell) SetSpillFormula(fill Range, text string) error {
 // Clear removes the value and formula of the cell, keeping its format.
 func (c Cell) Clear() error {
 	if c.s == nil {
-		return invalid("xlsx.invalid-reference", "there is no such cell")
+		return c.missing()
 	}
 	if err := c.s.Load(); err != nil {
 		return err
@@ -801,7 +844,7 @@ func (s *Sheet) unspill(g Range, keep Ref) {
 			}
 			if x, _ := s.data.lookup(at); x != nil {
 				r, i := s.data.make(at, 0)
-				(Cell{s, at}).setValue(r, i, kEmpty, 0)
+				(Cell{s: s, ref: at}).setValue(r, i, kEmpty, 0)
 			}
 		}
 	}
