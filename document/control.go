@@ -487,8 +487,11 @@ func (c *ContentControl) RemoveBinding() error {
 // formatting, and writes it to the bound data, if the control is bound. The
 // control no longer shows its placeholder. Line feeds separate paragraphs in a
 // block control and break lines elsewhere. It fails with [diag.ErrInvalid] for
-// a control around table rows.
+// a control around table rows, and for text in a picture control.
 func (c *ContentControl) SetText(text string) error {
+	if text != "" && c.Type() == PictureControl {
+		return errPictureText
+	}
 	if err := c.show(text); err != nil {
 		return err
 	}
@@ -740,6 +743,31 @@ type ControlDefinition struct {
 	Binding Binding
 }
 
+// errPictureText reports text for a picture control, which holds a picture and
+// nothing to read: Word repairs a document that has text in one.
+var errPictureText = invalid("docx.control", "a picture control holds a picture, not text")
+
+// errRunRepeat reports a repeating section asked for inside a paragraph, which
+// Word cannot open.
+var errRunRepeat = invalid("docx.control", "a repeating section goes around paragraphs, tables or rows, not inside a paragraph")
+
+func repeats(t ControlType) bool {
+	return t == RepeatingSectionControl || t == RepeatingSectionItemControl
+}
+
+// hasText reports whether a w:t below n, or n itself, holds characters.
+func hasText(n markup.Node) bool {
+	if isW(n, "t") {
+		return n.Text() != ""
+	}
+	for c := range n.Elements() {
+		if hasText(c) {
+			return true
+		}
+	}
+	return false
+}
+
 // wrapControl puts a control around consecutive siblings, first through last,
 // or an empty control at the end of parent where first is zero.
 func (d *Document) wrapControl(part *opc.Part, parent, first, last markup.Node, def ControlDefinition) (*ContentControl, error) {
@@ -755,6 +783,9 @@ func (d *Document) wrapControl(part *opc.Part, parent, first, last markup.Node, 
 		for n := first; ; n = n.NextElement() {
 			if n.IsZero() {
 				return nil, invalid("docx.control", "the content to wrap is not a run of neighbours")
+			}
+			if def.Type == PictureControl && hasText(n) {
+				return nil, errPictureText
 			}
 			moved = append(moved, n)
 			if n == last {
@@ -848,7 +879,16 @@ func (d *Document) wrapControl(part *opc.Part, parent, first, last markup.Node, 
 }
 
 // AddContentControl appends an inline control holding text to the paragraph.
+// A picture control takes no text: pass "" for an empty one, or put one around
+// the run [Paragraph.AddPicture] returns with [Document.WrapRuns]. A repeating
+// section or item cannot be inside a paragraph.
 func (p Paragraph) AddContentControl(def ControlDefinition, text string) (*ContentControl, error) {
+	if def.Type == PictureControl && text != "" {
+		return nil, errPictureText
+	}
+	if repeats(def.Type) {
+		return nil, errRunRepeat
+	}
 	c, err := p.d.wrapControl(p.part, p.node, markup.Node{}, markup.Node{}, def)
 	if err != nil || text == "" {
 		return c, err
@@ -858,8 +898,12 @@ func (p Paragraph) AddContentControl(def ControlDefinition, text string) (*Conte
 	return c, err
 }
 
-// AddContentControl appends a block control holding a paragraph of text.
+// AddContentControl appends a block control holding a paragraph of text. A
+// picture control takes no text; see [Document.WrapBlocks].
 func (c container) AddContentControl(def ControlDefinition, text string) (*ContentControl, error) {
+	if def.Type == PictureControl && text != "" {
+		return nil, errPictureText
+	}
 	control, err := c.d.wrapControl(c.part, c.node, markup.Node{}, markup.Node{}, def)
 	if err != nil {
 		return nil, err
@@ -870,10 +914,14 @@ func (c container) AddContentControl(def ControlDefinition, text string) (*Conte
 }
 
 // WrapRuns puts a control around the runs from first through last, which must
-// have the same parent.
+// have the same parent. A picture control takes only runs without text, and a
+// repeating section or item cannot be put around runs.
 func (d *Document) WrapRuns(def ControlDefinition, first, last Run) (*ContentControl, error) {
 	if first.IsZero() || last.IsZero() || first.node.Parent() != last.node.Parent() {
 		return nil, invalid("docx.control", "the runs are not neighbours")
+	}
+	if repeats(def.Type) {
+		return nil, errRunRepeat
 	}
 	return d.wrapControl(first.p.part, markup.Node{}, first.node, last.node, def)
 }

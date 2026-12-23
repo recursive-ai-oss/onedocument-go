@@ -187,8 +187,13 @@ func TestContentControls(t *testing.T) {
 			StoreItemID: "{6C3C8BC8-F283-45AE-878A-BAB7291924A1}"}},
 		{Type: document.RepeatingSectionControl},
 	}
+	body, _ := d.Body()
 	for _, def := range defs {
-		if _, err := p.AddContentControl(def, "x"); err != nil {
+		add := p.AddContentControl
+		if def.Type == document.RepeatingSectionControl {
+			add = body.AddContentControl
+		}
+		if _, err := add(def, "x"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -283,5 +288,48 @@ func TestProtection(t *testing.T) {
 	}
 	if s := d.Settings(); !s.TrackRevisions || s.Zoom != 120 {
 		t.Errorf("%+v", s)
+	}
+}
+
+func TestPictureControlHoldsNoText(t *testing.T) {
+	d, p := example("x")
+	body, _ := d.Body()
+	def := document.ControlDefinition{Type: document.PictureControl}
+	if _, err := p.AddContentControl(def, "content"); !errors.Is(err, diag.ErrInvalid) {
+		t.Errorf("inline: %v", err)
+	}
+	if _, err := body.AddContentControl(def, "content"); !errors.Is(err, diag.ErrInvalid) {
+		t.Errorf("block: %v", err)
+	}
+	r, _ := p.AddRun("words")
+	if _, err := d.WrapRuns(def, r, r); !errors.Is(err, diag.ErrInvalid) {
+		t.Errorf("around text: %v", err)
+	}
+	c, err := p.AddContentControl(def, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetText("content"); !errors.Is(err, diag.ErrInvalid) {
+		t.Errorf("set: %v", err)
+	}
+	if x := string(body.Node().XML()); strings.Contains(x, "content") || strings.Count(x, "sdtPr") != 2 {
+		t.Errorf("a refused call changed the document: %s", x)
+	}
+}
+
+func TestRepeatingSectionStaysOutOfParagraphs(t *testing.T) {
+	d, p := example("x")
+	r, _ := p.AddRun("item")
+	for _, typ := range []document.ControlType{document.RepeatingSectionControl, document.RepeatingSectionItemControl} {
+		def := document.ControlDefinition{Type: typ}
+		if _, err := p.AddContentControl(def, "item"); !errors.Is(err, diag.ErrInvalid) {
+			t.Errorf("%v in a paragraph: %v", typ, err)
+		}
+		if _, err := d.WrapRuns(def, r, r); !errors.Is(err, diag.ErrInvalid) {
+			t.Errorf("%v around runs: %v", typ, err)
+		}
+	}
+	if all, _ := d.ContentControls(); len(all) != 0 {
+		t.Errorf("a refused call changed the document: %d controls", len(all))
 	}
 }
