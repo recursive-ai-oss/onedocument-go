@@ -25,6 +25,7 @@ type story struct {
 
 	emptied []markup.Node // paragraphs a merge field left nothing in
 	boxAt   int           // the record the last text box began at
+	inCode  int           // how many field codes the field being evaluated stands in
 }
 
 // run merges the fields below root.
@@ -237,6 +238,9 @@ func cut(b, e markup.Node) error {
 
 // replace puts the result of a field where the field stood.
 func (s *story) replace(f *field, o outcome) error {
+	if len(o.blocks) > 0 {
+		return s.replaceWithBlocks(f, o.blocks)
+	}
 	segments := s.segments(o.result)
 	for _, g := range segments {
 		if err := s.m.spend(len(g.xml) + len(g.pPr)); err != nil {

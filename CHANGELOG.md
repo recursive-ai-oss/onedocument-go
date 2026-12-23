@@ -11,7 +11,8 @@ The first release: a pure-Go library for Word, Excel and PowerPoint documents.
 - Formulas and recalculation, pivot tables, fields and tracked changes. A
   formula shared by or filled into many cells is evaluated without being
   copied for each (`calc.Evaluator.EvalShifted`).
-- Templates for all three kinds of document, and mail merge.
+- Templates for all three kinds of document, and mail merge, with address
+  blocks, greeting lines, `COMPARE` and database tables from rows you supply.
 - Layout and rendering to PDF (tagged), SVG and pictures, including charts,
   SmartArt, equations, cell patterns and gradients. Render results and loss
   reports name every font that was replaced by another.

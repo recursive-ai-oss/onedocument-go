@@ -30,7 +30,9 @@ type merger struct {
 	references     map[[2]string]bool    // the kinds and types of header and footer references
 	seeds          ids
 	keepBlankLines bool
-	mapped         map[string]string // data column by mapped name, in lower case
+	mapped         map[string]string        // data column by mapped name, as partKey gives it
+	dynamic        *bool                    // w:dynamicAddress of the field map, when it says
+	queried        map[DatabaseQuery]*Table // answers of DATABASE fields with \o
 }
 
 type headerPart struct {
@@ -194,16 +196,7 @@ func newMerger(src []byte, data any, cfg config) (*merger, error) {
 			if !kind.IsZero() && wAttr(kind, "val") == "catalog" && m.cfg.mode == SingleDocument {
 				m.cfg.mode = Directory
 			}
-			// \m names a field by the name it is mapped to (ECMA-376 Part 1,
-			// 17.14.15).
-			for n := range doc.Root().Child(nsW, "mailMerge").Child(nsW, "odso").Elements() {
-				if isW(n, "fieldMapData") {
-					column := wAttr(n.Child(nsW, "name"), "val")
-					if to := wAttr(n.Child(nsW, "mappedName"), "val"); to != "" && column != "" {
-						m.mapped[strings.ToLower(to)] = column
-					}
-				}
-			}
+			m.readFieldMap(doc.Root().Child(nsW, "mailMerge").Child(nsW, "odso"))
 			x := doc.Root().Child(nsW, "mailMerge").Child(nsW, "doNotSuppressBlankLines")
 			if !x.IsZero() {
 				v := wAttr(x, "val")

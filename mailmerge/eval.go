@@ -130,7 +130,7 @@ func words(code []atom) []word {
 		}
 		if len(out) == 1 {
 			switch strings.ToUpper(plain(out[0].atoms)) {
-			case "IF", "NEXTIF", "SKIPIF":
+			case "IF", "NEXTIF", "SKIPIF", "COMPARE":
 				comparison = true
 			}
 		}
@@ -188,7 +188,7 @@ func parseCode(atoms []atom) code {
 		switch {
 		case w.name == 0:
 			c.args = append(c.args, w.atoms)
-		case w.name == 'b' || w.name == 'f' || w.name == '#' || w.name == '@' || w.name == '*' || w.name == 'd':
+		case strings.ContainsRune(argumentSwitches(c.name), w.name):
 			if i+1 < len(list) && list[i+1].name == 0 {
 				i++
 				c.switches[w.name] = append(c.switches[w.name], plain(list[i].atoms))
@@ -200,6 +200,17 @@ func parseCode(atoms []atom) code {
 		}
 	}
 	return c
+}
+
+// argumentSwitches are the switches of a field that take an argument.
+func argumentSwitches(field string) string {
+	switch field {
+	case "ADDRESSBLOCK", "GREETINGLINE":
+		return "cefl#@*"
+	case "DATABASE":
+		return "bcdflst#@*"
+	}
+	return "bf#@*d"
 }
 
 func (c code) last(name rune) string {
@@ -229,6 +240,8 @@ type outcome struct {
 	keep   bool // the field stays as it is
 	result []atom
 	merge  bool // a merge field, for the removal of blank lines
+	// blocks are paragraphs and tables that take the place of the field.
+	blocks []string
 }
 
 // lookup finds the value a merge field names in the record the pass stands on.
@@ -273,14 +286,16 @@ func (s *story) evaluate(f *field) (outcome, error) {
 	var replaced []inner
 	base := f.resultRPr
 	if !f.simple.IsZero() {
-		atoms = chars(wAttr(f.simple, "instr"), f.resultRPr)
+		atoms = chars(lines(wAttr(f.simple, "instr")), f.resultRPr)
 	}
 	for _, c := range f.code {
 		switch {
 		case c.brk:
 			atoms = append(atoms, atom{kind: breakAtom, pPr: c.pPr})
 		case c.field != nil:
+			s.inCode++
 			o, err := s.evaluate(c.field)
+			s.inCode--
 			if err != nil || s.pass.skipped {
 				return outcome{keep: true}, err
 			}
@@ -291,7 +306,7 @@ func (s *story) evaluate(f *field) (outcome, error) {
 			replaced = append(replaced, inner{c.field, o.result, len(atoms)})
 			atoms = append(atoms, atom{kind: groupAtom, group: o.result})
 		case isW(c.node, "instrText"):
-			atoms = append(atoms, chars(c.node.Text(), c.rPr)...)
+			atoms = append(atoms, chars(lines(c.node.Text()), c.rPr)...)
 		case isW(c.node, "tab"):
 			atoms = append(atoms, atom{kind: objectAtom, rPr: c.rPr, xml: string(c.node.XML()), text: "\t"})
 		default:
@@ -350,7 +365,10 @@ func (s *story) evaluate(f *field) (outcome, error) {
 		out := outcome{merge: true}
 		name := c.arg(0)
 		if _, mapped := c.switches['m']; mapped {
-			if column, ok := m.mapped[strings.ToLower(name)]; ok {
+			if column, ok := m.column(name); ok {
+				if column == "" {
+					return out, nil
+				}
 				name = column
 			}
 		}
@@ -488,14 +506,88 @@ func (s *story) evaluate(f *field) (outcome, error) {
 	case "=":
 		if _, ok := find(atoms, isGroup); ok {
 			if _, live := find(atoms, isLive); !live {
-				if v, ok := formula(plain(atoms)); ok {
+				if v, ok := formula(expression(atoms)); ok {
 					return text(wordfield.Number(v)), nil
 				}
 			}
 		}
 		return keep()
-	case "ADDRESSBLOCK", "GREETINGLINE", "DATABASE", "MERGEBARCODE", "COMPARE":
-		m.report("mailmerge.field-unsupported", diag.Dropped, s.name, at, c.name+" fields are left as written")
+	case "COMPARE":
+		// ECMA-376 Part 1, 17.16.5.10: the result is 1 or 0.
+		if len(c.args) < 3 {
+			malformed("COMPARE needs a comparison")
+			return keep()
+		}
+		for _, operand := range c.args[:3] {
+			if _, live := find(operand, isLive); live {
+				return keep()
+			}
+		}
+		met, ok := wordfield.Compare(c.arg(0), c.arg(1), c.arg(2))
+		if !ok {
+			malformed("COMPARE has no operator " + c.arg(1))
+			return keep()
+		}
+		result := 0.0
+		if met {
+			result = 1
+		}
+		return text(wordfield.Number(result)), nil
+	case "ADDRESSBLOCK", "GREETINGLINE":
+		if _, live := find(atoms, isLive); live || c.broken {
+			if c.broken {
+				malformed(c.name + " lacks the argument of a switch")
+			}
+			return keep()
+		}
+		record, has, err := s.pass.record()
+		if err != nil || !has {
+			return outcome{merge: true}, err
+		}
+		parts := &parts{m: m, record: record}
+		var result string
+		if c.name == "ADDRESSBLOCK" {
+			result = parts.addressBlock(c)
+		} else {
+			result = parts.greetingLine(c)
+		}
+		if parts.err != nil {
+			return outcome{}, parts.err
+		}
+		if parts.asked && !parts.found {
+			m.report("mailmerge.field-missing", diag.Repaired, s.name, at, "the record has none of the parts "+c.name+" asks for")
+		}
+		if len(result) > maxVariable {
+			return outcome{}, &diag.LimitError{Limit: "MaxFieldText", Max: maxVariable, Location: diag.Location{Part: s.name}}
+		}
+		out := text(wordfield.Text(result))
+		out.merge = true
+		return out, nil
+	case "DATABASE":
+		_, live := find(atoms, isLive)
+		switch {
+		case m.cfg.database == nil:
+			m.report("mailmerge.field-unsupported", diag.Dropped, s.name, at, "DATABASE fields are left as written without WithDatabase")
+			return keep()
+		case c.broken:
+			malformed("DATABASE lacks the argument of a switch")
+			return keep()
+		case live || s.inCode > 0 || !inParagraph(f):
+			// A table cannot stand in a field code, a link or a content control.
+			m.report("mailmerge.field-unsupported", diag.Dropped, s.name, at, "a DATABASE field that cannot become a table is left as written")
+			return keep()
+		}
+		blocks, ok, err := s.database(f, c, base)
+		if err != nil {
+			return outcome{}, err
+		}
+		if !ok {
+			m.report("mailmerge.field-unsupported", diag.Dropped, s.name, at, "the query of a DATABASE field was not answered")
+			return keep()
+		}
+		return outcome{merge: true, blocks: blocks}, nil
+	case "MERGEBARCODE", "DISPLAYBARCODE":
+		m.report("mailmerge.field-unsupported", diag.Dropped, s.name, at, "no barcode is drawn for a "+c.name+" field, which stays a field")
 		return keep()
 	}
 	return keep()
@@ -511,7 +603,6 @@ var formulaFunctions = []string{"ABS", "AND", "AVERAGE", "COUNT", "FALSE", "IF",
 func formula(instruction string) (float64, bool) {
 	expr := strings.TrimPrefix(strings.TrimSpace(instruction), "=")
 	expr, _, _ = strings.Cut(expr, `\`)
-	expr = strings.ReplaceAll(expr, ",", "")
 	if len(expr) > 1024 {
 		return 0, false
 	}
@@ -530,6 +621,43 @@ func formula(instruction string) (float64, bool) {
 	}
 	f, code := calc.ToNumber(v, calc.NumberContext{})
 	return f, code == 0
+}
+
+// lines turns the carriage returns that separate the lines of a switch argument
+// into line feeds.
+func lines(instruction string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(instruction, "\r\n", "\n"), "\r", "\n")
+}
+
+// expression is the code of a formula field as text, with the thousands
+// separators taken out of its numbers. The commas between the arguments of a
+// function stay.
+func expression(atoms []atom) string {
+	var b strings.Builder
+	depth := 0
+	for _, a := range atoms {
+		if a.kind == groupAtom {
+			v := plain(a.group)
+			if _, ok := wordfield.ParseNumber(v); ok {
+				v = strings.ReplaceAll(v, ",", "")
+			}
+			b.WriteString(v)
+			continue
+		}
+		v := plain([]atom{a})
+		switch v {
+		case "(":
+			depth++
+		case ")":
+			depth--
+		case ",":
+			if depth <= 0 {
+				continue
+			}
+		}
+		b.WriteString(v)
+	}
+	return b.String()
 }
 
 // quotedAt reports whether position i of a code stands inside quotes.

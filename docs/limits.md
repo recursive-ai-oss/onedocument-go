@@ -27,9 +27,14 @@ What this library does not do, or does differently from Office.
 
 - `UpdateFields` computes the fields its documentation lists, with switches in
   US English. Others keep their stored results.
-- Mail merge formats numbers and dates in US English. `ADDRESSBLOCK`,
-  `GREETINGLINE`, `DATABASE`, `MERGEBARCODE` and `COMPARE` stay as written and
-  are reported.
+- Mail merge formats numbers and dates in US English. `MERGEBARCODE` and
+  `DISPLAYBARCODE` draw no barcode and are reported. `DATABASE` runs no query:
+  it stays as written unless `mailmerge.WithDatabase` supplies the rows, and the
+  table formats numbered by `\l` are not reproduced.
+- `ADDRESSBLOCK` orders an address by country (`\d`) for the countries whose
+  orders are listed in `mailmerge`; others keep the order of the field's format,
+  and a part that a country's order has no place for is left out.
+  `\l` translates nothing.
 
 ## Layout and rendering
 

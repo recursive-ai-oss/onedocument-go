@@ -116,6 +116,11 @@ for i, file := range result.Documents {
 records. Numbers and dates are formatted in US English. The data source that the
 document names is never opened.
 
+`ADDRESSBLOCK` and `GREETINGLINE` find names and addresses by the document's
+column mapping or by usual member names, and `mailmerge.WithFieldMap` says it
+outright. `DATABASE` fields become tables when `mailmerge.WithDatabase` supplies
+the rows.
+
 ## Untrusted templates and data
 
 Both may be untrusted. `template.Limits` bounds rows, loop iterations, nesting

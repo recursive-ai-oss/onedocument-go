@@ -15,20 +15,74 @@
 //	}
 //	fmt.Println(len(result.Documents))
 //
-// The fields evaluated are MERGEFIELD with its switches, IF, NEXT, NEXTIF,
-// SKIPIF, MERGEREC, MERGESEQ, SET, REF, ASK, FILLIN and QUOTE, nested in one
+// The fields evaluated are MERGEFIELD with its switches, IF, COMPARE, NEXT,
+// NEXTIF, SKIPIF, MERGEREC, MERGESEQ, SET, REF, ASK, FILLIN, QUOTE,
+// ADDRESSBLOCK, GREETINGLINE and, given [WithDatabase], DATABASE, nested in one
 // another, with numbers, dates and text formatted by \#, \@ and \* in US
 // English. A formula field (=) holding merge fields is computed when it is
 // plain arithmetic. A value of type []byte that holds a PNG, JPEG, GIF or BMP
 // image is put in as a picture, by MERGEFIELD or by an INCLUDEPICTURE around
-// one. ADDRESSBLOCK, GREETINGLINE, DATABASE, MERGEBARCODE and COMPARE stay as
-// written and are reported. Every other field, such as PAGE, stays a field.
+// one. MERGEBARCODE and DISPLAYBARCODE stay fields and are reported. Every other
+// field, such as PAGE, stays a field.
 // Nothing is read from disk or the network: the data source the document
 // names is never opened, and the merged documents do not refer to it.
 //
 // Each record's pages have its own headers, footers and footnotes. A
 // paragraph that held only merge fields which all came out empty is removed,
 // unless the document's settings ask for blank lines to be kept.
+//
+// # Addresses and greetings
+//
+// ADDRESSBLOCK and GREETINGLINE (ECMA-376 Part 1, 17.16.5.1 and 17.16.5.24)
+// ask for parts by the names Word gives them: Courtesy Title, First Name,
+// Middle Name, Last Name, Suffix, Nickname (each also after "Spouse/Partner"),
+// Company, Address 1, Address 2, City, State, Postal Code and Country or
+// Region. A part is read from the member of the record that [WithFieldMap]
+// names; else from the column the document's mail merge settings map it to
+// (w:fieldMapData, 17.14.15), if the record has it; else from a member with a
+// usual name for it, such as "given name", "surname", "street", "zip" or
+// "country". A part that is empty takes with it the text that the format ties
+// to it, and lines left empty are dropped.
+//
+// The switches of the two fields are those Word writes: for ADDRESSBLOCK \f
+// (the format), \c (0 leaves the country out, 1 puts it in, 2 puts it in unless
+// it is one that an \e names), \e (more than one may be given), \d and \l; for
+// GREETINGLINE \f (the format), \e (the text for a record that lacks a title,
+// nickname, first or last name the format uses) and \l. The standard calls both
+// of the last two \c, which is read too.
+//
+// Parts are written as the data has them; \l translates nothing. An address is
+// ordered as \f says. With \d, or w:dynamicAddress set, the street, city, state
+// and postal code are ordered as is usual in the country of the record, and
+// without \f as is usual in the country of the language of \l, or else in the
+// United States.
+//
+// The orders follow what the Universal Postal Union and the postal operators
+// publish. They are held for Argentina, Australia, Austria, Belgium, Brazil,
+// Bulgaria, Canada, Chile, China, Colombia, Croatia, Cyprus, Czechia, Denmark,
+// Estonia, Finland, France, Germany, Greece, Hong Kong, Hungary, Iceland,
+// India, Indonesia, Ireland, Israel, Italy, Japan, Latvia, Lithuania,
+// Luxembourg, Malaysia, Malta, Mexico, the Netherlands, New Zealand, Norway,
+// the Philippines, Poland, Portugal, Romania, Singapore, Slovakia, Slovenia,
+// South Africa, South Korea, Spain, Sweden, Switzerland, Taiwan, Thailand,
+// Turkey, Ukraine, the United Kingdom, the United States and Vietnam. A country
+// is recognised by its English name, its own names or its ISO 3166-1 codes. An
+// address for another country keeps the order of \f. A part that a country's
+// order has no place for, such as a state in Germany, is left out. China, Hong
+// Kong, Japan, South Korea and Taiwan have a second order for an address written
+// in Chinese, Japanese or Korean. Before a postal code that starts with a digit
+// go the letters that Croatia (HR-), Cyprus (CY-), Latvia (LV-), Lithuania
+// (LT-) and Luxembourg (L-) write there.
+//
+// # Databases
+//
+// No query is ever run here. A DATABASE field (17.16.5.12) stays as written
+// unless [WithDatabase] supplies the rows, which then become a table, with the
+// column names as headings for \h and only the records from \f to \t. The table
+// formats that \l numbers are not reproduced: without \l the table has plain
+// borders, with it only the borders (1), autofit (16) and repeated heading row
+// (32) that \b asks for are applied. From 62 columns on the rows are
+// paragraphs with tabs.
 //
 // # Data
 //
@@ -88,6 +142,8 @@ type config struct {
 	first      int
 	last       int
 	filter     func(number int, field func(name string) (string, bool)) bool
+	fieldMap   map[string]string // data member by the key of a part
+	database   func(context.Context, DatabaseQuery) (*Table, error)
 }
 
 // Option configures a merge.
