@@ -85,16 +85,17 @@ func (p *Painter) smartArt(o *Objects, relIDs markup.Node, box layout.Rect) bool
 		r = &drawing.Resolver{}
 	}
 	options := []smartart.Option{smartart.WithFonts(p.cfg.Fonts), smartart.WithOrigin(box.X, box.Y),
+		smartart.WithRegeneration(p.cfg.Diagrams),
 		smartart.WithColors(func(c drawing.Color) string { return hexOf(c, r.Colors(drawing.Color{})) })}
 	if r.Theme != nil {
 		options = append(options, smartart.WithFontScheme(r.Theme.Fonts))
 	}
-	diagram, err := frame.Diagram()
-	if err != nil {
-		return false
+	var result *smartart.Result
+	if diagram, err := frame.Diagram(); err == nil {
+		result, _ = diagram.ShapesContext(p.ctx, box.Width, box.Height, options...)
 	}
-	result, err := diagram.ShapesContext(p.ctx, box.Width, box.Height, options...)
-	if err != nil || result.Source == smartart.NoSource {
+	p.ReportDiagram(relIDs.Parent(), result)
+	if result == nil || result.Source == smartart.NoSource {
 		return false
 	}
 	for _, s := range result.Shapes {

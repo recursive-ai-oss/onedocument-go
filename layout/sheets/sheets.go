@@ -56,6 +56,8 @@ type config struct {
 	maxPages int
 	hidden   bool
 	now      time.Time
+	sheets   []string
+	fileName string
 }
 
 // Option configures [Layout].
@@ -79,6 +81,18 @@ func WithHiddenSheets() Option { return option(func(c *config) { c.hidden = true
 // footers print and that conditional formats about dates see. Without it the
 // codes print nothing and such rules do not apply: layout never reads the clock.
 func WithTime(t time.Time) Option { return option(func(c *config) { c.now = t }) }
+
+// WithSheets lays out only the sheets with these names, hidden ones among them,
+// in the order of the workbook. Layout fails with [diag.ErrInvalid] for a name
+// the workbook has no sheet of. Without names it lays out all that print.
+//
+// [diag.ErrInvalid]: recursiveai.org/go/onedocument/diag.ErrInvalid
+func WithSheets(names ...string) Option { return option(func(c *config) { c.sheets = names }) }
+
+// WithFileName sets what the &F code of headers and footers prints, and leaves
+// &Z, the folder, empty. An empty name is that of the file the workbook was
+// opened from.
+func WithFileName(name string) Option { return option(func(c *config) { c.fileName = name }) }
 
 // Result is a laid-out workbook. It is not changed after it is returned.
 type Result struct {
@@ -138,8 +152,20 @@ func LayoutContext(ctx context.Context, w *spreadsheet.Workbook, options ...Opti
 	// many pages there are.
 	var plans []*plan
 	total := 0
+	chosen := map[*spreadsheet.Sheet]bool{}
+	for _, name := range c.sheets {
+		s := w.Sheet(name)
+		if s == nil {
+			return nil, diag.NewError(diag.ErrInvalid, "layout.sheet", diag.Location{}, "the workbook has no sheet of a name asked for")
+		}
+		chosen[s] = true
+	}
 	for s := range w.Sheets() {
-		if s.Visibility() != spreadsheet.Visible && !c.hidden {
+		if len(c.sheets) > 0 {
+			if !chosen[s] {
+				continue
+			}
+		} else if s.Visibility() != spreadsheet.Visible && !c.hidden {
 			continue
 		}
 		if err := ctx.Err(); err != nil {

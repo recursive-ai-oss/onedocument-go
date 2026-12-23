@@ -12,6 +12,7 @@ import (
 
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/internal/embedfonts"
 	"recursiveai.org/go/onedocument/internal/pagesink"
 	"recursiveai.org/go/onedocument/internal/rtfread"
 	"recursiveai.org/go/onedocument/layout"
@@ -48,6 +49,12 @@ func paint(ctx context.Context, d *document.Document, options []render.Option) (
 	stories, err := d.Stories()
 	if err != nil {
 		return nil, err
+	}
+	// The fonts the document embeds draw its charts and diagrams too.
+	refused := false
+	if !c.NoEmbeddedFonts {
+		c.Fonts, refused = embedfonts.Prefer(d, c.Fonts)
+		options = append(slices.Clip(options), render.WithFonts(c.Fonts))
 	}
 	parts := map[*markup.Document]*opc.Part{}
 	for _, s := range stories {
@@ -91,6 +98,9 @@ func paint(ctx context.Context, d *document.Document, options []render.Option) (
 			links:   map[markup.Node]map[markup.Node]string{}, headings: map[markup.Node]bool{},
 			headers: map[markup.Node][]bool{}, rows: map[cellKey]int{}}
 		b.p.Describe(title, language)
+		if refused {
+			b.p.Report(render.EmbeddedFontRefused)
+		}
 	}
 	start()
 	// Pages are taken from layout one by one when they are written one by one.
@@ -101,7 +111,9 @@ func paint(ctx context.Context, d *document.Document, options []render.Option) (
 			b.page(page.(*flow.Page), background)
 		}, Reset: start})
 	}
-	laid, err := flow.LayoutContext(layoutContext, d, flow.WithFonts(c.Fonts), flow.WithMaxPages(c.MaxPages))
+	laid, err := flow.LayoutContext(layoutContext, d, flow.WithFonts(c.Fonts), flow.WithMaxPages(c.MaxPages),
+		// The fonts of the document are in the set already, or are not wanted.
+		flow.WithoutEmbeddedFonts())
 	if err != nil {
 		return nil, err
 	}

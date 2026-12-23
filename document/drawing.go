@@ -3,6 +3,7 @@ package document
 import (
 	"encoding/binary"
 	"iter"
+	"strconv"
 	"strings"
 
 	"recursiveai.org/go/onedocument/markup"
@@ -33,6 +34,19 @@ const (
 	WrapTopAndBottom
 )
 
+// RelativeSize is a side of a floating drawing stated as a share of something on
+// its page, as Word 2010 and later write it (wp14:sizeRelH and sizeRelV,
+// [MS-DOCX]). The zero value is none, and the extent holds.
+type RelativeSize struct {
+	// RelativeFrom is what the share is of: "page", "margin", "insideMargin",
+	// "outsideMargin", and for a width "leftMargin" or "rightMargin", for a
+	// height "topMargin" or "bottomMargin".
+	RelativeFrom string
+	// Percent is the share in thousandths of a percent: 50000 is half. Zero or
+	// less leaves the extent.
+	Percent int
+}
+
 // Drawing is a DrawingML picture or shape in a run (wp:inline or wp:anchor).
 type Drawing struct {
 	// Floating reports an anchored drawing, positioned on the page rather
@@ -49,7 +63,10 @@ type Drawing struct {
 
 	// The rest applies to floating drawings.
 	Horizontal, Vertical Offset
-	Wrap                 WrapKind
+	// RelativeWidth and RelativeHeight, where set, take the place of Width and
+	// Height on the page.
+	RelativeWidth, RelativeHeight RelativeSize
+	Wrap                          WrapKind
 	// WrapText is the side text flows on: "bothSides", "left", "right" or
 	// "largest".
 	WrapText                                                 string
@@ -112,6 +129,14 @@ func newDrawing(d *Document, part *opc.Part, drawing markup.Node) (Drawing, bool
 	if h := emuAttr(n, "relativeHeight"); h > 0 && h <= 0xffffffff {
 		g.ZOrder = uint32(h)
 	}
+	for c := range n.Elements() {
+		switch {
+		case c.Is(nsWP14, "sizeRelH"):
+			g.RelativeWidth = relativeSize(c, "pctWidth")
+		case c.Is(nsWP14, "sizeRelV"):
+			g.RelativeHeight = relativeSize(c, "pctHeight")
+		}
+	}
 	for c := range kids(n) {
 		switch c.LocalName() {
 		case "extent":
@@ -142,6 +167,21 @@ func newDrawing(d *Document, part *opc.Part, drawing markup.Node) (Drawing, bool
 		}
 	}
 	return g, true
+}
+
+const nsWP14 = "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing"
+
+func relativeSize(n markup.Node, child string) RelativeSize {
+	r := RelativeSize{}
+	r.RelativeFrom, _ = n.Attr("", "relativeFrom")
+	for c := range n.Elements() {
+		if c.LocalName() == child {
+			if v, err := strconv.Atoi(strings.TrimSpace(c.Text())); err == nil {
+				r.Percent = v
+			}
+		}
+	}
+	return r
 }
 
 func offsetOf(n markup.Node) Offset {

@@ -10,6 +10,7 @@ import (
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/presentation"
+	"recursiveai.org/go/onedocument/smartart"
 )
 
 // Object is the Source of the blocks of a shape: the shape as it looks on the
@@ -21,12 +22,16 @@ type Object struct {
 	Slide *presentation.Slide
 	// Look is the appearance of the shape, colours absolute.
 	Look drawing.Shape
-	// Box is where the shape is before it is turned about its centre.
+	// Box is where the shape is before it is turned about its centre, with the
+	// height that fitting its text gave it (see [WithAutofit]).
 	Box layout.Rect
 	// Rotation is clockwise, in 60000ths of a degree, and comes after the flips.
 	// Both include those of the groups around the shape.
 	Rotation     int32
 	FlipH, FlipV bool
+	// Diagram says how the shapes of a SmartArt diagram were made; nil for a
+	// shape that is none, or a diagram that could not be read.
+	Diagram *smartart.Result
 }
 
 // Cell is the Source of the blocks of a table cell. Its fill and borders come
@@ -200,8 +205,6 @@ func (b *builder) shapeText(page *layout.Canvas, obj *Object, text presentation.
 		return nil
 	}
 	props := text.Body
-	area := b.textArea(obj)
-	inner := inset(area, props)
 	turn := int32(props.Rotation.Value) % layout.FullTurn
 	if !props.Upright.Value {
 		turn = (turn + obj.Rotation) % layout.FullTurn
@@ -209,6 +212,11 @@ func (b *builder) shapeText(page *layout.Canvas, obj *Object, text presentation.
 			turn = (turn + layout.FullTurn/2) % layout.FullTurn
 		}
 	}
+	if err := b.autofit(obj, &text, turned(props)); err != nil {
+		return err
+	}
+	// The box may have changed.
+	inner := inset(b.textArea(obj), props)
 	block := &layout.Block{Source: obj}
 	lines, fills, err := b.body(text, inner, block)
 	if err != nil {

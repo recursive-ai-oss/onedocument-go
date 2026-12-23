@@ -34,6 +34,12 @@ type anchor struct {
 
 	w, h     layout.Length
 	hor, ver axis
+	// relW and relH, where set, size the object from its page.
+	relW, relH document.RelativeSize
+	// box is the text of a text box, kept to be set again in a box of another
+	// size.
+	box *textBox
+
 	// simple places the object at sx, sy on the page.
 	simple bool
 	sx, sy layout.Length
@@ -96,6 +102,7 @@ func (b *builder) drawingAnchor(g document.Drawing, pos int) (*anchor, error) {
 		distT: max(0, fromEMU(g.DistanceTop)), distB: max(0, fromEMU(g.DistanceBottom)),
 		distL: max(0, fromEMU(g.DistanceLeft)), atR: max(0, fromEMU(g.DistanceRight)),
 		behind: g.BehindText, inCell: g.LayoutInCell, z: g.ZOrder,
+		relW: g.RelativeWidth, relH: g.RelativeHeight,
 	}
 	space := node.NamespaceURI()
 	if v, _ := node.Attr("", "simplePos"); v == "1" || v == "true" {
@@ -170,16 +177,78 @@ func (b *builder) textBox(a *anchor, s *document.Story, inset [4]layout.Length, 
 	if err != nil {
 		return err
 	}
-	frags, height := stack(blocks, max(layout.Point, a.w-inset[0]-inset[2]))
+	a.box = &textBox{blocks: blocks, inset: inset, valign: valign}
+	a.setBox()
+	return nil
+}
+
+// textBox is the text of a box before it is set in it.
+type textBox struct {
+	blocks []block
+	inset  [4]layout.Length
+	valign string
+}
+
+// setBox sets the text of a box in the size the object has.
+func (a *anchor) setBox() {
+	inset := a.box.inset
+	frags, height := stack(a.box.blocks, max(layout.Point, a.w-inset[0]-inset[2]))
 	free := a.h - inset[1] - inset[3] - height
 	a.frags, a.textX, a.textY = frags, inset[0], inset[1]
-	switch valign {
+	switch a.box.valign {
 	case "ctr":
 		a.textY += free / 2
 	case "b":
 		a.textY += free
 	}
-	return nil
+}
+
+// resize gives an object that is sized from its page the size it has on the
+// page of r ([MS-DOCX], wp14:sizeRelH and sizeRelV).
+func (a *anchor) resize(r region) {
+	if a.relW.Percent <= 0 && a.relH.Percent <= 0 {
+		return
+	}
+	p := r.page
+	odd := p.printed%2 == 1
+	share := func(rel document.RelativeSize, size, page, start, end, inside, outside layout.Length) layout.Length {
+		if rel.Percent <= 0 {
+			return size
+		}
+		var base layout.Length
+		switch rel.RelativeFrom {
+		case "page":
+			base = page
+		case "margin":
+			base = page - start - end
+		case "leftMargin", "topMargin":
+			base = start
+		case "rightMargin", "bottomMargin":
+			base = end
+		case "insideMargin":
+			base = inside
+		case "outsideMargin":
+			base = outside
+		default:
+			return size
+		}
+		return clamp(min(max(0, base), maxExtent) * layout.Length(min(rel.Percent, 10_000_000)) / 100000)
+	}
+	left, right := r.left, p.Width-r.right
+	inside, outside := left, right
+	if !odd {
+		inside, outside = right, left
+	}
+	w := share(a.relW, a.w, p.Width, left, right, inside, outside)
+	// Inside is the top margin and outside the bottom one.
+	h := share(a.relH, a.h, p.Height, r.top, p.Height-r.bottom, r.top, p.Height-r.bottom)
+	if w == a.w && h == a.h {
+		return
+	}
+	a.w, a.h = w, h
+	if a.box != nil {
+		a.setBox()
+	}
 }
 
 // cssLength reads a length of a VML style, such as "12pt" or "1.5in"; def where
@@ -575,6 +644,7 @@ func (f *flow) region() region {
 
 // float puts an object on the page. wraps says whether text keeps out of it.
 func (f *flow) float(a *anchor, r region, wraps bool) {
+	a.resize(r)
 	box := a.place(r)
 	// An object placed from the text stays on its page.
 	if a.inText() && box.Y+box.Height > f.page.Height {

@@ -15,7 +15,7 @@ func (b *builder) diagram(page *layout.Canvas, obj *Object) error {
 		return nil
 	}
 	options := []smartart.Option{smartart.WithFonts(b.fonts), smartart.WithColors(b.hex),
-		smartart.WithOrigin(obj.Box.X, obj.Box.Y)}
+		smartart.WithOrigin(obj.Box.X, obj.Box.Y), smartart.WithRegeneration(b.config.diagrams)}
 	if l := b.current.Layout(); l != nil && l.Master() != nil {
 		if theme, err := l.Master().Theme(); err == nil && theme != nil {
 			options = append(options, smartart.WithFontScheme(theme.Styles().Fonts))
@@ -25,6 +25,7 @@ func (b *builder) diagram(page *layout.Canvas, obj *Object) error {
 	if err == nil {
 		var result *smartart.Result
 		if result, err = d.ShapesContext(b.ctx, obj.Box.Width, obj.Box.Height, options...); err == nil {
+			obj.Diagram = result
 			if result.Source == smartart.NoSource {
 				b.note("layout.smartart")
 			}

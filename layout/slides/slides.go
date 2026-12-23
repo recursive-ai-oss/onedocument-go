@@ -4,11 +4,10 @@
 //
 // Text is set the way DrawingML describes it (ECMA-376 Part 1, clause 21):
 // insets, anchoring, columns, bullets and numbers, tab stops, vertical and
-// turned text, and the stored results of autofit, with the formatting each
-// paragraph inherits from its layout, master and theme. Autofit is not worked
-// out again: the scale the file records is used. The outlines of shapes,
-// pictures and charts are not laid out into the canvas; each shape
-// has a block whose Source is an [Object] that says where it is and what it
+// turned text, and autofit (see [WithAutofit]), with the formatting each
+// paragraph inherits from its layout, master and theme. The outlines of
+// shapes, pictures and charts are not laid out into the canvas; each shape has
+// a block whose Source is an [Object] that says where it is and what it
 // looks like. A SmartArt diagram adds the blocks of its shapes after its
 // frame's, two for one with text, with a *[smartart.Shape] as their Source.
 //
@@ -20,10 +19,12 @@ import (
 	"errors"
 	"slices"
 	"sort"
+	"time"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/presentation"
+	"recursiveai.org/go/onedocument/smartart"
 )
 
 // DefaultMaxPages is the number of slides laid out without [WithMaxPages].
@@ -33,6 +34,9 @@ type config struct {
 	fonts    *layout.Fonts
 	maxPages int
 	hidden   bool
+	autofit  layout.Autofit
+	now      time.Time
+	diagrams smartart.Regeneration
 }
 
 // Option configures [Layout].
@@ -51,6 +55,21 @@ func WithMaxPages(n int) Option { return option(func(c *config) { c.maxPages = n
 
 // WithHiddenSlides also lays out the slides that are hidden from the show.
 func WithHiddenSlides() Option { return option(func(c *config) { c.hidden = true }) }
+
+// WithAutofit sets how text is fitted to its shape; without it that is
+// [layout.AutofitStoredFirst].
+func WithAutofit(mode layout.Autofit) Option { return option(func(c *config) { c.autofit = mode }) }
+
+// WithTime sets the date and time that date fields show, in the English form
+// their type names (ECMA-376 Part 1, 21.1.2.2.4). Without it they show the
+// text the file stores: layout never reads the clock.
+func WithTime(t time.Time) Option { return option(func(c *config) { c.now = t }) }
+
+// WithDiagrams sets when SmartArt diagrams are laid out again; without it that
+// is [smartart.WhenMissingOrStale].
+func WithDiagrams(r smartart.Regeneration) Option {
+	return option(func(c *config) { c.diagrams = r })
+}
 
 // Result is a laid-out presentation. It is not changed after it is returned.
 type Result struct {
@@ -88,7 +107,7 @@ func LayoutContext(ctx context.Context, p *presentation.Presentation, options ..
 		return nil, errors.New("slides: nil presentation")
 	}
 	b := &builder{
-		ctx: ctx, p: p, fonts: c.fonts, setter: c.fonts.Setter(),
+		ctx: ctx, p: p, fonts: c.fonts, setter: c.fonts.Setter(), config: c,
 		notes: map[string]bool{}, subs: map[string]layout.Substitution{},
 	}
 	res := &Result{}

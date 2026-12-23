@@ -22,7 +22,7 @@
 //
 // # Fonts and concurrency
 //
-// Layout uses only the fonts of [WithFonts] and, with [WithEmbeddedFonts],
+// Layout uses only the fonts of [WithFonts] and, unless [WithoutEmbeddedFonts],
 // those the document embeds. A document that is not being edited may be laid
 // out by several goroutines at once. A [Result] is not changed after it is
 // returned.

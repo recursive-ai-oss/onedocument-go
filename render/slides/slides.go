@@ -58,7 +58,8 @@ func PaintContext(ctx context.Context, p *presentation.Presentation, options ...
 		return nil, diag.NewError(diag.ErrInvalid, "render.option", diag.Location{},
 			"a handout page holds 1, 2, 3, 4, 6 or 9 slides")
 	}
-	settings := []slidelayout.Option{slidelayout.WithFonts(c.Fonts), slidelayout.WithMaxPages(c.MaxPages)}
+	settings := []slidelayout.Option{slidelayout.WithFonts(c.Fonts), slidelayout.WithMaxPages(c.MaxPages),
+		slidelayout.WithAutofit(c.Autofit), slidelayout.WithTime(c.Time), slidelayout.WithDiagrams(c.Diagrams)}
 	if c.Hidden {
 		settings = append(settings, slidelayout.WithHiddenSlides())
 	}

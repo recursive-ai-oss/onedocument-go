@@ -11,15 +11,17 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/equation"
+	"recursiveai.org/go/onedocument/internal/embedfonts"
 	"recursiveai.org/go/onedocument/internal/pagesink"
 	"recursiveai.org/go/onedocument/markup"
 )
 
 type config struct {
-	fonts    *layout.Fonts
-	embedded bool
-	maxPages int
-	update   bool
+	fonts *layout.Fonts
+	// noEmbedded leaves the fonts of the document unused.
+	noEmbedded bool
+	maxPages   int
+	update     bool
 }
 
 // Option configures [Layout].
@@ -32,9 +34,11 @@ func (o option) apply(c *config) { o(c) }
 // WithFonts sets the fonts to draw with. Layout fails without a font.
 func WithFonts(f *layout.Fonts) Option { return option(func(c *config) { c.fonts = f }) }
 
-// WithEmbeddedFonts also uses the fonts the document embeds, before those of
-// [WithFonts].
-func WithEmbeddedFonts() Option { return option(func(c *config) { c.embedded = true }) }
+// WithoutEmbeddedFonts leaves the fonts the document embeds unused. Without it
+// each serves its own family before the fonts of [WithFonts], unless its
+// embedding rights forbid that, which is noted as
+// "layout.embedded-font-restricted".
+func WithoutEmbeddedFonts() Option { return option(func(c *config) { c.noEmbedded = true }) }
 
 // DefaultMaxPages is the page limit without [WithMaxPages].
 const DefaultMaxPages = 10_000
@@ -67,14 +71,9 @@ func LayoutContext(ctx context.Context, d *document.Document, options ...Option)
 	if c.fonts == nil {
 		c.fonts = layout.NewFonts()
 	}
-	if c.embedded {
-		var own []layout.FontFace
-		for _, e := range d.EmbeddedFonts() {
-			own = append(own, layout.FontFace{Data: e.Data, Family: e.Family, Bold: e.Bold, Italic: e.Italic})
-		}
-		if own != nil {
-			c.fonts = c.fonts.Preferring(own...)
-		}
+	refused := false
+	if !c.noEmbedded {
+		c.fonts, refused = embedfonts.Prefer(d, c.fonts)
 	}
 	an := &analysis{update: c.update || d.Settings().UpdateFields}
 	if err := an.read(d); err != nil {
@@ -92,6 +91,9 @@ func LayoutContext(ctx context.Context, d *document.Document, options ...Option)
 			notes: map[string]bool{}, subs: map[string]layout.Substitution{}, stories: map[storyKey]*story{},
 			prev: prev, used: map[factKey]assumption{}, noteCache: map[noteKey][]frag{}, shownRuns: map[markup.Node]markup.Node{},
 			refRuns: make([]markup.Node, len(an.refs)), shown: make([]bool, len(an.refs)), wanted: map[markup.Node]bool{},
+		}
+		if refused {
+			b.note("layout.embedded-font-restricted")
 		}
 		b.marks = an.noteMarks(func(*noteInfo) int { return 0 })
 		res := &Result{CompatibilityMode: b.settings.CompatibilityMode}

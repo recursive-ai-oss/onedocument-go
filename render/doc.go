@@ -7,7 +7,8 @@
 // render/sheets workbooks. All return a [Document], which writes PDF, SVG and
 // pictures.
 //
-// Text is drawn with the fonts given to [WithFonts] only. Nothing is fetched:
+// Text is drawn with the fonts given to [WithFonts] and, unless
+// [WithoutEmbeddedFonts], those a Word document embeds. Nothing is fetched:
 // a linked picture is left out. Effects are drawn as vectors with the filters
 // of the display list. The same input, options and fonts give the same bytes.
 //

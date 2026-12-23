@@ -2,6 +2,7 @@ package slides_test
 
 import (
 	"bytes"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -11,6 +12,7 @@ import (
 	"recursiveai.org/go/onedocument/presentation"
 	"recursiveai.org/go/onedocument/render"
 	"recursiveai.org/go/onedocument/render/slides"
+	"recursiveai.org/go/onedocument/smartart"
 )
 
 func mathFonts(t testing.TB) *layout.Fonts {
@@ -103,6 +105,18 @@ func TestDiagram(t *testing.T) {
 	}
 	if !strings.Contains(pdf, "the plan") && !strings.Contains(pdf, "/Figure") {
 		t.Error("the diagram has no figure")
+	}
+	want := []render.DiagramReport{{Name: "d", Source: smartart.LaidOut, Reason: smartart.Missing, Shapes: 1}}
+	if !slices.Equal(painted.Diagrams, want) {
+		t.Errorf("reports %+v", painted.Diagrams)
+	}
+	never, err := slides.Paint(p, render.WithFonts(mathFonts(t)), render.WithDiagrams(smartart.Never))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want = []render.DiagramReport{{Name: "d", Reason: smartart.NotAllowed}}
+	if !slices.Equal(never.Diagrams, want) || !never.Has(render.ContentSkipped) {
+		t.Errorf("never laid out: %+v %v", never.Diagrams, never.Conditions)
 	}
 	for _, c := range painted.Conditions {
 		t.Errorf("condition %v", c)

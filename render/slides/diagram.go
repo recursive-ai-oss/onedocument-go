@@ -13,6 +13,7 @@ import (
 // reports a diagram that it could not read.
 func (b *builder) startDiagram(obj *slidelayout.Object, next []*layout.Block) {
 	b.diagram = obj
+	b.p.ReportDiagram(obj.Shape.Node(), obj.Diagram)
 	if len(next) > 0 {
 		if _, ok := next[0].Source.(*smartart.Shape); ok {
 			return

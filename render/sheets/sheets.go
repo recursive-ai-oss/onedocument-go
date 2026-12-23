@@ -41,7 +41,8 @@ func PaintContext(ctx context.Context, w *spreadsheet.Workbook, options ...rende
 		return nil, errors.New("sheets: nil workbook")
 	}
 	c := render.NewConfig(options...)
-	settings := []sheetlayout.Option{sheetlayout.WithFonts(c.Fonts), sheetlayout.WithMaxPages(c.MaxPages)}
+	settings := []sheetlayout.Option{sheetlayout.WithFonts(c.Fonts), sheetlayout.WithMaxPages(c.MaxPages),
+		sheetlayout.WithTime(c.Time), sheetlayout.WithSheets(c.Sheets...), sheetlayout.WithFileName(c.FileName)}
 	if c.Hidden {
 		settings = append(settings, sheetlayout.WithHiddenSheets())
 	}
@@ -49,7 +50,7 @@ func PaintContext(ctx context.Context, w *spreadsheet.Workbook, options ...rende
 	if err != nil {
 		return nil, err
 	}
-	b := &builder{p: render.NewPainter(ctx, options...), sheets: map[*spreadsheet.Sheet]*sheet{},
+	b := &builder{p: render.NewPainter(ctx, options...), config: c, sheets: map[*spreadsheet.Sheet]*sheet{},
 		objects: render.Objects{Drawing: w.DrawingResolver(), Charts: render.Charts(w.Package()), Package: w.Package()}}
 	title, language := "", ""
 	if props, err := w.Properties(); err == nil {
@@ -78,6 +79,7 @@ func PaintContext(ctx context.Context, w *spreadsheet.Workbook, options ...rende
 
 type builder struct {
 	p       *render.Painter
+	config  render.Config
 	objects render.Objects
 	sheets  map[*spreadsheet.Sheet]*sheet
 }
@@ -211,9 +213,7 @@ func (b *builder) page(number int, page *layout.Canvas) {
 			b.p.VML(&render.Objects{Part: src.Part}, src.Shape, src.Box)
 			continue
 		case *sheetlayout.Object:
-			objects := b.objects
-			objects.Part = src.Drawing
-			paint := func() { b.p.SheetObject(&objects, drawing.SheetObject(src.Anchor), src.Box) }
+			paint := func() { b.object(number, src) }
 			if block.Clip != nil {
 				b.p.Clip(*block.Clip, paint)
 			} else {
@@ -222,6 +222,30 @@ func (b *builder) page(number int, page *layout.Canvas) {
 			continue
 		}
 		b.p.Block(block)
+	}
+}
+
+// object paints a drawing object, unless it is left out, and then what the
+// options put where it is.
+func (b *builder) object(page int, src *sheetlayout.Object) {
+	if !b.config.NoDrawings {
+		objects := b.objects
+		objects.Part = src.Drawing
+		b.p.SheetObject(&objects, drawing.SheetObject(src.Anchor), src.Box)
+	}
+	if b.config.ObjectPainter != nil {
+		b.config.ObjectPainter(render.SheetObject{Sheet: src.Sheet.Name(), Page: page, Anchor: src.Anchor,
+			Box: src.Box, List: b.p.List(), NewID: b.p.NewID})
+	}
+	if b.config.ObjectPlaceholders {
+		r, grey := src.Box, "808080"
+		edge := func(x1, y1, x2, y2 layout.Length) layout.Stroke {
+			return layout.Stroke{X1: x1, Y1: y1, X2: x2, Y2: y2, Width: layout.Point / 2, Color: grey}
+		}
+		b.p.Block(&layout.Block{Strokes: []layout.Stroke{
+			edge(r.X, r.Y, r.X+r.Width, r.Y), edge(r.X+r.Width, r.Y, r.X+r.Width, r.Y+r.Height),
+			edge(r.X+r.Width, r.Y+r.Height, r.X, r.Y+r.Height), edge(r.X, r.Y+r.Height, r.X, r.Y),
+		}})
 	}
 }
 

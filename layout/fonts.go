@@ -3,6 +3,7 @@ package layout
 import (
 	"errors"
 	"io/fs"
+	"iter"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -70,10 +71,13 @@ var approximate = map[string]string{
 type fontEntry struct {
 	family       string
 	bold, italic bool
-	once         sync.Once
-	load         func() (*onefont.Face, error)
-	face         *onefont.Face
-	metrics      onefont.Metrics
+	// own marks a font put in front by Preferring: it serves its own family,
+	// and stands in for others only when the set has nothing else.
+	own     bool
+	once    sync.Once
+	load    func() (*onefont.Face, error)
+	face    *onefont.Face
+	metrics onefont.Metrics
 }
 
 func (e *fontEntry) get() *onefont.Face {
@@ -218,7 +222,6 @@ func (f *Fonts) AddSystem() error {
 	return nil
 }
 
-// with returns a set in which the entries come before those of f.
 // FontFace is a font file to be known by a family name and style of its own, as
 // a font that a document embeds is.
 type FontFace struct {
@@ -228,16 +231,32 @@ type FontFace struct {
 }
 
 // Preferring returns a set that looks in the given fonts before those of f,
-// which is not changed. Data that is not a font is passed over.
+// which is not changed. Each serves the family it is given: for a family the
+// set lacks, or a character the font of a text lacks, the fonts of f are tried
+// first. Data that is not a font is passed over.
 func (f *Fonts) Preferring(faces ...FontFace) *Fonts {
 	var first []*fontEntry
 	for _, face := range faces {
 		if got, err := parseFaces(face.Data, face.Family); err == nil && len(got) > 0 {
-			got[0].bold, got[0].italic = face.Bold, face.Italic
+			got[0].bold, got[0].italic, got[0].own = face.Bold, face.Italic, true
 			first = append(first, got[0])
 		}
 	}
 	return &Fonts{entries: append(first, f.entries...), fallback: f.fallback}
+}
+
+// standIns iterates over the fonts in the order they stand in for a family or
+// a character: those put in front by Preferring come last.
+func standIns(entries []*fontEntry) iter.Seq[*fontEntry] {
+	return func(yield func(*fontEntry) bool) {
+		for _, own := range []bool{false, true} {
+			for _, e := range entries {
+				if e.own == own && !yield(e) {
+					return
+				}
+			}
+		}
+	}
 }
 
 // find returns the face of a family that is closest in weight and slant.
@@ -279,7 +298,7 @@ func (f *Fonts) match(family string, bold, italic bool) (*fontEntry, Substitutio
 			return e, Approximate
 		}
 	}
-	for _, e := range f.entries {
+	for e := range standIns(f.entries) {
 		if e.get() != nil {
 			if g := f.find(e.family, bold, italic); g != nil {
 				return g, Generic
@@ -292,7 +311,7 @@ func (f *Fonts) match(family string, bold, italic bool) (*fontEntry, Substitutio
 // covering returns a face that has the character, or nil.
 func (f *Fonts) covering(r rune, bold, italic bool) *fontEntry {
 	for _, list := range [][]*fontEntry{f.fallback, f.entries} {
-		for _, e := range list {
+		for e := range standIns(list) {
 			if face := e.get(); face != nil && face.GlyphIndex(r) != 0 {
 				if g := f.find(e.family, bold, italic); g != nil && g.get().GlyphIndex(r) != 0 {
 					return g

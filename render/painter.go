@@ -61,6 +61,13 @@ func (p *Painter) AddPage(width, height layout.Length) {
 	p.doc.Pages = append(p.doc.Pages, &Page{Width: width, Height: height, List: p.list})
 }
 
+// List is that of the page added last, nil before the first.
+func (p *Painter) List() *onerender.DisplayList { return p.list }
+
+// NewID is an id no item of the document has yet, for what is added to
+// [Painter.List].
+func (p *Painter) NewID() onerender.ItemID { return p.next() }
+
 // Report records a condition.
 func (p *Painter) Report(c Condition) { p.found[c] = true }
 

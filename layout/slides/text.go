@@ -18,6 +18,7 @@ type builder struct {
 	ctx    context.Context
 	p      *presentation.Presentation
 	fonts  *layout.Fonts
+	config config
 	setter *layout.Setter
 	notes  map[string]bool
 	subs   map[string]layout.Substitution
@@ -284,6 +285,8 @@ func (b *builder) paragraphs(text presentation.Text) ([]paragraph, error) {
 				continue
 			case run.Field == "slidenum":
 				value = strconv.Itoa(b.number)
+			case strings.HasPrefix(run.Field, "datetime") && !b.config.now.IsZero():
+				value = dateText(run.Field, b.config.now)
 			}
 			if value == "" {
 				continue

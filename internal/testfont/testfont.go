@@ -9,7 +9,19 @@ import (
 // Build makes a TrueType font with round metrics: every character from
 // space to the tilde advances half an em, and a line is 1.2 em with its
 // baseline 0.9 em below its top. Its glyphs have no outlines.
-func Build(family string) []byte {
+func Build(family string) []byte { return build(family, nil) }
+
+// BuildRights is [Build] with an OS/2 table that states the embedding rights
+// of fsType.
+func BuildRights(family string, fsType uint16) []byte {
+	os2 := make([]byte, 96)
+	binary.BigEndian.PutUint16(os2, 3)
+	binary.BigEndian.PutUint16(os2[4:], 400)
+	binary.BigEndian.PutUint16(os2[8:], fsType)
+	return build(family, os2)
+}
+
+func build(family string, os2 []byte) []byte {
 	const first, last, glyphs = 0x20, 0x7E, 0x7E - 0x20 + 2
 	be := binary.BigEndian
 	head := make([]byte, 54)
@@ -39,5 +51,8 @@ func Build(family string) []byte {
 
 	tables := map[string][]byte{"cmap": cmap, "glyf": {}, "head": head, "hhea": hhea, "hmtx": hmtx,
 		"loca": make([]byte, 2*(glyphs+1)), "maxp": maxp, "name": name}
+	if os2 != nil {
+		tables["OS/2"] = os2
+	}
 	return assemble(tables)
 }

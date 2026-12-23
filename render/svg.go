@@ -2,12 +2,14 @@ package render
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/binary"
 	"image"
 	"io"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -47,6 +49,22 @@ type SVGOptions struct {
 	Untagged bool
 	// Transparent leaves the paper out.
 	Transparent bool
+	// Precision is the most decimals a number is written with, 1 to 8; 0 means
+	// 3.
+	Precision int
+	// Title and Language (a BCP 47 tag) are written in place of those of the
+	// [Document]. A Title that is set is written also with Untagged.
+	Title, Language string
+	// Images, when set, is asked for the address of each picture, so that a
+	// caller can encode it its own way or keep it in a file beside the SVG.
+	// The picture is a copy. An address that is refused, with ok false or with
+	// a scheme that could run a program, leaves the picture inside the file as
+	// a PNG. A data address must be of an image.
+	Images func(picture *image.NRGBA) (href string, ok bool)
+	// Rasterizer draws what SVG cannot express, such as a conic gradient or a
+	// box shadow added to a page, which then goes into the file as a picture;
+	// nil is onerender's raster.Render.
+	Rasterizer func(list *onerender.DisplayList, width, height int, o raster.Options) (*image.NRGBA, error)
 }
 
 // maxSVGBytes bounds one SVG file.
@@ -73,8 +91,17 @@ func (d *Document) WriteSVGContext(ctx context.Context, w io.Writer, i int, o SV
 	if o.Text > SVGOutlines {
 		return invalid("there is no such way to write text")
 	}
+	if o.Precision < 0 || o.Precision > 8 {
+		return invalid("the precision is not between 0 and 8")
+	}
 	if o.DPI == 0 {
 		o.DPI = 96
+	}
+	if o.Precision == 0 {
+		o.Precision = 3
+	}
+	if o.Rasterizer == nil {
+		o.Rasterizer = raster.Render
 	}
 	page := d.Pages[i]
 	s := &svgWriter{d: d, o: o, l: page.List, ids: map[onerender.ImageHandle]string{}}
@@ -92,14 +119,14 @@ func (d *Document) WriteSVGContext(ctx context.Context, w io.Writer, i int, o SV
 		}
 	}
 	var out bytes.Buffer
-	out.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="` + number(width*o.DPI/96) +
-		`" height="` + number(height*o.DPI/96) + `" viewBox="0 0 ` + number(width) + " " + number(height) + `"`)
-	if d.Language != "" {
-		out.WriteString(` xml:lang="` + escapeXML(d.Language) + `"`)
+	out.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="` + s.number(width*o.DPI/96) +
+		`" height="` + s.number(height*o.DPI/96) + `" viewBox="0 0 ` + s.number(width) + " " + s.number(height) + `"`)
+	if language := cmp.Or(o.Language, d.Language); language != "" {
+		out.WriteString(` xml:lang="` + escapeXML(language) + `"`)
 	}
 	out.WriteString(">")
-	if d.Title != "" && !o.Untagged {
-		out.WriteString("<title>" + escapeXML(d.Title) + "</title>")
+	if title := o.Title; title != "" || d.Title != "" && !o.Untagged {
+		out.WriteString("<title>" + escapeXML(cmp.Or(title, d.Title)) + "</title>")
 	}
 	if s.defs.Len() > 0 {
 		out.WriteString("<defs>")
@@ -107,7 +134,7 @@ func (d *Document) WriteSVGContext(ctx context.Context, w io.Writer, i int, o SV
 		out.WriteString("</defs>")
 	}
 	if !o.Transparent {
-		out.WriteString(`<rect width="` + number(width) + `" height="` + number(height) + `" fill="#FFFFFF"/>`)
+		out.WriteString(`<rect width="` + s.number(width) + `" height="` + s.number(height) + `" fill="#FFFFFF"/>`)
 	}
 	out.Write(s.body.Bytes())
 	out.WriteString("</svg>\n")
@@ -125,6 +152,8 @@ type svgWriter struct {
 	open       []string // what closes each open element
 	// masks holds what was being written while the layers of a mask are.
 	masks []*svgMask
+	// rasterized counts the pixels drawn for what SVG cannot express.
+	rasterized int
 }
 
 type svgMask struct {
@@ -173,16 +202,20 @@ func (s *svgWriter) item(k int, it *onerender.Item) {
 			s.startContent()
 		}
 	}
+	if s.inexpressible(it) {
+		s.rasterize(k, it)
+		return
+	}
 	switch it.Kind {
 	case onerender.ItemFillRect, onerender.ItemFillRoundedRect:
-		s.body.WriteString(`<rect x="` + number(it.Rect.X) + `" y="` + number(it.Rect.Y) + `" width="` + number(it.Rect.W) +
-			`" height="` + number(it.Rect.H) + `"` + s.fill(it.Paint) + "/>")
+		s.body.WriteString(`<rect x="` + s.number(it.Rect.X) + `" y="` + s.number(it.Rect.Y) + `" width="` + s.number(it.Rect.W) +
+			`" height="` + s.number(it.Rect.H) + `"` + s.fill(it.Paint) + "/>")
 	case onerender.ItemFillPath:
 		rule := ""
 		if it.Rule == onerender.FillEvenOdd {
 			rule = ` fill-rule="evenodd"`
 		}
-		s.body.WriteString(`<path d="` + pathData(s.l.PathOf(k)) + `"` + rule + s.fill(it.Paint) + "/>")
+		s.body.WriteString(`<path d="` + pathData(s.l.PathOf(k), s.o.Precision) + `"` + rule + s.fill(it.Paint) + "/>")
 	case onerender.ItemImage:
 		s.image(k, it.Rect)
 	case onerender.ItemGlyphRun:
@@ -191,7 +224,7 @@ func (s *svgWriter) item(k int, it *onerender.Item) {
 		m := it.Matrix
 		values := make([]string, len(m))
 		for i, v := range m {
-			values[i] = number(v)
+			values[i] = decimals(v, max(3, s.o.Precision))
 		}
 		s.push(`<g transform="matrix(`+strings.Join(values, " ")+`)">`, "</g>")
 	case onerender.ItemPushClipRect, onerender.ItemPushClipRRect, onerender.ItemPushClipPath:
@@ -202,21 +235,21 @@ func (s *svgWriter) item(k int, it *onerender.Item) {
 			if it.Rule == onerender.FillEvenOdd {
 				rule = ` clip-rule="evenodd"`
 			}
-			s.defs.WriteString(`<path d="` + pathData(s.l.PathOf(k)) + `"` + rule + "/>")
+			s.defs.WriteString(`<path d="` + pathData(s.l.PathOf(k), s.o.Precision) + `"` + rule + "/>")
 		} else {
-			s.defs.WriteString(`<rect x="` + number(it.Rect.X) + `" y="` + number(it.Rect.Y) + `" width="` + number(it.Rect.W) +
-				`" height="` + number(it.Rect.H) + `"/>`)
+			s.defs.WriteString(`<rect x="` + s.number(it.Rect.X) + `" y="` + s.number(it.Rect.Y) + `" width="` + s.number(it.Rect.W) +
+				`" height="` + s.number(it.Rect.H) + `"/>`)
 		}
 		s.defs.WriteString("</clipPath>")
 		s.push(`<g clip-path="url(#`+id+`)">`, "</g>")
 	case onerender.ItemPushGroup:
-		s.push(`<g opacity="`+number(it.Opacity)+`">`, "</g>")
+		s.push(`<g opacity="`+s.number(it.Opacity)+`">`, "</g>")
 	case onerender.ItemPushFilter:
 		id := s.id()
 		s.defs.WriteString(`<filter id="` + id + `" x="-100%" y="-100%" width="300%" height="300%" color-interpolation-filters="sRGB">`)
 		for _, op := range s.l.FilterOf(k) {
 			if op.Kind == onerender.FilterBlur {
-				s.defs.WriteString(`<feGaussianBlur stdDeviation="` + number(op.A) + `"/>`)
+				s.defs.WriteString(`<feGaussianBlur stdDeviation="` + s.number(op.A) + `"/>`)
 			}
 		}
 		s.defs.WriteString("</filter>")
@@ -305,7 +338,7 @@ func (s *svgWriter) tag(t *onerender.TagData) {
 // fill is the fill attributes of a paint.
 func (s *svgWriter) fill(p onerender.Paint) string {
 	if p.Kind == onerender.PaintSolid {
-		return colorAttrs("fill", "fill-opacity", p.Color)
+		return colorAttrs("fill", "fill-opacity", p.Color, s.o.Precision)
 	}
 	g, stops := s.l.GradientOf(p.Gradient)
 	if g == nil || len(stops) == 0 {
@@ -316,24 +349,24 @@ func (s *svgWriter) fill(p onerender.Paint) string {
 	if g.Kind == onerender.PaintRadial {
 		element = "radialGradient"
 		radius := math.Hypot(g.To[0]-g.From[0], g.To[1]-g.From[1])
-		s.defs.WriteString(`<radialGradient id="` + id + `" gradientUnits="userSpaceOnUse" cx="` + number(g.From[0]) +
-			`" cy="` + number(g.From[1]) + `" r="` + number(radius) + `"`)
+		s.defs.WriteString(`<radialGradient id="` + id + `" gradientUnits="userSpaceOnUse" cx="` + s.number(g.From[0]) +
+			`" cy="` + s.number(g.From[1]) + `" r="` + s.number(radius) + `"`)
 	} else {
-		s.defs.WriteString(`<linearGradient id="` + id + `" gradientUnits="userSpaceOnUse" x1="` + number(g.From[0]) +
-			`" y1="` + number(g.From[1]) + `" x2="` + number(g.To[0]) + `" y2="` + number(g.To[1]) + `"`)
+		s.defs.WriteString(`<linearGradient id="` + id + `" gradientUnits="userSpaceOnUse" x1="` + s.number(g.From[0]) +
+			`" y1="` + s.number(g.From[1]) + `" x2="` + s.number(g.To[0]) + `" y2="` + s.number(g.To[1]) + `"`)
 	}
 	if g.Repeating {
 		s.defs.WriteString(` spreadMethod="repeat"`)
 	}
 	s.defs.WriteString(">")
 	for _, stop := range stops {
-		s.defs.WriteString(`<stop offset="` + number(stop.Offset) + `"` + colorAttrs("stop-color", "stop-opacity", stop.Color) + "/>")
+		s.defs.WriteString(`<stop offset="` + s.number(stop.Offset) + `"` + colorAttrs("stop-color", "stop-opacity", stop.Color, s.o.Precision) + "/>")
 	}
 	s.defs.WriteString("</" + element + ">")
 	return ` fill="url(#` + id + `)"`
 }
 
-func colorAttrs(name, opacity string, c onerender.Color) string {
+func colorAttrs(name, opacity string, c onerender.Color, places int) string {
 	const digits = "0123456789ABCDEF"
 	hex := []byte{'#'}
 	for _, v := range []float32{c.R, c.G, c.B} {
@@ -342,7 +375,7 @@ func colorAttrs(name, opacity string, c onerender.Color) string {
 	}
 	out := " " + name + `="` + string(hex) + `"`
 	if c.A < 1 {
-		out += " " + opacity + `="` + number(float64(max(0, c.A))) + `"`
+		out += " " + opacity + `="` + decimals(float64(max(0, c.A)), places) + `"`
 	}
 	return out
 }
@@ -352,7 +385,15 @@ func (s *svgWriter) picture(h onerender.ImageHandle) (uri string, w, ht int, ok 
 	if !ok || w <= 0 || ht <= 0 || len(rgba) < 4*w*ht {
 		return "", 0, 0, false
 	}
-	if uri = s.ids[h]; uri == "" {
+	if uri = s.ids[h]; uri == "" && s.o.Images != nil {
+		copied := &image.NRGBA{Pix: slices.Clone(rgba[:4*w*ht]), Stride: 4 * w, Rect: image.Rect(0, 0, w, ht)}
+		if href, ok := s.o.Images(copied); ok {
+			if uri = imageAddress(href); uri != "" {
+				s.ids[h] = uri
+			}
+		}
+	}
+	if uri == "" {
 		var b bytes.Buffer
 		// The pixels of a display list are not premultiplied.
 		if err := raster.EncodePNG(&b, &image.NRGBA{Pix: rgba, Stride: 4 * w, Rect: image.Rect(0, 0, w, ht)}); err != nil {
@@ -378,12 +419,12 @@ func (s *svgWriter) image(k int, dst onerender.Rect) {
 		style = ` style="image-rendering:pixelated"`
 	}
 	place := func(x, y float64) string {
-		return ` x="` + number(x) + `" y="` + number(y) + `" width="` + number(dst.W) + `" height="` + number(dst.H) + `"`
+		return ` x="` + s.number(x) + `" y="` + s.number(y) + `" width="` + s.number(dst.W) + `" height="` + s.number(dst.H) + `"`
 	}
 	picture := func(x, y float64) string {
 		src := data.Src
 		if src.W > 0 && src.H > 0 && (src.X != 0 || src.Y != 0 || src.W != float64(w) || src.H != float64(h)) {
-			return "<svg" + place(x, y) + ` viewBox="` + number(src.X) + " " + number(src.Y) + " " + number(src.W) + " " + number(src.H) +
+			return "<svg" + place(x, y) + ` viewBox="` + s.number(src.X) + " " + s.number(src.Y) + " " + s.number(src.W) + " " + s.number(src.H) +
 				`" preserveAspectRatio="none"><image width="` + strconv.Itoa(w) + `" height="` + strconv.Itoa(h) + `"` +
 				style + ` href="` + uri + `"/></svg>`
 		}
@@ -396,8 +437,20 @@ func (s *svgWriter) image(k int, dst onerender.Rect) {
 	id := s.id()
 	s.defs.WriteString(`<pattern id="` + id + `" patternUnits="userSpaceOnUse"` + place(dst.X, dst.Y) + ">" + picture(0, 0) + "</pattern>")
 	a := data.TileArea
-	s.body.WriteString(`<rect x="` + number(a.X) + `" y="` + number(a.Y) + `" width="` + number(a.W) + `" height="` + number(a.H) +
+	s.body.WriteString(`<rect x="` + s.number(a.X) + `" y="` + s.number(a.Y) + `" width="` + s.number(a.W) + `" height="` + s.number(a.H) +
 		`" fill="url(#` + id + `)"/>`)
+}
+
+// imageAddress is href as it is written for a picture, escaped, or "" for one
+// that is not allowed: an image in a data address, or what a link may be.
+func imageAddress(href string) string {
+	if len(href) > 11 && strings.EqualFold(href[:11], "data:image/") {
+		return escapeXML(href)
+	}
+	if to, ok := link(href, false); ok {
+		return escapeXML(to)
+	}
+	return ""
 }
 
 // restricted reports whether the OS/2 table of the font forbids embedding,
@@ -437,7 +490,7 @@ func (s *svgWriter) text(k int) {
 		}
 		return -1
 	}, face.Family())
-	s.body.WriteString(`<text xml:space="preserve" font-family="'` + escapeXML(family) + `'" font-size="` + number(run.Size) + `"`)
+	s.body.WriteString(`<text xml:space="preserve" font-family="'` + escapeXML(family) + `'" font-size="` + s.number(run.Size) + `"`)
 	if head := face.Table(onefont.MakeTag("head")); len(head) >= 46 {
 		if head[45]&1 != 0 {
 			s.body.WriteString(` font-weight="bold"`)
@@ -446,7 +499,7 @@ func (s *svgWriter) text(k int) {
 			s.body.WriteString(` font-style="italic"`)
 		}
 	}
-	s.body.WriteString(colorAttrs("fill", "fill-opacity", run.Color))
+	s.body.WriteString(colorAttrs("fill", "fill-opacity", run.Color, s.o.Precision))
 	y := run.Origin[1]
 	if len(ys) > 0 {
 		y += ys[0]
@@ -457,7 +510,7 @@ func (s *svgWriter) text(k int) {
 			if i > 0 {
 				s.body.WriteByte(' ')
 			}
-			s.body.WriteString(number(run.Origin[0] + x))
+			s.body.WriteString(s.number(run.Origin[0] + x))
 		}
 		s.body.WriteString(`"`)
 	} else {
@@ -467,13 +520,14 @@ func (s *svgWriter) text(k int) {
 		for _, x := range xs {
 			start = min(start, x)
 		}
-		s.body.WriteString(` x="` + number(run.Origin[0]+start) + `"`)
+		s.body.WriteString(` x="` + s.number(run.Origin[0]+start) + `"`)
 	}
-	s.body.WriteString(` y="` + number(y) + `">` + escapeXML(run.Text) + "</text>")
+	s.body.WriteString(` y="` + s.number(y) + `">` + escapeXML(run.Text) + "</text>")
 }
 
 // glyphSink writes the outline of one glyph into path data.
 type glyphSink struct {
+	digits      int
 	b           *strings.Builder
 	x, y, scale float64
 }
@@ -484,9 +538,9 @@ func (g glyphSink) write(command byte, points ...float32) {
 		if i > 0 {
 			g.b.WriteByte(' ')
 		}
-		g.b.WriteString(number(g.x + float64(float64(points[i])*g.scale)))
+		g.b.WriteString(decimals(g.x+float64(float64(points[i])*g.scale), g.digits))
 		g.b.WriteByte(' ')
-		g.b.WriteString(number(g.y - float64(float64(points[i+1])*g.scale)))
+		g.b.WriteString(decimals(g.y-float64(float64(points[i+1])*g.scale), g.digits))
 	}
 }
 
@@ -503,7 +557,7 @@ func (s *svgWriter) outlines(run *onerender.RunData, ids []uint16, xs, ys []floa
 		if id == 0 {
 			continue
 		}
-		sink := glyphSink{b: &d, x: run.Origin[0] + xs[i], y: run.Origin[1], scale: run.Size / float64(max(1, face.UnitsPerEm()))}
+		sink := glyphSink{digits: s.o.Precision, b: &d, x: run.Origin[0] + xs[i], y: run.Origin[1], scale: run.Size / float64(max(1, face.UnitsPerEm()))}
 		if len(ys) > i {
 			sink.y += ys[i]
 		}
@@ -518,10 +572,10 @@ func (s *svgWriter) outlines(run *onerender.RunData, ids []uint16, xs, ys []floa
 	if !s.o.Untagged && run.Text != "" {
 		label = ` aria-label="` + escapeXML(run.Text) + `"`
 	}
-	s.body.WriteString(`<path d="` + d.String() + `"` + colorAttrs("fill", "fill-opacity", run.Color) + label + "/>")
+	s.body.WriteString(`<path d="` + d.String() + `"` + colorAttrs("fill", "fill-opacity", run.Color, s.o.Precision) + label + "/>")
 }
 
-func pathData(p onerender.Path) string {
+func pathData(p onerender.Path, digits int) string {
 	var b strings.Builder
 	at := 0
 	for _, v := range p.Verbs {
@@ -544,25 +598,28 @@ func pathData(p onerender.Path) string {
 			if i > 0 {
 				b.WriteByte(' ')
 			}
-			b.WriteString(number(p.Coords[at+i]))
+			b.WriteString(decimals(p.Coords[at+i], digits))
 		}
 		at += n
 	}
 	return b.String()
 }
 
-// number writes a number with at most three decimals; what is not finite is 0.
-func number(v float64) string {
+// decimals writes a number with at most that many decimals; what is not finite
+// is 0.
+func decimals(v float64, digits int) string {
 	if math.IsNaN(v) || math.IsInf(v, 0) {
 		return "0"
 	}
-	s := strconv.FormatFloat(v, 'f', 3, 64)
+	s := strconv.FormatFloat(v, 'f', digits, 64)
 	s = strings.TrimRight(strings.TrimRight(s, "0"), ".")
 	if s == "-0" {
 		return "0"
 	}
 	return s
 }
+
+func (s *svgWriter) number(v float64) string { return decimals(v, s.o.Precision) }
 
 // escapeXML is the one place text of a file is written into XML: markup is
 // escaped and characters XML does not allow are replaced.

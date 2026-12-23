@@ -183,6 +183,9 @@ func (b *builder) headerFooter(p *plan, first bool, number, pages int) ([]*layou
 	if dir, name := b.w.Resolver().FileName(); name != "" {
 		v.file, v.dir = name, filepath.ToSlash(dir)
 	}
+	if b.config.fileName != "" {
+		v.file, v.dir = b.config.fileName, ""
+	}
 	if t := b.config.now; !t.IsZero() {
 		v.date, v.clock = t.Format("1/2/2006"), t.Format("3:04 PM")
 	}

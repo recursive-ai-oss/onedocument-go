@@ -44,6 +44,9 @@ const (
 	PictureMissing Condition = "picture-missing"
 	// ContentSkipped is an object of a kind that is not painted.
 	ContentSkipped Condition = "content-skipped"
+	// EmbeddedFontRefused is a font of the document whose embedding rights
+	// keep it from being used.
+	EmbeddedFontRefused Condition = "embedded-font-refused"
 )
 
 // Page is one painted page: a page of a Word document or a slide.
@@ -69,6 +72,9 @@ type Document struct {
 	Title, Language string
 	// Report counts what was painted.
 	Report Report
+	// Diagrams says how each SmartArt diagram that was painted was made, in
+	// the order of painting.
+	Diagrams []DiagramReport
 
 	images []pixels
 	// localLinks is what [WithLocalLinks] asked for.
