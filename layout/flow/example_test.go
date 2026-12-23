@@ -92,8 +92,8 @@ func ExampleWithUpdatedFields() {
 	}
 	d := document.New()
 	body, _ := d.Body()
-	p, _ := body.AddParagraph("Figure ")
-	p.AddField("SEQ figure", "9")
+	p, _ := body.AddParagraph("Status: ")
+	p.AddField(`QUOTE "final"`, "draft")
 
 	for _, options := range [][]flow.Option{{flow.WithFonts(fonts)}, {flow.WithFonts(fonts), flow.WithUpdatedFields()}} {
 		result, err := flow.Layout(d, options...)
@@ -105,6 +105,6 @@ func ExampleWithUpdatedFields() {
 		fmt.Println(lines[len(lines)-1].Text)
 	}
 	// Output:
-	// Figure 9
-	// Figure 1
+	// Status: draft
+	// Status: final
 }

@@ -53,7 +53,8 @@ func WithFonts(fonts *layout.Fonts) Option {
 }
 
 // WithRenderOptions adds options of painting, such as [render.WithHidden] or
-// [render.WithOutput].
+// [render.WithOutput]. To paint a Word document with its fields computed, pass
+// [render.WithUpdatedFields], with [render.WithTime] for the date fields.
 func WithRenderOptions(options ...render.Option) Option {
 	return paintOption(func(p *painting) { p.options = append(p.options, options...) })
 }
@@ -100,7 +101,12 @@ func (f *File) Paint(ctx context.Context, opts ...Option) (*render.Document, err
 			return nil, err
 		}
 	}
-	options := append([]render.Option{render.WithFonts(fonts), render.WithLimits(f.lim)}, p.options...)
+	options := []render.Option{render.WithFonts(fonts), render.WithLimits(f.lim)}
+	// A workbook knows the file it came from; a document is told.
+	if f.path != "" && f.Document() != nil {
+		options = append(options, render.WithFileName(f.path))
+	}
+	options = append(options, p.options...)
 	if d := f.Document(); d != nil {
 		return pages.PaintContext(ctx, d, options...)
 	}

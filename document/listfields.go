@@ -78,6 +78,9 @@ func (u *updater) marks(kind, sequence, bookmark string) ([]mark, bool, error) {
 				if n, err := strconv.Atoi(strings.TrimSpace(f.Result())); err == nil {
 					number = n
 				}
+				if n, ok := u.computedSequences()[f.marker()]; ok {
+					number = n
+				}
 			}
 		}
 		if typ != kind || f.parent != nil && (f.parent.Type() == "TOC" || isListField(f.parent.Type())) {
@@ -160,7 +163,7 @@ func addPage(refs *[]pageRef, seen map[string]int, m mark, o listOptions, pages 
 	last := first
 	if name, ok := m.code.Switch("r"); ok {
 		if b := marks[strings.ToLower(name)]; b != nil {
-			first = u.markParagraph(b)
+			first = u.engine().markParagraph(b)
 			last = first
 			if !b.end.IsZero() {
 				if p := u.d.paragraphOf(b.story.part, b.end); !p.IsZero() {
@@ -426,11 +429,11 @@ func (u *updater) index(t tag, code FieldCode, pages Pages) ([]listParagraph, bo
 	}
 	var out []listParagraph
 	style := func(name string, content *listLine) error {
-		s, err := u.d.Styles().AddBuiltIn(name)
+		props, err := u.listStyle(t, name)
 		if err != nil {
 			return err
 		}
-		out = append(out, listParagraph{t.el("pStyle", "", "val", s.ID), content.b.String()})
+		out = append(out, listParagraph{props, content.b.String()})
 		return nil
 	}
 	// walk visits the subentries of e, deepest levels included.
@@ -606,19 +609,18 @@ func (u *updater) authorities(t tag, code FieldCode, pages Pages, width Twips) (
 	for _, e := range sorted {
 		if headed && e.category != category {
 			category = e.category
-			s, err := u.d.Styles().AddBuiltIn("toa heading")
+			props, err := u.listStyle(t, "toa heading")
 			if err != nil {
 				return nil, false, err
 			}
 			l := &listLine{t: t}
 			l.text(categoryName(category))
-			out = append(out, listParagraph{t.el("pStyle", "", "val", s.ID), l.b.String()})
+			out = append(out, listParagraph{props, l.b.String()})
 		}
-		s, err := u.d.Styles().AddBuiltIn("table of authorities")
+		props, err := u.listStyle(t, "table of authorities")
 		if err != nil {
 			return nil, false, err
 		}
-		props := t.el("pStyle", "", "val", s.ID)
 		if !stated {
 			props += t.el("tabs", t.el("tab", "", "val", "right", "leader", "dot", "pos", itoa(int(width))))
 		}

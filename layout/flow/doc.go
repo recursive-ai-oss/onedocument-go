@@ -12,10 +12,14 @@
 //
 // # Fields
 //
-// PAGE, NUMPAGES, SECTION and SECTIONPAGES show the values of the layout. Other
-// fields show the result the document stores, unless the document asks for its
-// fields to be updated or [WithUpdatedFields] does: then PAGEREF, REF, SEQ, TOC
-// and INDEX are computed as well. A locked field always shows its stored
+// PAGE, NUMPAGES, SECTION, SECTIONPAGES, PAGEREF, NOTEREF, REF, STYLEREF and
+// SEQ show the values of the layout, and SYMBOL its character where nothing is
+// stored. A table of contents, an index or a table of authorities with no stored
+// entries is built.
+// Other fields show the result the document stores, unless the document asks
+// for its fields to be updated or [WithUpdatedFields] does: then the fields
+// [document.Document.UpdateFields] lists are computed, and tables of contents
+// indexes and tables of authorities built anew. A locked field always shows its stored
 // result. A value that depends on where things land makes layout run again, at
 // most five times; a layout that has not settled by then is returned as the
 // last run made it, with the note "layout.fields-unsettled".

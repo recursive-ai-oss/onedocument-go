@@ -26,19 +26,22 @@ type Config struct {
 	Outputs []Output
 	// PerPage is the number of slides on a handout page.
 	PerPage int
+	// UpdateFields computes the fields of a Word document.
+	UpdateFields bool
 	// NoEmbeddedFonts leaves the fonts a document embeds unused.
 	NoEmbeddedFonts bool
 	// Autofit is how the text of slides is fitted to its shapes.
 	Autofit layout.Autofit
-	// Time is the date and time that date fields show; zero leaves them as
-	// they are.
+	// Time is the date and time that date fields show, in a Word document
+	// where fields are updated; zero leaves them as they are.
 	Time time.Time
 	// Diagrams says when SmartArt diagrams are laid out again.
 	Diagrams smartart.Regeneration
 	// Sheets names the sheets to paint; none means all that print.
 	Sheets []string
-	// FileName is what &F prints on a sheet; empty is the name of the file the
-	// workbook was opened from.
+	// FileName is what &F prints on a sheet, and what a FILENAME field of a
+	// Word document shows where fields are updated; empty is the name of the
+	// file the workbook was opened from, and the text the field stores.
 	FileName string
 	// NoDrawings leaves the drawing objects of sheets out.
 	NoDrawings bool
@@ -82,9 +85,11 @@ func WithoutEmbeddedFonts() Option { return option(func(c *Config) { c.NoEmbedde
 func WithAutofit(mode layout.Autofit) Option { return option(func(c *Config) { c.Autofit = mode }) }
 
 // WithTime sets the date and time of the date fields of slides, of the &D and
-// &T codes of the headers of sheets and of conditional formats about dates.
-// Without it date fields show the text the file stores, the codes print nothing
-// and such formats do not apply: painting never reads the clock.
+// &T codes of the headers of sheets, of conditional formats about dates and of
+// the DATE and TIME fields of a Word document whose fields are updated (see
+// [WithUpdatedFields]). Without it, and with a zero time, date fields show the
+// text the file stores, the codes print nothing and such formats do not apply:
+// painting never reads the clock.
 func WithTime(t time.Time) Option { return option(func(c *Config) { c.Time = t }) }
 
 // WithDiagrams sets when SmartArt diagrams are laid out again rather than
@@ -104,7 +109,8 @@ func WithSheets(names ...string) Option { return option(func(c *Config) { c.Shee
 
 // WithFileName sets what the &F code of the headers of sheets prints, and
 // leaves &Z, the folder, empty. An empty name is that of the file the workbook
-// was opened from.
+// was opened from. It is also what FILENAME fields of a Word document show
+// where fields are updated: with \p the name as given.
 func WithFileName(name string) Option { return option(func(c *Config) { c.FileName = name }) }
 
 // WithoutDrawings leaves the pictures, shapes, charts and diagrams that lie on
@@ -157,6 +163,11 @@ func WithOutput(outputs ...Output) Option {
 // WithHandoutsPerPage sets the number of slides on a handout page: 1, 2, 3, 4,
 // 6 or 9. Without it there are 6.
 func WithHandoutsPerPage(n int) Option { return option(func(c *Config) { c.PerPage = n }) }
+
+// WithUpdatedFields computes the fields of a Word document rather than showing
+// the results it stores. Page numbers, cross-references and sequence numbers
+// are computed without it. The document is not changed.
+func WithUpdatedFields() Option { return option(func(c *Config) { c.UpdateFields = true }) }
 
 // WithLocalLinks keeps file addresses and network paths (\\host\share) as
 // links, which are otherwise left as text. It is for documents from a source

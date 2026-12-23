@@ -357,7 +357,7 @@ func (f *flow) startPage(printed int, first, blank bool) {
 	f.marginTop, f.marginBottom = bodyTop, bodyBottom
 	var under [layers][]layout.Fill
 	typ := sec.s.PageType(first, printed)
-	f.b.header = &headerContext{printed: printed, text: p.Printed, section: sec.index}
+	f.b.header = &headerContext{printed: printed, text: p.Printed, section: sec.index, page: len(f.res.Pages) - 1}
 	into := func(lines *[]*layout.Line, tables *[]*Table) sink {
 		return sink{lines: lines, tables: tables, fills: &under, colWidth: sec.textW,
 			place: func(a *anchor, x, top, width layout.Length) {

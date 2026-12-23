@@ -111,9 +111,13 @@ func paint(ctx context.Context, d *document.Document, options []render.Option) (
 			b.page(page.(*flow.Page), background)
 		}, Reset: start})
 	}
-	laid, err := flow.LayoutContext(layoutContext, d, flow.WithFonts(c.Fonts), flow.WithMaxPages(c.MaxPages),
+	layoutOptions := []flow.Option{flow.WithFonts(c.Fonts), flow.WithMaxPages(c.MaxPages), flow.WithTime(c.Time), flow.WithFileName(c.FileName),
 		// The fonts of the document are in the set already, or are not wanted.
-		flow.WithoutEmbeddedFonts())
+		flow.WithoutEmbeddedFonts()}
+	if c.UpdateFields {
+		layoutOptions = append(layoutOptions, flow.WithUpdatedFields())
+	}
+	laid, err := flow.LayoutContext(layoutContext, d, layoutOptions...)
 	if err != nil {
 		return nil, err
 	}

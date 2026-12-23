@@ -22,7 +22,7 @@ func opened(t *testing.T, body string) *onedocument.File {
 
 // openedWith is a document with a footer, when one is given, whose fields are
 // computed when update is set.
-func openedWith(t *testing.T, body, footer string, update bool) *onedocument.File {
+func openedWith(t *testing.T, body, footer string, update bool, header ...string) *onedocument.File {
 	t.Helper()
 	d := document.New()
 	s, err := d.Body()
@@ -42,6 +42,22 @@ func openedWith(t *testing.T, body, footer string, update bool) *onedocument.Fil
 			t.Fatal(err)
 		}
 		if _, err := story.Node().PrependXML(footer); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(header) > 0 {
+		if _, err := d.Styles().AddBuiltIn("heading 1"); err != nil {
+			t.Fatal(err)
+		}
+		sections, err := d.Sections()
+		if err != nil {
+			t.Fatal(err)
+		}
+		story, err := sections[0].AddHeader(document.DefaultHeader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := story.Node().PrependXML(header[0]); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -170,14 +186,27 @@ func TestMemoryOfAPDFByThePage(t *testing.T) {
 	if testing.Short() {
 		t.Skip("slow")
 	}
-	for name, footer := range map[string]string{"one pass": "", "page of pages": pageOfPages()} {
-		t.Run(name, func(t *testing.T) { memoryByThePage(t, footer) })
+	for name, c := range map[string]struct {
+		footer string
+		header []string
+	}{
+		"one pass":              {},
+		"page of pages":         {footer: pageOfPages()},
+		"chapter in the header": {header: []string{`<w:p>` + simpleField("STYLEREF 1") + `</w:p>`}},
+	} {
+		t.Run(name, func(t *testing.T) { memoryByThePage(t, c.footer, c.header...) })
 	}
 }
 
-func memoryByThePage(t *testing.T, footer string) {
+func memoryByThePage(t *testing.T, footer string, header ...string) {
 	measure := func(n int) (most, end int64, pages int) {
-		f := openedWith(t, paragraphs(n), footer, false)
+		body := paragraphs(n)
+		if len(header) > 0 {
+			// A chapter every twenty paragraphs.
+			chapter := `<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr>` + textRun("Chapter") + `</w:p>`
+			body = strings.Repeat(chapter+paragraphs(20), n/20)
+		}
+		f := openedWith(t, body, footer, false, header...)
 		painted, err := f.Paint(context.Background())
 		if err != nil {
 			t.Fatal(err)

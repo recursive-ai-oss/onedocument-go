@@ -2,7 +2,6 @@ package flow
 
 import (
 	"recursiveai.org/go/onedocument/layout"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -40,6 +39,8 @@ type pageMap struct {
 	wanted map[markup.Node]bool
 	// notes are the marks of the notes by these pages, worked out on first use.
 	notes []string
+	// styled is what each STYLEREF field can show, by page.
+	styled map[markup.Node][]placedText
 }
 
 func newPageMap(res *Result, wanted map[markup.Node]bool) *pageMap {
@@ -116,103 +117,17 @@ type openField struct {
 	value string
 	has   bool
 	done  bool
+	// font is the font the value has to be set in, "" for the field's own, and
+	// inner the fields in the code.
+	font  string
+	inner []markup.Node
 }
 
-// evaluate computes the result of a field that starts at the element id in a
-// paragraph, ok being false where the stored result is shown.
-func (b *builder) evaluate(id markup.Node, instr string, para document.Paragraph) (value string, ok bool) {
-	code := document.ParseFieldCode(instr)
-	a := b.a
-	switch code.Type {
-	case "PAGE":
-		return b.pageField(id, code), true
-	case "NUMPAGES":
-		v := b.fact(factKey{what: "numpages"}, "1", func(m *pageMap) string { return strconv.Itoa(len(m.res.Pages)) })
-		b.dynamic = true
-		return formatField(number(v), code, "decimal"), true
-	case "SECTION", "SECTIONPAGES":
-		index, known := b.section, true
-		if b.header != nil {
-			index = b.header.section
-			b.dynamic = true
-		}
-		if code.Type == "SECTION" {
-			return formatField(index+1, code, "decimal"), known
-		}
-		v := b.fact(factKey{what: "sectionpages", n: index}, "1", func(m *pageMap) string {
-			n := 0
-			for _, p := range m.res.Pages {
-				if p.Section == index {
-					n++
-				}
-			}
-			return strconv.Itoa(n)
-		})
-		return formatField(number(v), code, "decimal"), true
-	}
-	if !a.update {
-		return "", false
-	}
-	switch code.Type {
-	case "SEQ":
-		n, known := a.seq[id]
-		if !known {
-			return "", false
-		}
-		if _, hidden := code.Switch("h"); hidden {
-			if _, formatted := code.Switch("*"); !formatted {
-				return "", true
-			}
-		}
-		return formatField(n, code, "decimal"), true
-	case "REF", "PAGEREF":
-		if len(code.Arguments) == 0 {
-			return "", false
-		}
-		mark := a.bookmarks[code.Arguments[0]]
-		if mark == nil {
-			b.note("layout.field-source-missing")
-			return "", false
-		}
-		_, relative := code.Switch("p")
-		above := a.order[mark.para] <= a.order[para.Node()]
-		position := "below"
-		if above {
-			position = "above"
-		}
-		if code.Type == "REF" {
-			if relative {
-				return position, true
-			}
-			return caseSwitch(mark.text, code), true
-		}
-		key := factKey{what: "pageref", node: id}
-		shown := b.shownRuns
-		return b.fact(key, "1", func(m *pageMap) string {
-			i, found := m.paras[mark.para]
-			page := m.page(i, found)
-			if page == nil {
-				return "1"
-			}
-			text := page.Printed
-			if _, ok := code.Switch("*"); ok {
-				text = formatField(page.printed, code, "decimal")
-			}
-			if !relative {
-				return text
-			}
-			own, placed := m.runs[shown[id]]
-			if !placed {
-				own, placed = m.paras[para.Node()]
-			}
-			if placed && own == i {
-				return position
-			}
-			return "on page " + text
-		}), true
-	}
-	return "", false
-}
+// maxInstruction bounds a field code with the results of the fields in it.
+const (
+	maxInstruction = 1 << 16
+	maxNested      = 1000
+)
 
 // pageField is the number of the page the field that starts at id is shown on.
 func (b *builder) pageField(id markup.Node, code document.FieldCode) string {
@@ -228,9 +143,14 @@ func (b *builder) pageField(id markup.Node, code document.FieldCode) string {
 		b.dynamic = true
 		return write(h.printed, h.text)
 	}
-	shown := b.shownRuns
+	shown, para := b.shownRuns, b.para.Node()
 	return b.fact(factKey{what: "page", node: id}, "1", func(m *pageMap) string {
 		i, found := m.runs[shown[id]]
+		if !found {
+			// A field in the code of one that shows its stored result has no run
+			// of its own: it is on the page its paragraph starts on.
+			i, found = m.paras[para]
+		}
 		if page := m.page(i, found); page != nil {
 			return write(page.printed, page.Printed)
 		}
@@ -269,36 +189,44 @@ func formatField(n int, code document.FieldCode, format string) string {
 	return out
 }
 
-// caseSwitch applies the formatting switches that change case.
-func caseSwitch(s string, code document.FieldCode) string {
-	for _, sw := range code.Switches {
-		if sw.Name != "*" {
-			continue
-		}
-		switch strings.ToLower(sw.Value) {
-		case "upper":
-			s = strings.ToUpper(s)
-		case "lower":
-			s = strings.ToLower(s)
-		}
-	}
-	return s
-}
-
-// generated builds the paragraphs that stand for a table of contents or an
-// index, or none where the document has nothing to list.
+// generated builds the paragraphs that stand for a table of contents, an index
+// or a table of authorities, or none where the document has nothing to list or
+// the field cannot be built.
 func (b *builder) generated(r *rebuild) ([]document.Paragraph, error) {
 	var x strings.Builder
 	switch r.code.Type {
 	case "TOC":
 		b.contents(&x, r)
-	case "INDEX":
-		b.index(&x, r)
+	case "INDEX", "TOA":
+		setup := b.a.sections[r.section].Setup()
+		width := max(setup.Width-setup.Margins.Left-setup.Margins.Right-setup.Margins.Gutter, 1440)
+		list, ok := b.a.fields.List(r.instr, factPages{b}, int(width))
+		if !ok {
+			b.note("layout.field-skipped")
+		}
+		x.WriteString(list)
 	}
 	if x.Len() == 0 {
 		return nil, nil
 	}
 	return b.doc.DetachedParagraphs(x.String())
+}
+
+// factPages gives the pages of the pass before, a paragraph at a time.
+type factPages struct{ b *builder }
+
+// PageCount is not asked for by a list.
+func (factPages) PageCount() int { return 0 }
+
+// PageLabel returns the number printed on the page where a paragraph starts.
+func (p factPages) PageLabel(paragraph markup.Node) (string, bool) {
+	return p.b.fact(factKey{what: "label", node: paragraph}, "1", func(m *pageMap) string {
+		i, found := m.paras[paragraph]
+		if page := m.page(i, found); page != nil {
+			return page.Printed
+		}
+		return "1"
+	}), true
 }
 
 // entry writes one paragraph in the named built-in style, with the text split
@@ -385,61 +313,5 @@ func (b *builder) contents(x *strings.Builder, r *rebuild) {
 		}
 		name := "toc " + strconv.Itoa(h.level)
 		b.entry(x, name, h.level, textWidth, text)
-	}
-}
-
-// index writes the entries of an index (ECMA-376 Part 1, 17.16.5.29): the XE
-// fields in alphabetical order, subentries below their entries.
-func (b *builder) index(x *strings.Builder, r *rebuild) {
-	separator, ok := r.code.Switch("e")
-	if !ok {
-		separator = ", "
-	}
-	type item struct {
-		term  []string
-		key   []string
-		paras []markup.Node
-	}
-	var items []*item
-	seen := map[string]*item{}
-	for _, e := range b.a.entries {
-		// An entry's own levels come first, so that each stands above its
-		// subentries.
-		for n := 1; n <= len(e.term); n++ {
-			id := strings.Join(e.term[:n], "\x00")
-			it := seen[id]
-			if it == nil {
-				it = &item{term: e.term[:n]}
-				for _, part := range e.term[:n] {
-					it.key = append(it.key, strings.ToLower(part))
-				}
-				seen[id] = it
-				items = append(items, it)
-			}
-			if n == len(e.term) {
-				it.paras = append(it.paras, e.para)
-			}
-		}
-	}
-	slices.SortStableFunc(items, func(a, c *item) int { return slices.Compare(a.key, c.key) })
-	for i, it := range items {
-		text := it.term[len(it.term)-1]
-		if len(it.paras) > 0 {
-			paras := it.paras
-			list := b.fact(factKey{what: "index", node: r.start, n: i}, "1", func(m *pageMap) string {
-				var out []string
-				last := -1
-				for _, p := range paras {
-					i, found := m.paras[p]
-					if page := m.page(i, found); page != nil && i != last {
-						out = append(out, page.Printed)
-						last = i
-					}
-				}
-				return strings.Join(out, ", ")
-			})
-			text += separator + list
-		}
-		b.entry(x, "index "+strconv.Itoa(len(it.term)), len(it.term), 0, text)
 	}
 }

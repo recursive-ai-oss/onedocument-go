@@ -3,6 +3,7 @@ package document
 import (
 	"strings"
 
+	"recursiveai.org/go/onedocument/internal/wordfield"
 	"recursiveai.org/go/onedocument/markup"
 )
 
@@ -26,6 +27,42 @@ type Field struct {
 	begin, sep, end markup.Node
 	parent          *Field
 	instr, result   strings.Builder
+	// nested are the fields in the code, each where its result stands in instr.
+	nested []nestedField
+	// inCode says that the field stands in the code of its parent rather than
+	// in its result.
+	inCode bool
+}
+
+type nestedField struct {
+	at, n int
+	f     *Field
+}
+
+// Bounds on a code that other fields add their results to.
+const (
+	maxNested      = 1000
+	maxInstruction = 1 << 16
+)
+
+// splice returns the instruction with the results the nested fields have now,
+// each kept as one argument.
+func (f *Field) splice() string {
+	if len(f.nested) == 0 || len(f.nested) > maxNested || f.instr.Len() > maxInstruction {
+		return f.instr.String()
+	}
+	full, last := f.instr.String(), 0
+	var b strings.Builder
+	for _, h := range f.nested {
+		if b.Len() > maxInstruction {
+			break
+		}
+		b.WriteString(full[last:h.at])
+		wordfield.Splice(&b, h.f.Result())
+		last = h.at + h.n
+	}
+	b.WriteString(full[last:])
+	return b.String()
 }
 
 // Fields returns every field of the document, story by story in the order of
@@ -70,7 +107,10 @@ func (d *Document) fields(s *Story) []*Field {
 		stack = stack[:len(stack)-1]
 		// A field inside another's code gives that code its result.
 		if n := len(stack); n > 0 && stack[n-1].inCode {
-			stack[n-1].f.instr.WriteString(done.result.String())
+			outer := stack[n-1].f
+			outer.nested = append(outer.nested, nestedField{outer.instr.Len(), done.result.Len(), done})
+			outer.instr.WriteString(done.result.String())
+			done.inCode = true
 		}
 	}
 	over := 0 // fields beyond the depth limit that are open
@@ -450,6 +490,7 @@ func (f *Field) code() ([]markup.Node, error) {
 // it. The result is left as it is; see [Field.SetDirty].
 func (f *Field) SetInstruction(instr string) error {
 	f.instr.Reset()
+	f.nested = nil
 	f.instr.WriteString(instr)
 	if f.Simple() {
 		return setW(f.simple, "instr", instr)
@@ -520,6 +561,8 @@ func (f *Field) AppendField(instr, result string) (*Field, error) {
 		return nil, err
 	}
 	inner.setRuns(first, instr, result)
+	inner.inCode = true
+	f.nested = append(f.nested, nestedField{f.instr.Len(), len(result), inner})
 	f.instr.WriteString(result)
 	return inner, nil
 }

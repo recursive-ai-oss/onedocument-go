@@ -4,7 +4,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
+	"recursiveai.org/go/onedocument/internal/fieldhook"
 	"recursiveai.org/go/onedocument/internal/wordfield"
 	"recursiveai.org/go/onedocument/markup"
 )
@@ -21,6 +23,13 @@ type Pages interface {
 
 // UpdateOptions chooses how [Document.UpdateFields] works.
 type UpdateOptions struct {
+	// Time is the current date and time, which DATE and TIME show; its time
+	// zone is also the one dates of the document are shown in (UTC when zero).
+	// Zero leaves DATE and TIME as they are: the clock is never read.
+	Time time.Time
+	// FileName is the path of the file, which FILENAME shows. "" leaves such
+	// fields as they are.
+	FileName string
 	// Paginate lays the document out as it stands. It is called after the
 	// text of the fields has changed, and again while page numbers move. Nil
 	// leaves PAGE, NUMPAGES, PAGEREF and tables of contents with page numbers
@@ -50,8 +59,6 @@ type UpdateReport struct {
 const (
 	maxTOCs       = 16
 	maxTOCEntries = 20_000
-	maxRefTargets = 2000
-	maxRefText    = 4 << 20 // bytes written by all REF fields
 	maxPagePasses = 3
 )
 
@@ -63,17 +70,33 @@ type updater struct {
 	d      *Document
 	opts   UpdateOptions
 	report UpdateReport
+	cached *fieldEngine
+	// readOnly builds lists for a layout, which changes nothing.
+	readOnly bool
 	// skipped holds the fields reported so far, by their first element.
 	skipped map[markup.Node]bool
 }
 
-// UpdateFields computes the results of the SEQ, REF, TOC, INDEX and TOA fields
-// and, with [UpdateOptions.Paginate], of PAGE, NUMPAGES and PAGEREF (ECMA-376 Part 1,
-// 17.16.5), with their \# and \* switches in US English. No clock is read. A locked field keeps its result, and so does what
-// stands in it; a field of another type, or one that uses a switch that is not
-// supported, keeps its result and is listed in the report. A PAGE field in a
-// header or footer is left alone, since it shows a different number on each
-// page.
+// UpdateFields computes the results of the fields (ECMA-376 Part 1, 17.16.5)
+// with their \# , \@ and \* switches in US English:
+//
+//   - SEQ, REF, NOTEREF, STYLEREF and SECTION;
+//   - tables of contents (TOC), indexes (INDEX) and tables of authorities
+//     (TOA);
+//   - AUTHOR, TITLE, SUBJECT, KEYWORDS, COMMENTS, LASTSAVEDBY, REVNUM,
+//     TEMPLATE, EDITTIME, DOCPROPERTY, INFO, CREATEDATE, SAVEDATE, PRINTDATE,
+//     NUMWORDS and NUMCHARS, from the properties of the document;
+//   - IF, = (formulas, with bookmarks and table cells), SYMBOL and QUOTE;
+//   - DATE and TIME with [UpdateOptions.Time], FILENAME with
+//     [UpdateOptions.FileName];
+//   - with [UpdateOptions.Paginate], PAGE, NUMPAGES, SECTIONPAGES and PAGEREF.
+//
+// Fields nested in the code of another are computed first. A locked field keeps
+// its result, and so does what stands in it; a field of another type, one that
+// uses a switch that is not supported and one that asks for something the
+// document does not have keeps its result and is listed in the report. A PAGE
+// field in a header or footer is left alone, since it shows a different number
+// on each page; STYLEREF, SECTION and SECTIONPAGES there are left and listed.
 //
 // A table of contents is rebuilt from the outline levels of the paragraphs (\o,
 // \u), from named styles (\t) or from the captions of a sequence (\c), with the
@@ -90,7 +113,9 @@ type updater struct {
 // it is and listed in the report.
 func (d *Document) UpdateFields(opts UpdateOptions) (UpdateReport, error) {
 	u := &updater{d: d, opts: opts, skipped: map[markup.Node]bool{}}
-	for _, step := range []func() error{u.sequences, u.tables, u.references, u.pageFields} {
+	// Later steps read what earlier ones wrote: captions, then the tables of
+	// contents that list them, then what refers to either, then page numbers.
+	for _, step := range []func() error{u.sequences, u.tables, u.values, u.pageFields} {
 		if err := step(); err != nil {
 			return u.report, err
 		}
@@ -118,7 +143,7 @@ func (u *updater) open() ([]*Field, error) {
 	var out []*Field
 	for _, f := range all {
 		p := f.parent
-		closed := p != nil && (shut[p] || p.Locked() || copiesContent(p.Type()))
+		closed := p != nil && (shut[p] || p.Locked() || !f.inCode && copiesContent(p.Type()))
 		shut[f] = closed
 		if !closed && !f.Locked() && (f.Simple() || !f.end.IsZero()) {
 			out = append(out, f)
@@ -129,7 +154,7 @@ func (u *updater) open() ([]*Field, error) {
 
 func copiesContent(fieldType string) bool {
 	switch fieldType {
-	case "TOC", "INDEX", "TOA", "REF", "PAGEREF":
+	case "TOC", "INDEX", "TOA", "REF", "PAGEREF", "STYLEREF":
 		return true
 	}
 	return false
@@ -178,82 +203,29 @@ func headingLevel(p Paragraph) int {
 	return 0
 }
 
-// sequences numbers the SEQ fields (ECMA-376 Part 1, 17.16.5.59). Each kind of
-// story counts on its own.
+// sequences writes the SEQ fields, which captions, cross-references and tables
+// of contents read.
 func (u *updater) sequences() error {
 	fields, err := u.open()
 	if err != nil {
 		return err
 	}
-	fields = slices.DeleteFunc(fields, func(f *Field) bool { return f.Type() != "SEQ" })
-	if len(fields) == 0 {
-		return nil
-	}
-	// For \s: how many headings of each level or above stand before a
-	// paragraph.
-	before := map[markup.Node][10]int{}
-	body, err := u.d.Body()
-	if err != nil {
-		return err
-	}
-	var seen [10]int
-	for p := range body.Paragraphs() {
-		if level := headingLevel(p); level > 0 {
-			for l := level; l <= 9; l++ {
-				seen[l]++
-			}
-		}
-		before[p.node] = seen
-	}
-	type key struct {
-		story StoryKind
-		name  string
-	}
-	type counter struct{ value, chapter int }
-	counters := map[key]*counter{}
+	engine := u.engine()
 	// The values are all worked out before any is written.
-	values := make([]string, len(fields))
-	known := make([]bool, len(fields))
-	for i, f := range fields {
-		code := f.Code()
-		if len(code.Arguments) == 0 {
+	var at []*Field
+	var values []string
+	for _, f := range fields {
+		if f.Type() != "SEQ" {
 			continue
 		}
-		k := key{f.story.kind, strings.ToLower(code.Arguments[0])}
-		c := counters[k]
-		if c == nil {
-			c = &counter{}
-			counters[k] = c
-		}
-		if v, ok := code.Switch("s"); ok {
-			if level, err := strconv.Atoi(v); err == nil && level >= 1 && level <= 9 {
-				p := u.d.paragraphOf(f.story.part, f.marker())
-				if n := before[p.node][level]; n != c.chapter {
-					c.value, c.chapter = 0, n
-				}
-			}
-		}
-		if v, ok := code.Switch("r"); ok {
-			n, err := strconv.Atoi(v)
-			if err != nil {
-				continue // the number of a bookmark
-			}
-			c.value = n
-		} else if _, repeat := code.Switch("c"); !repeat {
-			c.value++
-		}
-		values[i], known[i] = formatFieldNumber(c.value, code), true
-		if _, hidden := code.Switch("h"); hidden {
-			if _, formatted := code.Switch("*"); !formatted {
-				values[i] = ""
-			}
-		}
-	}
-	for i, f := range fields {
-		if !known[i] {
+		v, status := engine.compute(f, ParseFieldCode(f.splice()))
+		if status != fieldhook.Computed {
 			u.skip(f)
 			continue
 		}
+		at, values = append(at, f), append(values, v.Text)
+	}
+	for i, f := range at {
 		if _, err := u.set(f, values[i]); err != nil {
 			return err
 		}
@@ -275,197 +247,6 @@ func (u *updater) bookmarks() (map[string]*Bookmark, error) {
 		}
 	}
 	return out, nil
-}
-
-// references writes the REF fields (ECMA-376 Part 1, 17.16.5.45).
-func (u *updater) references() error {
-	fields, err := u.open()
-	if err != nil {
-		return err
-	}
-	fields = slices.DeleteFunc(fields, func(f *Field) bool { return f.Type() != "REF" })
-	if len(fields) == 0 {
-		return nil
-	}
-	marks, err := u.bookmarks()
-	if err != nil {
-		return err
-	}
-	texts := map[string]string{}
-	written := 0
-	for _, f := range fields {
-		code := f.Code()
-		var mark *Bookmark
-		if len(code.Arguments) > 0 {
-			mark = marks[strings.ToLower(code.Arguments[0])]
-		}
-		if mark == nil || mark.end.IsZero() {
-			u.skip(f)
-			continue
-		}
-		unsupported := false
-		numbered := false
-		for _, s := range code.Switches {
-			switch strings.ToLower(s.Name) {
-			case "h", "*", "#", "@":
-			case "n":
-				numbered = true
-			default:
-				unsupported = true
-			}
-		}
-		if unsupported {
-			u.skip(f)
-			continue
-		}
-		var text string
-		if numbered {
-			label, ok := u.markParagraph(mark).ListLabel()
-			if !ok {
-				u.skip(f)
-				continue
-			}
-			text = strings.TrimRight(label.Text, ".")
-		} else {
-			k := strings.ToLower(mark.Name)
-			t, ok := texts[k]
-			if !ok {
-				if len(texts) >= maxRefTargets {
-					u.skip(f)
-					continue
-				}
-				t = mark.Text()
-				texts[k] = t
-			}
-			text = t
-		}
-		text = wordfield.Format(wordfield.Text(text), fieldSwitches(code))
-		if written += len(text); written > maxRefText {
-			u.skip(f)
-			continue
-		}
-		if _, err := u.set(f, text); err != nil {
-			return err
-		}
-		u.report.Updated++
-	}
-	return nil
-}
-
-// markParagraph is the paragraph in which the bookmark starts, or the one that
-// follows a mark between paragraphs.
-func (u *updater) markParagraph(b *Bookmark) Paragraph {
-	if p := u.d.paragraphOf(b.story.part, b.start); !p.IsZero() {
-		return p
-	}
-	for n := b.start.NextElement(); !n.IsZero(); n = n.NextElement() {
-		if isW(n, "p") {
-			return Paragraph{u.d, b.story.part, n}
-		}
-	}
-	return Paragraph{}
-}
-
-// pageFields writes PAGE, NUMPAGES, PAGEREF and the lists that hold page
-// numbers, and lays the document out again while that moves them.
-func (u *updater) pageFields() error {
-	written := map[int]string{} // the lists, see lists
-	for pass := 1; pass <= maxPagePasses; pass++ {
-		fields, err := u.d.Fields()
-		if err != nil {
-			return err
-		}
-		open, err := u.open()
-		if err != nil {
-			return err
-		}
-		// Unlike other fields, the page numbers inside a table of contents are
-		// computed.
-		for _, f := range fields {
-			if p := f.parent; p != nil && p.Type() == "TOC" && f.Type() == "PAGEREF" && !p.Locked() && !f.Locked() && !f.end.IsZero() {
-				open = append(open, f)
-			}
-		}
-		var wanted []*Field
-		for _, f := range open {
-			switch f.Type() {
-			case "PAGEREF", "NUMPAGES":
-				wanted = append(wanted, f)
-			case "PAGE":
-				if k := f.story.kind; k != HeaderStory && k != FooterStory {
-					wanted = append(wanted, f)
-				}
-			case "SEQ", "REF", "TOC", "INDEX", "TOA", "XE", "TC", "TA", "RD": // done, or marks without a result
-			default:
-				if pass == 1 {
-					u.skip(f)
-				}
-			}
-		}
-		listed := slices.ContainsFunc(open, func(f *Field) bool { return isListField(f.Type()) })
-		if len(wanted) == 0 && !listed {
-			return nil
-		}
-		if u.opts.Paginate == nil {
-			for _, f := range wanted {
-				u.skip(f)
-			}
-			// A list without page numbers can still be built.
-			_, err := u.lists(nil, pass, written)
-			return err
-		}
-		pages, err := u.opts.Paginate(u.d)
-		if err != nil {
-			return err
-		}
-		marks, err := u.bookmarks()
-		if err != nil {
-			return err
-		}
-		moved := false
-		for _, f := range wanted {
-			code := f.Code()
-			var text string
-			ok := false
-			switch code.Type {
-			case "NUMPAGES":
-				text, ok = formatFieldNumber(pages.PageCount(), code), true
-			case "PAGE":
-				text, ok = pageNumber(pages, u.d.paragraphOf(f.story.part, f.marker()), code)
-			case "PAGEREF":
-				_, relative := code.Switch("p")
-				if len(code.Arguments) > 0 && !relative {
-					if mark := marks[strings.ToLower(code.Arguments[0])]; mark != nil {
-						text, ok = pageNumber(pages, u.markParagraph(mark), code)
-					}
-				}
-			}
-			if !ok {
-				u.skip(f)
-				continue
-			}
-			changed, err := u.set(f, text)
-			if err != nil {
-				return err
-			}
-			moved = moved || changed
-			if pass == 1 {
-				u.report.Updated++
-			}
-		}
-		// Last, since rebuilding them replaces the elements of fields.
-		if listed {
-			changed, err := u.lists(pages, pass, written)
-			if err != nil {
-				return err
-			}
-			moved = moved || changed
-		}
-		if !moved {
-			return nil
-		}
-	}
-	return nil
 }
 
 // pageNumber is the page of the paragraph as the field writes it: as the
@@ -544,6 +325,8 @@ func readTOCSpec(code FieldCode) (tocSpec, bool) {
 
 // tables rebuilds the tables of contents.
 func (u *updater) tables() error {
+	// What the engine read is out of date once a table of contents is rebuilt.
+	defer func() { u.cached = nil }()
 	for i := 0; i < maxTOCs; i++ {
 		fields, err := u.open()
 		if err != nil {

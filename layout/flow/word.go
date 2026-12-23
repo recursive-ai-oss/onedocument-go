@@ -12,11 +12,14 @@ import (
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/equation"
 	"recursiveai.org/go/onedocument/internal/embedfonts"
+	"recursiveai.org/go/onedocument/internal/fieldhook"
 	"recursiveai.org/go/onedocument/internal/pagesink"
+	"recursiveai.org/go/onedocument/internal/wordfield"
 	"recursiveai.org/go/onedocument/markup"
 )
 
 type config struct {
+	env   fieldhook.Env
 	fonts *layout.Fonts
 	// noEmbedded leaves the fonts of the document unused.
 	noEmbedded bool
@@ -49,7 +52,11 @@ func WithMaxPages(n int) Option { return option(func(c *config) { c.maxPages = n
 
 // WithUpdatedFields computes the fields of the document rather than showing
 // the results it stores, as a document that asks for its fields to be updated
-// does (w:updateFields).
+// does (w:updateFields). Without it PAGE, NUMPAGES, SECTION, SECTIONPAGES,
+// PAGEREF, NOTEREF, REF, STYLEREF and SEQ are still computed; with it the
+// fields [document.Document.UpdateFields] lists are too, see also [WithTime] and
+// [WithFileName]. A locked field shows what it stores, and so does one of
+// another type. The document is not changed.
 func WithUpdatedFields() Option { return option(func(c *config) { c.update = true }) }
 
 // Layout lays out a document, in the reading that accepts its tracked changes.
@@ -75,10 +82,11 @@ func LayoutContext(ctx context.Context, d *document.Document, options ...Option)
 	if !c.noEmbedded {
 		c.fonts, refused = embedfonts.Prefer(d, c.fonts)
 	}
-	an := &analysis{update: c.update || d.Settings().UpdateFields}
+	an := &analysis{update: c.update || d.Settings().UpdateFields, fields: fieldhook.New(d, c.env)}
 	if err := an.read(d); err != nil {
 		return nil, err
 	}
+	an.headerRuns = an.fields.HeaderRuns()
 	styles := map[document.RunFormat]*layout.Style{}
 	setter := c.fonts.Setter()
 	var prev map[factKey]string
@@ -91,6 +99,9 @@ func LayoutContext(ctx context.Context, d *document.Document, options ...Option)
 			notes: map[string]bool{}, subs: map[string]layout.Substitution{}, stories: map[storyKey]*story{},
 			prev: prev, used: map[factKey]assumption{}, noteCache: map[noteKey][]frag{}, shownRuns: map[markup.Node]markup.Node{},
 			refRuns: make([]markup.Node, len(an.refs)), shown: make([]bool, len(an.refs)), wanted: map[markup.Node]bool{},
+		}
+		for _, run := range an.headerRuns {
+			b.wanted[run] = true
 		}
 		if refused {
 			b.note("layout.embedded-font-restricted")
@@ -280,6 +291,8 @@ type headerContext struct {
 	printed int
 	text    string
 	section int
+	// page is the index of the page.
+	page int
 }
 
 // inBody reports that what is read is content of the body.
@@ -390,13 +403,23 @@ func (b *builder) spans(p document.Paragraph, out []layout.Span) []layout.Span {
 		if format := run.Format(); !format.Hidden {
 			f.done = true
 			b.shownRuns[f.id], b.wanted[run.Node()] = run.Node(), true
+			for _, id := range f.inner {
+				b.shownRuns[id] = run.Node()
+			}
 			if f.value != "" {
-				out = append(out, layout.Span{Text: f.value, Style: b.style(format), Source: run, Start: at})
+				text, style := f.value, b.style(format)
+				if f.font != "" {
+					text, style = b.symbol(text, f.font, style)
+				}
+				out = append(out, layout.Span{Text: text, Style: style, Source: run, Start: at})
 			}
 		}
 	}
 	unfinished := func(f *openField) bool { return !f.separated }
 	replaced := func(f *openField) bool { return !f.separated || f.has }
+	// Nothing is computed inside a result that is not shown. A field in the
+	// code of another is computed, since the other may read it.
+	hidden := func(f *openField) bool { return f.separated && f.has }
 	for run, it := range p.Items() {
 		at := pos
 		pos += it.Len()
@@ -421,8 +444,8 @@ func (b *builder) spans(p document.Paragraph, out []layout.Span) []layout.Span {
 			if n := len(b.fields); n > 0 {
 				f := b.fields[n-1]
 				f.separated = true
-				if !f.locked && !slices.ContainsFunc(b.fields[:n-1], replaced) {
-					f.value, f.has = b.evaluate(f.id, f.instr.String(), p)
+				if !f.locked && !slices.ContainsFunc(b.fields[:n-1], hidden) {
+					b.evaluate(f, f.instr.String(), p)
 				}
 			}
 			continue
@@ -433,11 +456,22 @@ func (b *builder) spans(p document.Paragraph, out []layout.Span) []layout.Span {
 			}
 			f := b.fields[n-1]
 			b.fields = b.fields[:n-1]
-			if !slices.ContainsFunc(b.fields, replaced) {
+			if !slices.ContainsFunc(b.fields, hidden) {
 				if !f.separated && !f.locked {
-					f.value, f.has = b.evaluate(f.id, f.instr.String(), p)
+					b.evaluate(f, f.instr.String(), p)
 				}
-				if f.has {
+				if m := len(b.fields); m > 0 && !b.fields[m-1].separated {
+					// Its result is part of the code of the field around it.
+					outer := b.fields[m-1]
+					v := f.value
+					if !f.has {
+						v = b.a.fields.Stored(f.id)
+					}
+					if outer.instr.Len()+len(v) <= maxInstruction && len(outer.inner) < maxNested {
+						wordfield.Splice(&outer.instr, v)
+					}
+					outer.inner = append(append(outer.inner, f.id), f.inner...)
+				} else if f.has && !slices.ContainsFunc(b.fields, replaced) {
 					show(f, run, at)
 				}
 			}
@@ -456,7 +490,7 @@ func (b *builder) spans(p document.Paragraph, out []layout.Span) []layout.Span {
 				b.simple, *f = simple, openField{id: simple}
 				if !fieldLocked(simple) {
 					instr, _ := simple.Attr(simple.NamespaceURI(), "instr")
-					f.value, f.has = b.evaluate(simple, instr, p)
+					b.evaluate(f, instr, p)
 				}
 			}
 			if f.has {

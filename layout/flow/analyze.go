@@ -4,12 +4,12 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/internal/fieldhook"
 	"recursiveai.org/go/onedocument/markup"
 )
 
 // What the whole document says before any of it is placed: the order of its
-// notes, the numbers of its sequences, its bookmarks, its headings and index
-// entries, and the tables of contents that have to be built.
+// notes, its bookmarks, its headings, and the lists that have to be built.
 
 type analysis struct {
 	// update says that fields other than the page numbers are computed.
@@ -25,15 +25,17 @@ type analysis struct {
 	// stories are the notes by kind and id.
 	footnotes, endnotes map[int]*document.Story
 
-	// seq is the value of each SEQ field, by the element that starts it.
-	seq       map[markup.Node]int
-	bookmarks map[string]*bookmark
+	// fields computes the fields that do not depend on pages.
+	fields fieldhook.Engine
+	// bookmarks is the paragraph of each bookmark, by its name in lower case.
+	bookmarks map[string]markup.Node
 	// between are the bookmarks that start in the body before a paragraph.
 	between map[markup.Node][]string
 	// order counts the paragraphs of the body.
 	order    map[markup.Node]int
-	entries  []indexEntry
 	headings []heading
+	// headerRuns are the runs whose page a header or footer asks for.
+	headerRuns []markup.Node
 	// rebuild are the fields to build again, by the paragraph each starts in.
 	rebuild map[markup.Node]*rebuild
 }
@@ -48,16 +50,6 @@ type noteInfo struct {
 	index int
 }
 
-type bookmark struct {
-	para markup.Node
-	text string
-}
-
-type indexEntry struct {
-	term []string
-	para markup.Node
-}
-
 type heading struct {
 	para    document.Paragraph
 	level   int // from 1
@@ -65,6 +57,7 @@ type heading struct {
 }
 
 type rebuild struct {
+	instr      string
 	code       document.FieldCode
 	section    int
 	start, end markup.Node // paragraphs
@@ -77,7 +70,6 @@ type rebuild struct {
 // Bounds on what a document can ask to be collected.
 const (
 	maxBookmarks = 100_000
-	maxEntries   = 20_000
 	maxHeadings  = 20_000
 	maxFields    = 1000 // open at once
 	// maxBuilt bounds the tables of contents and indexes built, each of which
@@ -142,8 +134,7 @@ func simpleField(r document.Run) markup.Node {
 
 func (a *analysis) scan(d *document.Document) {
 	a.byRef = map[markup.Node]*noteInfo{}
-	a.seq = map[markup.Node]int{}
-	a.bookmarks = map[string]*bookmark{}
+	a.bookmarks = map[string]markup.Node{}
 	a.order = map[markup.Node]int{}
 	a.rebuild = map[markup.Node]*rebuild{}
 	a.footnotes, a.endnotes = map[int]*document.Story{}, map[int]*document.Story{}
@@ -155,7 +146,6 @@ func (a *analysis) scan(d *document.Document) {
 	}
 
 	type open struct {
-		id           markup.Node
 		instr        strings.Builder
 		code         document.FieldCode
 		separated    bool
@@ -169,7 +159,7 @@ func (a *analysis) scan(d *document.Document) {
 	copied := func() bool {
 		for _, f := range stack {
 			switch f.code.Type {
-			case "TOC", "INDEX", "REF", "PAGEREF":
+			case "TOC", "INDEX", "TOA", "REF", "PAGEREF":
 				if f.separated {
 					return true
 				}
@@ -183,23 +173,10 @@ func (a *analysis) scan(d *document.Document) {
 	}
 	// A note is shown for the first reference to it.
 	cited := map[noteID]bool{}
-	counters := map[string]int{}
-	sequence := func(id markup.Node, code document.FieldCode) {
-		if len(code.Arguments) == 0 || copied() {
-			return
-		}
-		name := strings.ToLower(code.Arguments[0])
-		if v, ok := code.Switch("r"); ok {
-			counters[name] = number(v)
-		} else if _, ok := code.Switch("c"); !ok {
-			counters[name]++
-		}
-		a.seq[id] = counters[name]
-	}
-
-	mark := func(name string, para markup.Node, text string) {
-		if len(a.bookmarks) < maxBookmarks && a.bookmarks[name] == nil {
-			a.bookmarks[name] = &bookmark{para, text}
+	mark := func(name string, para markup.Node) {
+		name = strings.ToLower(name)
+		if _, seen := a.bookmarks[name]; !seen && len(a.bookmarks) < maxBookmarks {
+			a.bookmarks[name] = para
 		}
 	}
 	for i, part := range a.parts {
@@ -207,25 +184,15 @@ func (a *analysis) scan(d *document.Document) {
 			node := p.Node()
 			a.order[node] = len(a.order)
 			for _, name := range a.between[node] {
-				mark(name, node, p.Text())
+				mark(name, node)
 			}
 			a.scanBookmarks(node, mark)
 
-			for run, it := range p.Items() {
-				simple := simpleField(run)
-				if !simple.IsZero() && (it.Kind == document.TextItem) {
-					instr, _ := simple.Attr(simple.NamespaceURI(), "instr")
-					code := document.ParseFieldCode(instr)
-					if code.Type == "SEQ" {
-						if _, ok := a.seq[simple]; !ok {
-							sequence(simple, code)
-						}
-					}
-				}
+			for _, it := range p.Items() {
 				switch it.Kind {
 				case document.FieldBeginItem:
 					if len(stack) < maxFields {
-						stack = append(stack, &open{id: it.Node(), locked: fieldLocked(it.Node()), start: node, top: top, section: i})
+						stack = append(stack, &open{locked: fieldLocked(it.Node()), start: node, top: top, section: i})
 					}
 				case document.FieldInstructionItem:
 					if n := len(stack); n > 0 && !stack[n-1].separated && stack[n-1].instr.Len() < 1<<16 {
@@ -235,9 +202,6 @@ func (a *analysis) scan(d *document.Document) {
 					if n := len(stack); n > 0 {
 						f := stack[n-1]
 						f.code = document.ParseFieldCode(f.instr.String())
-						if f.code.Type == "SEQ" {
-							sequence(f.id, f.code)
-						}
 						f.separated = true
 					}
 				case document.FieldEndItem:
@@ -249,19 +213,11 @@ func (a *analysis) scan(d *document.Document) {
 					stack = stack[:n-1]
 					if !f.separated {
 						f.code = document.ParseFieldCode(f.instr.String())
-						if f.code.Type == "SEQ" {
-							sequence(f.id, f.code)
-						}
 					}
 					switch f.code.Type {
-					case "XE":
-						if len(f.code.Arguments) > 0 && len(a.entries) < maxEntries && !copied() {
-							term := strings.Split(f.code.Arguments[0], ":")
-							a.entries = append(a.entries, indexEntry{term[:min(len(term), 9)], node})
-						}
-					case "TOC", "INDEX":
+					case "TOC", "INDEX", "TOA":
 						if f.top && top && !f.locked && (a.update || !f.hasText) && len(stack) == 0 && len(a.rebuild) < maxBuilt {
-							r := &rebuild{code: f.code, section: f.section, start: f.start, end: node, endItem: it.Node()}
+							r := &rebuild{instr: f.instr.String(), code: f.code, section: f.section, start: f.start, end: node, endItem: it.Node()}
 							r.tail = textAfter(p, it.Node())
 							a.rebuild[f.start] = r
 						}
@@ -300,40 +256,13 @@ func (a *analysis) scan(d *document.Document) {
 	}
 }
 
-// scanBookmarks records the bookmarks that start in a paragraph, each with the
-// text it encloses there.
-func (a *analysis) scanBookmarks(para markup.Node, mark func(string, markup.Node, string)) {
-	type open struct {
-		id, name string
-		text     strings.Builder
-		done     bool
-	}
-	var found []*open
+// scanBookmarks records the bookmarks that start in a paragraph.
+func (a *analysis) scanBookmarks(para markup.Node, mark func(string, markup.Node)) {
 	for n := range para.Descendants() {
-		switch n.LocalName() {
-		case "bookmarkStart":
-			if len(found) < 100 {
-				id, _ := n.Attr(n.NamespaceURI(), "id")
-				name, _ := n.Attr(n.NamespaceURI(), "name")
-				found = append(found, &open{id: id, name: name})
-			}
-		case "bookmarkEnd":
-			id, _ := n.Attr(n.NamespaceURI(), "id")
-			for _, f := range found {
-				if f.id == id {
-					f.done = true
-				}
-			}
-		case "t":
-			for _, f := range found {
-				if !f.done && f.text.Len() < 1<<16 {
-					f.text.WriteString(n.Text())
-				}
-			}
+		if n.LocalName() == "bookmarkStart" {
+			name, _ := n.Attr(n.NamespaceURI(), "name")
+			mark(name, para)
 		}
-	}
-	for _, f := range found {
-		mark(f.name, para, f.text.String())
 	}
 }
 

@@ -129,8 +129,8 @@ func TestUpdatedFields(t *testing.T) {
 	if _, err := target.Node().PrependXML(`<w:bookmarkStart w:id="1" w:name="there"/><w:bookmarkEnd w:id="1"/>`); err != nil {
 		t.Fatal(err)
 	}
-	if got := layDoc(t, d).Pages[0].Body[0].Text; got != "see 9" {
-		t.Errorf("stored: %q", got)
+	if got := layDoc(t, d).Pages[0].Body[0].Text; got != "see 2" {
+		t.Errorf("page references are computed: %q", got)
 	}
 	if got := layDoc(t, d, flow.WithUpdatedFields()).Pages[0].Body[0].Text; got != "see 2" {
 		t.Errorf("updated: %q", got)
