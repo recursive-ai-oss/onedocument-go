@@ -31,8 +31,8 @@ github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZb
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/recursive-ai-oss/onearchive-go v0.0.0-20261223032726-32a2f8c5004c h1:rQ8/EUZjAGbpNpObX/y1HXBz8C5bO6bWvG61BrPjRf0=
 github.com/recursive-ai-oss/onearchive-go v0.0.0-20261223032726-32a2f8c5004c/go.mod h1:4duJ1P5XbecNqqfuyIF0DO0zBUZ/dgqEEgIZKYod1og=
-github.com/recursive-ai-oss/onecrypto-go v0.0.0-20261223091707-648f9349d65d h1:rM3JYRJhF1/7PbU7WauGKZGg3SJtgCET2a5j4e7Y3BQ=
-github.com/recursive-ai-oss/onecrypto-go v0.0.0-20261223091707-648f9349d65d/go.mod h1:Jc0cHfGs6LovDl3jTNy0t80FkBN2TRouoiK2GZhLPpY=
+github.com/recursive-ai-oss/onecrypto-go v0.0.0-20261223103535-389669ba6d45 h1:PpkcLtZxty/9s3Lz/IrrhWuv9EACcXXdgvc1JVWPvN4=
+github.com/recursive-ai-oss/onecrypto-go v0.0.0-20261223103535-389669ba6d45/go.mod h1:Jc0cHfGs6LovDl3jTNy0t80FkBN2TRouoiK2GZhLPpY=
 github.com/richardlehane/mscfb v1.0.9 h1:8xdd9auUvXbFoCw3L9h1spnQHZgjNsSX+ek46J6A9tE=
 github.com/richardlehane/mscfb v1.0.9/go.mod h1:pe0+IUIc0AHh0+teNzBlJCtSyZdFOGgV4ZK9bsoV+Jo=
 github.com/richardlehane/msoleps v1.0.6 h1:9BvkpjvD+iUBalUY4esMwv6uBkfOip/Lzvd93jvR9gg=
