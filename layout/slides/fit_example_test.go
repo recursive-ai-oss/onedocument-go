@@ -11,7 +11,7 @@ import (
 )
 
 func ExampleWithAutofit() {
-	p, _ := presentation.New()
+	p := presentation.New()
 	slide, _ := p.AddSlide(p.Layout("Blank"))
 	// A new text box grows with its text; this one holds more than it can.
 	slide.AddTextBox(presentation.Rect{Width: 2540000, Height: 508000}, strings.Repeat("more words ", 20))
