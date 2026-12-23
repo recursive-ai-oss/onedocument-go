@@ -1,7 +1,7 @@
 github.com/recursive-ai-oss/onearchive-go v0.0.0-20261223032726-32a2f8c5004c h1:rQ8/EUZjAGbpNpObX/y1HXBz8C5bO6bWvG61BrPjRf0=
 github.com/recursive-ai-oss/onearchive-go v0.0.0-20261223032726-32a2f8c5004c/go.mod h1:4duJ1P5XbecNqqfuyIF0DO0zBUZ/dgqEEgIZKYod1og=
-github.com/recursive-ai-oss/onecrypto-go v0.0.0-20261223064613-898d7824fe2d h1:QJfESgdSKAQ0U0AvJ3giDWrS3fm0ypTiWF8isiEQFng=
-github.com/recursive-ai-oss/onecrypto-go v0.0.0-20261223064613-898d7824fe2d/go.mod h1:Jc0cHfGs6LovDl3jTNy0t80FkBN2TRouoiK2GZhLPpY=
+github.com/recursive-ai-oss/onecrypto-go v0.0.0-20261223091707-648f9349d65d h1:rM3JYRJhF1/7PbU7WauGKZGg3SJtgCET2a5j4e7Y3BQ=
+github.com/recursive-ai-oss/onecrypto-go v0.0.0-20261223091707-648f9349d65d/go.mod h1:Jc0cHfGs6LovDl3jTNy0t80FkBN2TRouoiK2GZhLPpY=
 recursiveai.org/go/onefont v1.2.0 h1:gLL791QPRIfgG5lL8nVl5TC0HrqK9NJ8vIDZKshbU6o=
 recursiveai.org/go/onefont v1.2.0/go.mod h1:wZYaBEHiQR8+YyhPFNdcMePJvGd0xUxeKpv5bu4ExT0=
 recursiveai.org/go/onehtml v1.6.1 h1:Y9JX9l0fvF+UYVocD4b+99TM8uLXP5CGO82YlijBos0=
