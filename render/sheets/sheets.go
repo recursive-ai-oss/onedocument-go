@@ -21,7 +21,7 @@ import (
 // paper and margins as layout/sheets places them, with the pictures, shapes
 // and charts on them. [render.WithHidden] prints hidden sheets too. A workbook
 // with nothing to print gives one blank Letter page. Conditional formats and
-// table styles are not applied.
+// table styles are applied, and the pictures of headers and footers painted.
 //
 // In the structure of the document each sheet is a table of rows and cells; a
 // table's header row holds header cells. Headers, footers, gridlines and
@@ -50,7 +50,7 @@ func PaintContext(ctx context.Context, w *spreadsheet.Workbook, options ...rende
 		return nil, err
 	}
 	b := &builder{p: render.NewPainter(ctx, options...), sheets: map[*spreadsheet.Sheet]*sheet{},
-		objects: render.Objects{Drawing: w.DrawingResolver(), Charts: render.Charts(w.Package())}}
+		objects: render.Objects{Drawing: w.DrawingResolver(), Charts: render.Charts(w.Package()), Package: w.Package()}}
 	title, language := "", ""
 	if props, err := w.Properties(); err == nil {
 		title, _ = props.Get(docprops.Title)
@@ -193,6 +193,23 @@ func (b *builder) page(number int, page *layout.Canvas) {
 				b.cell(number, block, src)
 				continue
 			}
+		case *sheetlayout.Icon:
+			draw := func() { b.p.Icon(src.Icon.Set, src.Icon.Index, src.Box) }
+			if block.Clip != nil {
+				b.p.Clip(*block.Clip, draw)
+			} else {
+				draw()
+			}
+			continue
+		case *sheetlayout.DataBar:
+			if src.Bar.Gradient && len(block.Fills) > 0 {
+				b.gradientBar(block, src)
+				continue
+			}
+		case *sheetlayout.HeaderPicture:
+			// Headers and footers are decoration: no element is opened.
+			b.p.VML(&render.Objects{Part: src.Part}, src.Shape, src.Box)
+			continue
 		case *sheetlayout.Object:
 			objects := b.objects
 			objects.Part = src.Drawing

@@ -18,8 +18,9 @@ type Objects struct {
 	Drawing *drawing.Resolver
 	// Charts gives the chart of a relationship of Part, nil when there is none.
 	Charts ChartLookup
-	// Other paints an object of a kind the painter has none for, such as a
-	// diagram: n is the element in a:graphicData. It reports whether it did;
+	// Package holds Part; without it diagrams are left out.
+	Package *opc.Package
+	// Other paints an object of a kind the painter has none for: n is the element in a:graphicData. It reports whether it did;
 	// without it, or when it did not, the object is reported as skipped.
 	Other func(p *Painter, n markup.Node, box layout.Rect) bool
 }
@@ -135,6 +136,17 @@ func (p *Painter) object(o *Objects, n markup.Node, box layout.Rect, in placemen
 	case "graphicFrame":
 		for c := range child(child(n, "graphic"), "graphicData").Elements() {
 			p.object(o, c, box, in, depth+1)
+		}
+	case "relIds":
+		if !p.smartArt(o, n, box) {
+			p.Report(ContentSkipped)
+		}
+	case "AlternateContent":
+		// A choice that only newer programs read.
+		for c := range office.Children(n.Parent()) {
+			if c.Parent().Parent() == n {
+				p.object(o, c, box, in, depth+1)
+			}
 		}
 	case "cNvPr", "cNvGrpSpPr", "grpSpPr", "nvGrpSpPr", "extLst":
 	default:

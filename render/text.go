@@ -32,13 +32,7 @@ func (p *Painter) BlockRuns(b *layout.Block, around func(r *layout.Run, paint fu
 				p.LineRuns(l, around)
 			}
 			p.Fills(b.Fills, true)
-			for _, s := range b.Strokes {
-				var q path
-				q.move(px(s.X1), px(s.Y1))
-				q.line(px(s.X2), px(s.Y2))
-				edge := strokeOutline(polylines(q.Path), strokeButt, px(s.Width))
-				p.fillPath(edge, onerender.FillNonZero, solid(hexColor(s.Color)))
-			}
+			p.strokes(b.Strokes)
 		}
 		if b.Clip != nil {
 			r := pxRect(*b.Clip)
@@ -47,6 +41,16 @@ func (p *Painter) BlockRuns(b *layout.Block, around func(r *layout.Run, paint fu
 		}
 		draw()
 	})
+}
+
+func (p *Painter) strokes(strokes []layout.Stroke) {
+	for _, s := range strokes {
+		var q path
+		q.move(px(s.X1), px(s.Y1))
+		q.line(px(s.X2), px(s.Y2))
+		edge := strokeOutline(polylines(q.Path), strokeButt, px(s.Width))
+		p.fillPath(edge, onerender.FillNonZero, solid(hexColor(s.Color)))
+	}
 }
 
 // Fills paints the filled rectangles that go over the text, or those that go
@@ -68,7 +72,9 @@ func (p *Painter) Line(l *layout.Line) { p.LineRuns(l, nil) }
 
 // LineRuns is [Painter.Line] with each run painted by a call of around, which
 // may put it in an element of the structure with [Painter.Tag]; a nil around
-// paints the runs as they are.
+// paints the runs as they are. The glyphs of an equation are a formula of the
+// structure, described by its linear form, when the line is in an element; the
+// strokes of its equations are painted with the line.
 func (p *Painter) LineRuns(l *layout.Line, around func(r *layout.Run, paint func())) {
 	if p.list == nil || l == nil {
 		return
@@ -91,12 +97,17 @@ func (p *Painter) LineRuns(l *layout.Line, around func(r *layout.Run, paint func
 			}
 			p.run(r, px(r.X), px(l.Baseline-r.Raise), c)
 		}
+		if m, ok := r.Source.(*layout.MathSource); ok && p.depth > 0 {
+			glyphs := paint
+			paint = func() { p.Tag(onerender.TagData{Role: onerender.TagFormula, Alt: m.Linear()}, m, glyphs) }
+		}
 		if around != nil {
 			around(r, paint)
 		} else {
 			paint()
 		}
 	}
+	p.strokes(l.Strokes)
 }
 
 func (p *Painter) face(f *onefont.Face) *onerender.FontFace {

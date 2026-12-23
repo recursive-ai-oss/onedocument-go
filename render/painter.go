@@ -29,7 +29,9 @@ type Painter struct {
 	found  map[Condition]bool
 	err    error
 
-	owners   map[any]uint32
+	owners map[any]uint32
+	// depth counts the elements of the structure that are open.
+	depth    int
 	tags     uint16
 	anchored map[string]bool
 }

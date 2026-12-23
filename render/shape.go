@@ -32,6 +32,12 @@ type Shape struct {
 	// geometry.
 	Picture *Picture
 	Colors  drawing.ColorContext
+
+	// preset, with its adjustments, or course takes the place of Geometry
+	// for shapes that are not read from markup.
+	preset *drawing.Geometry
+	adjust []drawing.Guide
+	course onerender.Path
 }
 
 type outline struct {
@@ -42,8 +48,14 @@ type outline struct {
 
 // outlines evaluates the geometry at the size of the box, in pixels.
 func (p *Painter) outlines(s *Shape, w, h float64) []outline {
-	if !s.Geometry.IsZero() {
-		g, adjust, err := drawing.GeometryOf(s.Geometry, p.cfg.Limits)
+	if len(s.course.Verbs) > 0 {
+		return []outline{{path: s.course, fill: "none", stroke: true}}
+	}
+	if !s.Geometry.IsZero() || s.preset != nil {
+		g, adjust, err := s.preset, s.adjust, error(nil)
+		if g == nil {
+			g, adjust, err = drawing.GeometryOf(s.Geometry, p.cfg.Limits)
+		}
 		if err == nil && g != nil {
 			var out []outline
 			for _, q := range g.Evaluate(drawing.EMU(s.Box.Width/10), drawing.EMU(s.Box.Height/10), adjust).Paths {

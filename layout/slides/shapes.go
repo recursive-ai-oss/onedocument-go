@@ -6,6 +6,7 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/dmlmath"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/presentation"
@@ -229,6 +230,9 @@ func inset(r layout.Rect, p drawing.BodyProperties) layout.Rect {
 
 func isEmpty(t presentation.Text) bool {
 	for _, p := range t.Paragraphs {
+		if math := dmlmath.Read(p.Node); !math.Empty() {
+			return false
+		}
 		for _, r := range p.Runs {
 			if r.Text != "" {
 				return false

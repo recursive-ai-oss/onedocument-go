@@ -63,7 +63,9 @@ func (p *Painter) Tag(t onerender.TagData, key any, paint func()) {
 		paint()
 		return
 	}
+	p.depth++
 	paint()
+	p.depth--
 	if err := p.list.EndTag(); err != nil && p.err == nil {
 		p.err = listError(err)
 	}

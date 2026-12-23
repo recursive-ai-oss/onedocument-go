@@ -3,10 +3,13 @@ package render
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"recursiveai.org/go/onerender"
 
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/equation"
+	"recursiveai.org/go/onedocument/internal/dmlmath"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/markup"
 )
@@ -86,6 +89,7 @@ func (p *Painter) textBody(o *Objects, body markup.Node, box layout.Rect) {
 	var lines []*layout.Line
 	var height layout.Length
 	runs := 0
+	var setMath int
 	for para := range body.Elements() {
 		if para.LocalName() != "p" || runs > maxTextRuns {
 			continue
@@ -116,16 +120,52 @@ func (p *Painter) textBody(o *Objects, body markup.Node, box layout.Rect) {
 			}
 			return s
 		}
-		for r := range para.Elements() {
-			switch r.LocalName() {
-			case "r", "fld":
-				in.Spans = append(in.Spans, layout.Span{Text: child(r, "t").Text(), Style: style(child(r, "rPr"))})
-				runs++
-			case "br":
-				in.Spans = append(in.Spans, layout.Span{Kind: layout.LineBreakSpan, Style: style(child(r, "rPr"))})
-				runs++
+		math := dmlmath.Read(para)
+		equations := func(found []equation.Found, base *layout.Style) {
+			if len(found) == 0 || setMath > maxEquations {
+				return
 			}
+			setMath += len(found)
+			s := dmlmath.Setter{Fonts: p.cfg.Fonts, Base: base, Owner: para, Note: func(string) {},
+				Color: func(c drawing.Color) string {
+					if o.Drawing == nil {
+						return ""
+					}
+					return hexOf(c, o.Drawing.Colors(drawing.Color{}))
+				}}
+			in.Spans = s.Append(in.Spans, found)
 		}
+		run := func(r markup.Node) {
+			switch r.LocalName() {
+			case "r", "fld", "br":
+			default:
+				return
+			}
+			if math.Skip[r] {
+				return
+			}
+			st := style(child(r, "rPr"))
+			equations(math.Before[r], st)
+			if r.LocalName() == "br" {
+				in.Spans = append(in.Spans, layout.Span{Kind: layout.LineBreakSpan, Style: st})
+			} else {
+				in.Spans = append(in.Spans, layout.Span{Text: child(r, "t").Text(), Style: st})
+			}
+			runs++
+		}
+		for r := range para.Elements() {
+			if r.LocalName() == "AlternateContent" {
+				for c := range office.Children(para) {
+					if c.Parent().Parent() == r {
+						run(c)
+					}
+				}
+				continue
+			}
+			run(r)
+		}
+		equations(math.After, style(child(para, "endParaRPr")))
+		in.Spans = layout.SplitDisplayMath(in.Spans)
 		in.Mark = style(child(para, "endParaRPr"))
 		shaped, err := p.setter.Shape(in)
 		if err != nil {
@@ -160,8 +200,10 @@ func (p *Painter) textBody(o *Objects, body markup.Node, box layout.Rect) {
 	p.Tag(onerender.TagData{Role: onerender.TagP}, nil, func() {
 		for _, line := range lines {
 			line.Shift(box.X+left, y)
-			p.Fills(line.Decorate(), false)
+			fills := line.Decorate()
+			p.Fills(fills, false)
 			p.Line(line)
+			p.Fills(fills, true)
 		}
 	})
 }
@@ -171,6 +213,23 @@ func drawingColor(o *Objects, fill markup.Node) (string, bool) {
 	c, ok := drawing.ParseFill(fill).Color.Resolve(o.Drawing.Colors(drawing.Color{}))
 	return fmt.Sprintf("%02X%02X%02X", c.R, c.G, c.B), ok
 }
+
+// office reads the branch of an mc:AlternateContent that Office's own
+// extensions make.
+var office = markup.Consumer{Understands: func(ns string) bool {
+	return strings.HasPrefix(ns, "http://schemas.openxmlformats.org/") || strings.HasPrefix(ns, "http://schemas.microsoft.com/office/")
+}}
+
+func hexOf(c drawing.Color, ctx drawing.ColorContext) string {
+	v, ok := c.Resolve(ctx)
+	if !ok {
+		return ""
+	}
+	return drawing.RGB{R: v.R, G: v.G, B: v.B}.Hex()
+}
+
+// maxEquations bounds the equations of one text body.
+const maxEquations = 1000
 
 // maxTextRuns bounds the runs and the lines of one text body.
 const maxTextRuns = 10_000

@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/equation"
+	"recursiveai.org/go/onedocument/internal/dmlmath"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/presentation"
 )
@@ -255,9 +257,26 @@ func (b *builder) paragraphs(text presentation.Text) ([]paragraph, error) {
 
 		var largest layout.Length
 		var first *layout.Style
+		math := dmlmath.Read(p.Node)
+		equations := func(found []equation.Found, base *layout.Style) {
+			if len(found) == 0 {
+				return
+			}
+			s := dmlmath.Setter{Fonts: b.fonts, Base: base, Color: b.hex, Owner: p.Node, Note: b.note}
+			if first == nil {
+				first = base
+			}
+			largest = max(largest, base.Size)
+			in.Mark = base
+			in.Spans = s.Append(in.Spans, found)
+		}
 		for j := range p.Runs {
 			run := &p.Runs[j]
+			if math.Skip[run.Node] {
+				continue
+			}
 			style := b.style(run, scale)
+			equations(math.Before[run.Node], style)
 			value := run.Text
 			switch {
 			case run.Kind == drawing.BreakRun:
@@ -276,6 +295,10 @@ func (b *builder) paragraphs(text presentation.Text) ([]paragraph, error) {
 			in.Mark = style
 			in.Spans = b.spans(in.Spans, value, style, run, stack)
 		}
+		if len(math.After) > 0 {
+			equations(math.After, b.styleOf(p.End, scale))
+		}
+		in.Spans = layout.SplitDisplayMath(in.Spans)
 		empty := first == nil
 		if empty {
 			end := b.styleOf(p.End, scale)

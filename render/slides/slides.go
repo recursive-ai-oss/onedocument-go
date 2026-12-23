@@ -18,6 +18,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/presentation"
 	"recursiveai.org/go/onedocument/render"
+	"recursiveai.org/go/onedocument/smartart"
 )
 
 // Paint paints one page for each slide of p that is shown, at the size of the
@@ -135,6 +136,8 @@ type builder struct {
 	numbers map[*presentation.Slide]int
 	// lists holds the paragraphs that have a bullet or number.
 	lists map[markup.Node]bool
+	// diagram is the frame whose shapes follow.
+	diagram *slidelayout.Object
 }
 
 func anchorName(slide int) string { return "slide." + strconv.Itoa(slide) }
@@ -160,12 +163,19 @@ func (b *builder) page(page *layout.Canvas) {
 	}
 	b.slide, b.res, b.lists = slide, slide.Resolve(), map[markup.Node]bool{}
 	b.background(page)
-	for _, block := range page.Blocks {
+	for i, block := range page.Blocks {
 		switch src := block.Source.(type) {
+		case *smartart.Shape:
+			b.diagramShape(src, block)
+			continue
 		case *presentation.Slide:
 			// The background is painted whole above.
 			continue
 		case *slidelayout.Object:
+			if src.Shape.Kind() == presentation.KindDiagram {
+				b.startDiagram(src, page.Blocks[i+1:])
+				continue
+			}
 			if len(block.Lines) == 0 && len(block.Fills) == 0 && len(block.Strokes) == 0 {
 				b.linked(src.Shape, func() {
 					b.p.Figure(b.alternative(src.Shape), func() { b.object(src) })
@@ -265,8 +275,15 @@ func (b *builder) cell(c *slidelayout.Cell, paint func()) {
 
 // paragraph is the a:p that a run of a line is from.
 func paragraph(r *layout.Run) markup.Node {
-	if n, ok := r.Source.(markup.Node); ok && !n.IsZero() {
-		return n.Parent()
+	switch n := r.Source.(type) {
+	case markup.Node:
+		if !n.IsZero() {
+			return n.Parent()
+		}
+	case *layout.MathSource:
+		if p, ok := n.Owner.(markup.Node); ok {
+			return p
+		}
 	}
 	return markup.Node{}
 }
@@ -478,7 +495,7 @@ func (b *builder) object(obj *slidelayout.Object) {
 		}
 		b.p.Report(render.ContentSkipped)
 		return
-	case presentation.KindDiagram, presentation.KindContentPart:
+	case presentation.KindContentPart:
 		b.p.Report(render.ContentSkipped)
 		return
 	}

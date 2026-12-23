@@ -49,7 +49,7 @@ func PaintContext(ctx context.Context, d *document.Document, options ...render.O
 		return nil, err
 	}
 	b := &builder{p: render.NewPainter(ctx, options...), laid: laid, parts: map[*markup.Document]*opc.Part{},
-		objects:   render.Objects{Drawing: d.DrawingResolver(), Charts: render.Charts(d.Package())},
+		objects:   render.Objects{Drawing: d.DrawingResolver(), Charts: render.Charts(d.Package()), Package: d.Package()},
 		bookmarks: map[markup.Node][]string{}, links: map[markup.Node]map[markup.Node]string{},
 		headings: map[markup.Node]bool{}, headers: map[markup.Node][]bool{}, rows: map[cellKey]int{}}
 	for _, s := range stories {
