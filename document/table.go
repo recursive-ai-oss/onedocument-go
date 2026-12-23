@@ -2,6 +2,7 @@ package document
 
 import (
 	"iter"
+	"recursiveai.org/go/onedocument/diag"
 	"slices"
 	"strconv"
 	"strings"
@@ -187,6 +188,8 @@ func mergeState(tcPr markup.Node, local string) (present, continues bool) {
 // Logical works out the merged cells of the table (ECMA-376 Part 1, 17.4.85).
 func (t Table) Logical() Grid {
 	g := Grid{Columns: len(t.Grid())}
+	declared := g.Columns
+	fault := func(code string, n markup.Node, msg string) { t.d.report(code, diag.Repaired, t.part, n, msg) }
 	above := map[int]*LogicalCell{} // by starting column, the previous row
 	for r, row := range t.rowNodes() {
 		col := span(child(row, "trPr"), "gridBefore", 0)
@@ -196,8 +199,16 @@ func (t Table) Logical() Grid {
 		for _, n := range cellNodes(row) {
 			tcPr := child(n, "tcPr")
 			width := span(tcPr, "gridSpan", 1)
+			if e := child(tcPr, "gridSpan"); !e.IsZero() {
+				if v, ok := childInt(tcPr, "gridSpan"); !ok || v < 1 || v > maxSpan {
+					fault("docx.table-span-invalid", e, "a cell spans a number of columns that cannot be used")
+				}
+			}
 			cell := t.cell(n)
 			h, hContinues := mergeState(tcPr, "hMerge")
+			if hContinues && across == nil {
+				fault("docx.table-merge-orphan", n, "a merge continues with no cell that began it")
+			}
 			if hContinues && across != nil {
 				across.Columns += width
 				across.Covered = append(across.Covered, cell)
@@ -205,7 +216,12 @@ func (t Table) Logical() Grid {
 				continue
 			}
 			if _, vContinues := mergeState(tcPr, "vMerge"); vContinues {
-				if up := above[col]; up != nil {
+				if up := above[col]; up == nil {
+					fault("docx.table-merge-orphan", n, "a merge continues with no cell that began it")
+				} else {
+					if width != up.Columns {
+						fault("docx.table-merge-span-mismatch", n, "merged cells differ in width")
+					}
 					up.Rows = r - up.Row + 1
 					up.Covered = append(up.Covered, cell)
 					here[col] = up
@@ -225,7 +241,11 @@ func (t Table) Logical() Grid {
 			col += width
 		}
 		above = here
-		g.Columns = max(g.Columns, col+span(child(row, "trPr"), "gridAfter", 0))
+		used := col + span(child(row, "trPr"), "gridAfter", 0)
+		if declared > 0 && used > declared {
+			fault("docx.table-grid-mismatch", row, "a row covers more columns than the grid has")
+		}
+		g.Columns = max(g.Columns, used)
 		g.rows = append(g.rows, cells)
 	}
 	return g

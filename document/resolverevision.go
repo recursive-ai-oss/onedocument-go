@@ -156,6 +156,9 @@ func resolvePart(s scan, want map[markup.Node]bool, accept, all bool, gone *refe
 
 func (c *cleanup) resolve(r Revision, accept bool) error {
 	n := r.node
+	if !r.resolvable() {
+		return nil
+	}
 	parent := n.Parent()
 	switch r.Kind {
 	case InsertedContent, MovedToContent, DeletedContent, MovedFromContent:

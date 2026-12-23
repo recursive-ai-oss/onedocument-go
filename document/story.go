@@ -2,6 +2,7 @@ package document
 
 import (
 	"iter"
+	"recursiveai.org/go/onedocument/diag"
 	"slices"
 	"strconv"
 	"strings"
@@ -254,6 +255,7 @@ func (d *Document) notes(rel, rootName, local string, kind StoryKind) []*Story {
 	p := d.related(rel)
 	root := d.root(p, rootName)
 	var out []*Story
+	var seen map[int]bool
 	for c := range kids(root) {
 		if !isW(c, local) {
 			continue
@@ -262,6 +264,18 @@ func (d *Document) notes(rel, rootName, local string, kind StoryKind) []*Story {
 			continue
 		}
 		id, _ := intAttr(c, "id")
+		if seen[id] {
+			code := "docx.note-duplicate-id"
+			if local == "comment" {
+				code = "docx.comment-duplicate-id"
+			}
+			d.report(code, diag.Repaired, p, c, "two "+local+"s have the id "+itoa(id))
+		} else {
+			if seen == nil {
+				seen = map[int]bool{}
+			}
+			seen[id] = true
+		}
 		out = append(out, &Story{container{d, p, c}, kind, id})
 	}
 	return out

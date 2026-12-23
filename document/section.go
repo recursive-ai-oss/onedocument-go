@@ -205,10 +205,17 @@ func (s *Section) Setup() PageSetup {
 			v, ok := attr(c, "sep")
 			p.ColumnSeparator = ok && onOff(v)
 			if v, ok := attr(c, "equalWidth"); ok && !onOff(v) {
+				cols := 0
 				for col := range kids(c) {
-					if isW(col, "col") && len(p.Unequal) < 45 {
+					if !isW(col, "col") {
+						continue
+					}
+					if cols++; len(p.Unequal) < 45 {
 						p.Unequal = append(p.Unequal, Column{twipsAttr(col, "w").v, twipsAttr(col, "space").v})
 					}
+				}
+				if n, ok := intAttr(c, "num"); ok && cols > 0 && n != cols {
+					s.d.once("docx.section-columns-mismatch", itoa(s.index), "the number of columns is not the number described")
 				}
 				if len(p.Unequal) > 0 {
 					p.Columns = len(p.Unequal)

@@ -24,10 +24,11 @@ type cache struct {
 	formats memo[RunFormat, *RunFormat]
 	// shapes holds the first paragraph format of each shape, which those equal
 	// to it share.
-	shapes memo[paraShape, *ParagraphFormat]
-	tables memo[markup.Node, *tableInfo]
-	labels memo[struct{}, map[markup.Node]Label]
-	order  memo[*markup.Document, map[markup.Node]int]
+	shapes  memo[paraShape, *ParagraphFormat]
+	tables  memo[markup.Node, *tableInfo]
+	labels  memo[struct{}, map[markup.Node]Label]
+	noteIDs memo[string, map[int]bool]
+	order   memo[*markup.Document, map[markup.Node]int]
 }
 
 type memo[K comparable, V any] struct {
@@ -144,7 +145,7 @@ func (d *Document) loadStyles() *styleSheet {
 			def.para = parseParagraphProperties(child(n, "pPr"))
 			def.run = parseRunProperties(child(n, "rPr"))
 			if def.id == "" || s.byID[def.id] != nil {
-				d.defect("docx.style-duplicate", diag.Repaired, "", "a style without an id of its own: "+def.name)
+				d.report("docx.style-duplicate", diag.Repaired, d.related("styles"), n, "a style without an id of its own: "+def.name)
 				continue
 			}
 			s.byID[def.id] = def

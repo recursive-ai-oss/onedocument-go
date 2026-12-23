@@ -42,7 +42,13 @@ type Comment struct {
 // replies included.
 func (d *Document) Comments() []*Comment {
 	var out []*Comment
-	for _, s := range d.notes("comments", "comments", "comment", CommentStory) {
+	stories := d.notes("comments", "comments", "comment", CommentStory)
+	if len(stories) > 0 {
+		// The index checks the markers of the comments as it is built. A main
+		// part that cannot be read is reported where it is used.
+		_, _ = d.index()
+	}
+	for _, s := range stories {
 		out = append(out, &Comment{d, s.part, s.node})
 	}
 	return out

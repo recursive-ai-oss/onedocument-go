@@ -323,6 +323,7 @@ func (d *Document) scanPart(part *opc.Part, root markup.Node) scan {
 			}
 		}
 		if k := revisionKind(n); k != 0 {
+			d.checkRevision(part, n, k)
 			r := Revision{Kind: k, Author: attrS(n, "author"), Date: parseDate(attrS(n, "date")), d: d, part: part, node: n}
 			r.ID, _ = intAttr(n, "id")
 			if k >= InsertedCustomXML {

@@ -184,12 +184,10 @@ func (d *Document) Defects() []diag.Defect {
 
 func (d *Document) defect(code string, sev diag.Severity, subject, msg string) {
 	var at diag.Location
-	switch {
-	case strings.HasPrefix(subject, "/"):
+	if strings.HasPrefix(subject, "/") {
 		at.Part = subject
-	case strings.HasPrefix(code, "docx.header-") || strings.HasPrefix(code, "docx.section-"):
-		// Sections and their references are in the main part.
-		at.Part = d.main.Name()
+	} else {
+		at.Part = d.defectPart(code)
 	}
 	d.log.Add(diag.Defect{Code: code, Severity: sev, Message: msg, Location: at})
 }
@@ -241,6 +239,7 @@ func (d *Document) emptyBody(root markup.Node) (markup.Node, error) {
 	if body := root.Child(nsW, "body"); !body.IsZero() {
 		return body, nil
 	}
+	d.once("docx.no-body", d.main.Name(), "the document has no body")
 	t := d.trees[d.main]
 	clean := t.doc.Version() == t.flushed
 	body, err := root.AppendXML(writer(root).el("body", ""))

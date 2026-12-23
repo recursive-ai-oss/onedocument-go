@@ -358,10 +358,19 @@ func (r Run) items(deleted bool) iter.Seq[Item] {
 				it.Kind, it.Text = FieldInstructionItem, c.Text()
 			case "footnoteReference":
 				it.Kind = FootnoteReferenceItem
+				if !deleted && r.p.d != nil {
+					r.p.d.checkReference("footnote", r.p.part, c)
+				}
 			case "endnoteReference":
 				it.Kind = EndnoteReferenceItem
+				if !deleted && r.p.d != nil {
+					r.p.d.checkReference("endnote", r.p.part, c)
+				}
 			case "commentReference":
 				it.Kind = CommentReferenceItem
+				if !deleted && r.p.d != nil {
+					r.p.d.checkReference("comment", r.p.part, c)
+				}
 			case "footnoteRef", "endnoteRef":
 				it.Kind = NoteMarkItem
 			case "pgNum":

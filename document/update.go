@@ -67,8 +67,8 @@ type updater struct {
 	skipped map[markup.Node]bool
 }
 
-// UpdateFields computes the results of the SEQ, REF and TOC fields and, with
-// [UpdateOptions.Paginate], of PAGE, NUMPAGES and PAGEREF (ECMA-376 Part 1,
+// UpdateFields computes the results of the SEQ, REF, TOC, INDEX and TOA fields
+// and, with [UpdateOptions.Paginate], of PAGE, NUMPAGES and PAGEREF (ECMA-376 Part 1,
 // 17.16.5), with their \# and \* switches in US English. No clock is read. A locked field keeps its result, and so does what
 // stands in it; a field of another type, or one that uses a switch that is not
 // supported, keeps its result and is listed in the report. A PAGE field in a
@@ -78,6 +78,16 @@ type updater struct {
 // A table of contents is rebuilt from the outline levels of the paragraphs (\o,
 // \u), from named styles (\t) or from the captions of a sequence (\c), with the
 // styles "toc 1" to "toc 9" and bookmarks on what the entries lead to.
+//
+// An index is built from the XE fields with its switches \b, \d, \e, \f,
+// \g, \h, \k, \l, \p, \r and \s; \c (columns) and \z (language) are accepted
+// and change nothing, and sections around the field stay as they are. Entries
+// sort with symbols before digits before letters, ignoring case and the accents
+// of Latin letters. A table of authorities is built from the TA fields with \b,
+// \c (every category without it), \d, \e, \g, \h, \l, \p and \s; \f is
+// accepted, citations being written without formatting. Either needs
+// [UpdateOptions.Paginate] when it lists page numbers, and is otherwise left as
+// it is and listed in the report.
 func (d *Document) UpdateFields(opts UpdateOptions) (UpdateReport, error) {
 	u := &updater{d: d, opts: opts, skipped: map[markup.Node]bool{}}
 	for _, step := range []func() error{u.sequences, u.tables, u.references, u.pageFields} {
@@ -119,7 +129,7 @@ func (u *updater) open() ([]*Field, error) {
 
 func copiesContent(fieldType string) bool {
 	switch fieldType {
-	case "TOC", "INDEX", "REF", "PAGEREF":
+	case "TOC", "INDEX", "TOA", "REF", "PAGEREF":
 		return true
 	}
 	return false
@@ -356,9 +366,10 @@ func (u *updater) markParagraph(b *Bookmark) Paragraph {
 	return Paragraph{}
 }
 
-// pageFields writes PAGE, NUMPAGES and PAGEREF, and lays the document out
-// again while that moves them.
+// pageFields writes PAGE, NUMPAGES, PAGEREF and the lists that hold page
+// numbers, and lays the document out again while that moves them.
 func (u *updater) pageFields() error {
+	written := map[int]string{} // the lists, see lists
 	for pass := 1; pass <= maxPagePasses; pass++ {
 		fields, err := u.d.Fields()
 		if err != nil {
@@ -384,21 +395,24 @@ func (u *updater) pageFields() error {
 				if k := f.story.kind; k != HeaderStory && k != FooterStory {
 					wanted = append(wanted, f)
 				}
-			case "SEQ", "REF", "TOC", "XE", "TC", "TA", "RD": // done, or marks without a result
+			case "SEQ", "REF", "TOC", "INDEX", "TOA", "XE", "TC", "TA", "RD": // done, or marks without a result
 			default:
 				if pass == 1 {
 					u.skip(f)
 				}
 			}
 		}
-		if len(wanted) == 0 {
+		listed := slices.ContainsFunc(open, func(f *Field) bool { return isListField(f.Type()) })
+		if len(wanted) == 0 && !listed {
 			return nil
 		}
 		if u.opts.Paginate == nil {
 			for _, f := range wanted {
 				u.skip(f)
 			}
-			return nil
+			// A list without page numbers can still be built.
+			_, err := u.lists(nil, pass, written)
+			return err
 		}
 		pages, err := u.opts.Paginate(u.d)
 		if err != nil {
@@ -438,6 +452,14 @@ func (u *updater) pageFields() error {
 			if pass == 1 {
 				u.report.Updated++
 			}
+		}
+		// Last, since rebuilding them replaces the elements of fields.
+		if listed {
+			changed, err := u.lists(pages, pass, written)
+			if err != nil {
+				return err
+			}
+			moved = moved || changed
 		}
 		if !moved {
 			return nil
@@ -564,7 +586,7 @@ func (u *updater) entries(spec tocSpec) ([]tocEntry, error) {
 			if a := f.Code().Arguments; spec.caption != "" && len(a) > 0 && strings.EqualFold(a[0], spec.caption) {
 				captioned[u.d.paragraphOf(f.story.part, f.marker()).node] = true
 			}
-		case "TOC", "INDEX":
+		case "TOC", "INDEX", "TOA":
 			if !f.Simple() && !f.end.IsZero() {
 				begins[u.d.paragraphOf(f.story.part, f.begin).node] = true
 				ends[u.d.paragraphOf(f.story.part, f.end).node] = true
@@ -679,10 +701,6 @@ func (u *updater) textWidth(p markup.Node) (Twips, error) {
 // table rebuilds one table of contents. Its field must run over whole
 // paragraphs that stand beside each other; anything else is left and reported.
 func (u *updater) table(f *Field) error {
-	if f.Simple() || f.sep.IsZero() {
-		u.skip(f)
-		return nil
-	}
 	spec, supported := readTOCSpec(f.Code())
 	omitFrom, omitTo := 10, 0
 	if v, ok := spec.code.Switch("n"); ok {
@@ -691,34 +709,12 @@ func (u *updater) table(f *Field) error {
 			omitFrom, omitTo = levelRange(v)
 		}
 	}
-	if !supported || u.opts.Paginate == nil && (omitFrom > 1 || omitTo < 9) {
+	span, ok := u.span(f)
+	if !ok || span.sect != "" || !supported || u.opts.Paginate == nil && (omitFrom > 1 || omitTo < 9) {
 		u.skip(f)
 		return nil
 	}
-	first := u.d.paragraphOf(f.story.part, f.begin).node
-	last := u.d.paragraphOf(f.story.part, f.end).node
-	if first.IsZero() || last.IsZero() || first.Parent() != last.Parent() || f.begin.Parent().Parent() != first || f.end.Parent().Parent() != last {
-		u.skip(f)
-		return nil
-	}
-	var between []markup.Node
-	if first != last {
-		n := first.NextElement()
-		for ; !n.IsZero() && n != last; n = n.NextElement() {
-			between = append(between, n)
-		}
-		if n.IsZero() || !child(child(first, "pPr"), "sectPr").IsZero() {
-			u.skip(f)
-			return nil
-		}
-		for _, b := range between {
-			if !child(child(b, "pPr"), "sectPr").IsZero() {
-				u.skip(f)
-				return nil
-			}
-		}
-	}
-
+	first := span.first
 	entries, err := u.entries(spec)
 	if err != nil {
 		return err
@@ -758,14 +754,13 @@ func (u *updater) table(f *Field) error {
 	instr := func(code string) string {
 		return t.el("r", "<"+t.p+`:instrText xml:space="preserve">`+markup.Escape(code)+"</"+t.p+":instrText>")
 	}
-	begin := fldChar("begin") + instr(" "+f.Instruction()+" ") + fldChar("separate")
 	separator, stated := spec.code.Switch("p")
 	separatorRun := t.el("r", t.el("tab", ""))
 	if stated {
 		separatorRun = t.el("r", t.runContent(separator, "t"))
 	}
 	_, linked := spec.code.Switch("h")
-	var paragraphs []string
+	var paragraphs []listParagraph
 	for i, e := range entries {
 		numbered := e.level < omitFrom || e.level > omitTo
 		props := t.el("pStyle", "", "val", styleIDs[e.level])
@@ -784,15 +779,87 @@ func (u *updater) table(f *Field) error {
 		if linked {
 			content = t.el("hyperlink", content, "anchor", anchors[i], "history", "1")
 		}
-		if i == 0 {
-			content = begin + content
-		}
-		paragraphs = append(paragraphs, t.el("p", t.el("pPr", props)+content))
+		paragraphs = append(paragraphs, listParagraph{props, content})
 	}
 	if len(entries) == 0 {
-		paragraphs = []string{t.el("p", begin+t.el("r", t.runContent("No table of contents entries found.", "t")))}
+		paragraphs = []listParagraph{{"", t.el("r", t.runContent("No table of contents entries found.", "t"))}}
 	}
 
+	if err := u.replace(f, span, paragraphs); err != nil {
+		return err
+	}
+	u.report.Updated++
+	return nil
+}
+
+// fieldSpan is the run of whole paragraphs a field to be rebuilt stands in.
+type fieldSpan struct {
+	first, last markup.Node
+	between     []markup.Node
+	// sect holds the section properties of the paragraph before the end of
+	// the field, which closes the section the list is set in.
+	sect string
+}
+
+// span reports where a field stands, and false unless it runs over whole
+// paragraphs beside each other that a rebuilt list can take the place of.
+func (u *updater) span(f *Field) (fieldSpan, bool) {
+	var s fieldSpan
+	if f.Simple() || f.sep.IsZero() {
+		return s, false
+	}
+	first := u.d.paragraphOf(f.story.part, f.begin).node
+	last := u.d.paragraphOf(f.story.part, f.end).node
+	if first.IsZero() || last.IsZero() || first.Parent() != last.Parent() || f.begin.Parent().Parent() != first || f.end.Parent().Parent() != last {
+		return s, false
+	}
+	var between []markup.Node
+	if first != last {
+		n := first.NextElement()
+		for ; !n.IsZero() && n != last; n = n.NextElement() {
+			between = append(between, n)
+		}
+		if n.IsZero() || !child(child(first, "pPr"), "sectPr").IsZero() {
+			return s, false
+		}
+		for i, b := range between {
+			if sect := child(child(b, "pPr"), "sectPr"); !sect.IsZero() {
+				if i < len(between)-1 {
+					return s, false
+				}
+				s.sect = string(sect.XML())
+			}
+		}
+	}
+
+	s.first, s.last, s.between = first, last, between
+	return s, true
+}
+
+// listParagraph is a paragraph of a rebuilt list: what its properties hold and
+// its runs.
+type listParagraph struct{ props, content string }
+
+// replace gives the field of the span the paragraphs as its result.
+func (u *updater) replace(f *Field, span fieldSpan, list []listParagraph) error {
+	first, last, between := span.first, span.last, span.between
+	t := writer(first)
+	fldChar := func(kind string) string { return t.el("r", t.el("fldChar", "", "fldCharType", kind)) }
+	begin := fldChar("begin") + t.el("r", t.instrText(" "+f.Instruction()+" ")) + fldChar("separate")
+	paragraphs := make([]string, len(list))
+	for i, p := range list {
+		if i == 0 {
+			p.content = begin + p.content
+		}
+		if i == len(list)-1 {
+			p.props += span.sect
+		}
+		if p.props != "" {
+			p.props = t.el("pPr", p.props)
+		}
+		paragraphs[i] = t.el("p", p.props+p.content)
+	}
+	var err error
 	// What follows the end of the field stays in its paragraph, and what stands
 	// before its start in one of its own.
 	if err := runAfter(f.end); err != nil {
@@ -893,6 +960,5 @@ func (u *updater) table(f *Field) error {
 			return err
 		}
 	}
-	u.report.Updated++
 	return nil
 }

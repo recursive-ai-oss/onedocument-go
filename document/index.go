@@ -25,6 +25,10 @@ type itemIndex struct {
 	para                                      uint64
 
 	elements map[itemKey][]markup.Node
+
+	// While the index is first built: the comment markers, to be checked.
+	reading bool
+	markers []markup.Node
 }
 
 type itemKind uint8
@@ -72,8 +76,9 @@ func (d *Document) index() (*itemIndex, error) {
 	d.indexMu.Lock()
 	defer d.indexMu.Unlock()
 	x := d.items
-	if x == nil {
-		x = &itemIndex{marks: map[*markup.Document]markup.Mark{}, parts: map[*markup.Document]*opc.Part{}, elements: map[itemKey][]markup.Node{}}
+	first := x == nil
+	if first {
+		x = &itemIndex{marks: map[*markup.Document]markup.Mark{}, parts: map[*markup.Document]*opc.Part{}, elements: map[itemKey][]markup.Node{}, reading: true}
 		d.items = x
 	}
 	d.mu.Lock()
@@ -86,6 +91,10 @@ func (d *Document) index() (*itemIndex, error) {
 			x.add(n)
 		}
 		x.marks[t.doc] = now
+	}
+	if first {
+		d.checkCommentMarkers(x, x.markers)
+		x.reading, x.markers = false, nil
 	}
 	return x, nil
 }
@@ -110,11 +119,20 @@ func (x *itemIndex) add(n markup.Node) {
 			x.keep(itemKey{n.Document(), itemBookmarkEnd, attrS(n, "id")}, n)
 		case "commentRangeStart":
 			largestID(n, &x.mark)
+			if x.reading {
+				x.markers = append(x.markers, n)
+			}
 			x.keep(itemKey{kind: itemRangeStart, value: attrS(n, "id")}, n)
 		case "commentRangeEnd":
+			if x.reading {
+				x.markers = append(x.markers, n)
+			}
 			x.keep(itemKey{kind: itemRangeEnd, value: attrS(n, "id")}, n)
 		case "commentReference":
 			largestID(n, &x.mark)
+			if x.reading {
+				x.markers = append(x.markers, n)
+			}
 			x.keep(itemKey{kind: itemReference, value: attrS(n, "id")}, n)
 		case "permStart", "comment":
 			largestID(n, &x.mark)

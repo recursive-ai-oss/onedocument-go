@@ -91,7 +91,14 @@ func builtInStyle(name string) (builtIn, bool) {
 		indent := itoa(int(n[0]-'1') * 220)
 		return builtIn{id: "TOC" + n, name: "toc " + n, typ: ParagraphStyle, para: `<w:spacing w:after="100"/><w:ind w:left="` + indent + `"/>`}, true
 	}
+	if n, ok := strings.CutPrefix(lower, "index "); ok && len(n) == 1 && n[0] >= '1' && n[0] <= '9' {
+		indent := itoa(int(n[0]-'0') * 220)
+		return builtIn{id: "Index" + n, name: "index " + n, typ: ParagraphStyle, para: `<w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="` + indent + `" w:hanging="220"/>`}, true
+	}
 	for _, b := range []builtIn{
+		{id: "IndexHeading", name: "index heading", typ: ParagraphStyle, para: `<w:keepNext/><w:spacing w:before="240" w:after="120"/>`, run: `<w:b/><w:bCs/>`},
+		{id: "TableofAuthorities", name: "table of authorities", typ: ParagraphStyle, para: `<w:spacing w:after="0"/><w:ind w:left="220" w:hanging="220"/>`},
+		{id: "TOAHeading", name: "toa heading", typ: ParagraphStyle, para: `<w:keepNext/><w:spacing w:before="120"/>`, run: `<w:b/><w:bCs/>`},
 		{id: "Title", name: "Title", typ: ParagraphStyle, para: `<w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:contextualSpacing/>`,
 			run: `<w:spacing w:val="-10"/><w:kern w:val="28"/><w:sz w:val="56"/><w:szCs w:val="56"/>`},
 		{id: "Subtitle", name: "Subtitle", typ: ParagraphStyle, run: `<w:color w:val="5A5A5A"/><w:spacing w:val="15"/>`},
@@ -121,7 +128,8 @@ func builtInStyle(name string) (builtIn, bool) {
 // AddBuiltIn returns the style of that name, adding one of Word's built-in
 // styles if the document lacks it: "Heading 1" to "Heading 9", "Title",
 // "Subtitle", "Caption", "List Paragraph", "Quote", "Header", "Footer",
-// "Hyperlink", "Table Grid", "toc 1" to "toc 9", and the "footnote", "endnote" and "annotation"
+// "Hyperlink", "Table Grid", "toc 1" to "toc 9", "index 1" to "index 9",
+// "index heading", "table of authorities", "toa heading", and the "footnote", "endnote" and "annotation"
 // pairs of "text" and "reference" styles. The definitions are plain: they use no theme.
 func (s Styles) AddBuiltIn(name string) (Style, error) {
 	b, known := builtInStyle(name)

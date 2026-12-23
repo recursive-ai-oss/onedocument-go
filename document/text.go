@@ -5,6 +5,7 @@ import (
 	"io"
 	"strings"
 
+	"recursiveai.org/go/onedocument/equation"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
 	"recursiveai.org/go/onedocument/textops"
@@ -14,8 +15,11 @@ import (
 type extractor struct {
 	d       *Document
 	noBoxes bool
-	opts    textops.ExtractOptions
-	ctx     context.Context
+	// linear writes equations in linear form rather than as their characters
+	// alone.
+	linear bool
+	opts   textops.ExtractOptions
+	ctx    context.Context
 	// fields holds, for every complex field that is open, whether its
 	// instruction is being read.
 	fields []bool
@@ -34,6 +38,17 @@ func (x *extractor) inCode() bool {
 func (x *extractor) paragraph(b *strings.Builder, p Paragraph) {
 	x.inline(p, func(r Run, math markup.Node) bool {
 		if !math.IsZero() {
+			if x.linear {
+				if !x.inCode() {
+					for i, eq := range equation.Find(math) {
+						if i > 0 {
+							b.WriteByte(' ')
+						}
+						b.WriteString(eq.Linear())
+					}
+				}
+				return true
+			}
 			for n := range math.Descendants() {
 				if n.Is(nsM, "t") && !x.inCode() {
 					b.WriteString(n.Text())
@@ -184,7 +199,8 @@ func (x *extractor) label(b *strings.Builder, p Paragraph) {
 // diagrams and charts, the headers, footers, footnotes, endnotes and comments,
 // with a blank line between parts. Every paragraph is a line and every table row
 // a line with its cells separated by tabs. A text box follows the paragraph that
-// holds it. Fields give their results. By default deleted text and list labels
+// holds it. Fields give their results, and equations their linear form (see
+// [equation.Arg.Linear]). By default deleted text and list labels
 // are left out; see the options in [textops].
 func (d *Document) WriteText(w io.Writer, opts ...textops.ExtractOption) error {
 	return d.WriteTextContext(context.Background(), w, opts...)
@@ -202,7 +218,7 @@ func (d *Document) WriteTextContext(ctx context.Context, w io.Writer, opts ...te
 		return err
 	}
 	o := textops.NewExtractOptions(opts...)
-	x := &extractor{d: d, opts: o, ctx: ctx}
+	x := &extractor{d: d, opts: o, ctx: ctx, linear: true}
 	var written bool
 	var last *opc.Part
 	emit := func(part *opc.Part, text string) error {
