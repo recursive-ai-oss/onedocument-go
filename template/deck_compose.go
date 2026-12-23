@@ -8,6 +8,7 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/refit"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/presentation"
 )
@@ -25,6 +26,8 @@ type deckWriter struct {
 	on    deckSurface
 	boxes map[string]presentation.Rect // of the shapes, by id
 	notes bool
+	// refit, when set, collects the shapes whose text is written.
+	refit *refit.Shapes
 	// invalid is set while writing a shape whose picture could not be made.
 	invalid bool
 	err     error
@@ -52,6 +55,9 @@ func (b *deckBinder) slide(r *run, s *presentation.Slide, o *out) error {
 				}
 			}
 		}
+		if !w.notes {
+			w.refit = refit.From(r.ctx)
+		}
 		xml := w.node(tree)
 		if w.err != nil || r.stopped() {
 			return w.err
@@ -61,6 +67,9 @@ func (b *deckBinder) slide(r *run, s *presentation.Slide, o *out) error {
 		}
 		if err := distinctIDs(w.on.Node()); err != nil {
 			return err
+		}
+		if w.refit != nil {
+			collectRefit(w.refit, s.Part().Name(), w.on.Node())
 		}
 	}
 	return nil
@@ -178,7 +187,33 @@ func (w *deckWriter) shape(o *out) string {
 	for _, k := range o.kids {
 		kids.WriteString(w.node(k))
 	}
-	return w.wrap(o.src, kids.String())
+	xml := w.wrap(o.src, kids.String())
+	if w.refit != nil && ref.el.LocalName() != "graphicFrame" {
+		// The mark stands until the shapes have their final ids.
+		body := "<" + ref.holder.QName()
+		xml = strings.Replace(xml, body, body+" "+refitMark+`="1"`, 1)
+	}
+	return xml
+}
+
+// refitMark names an attribute that a text body carries only between being
+// written and being read back.
+const refitMark = "onedocumentRefit"
+
+// collectRefit takes the marks off the text bodies below n and adds the shapes
+// that held them to set.
+func collectRefit(set *refit.Shapes, part string, n markup.Node) {
+	for body := range n.Descendants() {
+		if body.LocalName() != "txBody" || !body.RemoveAttr("", refitMark) {
+			continue
+		}
+		properties := childElement(childElement(body.Parent(), "nvSpPr"), "cNvPr")
+		if v, ok := properties.Attr("", "id"); ok {
+			if id, err := strconv.ParseUint(v, 10, 32); err == nil {
+				set.Add(part, uint32(id))
+			}
+		}
+	}
 }
 
 func (s segment) isLink() bool {

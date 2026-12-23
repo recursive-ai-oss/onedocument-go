@@ -174,8 +174,10 @@ type builder struct {
 
 	// list numbers the lists of the body: a paragraph that is no list item
 	// ends the one before it.
-	list int
-	open []item
+	list, lists int
+	open        []item
+	// turn is that of the text box whose lines are painted.
+	turn layout.Turn
 }
 
 // item is a list item that deeper ones are nested in.
@@ -328,12 +330,33 @@ func (b *builder) float(f *layoutpages.Float) {
 			b.p.VML(b.on(f.Node), f.Node, f.Rect)
 		}
 	}
-	b.p.Fills(f.Fills, false)
-	for _, l := range f.Lines {
-		b.line(l, true)
+	b.turned(f.Turn, func() {
+		b.p.Fills(f.Fills, false)
+		for _, l := range f.Lines {
+			b.line(l, true)
+		}
+		b.tables(f.Tables, b.inStructure())
+		b.p.Fills(f.Fills, true)
+	})
+}
+
+// turned paints the text of a text box, turned as it is.
+func (b *builder) turned(t layout.Turn, paint func()) {
+	outer := b.turn
+	if t.Angle != 0 {
+		b.turn = t
 	}
-	b.tables(f.Tables, b.inStructure())
-	b.p.Fills(f.Fills, true)
+	b.p.Turned(t, paint)
+	b.turn = outer
+}
+
+// top is the height on the page of the start of a line.
+func (b *builder) top(l *layout.Line) layout.Length {
+	_, y := b.turn.Apply(l.Left, l.Top)
+	if b.turn.Angle == 0 {
+		return l.Top
+	}
+	return y
 }
 
 // line paints the text of a line, in the structure when it is content, and the
@@ -342,7 +365,7 @@ func (b *builder) line(l *layout.Line, content bool) {
 	para, _ := l.Source.(document.Paragraph)
 	node := para.Node()
 	for _, name := range b.bookmarks[node] {
-		b.p.Anchor(name, l.Top)
+		b.p.Anchor(name, b.top(l))
 	}
 	if content && !node.IsZero() {
 		b.structured(l, para, node)
@@ -355,7 +378,7 @@ func (b *builder) line(l *layout.Line, content bool) {
 		if r.Kind != layout.ObjectRun || !ok {
 			continue
 		}
-		b.object(l, r, run)
+		b.object(l, r, run, content)
 	}
 }
 
@@ -390,7 +413,8 @@ func (b *builder) structured(l *layout.Line, para document.Paragraph, node marku
 
 	if label, ok := para.ListLabel(); ok {
 		if len(b.open) == 0 {
-			b.list++
+			b.lists++
+			b.list = b.lists
 		}
 		for len(b.open) > 0 && b.open[len(b.open)-1].level >= label.Level {
 			b.open = b.open[:len(b.open)-1]
@@ -408,7 +432,7 @@ func (b *builder) structured(l *layout.Line, para document.Paragraph, node marku
 	if level := para.Format().OutlineLevel; level >= 0 && level < 9 {
 		if !b.headings[node] {
 			b.headings[node] = true
-			b.p.Heading(level+1, para.Text(), l.Top)
+			b.p.Heading(level+1, para.Text(), b.top(l))
 		}
 		b.p.Tag(onerender.TagData{Role: onerender.TagP, Element: "h" + string(rune('1'+min(level, 5)))}, node, runs)
 		return
@@ -544,7 +568,7 @@ func relationship(n markup.Node) string {
 }
 
 // object paints the next object set in a run.
-func (b *builder) object(l *layout.Line, r *layout.Run, run document.Run) {
+func (b *builder) object(l *layout.Line, r *layout.Run, run document.Run, content bool) {
 	next := b.drawn[run.Node()]
 	b.drawn[run.Node()] = next + 1
 	for item := range run.Items() {
@@ -559,7 +583,7 @@ func (b *builder) object(l *layout.Line, r *layout.Run, run document.Run) {
 				box := layout.Rect{X: r.X, Y: l.Baseline - r.Raise - height, Width: r.Width, Height: height}
 				if g.Node().LocalName() == "inline" {
 					b.p.Graphic(b.on(g.Node()), g.Node(), box)
-					b.boxText(g.Node(), box)
+					b.boxText(g.Node(), box, content)
 				}
 			}
 		case document.VMLItem:
@@ -572,7 +596,7 @@ func (b *builder) object(l *layout.Line, r *layout.Run, run document.Run) {
 				if next--; next < 0 {
 					box := layout.Rect{X: r.X, Y: l.Top, Width: r.Width, Height: l.Baseline - r.Raise - l.Top}
 					b.p.VML(b.on(shape), shape, box)
-					b.boxText(shape, box)
+					b.boxText(shape, box, content)
 				}
 			}
 		}
@@ -582,25 +606,74 @@ func (b *builder) object(l *layout.Line, r *layout.Run, run document.Run) {
 	}
 }
 
-// boxText paints the text of an inline text box at its place.
-func (b *builder) boxText(drawing markup.Node, at layout.Rect) {
+// boxText paints the text of an inline text box at its place, in the structure
+// when the line it is set in is content.
+func (b *builder) boxText(drawing markup.Node, at layout.Rect, content bool) {
 	text := b.inlineText[drawing]
 	if text == nil {
 		return
 	}
+	// The layout is read by every page: what is moved is a copy.
 	fills := slices.Clone(text.Fills)
 	for i := range fills {
 		fills[i].X += at.X
 		fills[i].Y += at.Y
 	}
-	b.p.Fills(fills, false)
-	for _, l := range text.Lines {
-		// The layout is read by every page: the line is moved as a copy.
-		moved := l.Clone()
-		moved.Shift(at.X, at.Y)
-		b.p.Line(moved)
+	turn := text.Turn
+	turn.X += at.X
+	turn.Y += at.Y
+	// The lists of the box are its own: those around it go on after it.
+	list, open := b.list, b.open
+	b.open = nil
+	b.turned(turn, func() {
+		b.p.Fills(fills, false)
+		for _, l := range text.Lines {
+			b.line(moved(l, at.X, at.Y), content)
+		}
+		var within cell
+		if content {
+			within = b.inStructure()
+		}
+		b.tables(movedTables(text.Tables, at.X, at.Y), within)
+		b.p.Fills(fills, true)
+	})
+	b.list, b.open = list, open
+}
+
+func moved(l *layout.Line, x, y layout.Length) *layout.Line {
+	c := l.Clone()
+	c.Shift(x, y)
+	return c
+}
+
+func movedTables(tables []*layoutpages.Table, x, y layout.Length) []*layoutpages.Table {
+	out := make([]*layoutpages.Table, len(tables))
+	for i, t := range tables {
+		table := *t
+		table.X += x
+		table.Y += y
+		table.Rows = make([]*layoutpages.Row, len(t.Rows))
+		for j, r := range t.Rows {
+			row := *r
+			row.X += x
+			row.Y += y
+			row.Cells = make([]*layoutpages.Cell, len(r.Cells))
+			for k, c := range r.Cells {
+				cell := *c
+				cell.X += x
+				cell.Y += y
+				cell.Lines = make([]*layout.Line, len(c.Lines))
+				for n, l := range c.Lines {
+					cell.Lines[n] = moved(l, x, y)
+				}
+				cell.Tables = movedTables(c.Tables, x, y)
+				row.Cells[k] = &cell
+			}
+			table.Rows[j] = &row
+		}
+		out[i] = &table
 	}
-	b.p.Fills(fills, true)
+	return out
 }
 
 func finish(p *paint.Painter) (*render.Result, error) {

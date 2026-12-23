@@ -76,6 +76,15 @@ func (p *Painter) Tag(t onerender.TagData, key any, paint func()) {
 // kind of document to fill in.
 func (p *Painter) Counts() *Report { return &p.doc.Report }
 
+// Turned runs paint with everything it paints turned as t says.
+func (p *Painter) Turned(t layout.Turn, paint func()) {
+	if t.Angle == 0 {
+		paint()
+	} else if p.list != nil {
+		p.within(mul(translate(Px(t.X), Px(t.Y)), turning(t.Angle), translate(-Px(t.X), -Px(t.Y))), paint)
+	}
+}
+
 // Scaled runs paint with everything it paints scaled by scale and moved by x,
 // y.
 func (p *Painter) Scaled(x, y layout.Length, scale float64, paint func()) {

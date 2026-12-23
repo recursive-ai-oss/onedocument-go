@@ -131,17 +131,19 @@ type MetafileOptions struct {
 
 // Config is what the options of package render say.
 type Config struct {
-	Fonts              *layout.Fonts
-	Limits             diag.Limits
-	MaxPages           int
-	Hidden             bool
-	LocalLinks         bool
-	Outputs            []Output
-	PerPage            int
-	UpdateFields       bool
-	DisplayScale       int
-	NoEmbeddedFonts    bool
-	Autofit            layout.Autofit
+	Fonts           *layout.Fonts
+	Limits          diag.Limits
+	MaxPages        int
+	Hidden          bool
+	LocalLinks      bool
+	Outputs         []Output
+	PerPage         int
+	UpdateFields    bool
+	DisplayScale    int
+	NoEmbeddedFonts bool
+	Autofit         layout.Autofit
+	// AutofitSet says that the caller chose Autofit.
+	AutofitSet         bool
 	Time               time.Time
 	Diagrams           smartart.Regeneration
 	Sheets             []string

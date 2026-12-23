@@ -168,3 +168,46 @@ func TestBrokenReferences(t *testing.T) {
 		t.Errorf("%q", texts)
 	}
 }
+
+// Text set down a box is laid out along it and turned about the middle of the
+// room inside the insets.
+func TestVerticalBoxText(t *testing.T) {
+	content := `<w:txbxContent>` + para("abcd abcd abcd", "") + `</w:txbxContent>`
+	shape := func(vert string) string {
+		return `<w:r><w:drawing><wp:anchor xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" simplePos="0">` +
+			`<wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV>` +
+			`<wp:extent cx="508000" cy="2540000"/><wp:wrapNone/><wp:docPr id="1" name="box"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">` +
+			`<a:graphicData><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:txbx>` + content +
+			`</wps:txbx><wps:bodyPr vert="` + vert + `" lIns="0" tIns="0" rIns="0" bIns="0"/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`
+	}
+	vml := func(style string) string {
+		return `<w:r><w:pict><v:rect xmlns:v="urn:schemas-microsoft-com:vml" style="position:absolute;width:40pt;height:200pt">` +
+			`<v:textbox inset="0,0,0,0" style="` + style + `">` + content + `</v:textbox></v:rect></w:pict></w:r>`
+	}
+	for _, test := range []struct {
+		name, run string
+		angle     int32
+	}{
+		{"vert", shape("vert"), layout.FullTurn / 4},
+		{"vert270", shape("vert270"), layout.FullTurn / 4 * 3},
+		{"level", shape("horz"), 0},
+		{"VML", vml("layout-flow:vertical"), layout.FullTurn / 4},
+		{"VML upwards", vml("layout-flow:vertical;mso-layout-flow-alt:bottom-to-top"), layout.FullTurn / 4 * 3},
+	} {
+		r := lay(t, `<w:p>`+test.run+`</w:p>`)
+		if len(r.Pages[0].Floats) != 1 {
+			t.Fatal(test.name, "no float")
+		}
+		f := r.Pages[0].Floats[0]
+		if f.Turn.Angle != test.angle {
+			t.Errorf("%s: turned %d", test.name, f.Turn.Angle)
+		}
+		if test.angle == 0 {
+			continue
+		}
+		// One line along the 200 points, not one for each word across the 40.
+		if len(f.Lines) != 1 || f.Turn.X != 20*pt || f.Turn.Y != 100*pt || f.Lines[0].Left != -80*pt || f.Lines[0].Top != 80*pt {
+			t.Errorf("%s: %d lines, turned about %v %v", test.name, len(f.Lines), f.Turn.X.Points(), f.Turn.Y.Points())
+		}
+	}
+}

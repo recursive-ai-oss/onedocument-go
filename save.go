@@ -12,8 +12,11 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/internal/atomicfile"
+	"recursiveai.org/go/onedocument/internal/paint"
+	"recursiveai.org/go/onedocument/internal/refit"
 	"recursiveai.org/go/onedocument/internal/unseal"
 	"recursiveai.org/go/onedocument/officecrypt"
+	"recursiveai.org/go/onedocument/render"
 	"recursiveai.org/go/onedocument/template"
 )
 
@@ -249,6 +252,13 @@ func ConvertContext(ctx context.Context, in, out string, opts ...Option) (*diag.
 // and a format that cannot be encrypted is refused without
 // [WithoutEncryption].
 //
+// Where the output is pages or pictures of a presentation, the autofit of each
+// shape whose text the template writes is worked out again, as the scale and
+// height the template records fit other text; the other shapes are painted as
+// the file records them. An autofit chosen with [render.WithAutofit] in
+// [WithRenderOptions] applies to every shape instead. A presentation written as
+// a presentation keeps what the template records.
+//
 // [WithTemplateOptions], [WithLimits], [WithEncryption] and the options of
 // painting, such as [WithFonts], apply too. The report lists what was missing
 // or left out, including what a conversion could not carry over; look at it
@@ -314,6 +324,11 @@ func RenderTemplateContext(ctx context.Context, path string, data any, out strin
 	if err != nil {
 		return nil, err
 	}
+	// The autofit a slide records fits the text it had. Pages painted from text
+	// filled in now are fitted again, unless the caller chose an autofit.
+	if !direct && !autofitChosen(c.paint.options) {
+		ctx = refit.With(ctx, &refit.Shapes{})
+	}
 	var filled bytes.Buffer
 	report, err := t.RenderContext(ctx, &filled, data)
 	if err != nil {
@@ -354,4 +369,10 @@ func RenderTemplateContext(ctx context.Context, path string, data any, out strin
 		report.Defects = append(report.Defects, diag.Defect{Code: l.Code, Severity: diag.Dropped, Message: l.Message, Location: at})
 	}
 	return report, nil
+}
+
+// autofitChosen reports whether the options of painting set an autofit.
+func autofitChosen(options []render.Option) bool {
+	c, err := paint.NewConfig(options)
+	return err == nil && c.AutofitSet
 }

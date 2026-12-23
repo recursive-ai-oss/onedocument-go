@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -174,5 +175,46 @@ func TestLimits(t *testing.T) {
 		if !errors.Is(err, diag.ErrLimit) {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+}
+
+// A document without a numbering part numbers its list paragraphs at the first
+// level, and keeps those numbers in OpenDocument.
+func TestImpliedListIsWritten(t *testing.T) {
+	d := sample(t, "one", "between", "two")
+	body, err := d.Body()
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := 0
+	for p := range body.Paragraphs() {
+		if i != 1 {
+			const w = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"`
+			if _, err := p.Node().PrependXML(`<w:pPr ` + w + `><w:numPr><w:ilvl w:val="0"/><w:numId w:val="` +
+				strconv.Itoa(5+i) + `"/></w:numPr></w:pPr>`); err != nil {
+				t.Fatal(err)
+			}
+		}
+		i++
+	}
+	var out bytes.Buffer
+	if _, err := odt.Write(&out, d, odt.WithFormat(format.FODT)); err != nil {
+		t.Fatal(err)
+	}
+	read, _, err := odt.ReadBytes(out.Bytes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	back, err := read.Body()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var labels []string
+	for p := range back.Paragraphs() {
+		label, _ := p.ListLabel()
+		labels = append(labels, label.Text)
+	}
+	if got := strings.Join(labels, "|"); got != "1.||2." {
+		t.Errorf("labels %q", got)
 	}
 }

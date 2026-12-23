@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/refit"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/presentation"
 )
@@ -32,6 +33,11 @@ func turned(p drawing.BodyProperties) bool {
 // the box of obj.
 func (b *builder) autofit(obj *Object, text *presentation.Text, turn bool) error {
 	mode, fit := b.config.autofit, text.Body.Autofit.Value
+	// What the file records was worked out for other text where the text has
+	// just been written.
+	if mode == layout.AutofitStored && refit.From(b.ctx).Has(obj.Shape.Surface().Part().Name(), obj.Shape.ID()) {
+		mode = layout.AutofitComputed
+	}
 	if mode == layout.AutofitStored {
 		return nil
 	}

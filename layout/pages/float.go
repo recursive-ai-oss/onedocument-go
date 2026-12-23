@@ -58,6 +58,9 @@ type anchor struct {
 	// The text of a text box, laid out, and where it starts in the box.
 	frags        []frag
 	textX, textY layout.Length
+	// turn takes the text of a box that runs down or up it to its place, both
+	// from the corner of the object.
+	turn layout.Turn
 
 	watermark string
 }
@@ -137,13 +140,21 @@ func (b *builder) drawingAnchor(g document.Drawing, pos int) (*anchor, error) {
 				emuAttr(body, "rIns", 91440*emu), emuAttr(body, "bIns", 45720*emu),
 			}
 			valign, _ := body.Attr("", "anchor")
-			// A box that grows with its text shows all of it. Text set down
-			// the box is laid across it here, so what fits is not known.
 			vert, _ := body.Attr("", "vert")
-			clips := (vert == "" || vert == "horz") && (valign == "" || valign == "t") &&
-				!grows(body)
+			var angle int32
+			switch vert {
+			case "vert":
+				angle = layout.FullTurn / 4
+			case "eaVert", "mongolianVert":
+				angle = layout.FullTurn / 4
+				b.note("layout.vertical-text")
+			case "vert270":
+				angle = layout.FullTurn / 4 * 3
+			}
+			// A box that grows with its text shows all of it.
+			clips := (valign == "" || valign == "t") && !grows(body)
 			for story := range g.TextBoxes() {
-				return a, b.textBox(a, story, inset, valign, clips)
+				return a, b.textBox(a, story, textBox{inset: inset, valign: valign, clips: clips, angle: angle})
 			}
 		}
 	}
@@ -172,7 +183,7 @@ func (b *builder) keepInline(a *anchor) {
 	if len(a.frags) == 0 {
 		return
 	}
-	out := &Float{Rect: layout.Rect{Width: a.w, Height: a.h}, Node: a.node}
+	out := &Float{Rect: layout.Rect{Width: a.w, Height: a.h}, Turn: a.turn, Node: a.node}
 	var fills [layers][]layout.Fill
 	emit(a.frags, a.textX, a.textY, sink{lines: &out.Lines, tables: &out.Tables, fills: &fills})
 	for _, l := range fills {
@@ -185,7 +196,7 @@ func (b *builder) keepInline(a *anchor) {
 }
 
 // textBox lays out the text of a box inside its insets.
-func (b *builder) textBox(a *anchor, s *document.Story, inset [4]layout.Length, valign string, clips bool) error {
+func (b *builder) textBox(a *anchor, s *document.Story, box textBox) error {
 	if b.boxDepth >= maxBoxDepth {
 		b.note("layout.drawing-skipped")
 		return nil
@@ -203,7 +214,8 @@ func (b *builder) textBox(a *anchor, s *document.Story, inset [4]layout.Length, 
 	if err != nil {
 		return err
 	}
-	a.box = &textBox{blocks: blocks, inset: inset, valign: valign, clips: clips}
+	box.blocks = blocks
+	a.box = &box
 	a.setBox()
 	return nil
 }
@@ -215,23 +227,34 @@ type textBox struct {
 	valign string
 	// clips leaves out the lines that do not fit.
 	clips bool
+	// angle turns text that runs down or up the box, clockwise.
+	angle int32
 }
 
 // setBox sets the text of a box in the size the object has.
 func (a *anchor) setBox() {
 	inset := a.box.inset
-	frags, height := stack(a.box.blocks, max(layout.Point, a.w-inset[0]-inset[2]))
-	free := a.h - inset[1] - inset[3] - height
+	// The text is set level in a room that the turn brings onto the box
+	// inside its insets.
+	x, y := inset[0], inset[1]
+	width, depth := a.w-inset[0]-inset[2], a.h-inset[1]-inset[3]
+	a.turn = layout.Turn{}
+	if a.box.angle != 0 {
+		a.turn = layout.Turn{Angle: a.box.angle, X: x + width/2, Y: y + depth/2}
+		width, depth = depth, width
+		x, y = a.turn.X-width/2, a.turn.Y-depth/2
+	}
+	frags, height := stack(a.box.blocks, max(layout.Point, width))
+	free := depth - height
 	// Word shows nothing of a line that starts its letters below the box. A
 	// line that only reaches past it stays, as fonts that stand in for the
 	// document's may be a little taller.
 	if a.box.clips && a.h > 0 && free < 0 {
-		room := a.h - inset[1] - inset[3]
 		frags = slices.DeleteFunc(slices.Clone(frags), func(f frag) bool {
-			return f.line != nil && f.y+f.line.Baseline > room
+			return f.line != nil && f.y+f.line.Baseline > depth
 		})
 	}
-	a.frags, a.textX, a.textY = frags, inset[0], inset[1]
+	a.frags, a.textX, a.textY = frags, x, y
 	switch a.box.valign {
 	case "ctr":
 		a.textY += free / 2
@@ -463,14 +486,22 @@ func (b *builder) vmlText(a *anchor, shape markup.Node) error {
 		}
 	}
 	style := cssStyle(box)
-	clips := style["mso-fit-shape-to-text"] != "t" && style["layout-flow"] != "vertical"
+	clips := style["mso-fit-shape-to-text"] != "t"
+	// Text set down a box, or up it (ECMA-376 Part 4, 19.1.2.22).
+	var angle int32
+	if style["layout-flow"] == "vertical" || style["layout-flow"] == "vertical-ideographic" {
+		angle = layout.FullTurn / 4
+		if style["mso-layout-flow-alt"] == "bottom-to-top" {
+			angle = layout.FullTurn / 4 * 3
+		}
+	}
 	content := box.Child(shape.Parent().Parent().NamespaceURI(), "txbxContent")
 	if content.IsZero() {
 		return nil
 	}
 	for story := range b.para.TextBoxes() {
 		if story.Node() == content {
-			return b.textBox(a, story, inset, "", clips)
+			return b.textBox(a, story, textBox{inset: inset, clips: clips, angle: angle})
 		}
 	}
 	return nil
@@ -713,6 +744,9 @@ func (f *flow) float(a *anchor, r region, wraps bool) {
 	if len(a.frags) > 0 {
 		var fills [layers][]layout.Fill
 		emit(a.frags, box.X+a.textX, box.Y+a.textY, sink{lines: &out.Lines, tables: &out.Tables, fills: &fills})
+		if a.turn.Angle != 0 {
+			out.Turn = layout.Turn{Angle: a.turn.Angle, X: box.X + a.turn.X, Y: box.Y + a.turn.Y}
+		}
 		for _, l := range fills {
 			out.Fills = append(out.Fills, l...)
 		}

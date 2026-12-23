@@ -543,6 +543,9 @@ func moveTable(t *Table, dy layout.Length) {
 
 func (o *Float) move(dy layout.Length) {
 	o.Y += dy
+	if o.Turn.Angle != 0 {
+		o.Turn.Y += dy
+	}
 	for _, l := range o.Lines {
 		l.Shift(0, dy)
 	}

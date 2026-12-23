@@ -89,6 +89,10 @@ type Float struct {
 	Lines  []*layout.Line
 	Tables []*Table
 	Fills  []layout.Fill
+	// Turn takes Lines, Tables and Fills to the page, where text runs down or
+	// up the box (ECMA-376 Part 1, 20.1.10.83); its angle is 0 where they are
+	// in page coordinates already.
+	Turn layout.Turn
 	// Node is the element of the object: a wp:anchor, or a VML shape.
 	Node markup.Node
 

@@ -50,7 +50,7 @@ func WithoutEmbeddedFonts() Option { return option(func(c *paint.Config) { c.NoE
 // for slides whose text has grown since it was last fitted, such as slides
 // filled from a template.
 func WithAutofit(mode layout.Autofit) Option {
-	return option(func(c *paint.Config) { c.Autofit = mode })
+	return option(func(c *paint.Config) { c.Autofit, c.AutofitSet = mode, true })
 }
 
 // WithTime sets the date and time of the date fields of slides, of the &D and

@@ -339,7 +339,7 @@ func (fl *flow) write(o *openParagraph, content, breakBefore string, first bool)
 	}
 	xml := "<" + element + attrs + ">" + content + "</" + element + ">"
 	if o.f.NumID > 0 {
-		if list, ok := x.d.Numbering().List(o.f.NumID); ok {
+		if list, ok := x.list(o); ok {
 			// Only the first paragraph of a split one is numbered.
 			if first {
 				fl.item(list, max(0, min(o.f.Level, 8)))
@@ -1460,4 +1460,22 @@ func (x *exporter) metadata(p *odf.Package) error {
 		m.UserDefined = append(m.UserDefined, u)
 	}
 	return p.SetMetadata(m)
+}
+
+// list is the list a numbered paragraph belongs to. A document without a
+// numbering part defines none, yet its paragraphs are numbered at the first
+// level: that implied list is written as their labels show it, shared by every
+// list id so that the numbers count on.
+func (x *exporter) list(o *openParagraph) (document.List, bool) {
+	if list, ok := x.d.Numbering().List(o.f.NumID); ok {
+		return list, true
+	}
+	label, ok := o.p.ListLabel()
+	if !ok || label.Level != 0 {
+		return document.List{}, false
+	}
+	list := document.List{ID: o.f.NumID, DefinitionID: -1}
+	list.Levels[0] = document.ListLevel{Start: 1, Format: "decimal", Text: "%1.",
+		Paragraph: document.ParagraphProperties{IndentStart: document.Set(document.Twips(720)), Hanging: document.Set(document.Twips(720))}}
+	return list, true
 }
