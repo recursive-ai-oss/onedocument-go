@@ -41,21 +41,6 @@ var (
 	crl        []byte
 )
 
-// names are the sheets and names of a workbook that has none.
-var names noNames
-
-type noNames struct{}
-
-func (noNames) TokenSheet(int) (calc.SheetSpec, bool) { return calc.SheetSpec{}, false }
-
-func (noNames) TokenName(int) (calc.SheetSpec, string, bool) { return calc.SheetSpec{}, "", false }
-
-func (noNames) TokenExternName(int, int) (calc.SheetSpec, string, bool) {
-	return calc.SheetSpec{}, "", false
-}
-
-func (noNames) TokenTable(int) (string, []string, bool) { return "", nil, false }
-
 // column is A1:A3 holding 1, 2 and 3.
 type column struct{}
 
@@ -81,8 +66,14 @@ func TestCodeIsTested(t *testing.T) {
 	blocks := map[string][]string{}
 	fence := regexp.MustCompile("(?ms)^```go\n(.*?)^```")
 	err := filepath.WalkDir("..", func(path string, e fs.DirEntry, err error) error {
-		if err != nil || e.IsDir() {
+		if err != nil {
 			return err
+		}
+		if e.IsDir() {
+			if name := e.Name(); name != ".." && strings.HasPrefix(name, ".") {
+				return filepath.SkipDir // caches, not the library
+			}
+			return nil
 		}
 		if !strings.HasSuffix(path, ".go") && filepath.Dir(path) != filepath.Join("..", "docs") {
 			return nil

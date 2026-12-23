@@ -1224,7 +1224,7 @@ func pkgOfficeart() error {
 
 // pkgTokens is the code in the documentation of calc/tokens.
 func pkgTokens() error {
-	node, err := tokens.Decode([]byte{0x1E, 2, 0, 0x1E, 3, 0, 0x03}, nil, tokens.Context{Names: names})
+	node, err := tokens.Decode([]byte{0x1E, 2, 0, 0x1E, 3, 0, 0x03}, nil, tokens.Context{})
 	if err != nil {
 		return err
 	}
