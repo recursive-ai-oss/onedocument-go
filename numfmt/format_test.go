@@ -34,9 +34,9 @@ func TestBeyondRecordedValues(t *testing.T) {
 		{"yyyy-mm-dd", 0, Options{DateSystem: Date1904}, "1904-01-01"},
 		{"dddd", 0, Options{DateSystem: Date1904}, "Friday"},
 		{"h:mm", -0.25, Options{DateSystem: Date1904}, "-6:00"},
-		{"b2yyyy/mm/dd", 45000, Options{}, "1444/08/22"},
-		{"b2yyyy/mm/dd", 25404, Options{}, "1389/05/05"}, // before 1970
-		{"[$-60409]d mmmm yyyy", 45000, Options{}, "22 Sha'ban 1444"},
+		{"b2yyyy/mm/dd", 45000, Options{}, "1444/08/23"},
+		{"b2yyyy/mm/dd", 25404, Options{}, "1389/05/06"}, // before 1970
+		{"[$-60409]d mmmm yyyy", 45000, Options{}, "23 Sha'ban 1444"},
 		{"[$-3000000]0", 12, Options{}, "۱۲"},
 		{"[DBNum1]0", 12, Options{Locale: ja}, "一二"},
 		{"General", 123456.789, Options{GeneralWidth: 8}, "123456.8"},

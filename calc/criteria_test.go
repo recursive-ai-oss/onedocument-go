@@ -38,7 +38,7 @@ func TestConditionalFunctions(t *testing.T) {
 		// Numbers count text that reads as the number, but order does not.
 		`SUMIF(A1:A8,2,B1:B8)`:      "24",
 		`SUMIF(A1:A8,"=2",B1:B8)`:   "24",
-		`SUMIF(A1:A8,"<>2",B1:B8)`:  "231",
+		`SUMIF(A1:A8,"<>2",B1:B8)`:  "247",
 		`SUMIF(A1:A8,">1",B1:B8)`:   "8",
 		`SUMIF(A1:A8,"TRUE",B1:B8)`: "32",
 		`SUMIF(A1:A8,TRUE,B1:B8)`:   "32",

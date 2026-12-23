@@ -122,7 +122,9 @@ func (g *pvGroup) build(base []pvValue, ctx calc.NumberContext) error {
 	}
 	switch g.by {
 	case "range":
-		n := math.Floor((g.end-g.start)/interval) + 1
+		// An end that falls on a boundary belongs to the group before it, as
+		// in Excel: 0 to 20 by 10 is 0-9 and 10-20.
+		n := max(math.Ceil((g.end-g.start)/interval), 1)
 		if !(n >= 0 && n < maxPivotGroups) {
 			return tooMany
 		}
@@ -131,7 +133,7 @@ func (g *pvGroup) build(base []pvValue, ctx calc.NumberContext) error {
 		for i := range int(n) {
 			from := g.start + float64(float64(i)*interval)
 			to := from + interval
-			if integral {
+			if integral && to != g.end {
 				to--
 			}
 			labels = append(labels, text(from)+"-"+text(to))
@@ -145,7 +147,7 @@ func (g *pvGroup) build(base []pvValue, ctx calc.NumberContext) error {
 			case x > g.end:
 				return int(n) + 1
 			}
-			return 1 + int(math.Floor((x-g.start)/interval))
+			return 1 + int(min(math.Floor((x-g.start)/interval), n-1))
 		}
 	default:
 		var inside []string

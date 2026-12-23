@@ -3,6 +3,7 @@ package numfmt
 import (
 	"math"
 	"strconv"
+	"unicode/utf8"
 )
 
 // decimal is a non-negative number as Excel sees it: at most 15 significant
@@ -346,6 +347,18 @@ func (w *writer) general(x float64) bool {
 		width = 11
 	}
 	d := toDecimal(x)
+	if w.places != nil {
+		// Fractions round as in the plain form; whole digits are all kept.
+		switch {
+		case d.p > 0:
+			d.round(max(11-d.p-1, 0))
+		case d.p > -9:
+			d.round(9)
+		}
+		start := len(w.dst)
+		w.spell(&d)
+		return w.o.GeneralWidth <= 0 || utf8.RuneCount(w.dst[start:]) <= w.o.GeneralWidth
+	}
 	if d.n == 0 {
 		w.digit(0)
 		return true

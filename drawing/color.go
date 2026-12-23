@@ -560,16 +560,77 @@ func scaleLum(c RGB, f func(l float64) float64) RGB {
 }
 
 // SheetTint applies the tint attribute of a spreadsheet colour, from -1
-// (black) through 0 (unchanged) to 1 (white). ECMA-376 Part 1, 18.3.1.15.
+// (black) through 0 (unchanged) to 1 (white). ECMA-376 Part 1, 18.3.1.15. The
+// result is Excel's to the unit: it works with hue, luminance and saturation
+// as whole numbers of 240, and drops the fraction of the new luminance.
 func SheetTint(c RGB, tint float64) RGB {
-	switch {
-	case tint < 0:
-		return scaleLum(c, func(l float64) float64 { return float64(l * (1 + max(tint, -1))) })
-	case tint > 0:
-		t := min(tint, 1)
-		return scaleLum(c, func(l float64) float64 { return float64(l*(1-t)) + t })
+	if tint == 0 || math.IsNaN(tint) {
+		return c
 	}
-	return c
+	tint = max(-1, min(tint, 1))
+	h, l, s := toHLS240(c)
+	lum := float64(float64(l) * (1 + tint))
+	if tint > 0 {
+		lum = float64(float64(l)*(1-tint)) + float64(hlsMax*tint)
+	}
+	// Stored tints are 16-bit fractions, a little under the value meant.
+	return fromHLS240(h, int(lum+0.01), s)
+}
+
+// The integer conversion between RGB and hue, luminance and saturation that
+// Windows publishes, with a scale of 240.
+const hlsMax = 240
+
+func toHLS240(c RGB) (h, l, s int) {
+	r, g, b := int(c.R), int(c.G), int(c.B)
+	hi, lo := max(r, g, b), min(r, g, b)
+	l = ((hi+lo)*hlsMax + 255) / 510
+	if hi == lo {
+		return hlsMax * 2 / 3, l, 0
+	}
+	d, sum := hi-lo, hi+lo
+	if l > hlsMax/2 {
+		sum = 510 - sum
+	}
+	s = (d*hlsMax + sum/2) / sum
+	part := func(v int) int { return ((hi-v)*(hlsMax/6) + d/2) / d }
+	switch hi {
+	case r:
+		h = part(b) - part(g)
+	case g:
+		h = hlsMax/3 + part(r) - part(b)
+	default:
+		h = 2*hlsMax/3 + part(g) - part(r)
+	}
+	return (h + hlsMax) % hlsMax, l, s
+}
+
+func fromHLS240(h, l, s int) RGB {
+	if s == 0 {
+		v := uint8((l*255 + hlsMax/2) / hlsMax)
+		return RGB{v, v, v}
+	}
+	var m2 int
+	if l <= hlsMax/2 {
+		m2 = (l*(hlsMax+s) + hlsMax/2) / hlsMax
+	} else {
+		m2 = l + s - (l*s+hlsMax/2)/hlsMax
+	}
+	m1 := 2*l - m2
+	channel := func(h int) uint8 {
+		h = (h + hlsMax) % hlsMax
+		v := m1
+		switch {
+		case h < hlsMax/6:
+			v = m1 + ((m2-m1)*h+hlsMax/12)/(hlsMax/6)
+		case h < hlsMax/2:
+			v = m2
+		case h < hlsMax*2/3:
+			v = m1 + ((m2-m1)*(hlsMax*2/3-h)+hlsMax/12)/(hlsMax/6)
+		}
+		return uint8((v*255 + hlsMax/2) / hlsMax)
+	}
+	return RGB{channel(h + hlsMax/3), channel(h), channel(h - hlsMax/3)}
 }
 
 // wordLum applies f to the luminance the way Word does for theme colours. A

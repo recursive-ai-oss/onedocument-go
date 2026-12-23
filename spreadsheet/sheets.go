@@ -342,12 +342,24 @@ func (w *Workbook) CopySheet(src *Sheet, name string) (*Sheet, error) {
 			x.touch()
 		}
 	}
-	for _, d := range w.Names() {
-		if d.Sheet != src.name {
+	// The sheet's own names go with it. A name of the workbook that points
+	// into the sheet gets a twin of the copy's own, as in Excel.
+	names := w.Names()
+	own := map[string]bool{}
+	for _, d := range names {
+		if d.Sheet == src.name {
+			own[strings.ToLower(d.Name)] = true
+		}
+	}
+	for _, d := range names {
+		if d.Sheet != "" && d.Sheet != src.name {
 			continue
 		}
-		d.Sheet = name
-		d.Formula, _ = adjustFormula(d.Formula, name, edit)
+		formula, changed := adjustFormula(d.Formula, src.name, edit)
+		if d.Sheet == "" && (!changed || own[strings.ToLower(d.Name)]) {
+			continue
+		}
+		d.Sheet, d.Formula = name, formula
 		if err := w.DefineName(d); err != nil {
 			return nil, err
 		}

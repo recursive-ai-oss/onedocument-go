@@ -577,14 +577,22 @@ func (s *Sheet) shiftRanges(e shift) {
 		case n.Is(nsMain, "conditionalFormatting"), n.Is(nsMain, "dataValidation") && !n.Parent().Is(nsX14, "dataValidations"),
 			n.Is(nsMain, "protectedRange"), n.Is(nsMain, "ignoredError"):
 			if list, ok := n.Attr("", "sqref"); ok {
-				if list = e.shiftList(list); list == "" {
+				list = e.shiftList(list)
+				if n.Is(nsMain, "conditionalFormatting") || n.Is(nsMain, "dataValidation") {
+					list = e.grow(list)
+				}
+				if list == "" {
 					gone = append(gone, n)
 				} else {
 					setAttr(n, "sqref", list)
 				}
 			}
 		case n.Is(nsXM, "sqref"):
-			if list := e.shiftList(textOf(n)); list == "" {
+			list := e.shiftList(textOf(n))
+			if p := n.Parent().LocalName(); p == "conditionalFormatting" || p == "dataValidation" {
+				list = e.grow(list)
+			}
+			if list == "" {
 				gone = append(gone, n.Parent())
 			} else {
 				n.SetText(list)
@@ -607,6 +615,21 @@ func (s *Sheet) shiftRanges(e shift) {
 			s.removeExtensible(n)
 		}
 	}
+}
+
+// grow lengthens the ranges that end just above inserted rows: in Excel the
+// new rows take the validation and the conditional formats of the row above.
+func (e shift) grow(list string) string {
+	if !e.rows || e.count <= 0 {
+		return list
+	}
+	ranges := parseList(list)
+	for i, g := range ranges {
+		if g.To.Row == e.at-1 {
+			ranges[i].To.Row = min(g.To.Row+e.count, MaxRows)
+		}
+	}
+	return formatList(ranges)
 }
 
 // shiftFilterColumns renumbers the criteria of a filter, which count from its

@@ -107,7 +107,9 @@ func (cr *criterion) matches(c *Call, v Value) bool {
 	case opEqual:
 		return cr.equals(c, v)
 	case opNotEqual:
-		return !cr.equals(c, v)
+		// Text that reads as a number counts as that number when it is looked
+		// for, but not when the number is ruled out.
+		return cr.want.kind == KindNumber && v.kind == KindText || !cr.equals(c, v)
 	}
 	// An order holds only between values of one type, and no value is before or
 	// after nothing: ">" alone matches no cell.

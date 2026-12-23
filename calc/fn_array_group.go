@@ -3,6 +3,7 @@ package calc
 import (
 	"slices"
 	"strconv"
+	"strings"
 )
 
 // GROUPBY, PIVOTBY and PERCENTOF.
@@ -127,7 +128,8 @@ func (c *Call) groupData(args []Value, n, head, filter int) (*groupInput, Value)
 	switch mode {
 	case -1:
 		headed = detected
-		show = detected && slices.ContainsFunc(arrays[:n], func(a *Array) bool { return a.cols > 1 })
+		// They are shown only where several functions stand side by side.
+		show = detected && across && len(functions) > 1
 	case 0:
 	case 1:
 		headed = true
@@ -199,9 +201,20 @@ func (c *Call) groupData(args []Value, n, head, filter int) (*groupInput, Value)
 	return in, Value{}
 }
 
+// paired says that functions side by side are as many as the value columns:
+// each then summarises one column.
+func (in *groupInput) paired() bool {
+	return in.across && len(in.functions) > 1 && len(in.functions) == len(in.values.columns)
+}
+
 // outputs is the number of results for one group: every function over every
-// value column.
-func (in *groupInput) outputs() int { return len(in.functions) * len(in.values.columns) }
+// value column, or one for each pair.
+func (in *groupInput) outputs() int {
+	if in.paired() {
+		return len(in.functions)
+	}
+	return len(in.functions) * len(in.values.columns)
+}
 
 // wide and deep split the outputs of a group into the columns of one of its
 // lines and the lines.
@@ -222,6 +235,9 @@ func (in *groupInput) deep() int {
 // output returns the function and value column of result i, counted function
 // by function.
 func (in *groupInput) output(i int) (groupFunc, []Value) {
+	if in.paired() {
+		return in.functions[i], in.values.columns[i]
+	}
 	n := len(in.values.columns)
 	return in.functions[i/n], in.values.columns[i%n]
 }
@@ -577,10 +593,21 @@ func pivotBy(c *Call, args []Value) Value {
 	}
 	r := 0
 	if in.show {
-		for i, name := range cols.fields.names {
-			if labels+i < out.cols {
-				out.set(r, labels+i, name)
+		// Several column fields share one heading.
+		name := cols.fields.names[0]
+		if len(cols.fields.names) > 1 {
+			joined := make([]string, len(cols.fields.names))
+			for i, n := range cols.fields.names {
+				s, code := c.Text(n)
+				if code != 0 {
+					return ErrorValue(code)
+				}
+				joined[i] = s
 			}
+			name = TextValue(strings.Join(joined, ", "))
+		}
+		if labels < out.cols {
+			out.set(r, labels, name)
 		}
 		r++
 	}

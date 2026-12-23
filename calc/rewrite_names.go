@@ -38,7 +38,8 @@ type DeleteTableColumns struct {
 }
 
 // ConvertTable turns a table into ordinary cells: structured references to it
-// become references to the cells they stand for. Row is the row of the cell
+// become references to the cells they stand for, which name the sheet as
+// Excel writes them, with absolute columns. Row is the row of the cell
 // that holds the formula, for [@Column], and 0 for a formula in no cell.
 // Inside is as for [RenameTableColumn].
 type ConvertTable struct {
@@ -289,14 +290,13 @@ func convertRef(x *TableNode, host string, e ConvertTable) Node {
 		left, right = a.Column1+min(i, j), a.Column1+max(i, j)
 	}
 	out := &RefNode{Pos: x.Pos, Shape: RefArea,
-		From: CellRef{Row: first, Column: left, AbsRow: !rel, AbsColumn: !rel},
-		To:   CellRef{Row: last, Column: right, AbsRow: !rel, AbsColumn: !rel}}
+		From: CellRef{Row: first, Column: left, AbsRow: !rel, AbsColumn: true},
+		To:   CellRef{Row: last, Column: right, AbsRow: !rel, AbsColumn: true}}
 	if first == last && left == right {
 		out.Shape = RefCell
 	}
-	if !strings.EqualFold(host, a.Sheet) {
-		out.Sheet.First = a.Sheet
-	}
+	// Excel names the sheet even where the formula stands on it.
+	out.Sheet.First = a.Sheet
 	return out
 }
 

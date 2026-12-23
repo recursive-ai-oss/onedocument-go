@@ -12,19 +12,28 @@ type calendarDate struct {
 	year, month, day int
 }
 
-// islamic converts a Gregorian date to the tabular Islamic (Hijri) calendar
-// with the civil epoch, the arithmetic form that needs no observation of the
-// moon.
+// islamic converts a Gregorian date to the tabular Islamic (Hijri) calendar as
+// spreadsheet programs count it: years of 354 days, with a leap day in years
+// 2, 5, 7, 10, 13, 15, 18, 21, 24, 26 and 29 of each 30, from an epoch one day
+// before the civil one.
 func islamic(year int, month time.Month, day int) calendarDate {
 	// The Julian day number of the Gregorian date.
 	jd := int(time.Date(year, month, day, 0, 0, 0, 0, time.UTC).Unix()/secondsPerDay) + 2440588
-	l := jd - 1948440 + 10632
-	n := (l - 1) / 10631
-	l = l - 10631*n + 354
-	j := (10985-l)/5316*(50*l/17719) + l/5670*(43*l/15238)
-	l = l - (30-j)/15*(17719*j/50) - j/16*(15238*j/43) + 29
-	m := 24 * l / 709
-	return calendarDate{year: 30*n + j - 30, month: m, day: l - 709*m/24}
+	days := jd - 1948439
+	cycle, days := days/10631, days%10631
+	// The days before year y of the cycle, counted from 0.
+	before := func(y int) int { return 354*y + (11*y+15)/30 }
+	y := days * 30 / 10631
+	for y > 0 && before(y) > days {
+		y--
+	}
+	for y < 29 && before(y+1) <= days {
+		y++
+	}
+	days -= before(y)
+	// Months of 30 and 29 days in turn; the leap day ends the last.
+	m := min(2*days/59, 11)
+	return calendarDate{year: 30*cycle + y + 1, month: m + 1, day: days - (59*m+1)/2 + 1}
 }
 
 var hijriMonths = [12]string{"Muharram", "Safar", "Rabi' I", "Rabi' II", "Jumada I", "Jumada II",
@@ -50,12 +59,12 @@ var japaneseEras = [...]era{
 // dateNumber writes a date or time field padded to width. Under [DBNum] a
 // field of one or two codes that reaches ten is a place-value numeral.
 func (w *writer) dateNumber(v, width int) {
-	if width <= 2 && w.ten != 0 && v >= 10 && v < 100 {
+	if x := w.places; width <= 2 && x != nil && x.ten != 0 && v >= 10 && v < 100 {
 		// DBNum2 writes the leading one of the tens, DBNum1 does not.
-		if v >= 20 || w.ten == '拾' {
+		if v >= 20 || !x.bareTen {
 			w.digit(byte(v / 10))
 		}
-		w.dst = utf8.AppendRune(w.dst, w.ten)
+		w.dst = utf8.AppendRune(w.dst, x.ten)
 		if v%10 != 0 {
 			w.digit(byte(v % 10))
 		}

@@ -423,6 +423,9 @@ func (p *parser) section() (s section, more bool, err error) {
 				// B1 selects the Gregorian calendar, B2 the Hijri one.
 				s.hijri = rest[1] == '2'
 				p.pos++
+			case l == 'b' && len(rest) > 1 && rest[1] >= '0' && rest[1] <= '9':
+				// No other calendar has a number; Excel refuses such a code.
+				return s, false, p.fail(off, UnexpectedCharacter)
 			default:
 				n := 1
 				for off+n < len(p.code) && p.code[off+n]|0x20 == l {
@@ -448,6 +451,12 @@ func (p *parser) section() (s section, more bool, err error) {
 				case 'b':
 					kind = tokBuddhist
 				default:
+					// aaa and aaaa name the weekday, as ddd and dddd do.
+					if l == 'a' && n >= 3 {
+						kind, n, p.pos = tokDay, min(n, 4), off+n
+						add(token{kind: kind, n: n, off: off})
+						continue
+					}
 					if !p.lenient {
 						return s, false, p.fail(off, UnexpectedCharacter)
 					}
@@ -521,7 +530,7 @@ func (p *parser) bracket(s *section, body string, off int, add func(token), addL
 		s.color, s.hasColor = Color(n), true
 		return nil
 	}
-	if hasFoldPrefix(body, "dbnum") && len(body) == 6 && body[5] >= '1' && body[5] <= '3' {
+	if hasFoldPrefix(body, "dbnum") && len(body) == 6 && body[5] >= '1' && body[5] <= '4' {
 		s.dbnum = body[5] - '0'
 		return nil
 	}

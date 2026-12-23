@@ -119,7 +119,7 @@ func ExampleSheet_AddTable() {
 		panic(err)
 	}
 	fmt.Println(table.Name(), table.Range(), table.Columns()[0].Name, table.Columns()[1].Name)
-	// Output: Orders A1:B4 Item Column2
+	// Output: Orders A1:B4 Item Column1
 }
 
 func ExampleSheet_AddValidation() {

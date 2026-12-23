@@ -14,7 +14,9 @@ import (
 // the file are kept as they are, document properties included.
 //
 // [WithScheme], [WithKeyBits], [WithRandom] and [WithLimits] apply. The
-// workbook is held in memory.
+// workbook is held in memory. Excel 16 refuses to open a workbook under [XOR]
+// that holds drawing objects (pictures, shapes, charts or comments), although
+// it follows the specification; use RC4 for those.
 func EncryptXLS(w io.Writer, r io.ReaderAt, size int64, password string, opts ...Option) error {
 	c := newConfig(opts)
 	if c.properties {

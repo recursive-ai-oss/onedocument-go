@@ -157,19 +157,31 @@ func (w *Workbook) checkTableName(name string, except *xpart) error {
 // are alike.
 func (s *Sheet) headers(g Range, write bool, keep []string) ([]string, error) {
 	var names []string
-	used := map[string]bool{}
+	used, given := map[string]bool{}, map[string]bool{}
+	held := func(i int) string {
+		if write {
+			return Cell{s, Ref{g.From.Row, g.From.Column + i}}.DisplayText()
+		}
+		if i < len(keep) {
+			return keep[i]
+		}
+		return ""
+	}
+	for i := range g.To.Column - g.From.Column + 1 {
+		given[strings.ToLower(held(i))] = true
+	}
+	next := 1
 	for i := range g.To.Column - g.From.Column + 1 {
 		c := Cell{s, Ref{g.From.Row, g.From.Column + i}}
-		name := ""
-		if write {
-			name = c.DisplayText()
-		} else if i < len(keep) {
-			name = keep[i]
-		}
+		name := held(i)
 		base := name
 		if base == "" {
+			// The first free number, as Excel counts.
+			for given["column"+strconv.Itoa(next)] || used["column"+strconv.Itoa(next)] {
+				next++
+			}
 			base = "Column"
-			name = "Column" + strconv.Itoa(i+1)
+			name = "Column" + strconv.Itoa(next)
 		}
 		if utf8.RuneCountInString(name) > 255 {
 			return nil, invalid("xlsx.table-header", "a column name has at most 255 characters")

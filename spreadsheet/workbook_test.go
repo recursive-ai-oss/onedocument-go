@@ -308,7 +308,7 @@ func TestStyles(t *testing.T) {
 	if text := s.Cell("A1").DisplayText(); text != "50.00%" {
 		t.Errorf("display %q", text)
 	}
-	if c, ok := r.Styles().ResolveColor(got.Font.Color); !ok || c != 0xFF8FAADC {
+	if c, ok := r.Styles().ResolveColor(got.Font.Color); !ok || c != 0xFF8EA9DB {
 		t.Errorf("theme colour %08X", c)
 	}
 	if n := s.Cell("A3").Style().Name; n != "Money" {

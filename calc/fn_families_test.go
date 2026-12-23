@@ -114,9 +114,9 @@ func TestFamilies(t *testing.T) {
 		{plain, `RTD("p","","t")`, "#N/A"},
 		{plain, `TRANSLATE("cat","en","fr")`, "#CONNECT!"},
 		{plain, `STOCKHISTORY("X",1)`, "#CONNECT!"},
-		{plain, `CUBEVALUE("c","m")`, "#NAME?"},
+		{plain, `CUBEVALUE("c","m")`, "#N/A"},
 		{full, `WEBSERVICE("https://example.com")`, `"WEBSERVICE1"`},
-		{full, `CUBEVALUE("c","m")`, "#NAME?"},
+		{full, `CUBEVALUE("c","m")`, "#N/A"},
 	} {
 		if got := evalText(t, c.res, calc.Cell{Sheet: "Sheet1", Row: 5, Column: 7}, c.formula); got != c.want {
 			t.Errorf("%s = %s, want %s", c.formula, got, c.want)

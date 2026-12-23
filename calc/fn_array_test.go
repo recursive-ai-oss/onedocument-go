@@ -49,8 +49,8 @@ func TestGrouping(t *testing.T) {
 		{`GROUPBY({"a";"a";"b"},{1;2;3},HSTACK(SUM,MAX))`, `{"","SUM","MAX";"a",3,2;"b",3,3;"Total",6,3}`},
 		{`LET(f,VSTACK(SUM,MAX),GROUPBY({"a";"a";"b"},{1;2;3},f))`,
 			`{"a","SUM",3;"a","MAX",2;"b","SUM",3;"b","MAX",3;"Total","SUM",6;"Total","MAX",3}`},
-		// Detected headers are shown when there are several levels.
-		{`GROUPBY({"r","s";"a","x";"b","y"},{"v";1;2},SUM)`, `{"r","s","v";"a","x",1;"b","y",2;"Total","",3}`},
+		// Detected headers are not shown for several columns of keys alone.
+		{`GROUPBY({"r","s";"a","x";"b","y"},{"v";1;2},SUM)`, `{"a","x",1;"b","y",2;"Total","",3}`},
 		{share + `0)`, `{"","x","y","Total";"a",0.2,1,0.5;"b",0.8,"",0.5;"Total",1,1,1}`},
 		{share + `1)`, `{"","x","y","Total";"a",0.25,0.75,1;"b",1,"",1;"Total",0.625,0.375,1}`},
 		{share + `2)`, `{"","x","y","Total";"a",0.125,0.375,0.5;"b",0.5,"",0.5;"Total",0.625,0.375,1}`},

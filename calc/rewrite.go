@@ -345,7 +345,8 @@ func adjustRef(r *RefNode, host string, e Edit) Node {
 		}
 	}
 	if !ok {
-		return refError(r.Pos)
+		// Excel keeps the sheet a lost reference named: Data!#REF!.
+		return &ErrorLit{Pos: r.Pos, Sheet: r.Sheet, Code: ErrorRef}
 	}
 	if out.From == r.From && (r.Shape == RefCell || out.To == r.To) {
 		return r

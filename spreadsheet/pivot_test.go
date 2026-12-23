@@ -209,7 +209,7 @@ func TestPivotFieldsAndItems(t *testing.T) {
 	if err := table.Group(spreadsheet.PivotGroup{Field: "Sales", Start: 0, End: 300, Interval: 150}); err != nil {
 		t.Fatal(err)
 	}
-	wantCells(t, summary, "A2:B5", "0-149|2", "150-299|1", "300-449|1", "Grand Total|4")
+	wantCells(t, summary, "A2:B5", "0-149|2", "150-300|2", "Grand Total|4", "|")
 	wb = reopen(t, wb)
 	summary = wb.Sheet("Summary")
 	table = summary.PivotTables()[0]

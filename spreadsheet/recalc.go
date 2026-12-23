@@ -25,7 +25,7 @@ type Recalculation struct {
 	Full bool
 	// Circular lists the circular references met: the cells of each, by
 	// sheet and address, such as "Sheet1!A1". Without iterative calculation
-	// their value is 0.
+	// they keep the values they have; one without a value gets 0.
 	Circular [][]string
 	// Unsettled reports that iterative calculation ran out of iterations, or
 	// that spilled results kept moving.
@@ -167,8 +167,8 @@ type sheetCell struct {
 //
 // Array formulas fill their ranges and dynamic array formulas spill, giving
 // #SPILL! where there is no room. Data tables are filled. Circular references
-// are reported in the result and give 0, unless the workbook allows iterative
-// calculation; see [Workbook.Calculation]. A formula that cannot be read keeps
+// are reported in the result and keep their values, or 0 where they have
+// none, unless the workbook allows iterative calculation; see [Workbook.Calculation]. A formula that cannot be read keeps
 // its stored value and is recorded in [Workbook.Defects].
 //
 // It changes the workbook: nothing else may use it meanwhile. Opening a
@@ -564,8 +564,12 @@ func (r *run) circle(w *worker, members []int32, store func(int32, *evaluation))
 	r.report.Circular = append(r.report.Circular, cells)
 	if !r.settings.Iterative {
 		r.defect("calc.circular", members[0], "a circular reference: "+cells[0])
+		// As in Excel, the cells of a circular reference keep the values they
+		// have, and one that has none yet shows 0.
 		for _, m := range members {
-			store(m, &evaluation{value: calc.NumberValue(0)})
+			if n := &r.st.nodes[m]; r.value(n.sheet, Ref{int(n.row), int(n.col)}).Type == Empty {
+				store(m, &evaluation{value: calc.NumberValue(0)})
+			}
 		}
 		return nil
 	}

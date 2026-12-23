@@ -267,7 +267,7 @@ type writer struct {
 	loc      *Locale   // names and calendar words
 	sep      *Locale   // separators
 	numerals *[10]rune // replacement digits, or nil
-	ten      rune      // the character for ten in place-value numerals
+	places   *numerals // how [DBNum1] to [DBNum3] write numbers, or nil
 }
 
 func (w *writer) result() []Hint {
@@ -293,7 +293,9 @@ func (w *writer) setup(s *section) {
 		if !s.tag.present {
 			lcid = w.sep.LCID
 		}
-		w.numerals, w.ten = dbNumerals(s.dbnum, lcid)
+		if w.places = dbNumerals(s.dbnum, lcid); w.places != nil {
+			w.numerals = w.places.digits
+		}
 	} else if s.tag.numerals > 1 {
 		w.numerals = nativeNumerals(s.tag.numerals)
 	}

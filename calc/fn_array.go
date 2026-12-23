@@ -30,7 +30,9 @@ func sequence(c *Call, args []Value) Value {
 		return ErrorValue(ErrorValueError)
 	case rows == 0 || cols == 0:
 		return ErrorValue(ErrorCalc)
-	case rows > MaxRows || cols > MaxColumns:
+	// Excel makes an array wider than a sheet, up to as wide as one is high;
+	// it then cannot spill.
+	case rows > MaxRows || cols > MaxRows:
 		return ErrorValue(ErrorValueError)
 	}
 	out := c.NewArray(int(rows), int(cols))

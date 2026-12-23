@@ -162,7 +162,7 @@ func TestStructuredReferences(t *testing.T) {
 	must(t, other.Cell("A1").SetFormula("SUM(Items[Qty])"))
 	must(t, s.Tables()[0].Remove())
 	check(t, "converted", column(s, "E1", "E2", "E3"),
-		[]string{"SUM($B$2:$B$3)", "SUM($B$2:$C$3)", "ROWS($A$2:$C$3)"})
+		[]string{"SUM(Sheet1!$B$2:$B$3)", "SUM(Sheet1!$B$2:$C$3)", "ROWS(Sheet1!$A$2:$C$3)"})
 	check(t, "from elsewhere", column(other, "A1"), []string{"SUM(Sheet1!$B$2:$B$3)"})
 	reopen(t, w)
 
