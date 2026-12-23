@@ -17,8 +17,8 @@ var (
 	// or is gone, or it does not sign the document as the format requires.
 	ErrBadSignature = errors.New("sign: a signature is invalid")
 	// ErrUnchecked means a signature could not be judged: its certificate is
-	// not trusted, expired, revoked or of unknown revocation status, or it
-	// uses something that is not supported or not accepted. It is not evidence
+	// not trusted, expired, revoked, on hold or of unknown revocation
+	// status, or it uses something that is not supported or not accepted. It is not evidence
 	// of tampering.
 	ErrUnchecked = errors.New("sign: a signature could not be checked")
 	// ErrPartial means the signatures are valid but do not cover the whole
@@ -77,19 +77,26 @@ const (
 	CertificateExpired
 	// CertificateNotYetValid means it was not yet valid at the time judged.
 	CertificateNotYetValid
-	// CertificateRevoked means it, or one above it, has been revoked.
+	// CertificateRevoked means it, or one above it, has been revoked for good,
+	// or for a reason that is not stated.
 	CertificateRevoked
+	// CertificateOnHold means it, or one above it, is suspended and may be
+	// reinstated (RFC 5280, 5.3.1), and none on the path is known to be revoked
+	// for good. The signature is not accepted; verify it again with later
+	// revocation data. Where data was passed over that may make the hold final,
+	// the status is CertificateRevocationUnknown.
+	CertificateOnHold
 	// CertificateRevocationUnknown means a path leads to a root but no usable
 	// revocation data says that its certificates are not revoked.
 	CertificateRevocationUnknown
 	// CertificateTrusted means a valid path leads to a root and nothing on it
-	// is revoked.
+	// is revoked or on hold.
 	CertificateTrusted
 )
 
 // String returns a short name such as "trusted" or "revocation unknown".
 func (c CertificateStatus) String() string {
-	return name([]string{"none", "untrusted", "expired", "not yet valid", "revoked", "revocation unknown", "trusted"}, int(c))
+	return name([]string{"none", "untrusted", "expired", "not yet valid", "revoked", "on hold", "revocation unknown", "trusted"}, int(c))
 }
 
 // Level is the form of a signature.

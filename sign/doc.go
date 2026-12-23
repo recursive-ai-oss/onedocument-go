@@ -26,6 +26,8 @@
 // An error matching [ErrUnchecked] means that something could not be judged,
 // such as a certificate whose revocation status is not known. It is not a sign
 // of forgery, which is [ErrBadSignature], and not a reason to accept either.
+// A certificate that is on hold, [CertificateOnHold], may be reinstated, so
+// such a signature is worth verifying again with later revocation data.
 //
 // Nothing is fetched and the trust store of the machine is not read. Without
 // [WithRoots] no signature is valid. Without revocation data for a

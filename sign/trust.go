@@ -75,7 +75,7 @@ func (v *verification) trust(cert *pkix.Certificate, intermediates []*pkix.Certi
 	mayNotSign := err != nil || present && usage&(x509.KeyUsageDigitalSignature|x509.KeyUsageContentCommitment) == 0
 	switch {
 	case report.Revocation == validate.RevocationRevoked:
-		return CertificateRevoked, nil
+		return revoked(report, o, unread), nil
 	case report.Verdict == validate.Valid:
 		// Data that was passed over may have revoked a certificate, and so may
 		// a responder whose own status is not known have been.
@@ -119,4 +119,42 @@ func (v *verification) trust(cert *pkix.Certificate, intermediates []*pkix.Certi
 		return status, nil
 	}
 	return CertificateUntrusted, nil
+}
+
+// revoked judges a path with a revoked certificate on it. A hold can be lifted
+// (RFC 5280, 5.3.1), so it is told apart, but only when nothing shows or may
+// hide a revocation that stands.
+func revoked(report *validate.Report, o *validate.Options, unread bool) CertificateStatus {
+	supplied := slices.Concat(o.CRLs, o.EmbeddedCRLs)
+	unsettled := unread || report.LimitReached
+	for _, c := range report.Chain {
+		r := c.Revocation
+		if r.Status != validate.RevocationRevoked {
+			unsettled = unsettled || r.Unread != "" || r.LimitReached
+			continue
+		}
+		// The reason is that of the earliest revocation: a later list may
+		// have made a hold final.
+		if !r.HasReason || r.Reason != pkix.ReasonCertificateHold || forGood(r.CRLs, c.Certificate) {
+			return CertificateRevoked
+		}
+		// A list that was supplied but not relied on may still be right.
+		unsettled = unsettled || forGood(supplied, c.Certificate)
+	}
+	if unsettled {
+		return CertificateRevocationUnknown
+	}
+	return CertificateOnHold
+}
+
+// forGood reports whether one of the lists revokes c other than by a hold.
+func forGood(lists []*pkix.CRL, c *pkix.Certificate) bool {
+	return slices.ContainsFunc(lists, func(l *pkix.CRL) bool {
+		entry, listed := l.Lookup(c.Issuer, c.SerialNumber)
+		if !listed {
+			return false
+		}
+		reason, has, err := entry.Reason()
+		return err != nil || !has || reason != pkix.ReasonCertificateHold && reason != pkix.ReasonRemoveFromCRL
+	})
 }
