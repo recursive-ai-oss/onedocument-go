@@ -44,9 +44,13 @@ func (p *Presentation) Unprotect() error {
 }
 
 // CheckPassword reports whether password is the one that protects the
-// presentation: nil if it does, an error matching [diag.ErrPassword] if not.
+// presentation: nil if it does or no password is set, an error matching
+// [diag.ErrPassword] if not.
 func (p *Presentation) CheckPassword(password string) error {
 	n := p.Node().Child(nsP, "modifyVerifier")
+	if n.IsZero() {
+		return nil
+	}
 	h := officecrypt.PasswordHash{Algorithm: attr(n, "algorithmName")}
 	value, salt, count := attr(n, "hashValue"), attr(n, "saltValue"), attr(n, "spinValue")
 	if h.Algorithm == "" {

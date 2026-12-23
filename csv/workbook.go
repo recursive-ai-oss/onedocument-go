@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"recursiveai.org/go/onedocument/internal/atomicfile"
+
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/internal/limits"
@@ -100,8 +102,8 @@ func read(r io.Reader, check *stop.Check, opts []Option) (*spreadsheet.Workbook,
 			break
 		}
 		n := in.Len()
-		if n > spreadsheet.MaxCols {
-			n, dropped = spreadsheet.MaxCols, true
+		if n > spreadsheet.MaxColumns {
+			n, dropped = spreadsheet.MaxColumns, true
 		}
 		record := in.Record()
 		for i := range n {
@@ -166,6 +168,14 @@ func read(r io.Reader, check *stop.Check, opts []Option) (*spreadsheet.Workbook,
 // column, one record per row. A formula cell gives its stored value. It
 // reports what delimited text cannot hold.
 func WriteSheet(w io.Writer, s *spreadsheet.Sheet, opts ...Option) (*diag.LossReport, error) {
+	return WriteSheetContext(context.Background(), w, s, opts...)
+}
+
+// WriteSheetContext is [WriteSheet], abandoned with the error of ctx when ctx is
+// done. What w has been given by then is incomplete.
+func WriteSheetContext(ctx context.Context, w io.Writer, s *spreadsheet.Sheet, opts ...Option) (*diag.LossReport, error) {
+	check := stop.New(ctx)
+	w = atomicfile.Writer(ctx, w)
 	c := newConfig(opts)
 	if s == nil || s.Kind() != spreadsheet.Worksheet {
 		return nil, diag.NewError(diag.ErrInvalid, "csv.not-a-worksheet", diag.Location{}, "there is no worksheet to write")
@@ -183,6 +193,9 @@ func WriteSheet(w io.Writer, s *spreadsheet.Sheet, opts ...Option) (*diag.LossRe
 	formats := map[int]*numfmt.Format{}
 	row, col := 1, 1
 	for cell := range s.Cells() {
+		if err := check.Step(); err != nil {
+			return nil, err
+		}
 		style := cell.StyleIndex()
 		var format *numfmt.Format
 		if style != 0 {
@@ -212,7 +225,7 @@ func WriteSheet(w io.Writer, s *spreadsheet.Sheet, opts ...Option) (*diag.LossRe
 			row, col = row+1, 1
 		}
 		// The fields before this one that no cell gave.
-		for col < at.Col {
+		for col < at.Column {
 			out.Text("")
 			col++
 		}
@@ -280,24 +293,31 @@ func firstSheet(wb *spreadsheet.Workbook) *spreadsheet.Sheet {
 
 // Write is [WriteSheet] of the first visible worksheet.
 func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossReport, error) {
+	return WriteContext(context.Background(), w, wb, opts...)
+}
+
+// WriteContext is [Write], abandoned with the error of ctx when ctx is
+// done. What w has been given by then is incomplete.
+func WriteContext(ctx context.Context, w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossReport, error) {
 	if err := unseal.Refuse(wb.Encryption(), "delimited text"); err != nil {
 		return nil, err
 	}
-	return WriteSheet(w, firstSheet(wb), opts...)
+	return WriteSheetContext(ctx, w, firstSheet(wb), opts...)
 }
 
 // WriteFile is [Write] to a file, through a temporary file that is renamed
 // over it. A path ending in ".tsv" separates fields with tabs.
 func WriteFile(path string, wb *spreadsheet.Workbook, opts ...Option) (loss *diag.LossReport, err error) {
-	err = replace(path, func(f io.Writer) error {
-		var err error
-		loss, err = Write(f, wb, append(forPath(path), opts...)...)
-		return err
+	return WriteFileContext(context.Background(), path, wb, opts...)
+}
+
+// WriteFileContext is [WriteFile], abandoned with the error of ctx when ctx is
+// done. An existing file is then left as it was, and no temporary file
+// remains.
+func WriteFileContext(ctx context.Context, path string, wb *spreadsheet.Workbook, opts ...Option) (loss *diag.LossReport, err error) {
+	return atomicfile.WriteReportContext(ctx, path, func(w io.Writer) (*diag.LossReport, error) {
+		return WriteContext(ctx, w, wb, append(forPath(path), opts...)...)
 	})
-	if err != nil {
-		return nil, err
-	}
-	return loss, nil
 }
 
 func forPath(path string) []Option {
@@ -305,32 +325,4 @@ func forPath(path string) []Option {
 		return []Option{WithDelimiter('\t')}
 	}
 	return nil
-}
-
-// replace writes a file beside path and renames it over path.
-func replace(path string, write func(io.Writer) error) (err error) {
-	mode := os.FileMode(0o644)
-	if st, e := os.Stat(path); e == nil {
-		mode = st.Mode().Perm()
-	}
-	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if err != nil {
-			f.Close()
-			os.Remove(f.Name())
-		}
-	}()
-	if err = write(f); err != nil {
-		return err
-	}
-	if err = f.Chmod(mode); err != nil {
-		return err
-	}
-	if err = f.Close(); err != nil {
-		return err
-	}
-	return os.Rename(f.Name(), path)
 }

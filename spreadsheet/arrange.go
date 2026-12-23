@@ -80,7 +80,7 @@ func (a *arrangement) limit() int {
 	if a.rows {
 		return MaxRows
 	}
-	return MaxCols
+	return MaxColumns
 }
 
 func (a *arrangement) size(atom int) int { return a.starts[atom+1] - a.starts[atom] }
@@ -247,14 +247,14 @@ func (a *arrangement) coords(g Range) (int, int) {
 	if a.rows {
 		return g.From.Row, g.To.Row
 	}
-	return g.From.Col, g.To.Col
+	return g.From.Column, g.To.Column
 }
 
 func (a *arrangement) with(g Range, lo, hi int) Range {
 	if a.rows {
 		g.From.Row, g.To.Row = lo, hi
 	} else {
-		g.From.Col, g.To.Col = lo, hi
+		g.From.Column, g.To.Column = lo, hi
 	}
 	return g
 }
@@ -297,14 +297,14 @@ func (a *arrangement) along(r Ref) int {
 	if a.rows {
 		return r.Row
 	}
-	return r.Col
+	return r.Column
 }
 
 func (a *arrangement) move(r Ref, to int) Ref {
 	if a.rows {
 		r.Row = to
 	} else {
-		r.Col = to
+		r.Column = to
 	}
 	return r
 }
@@ -322,7 +322,7 @@ func (a *arrangement) edit(sheet string, from []Repetition) calc.Edit {
 	if a.rows {
 		return calc.RemapRows{Sheet: sheet, Map: to}
 	}
-	return calc.RemapCols{Sheet: sheet, Map: to}
+	return calc.RemapColumns{Sheet: sheet, Map: to}
 }
 
 func (s *Sheet) arrange(rows bool, through int, layout []Stretch) ([]int, error) {
@@ -359,7 +359,7 @@ func (s *Sheet) arrange(rows bool, through int, layout []Stretch) ([]int, error)
 	arrays := s.data.arrays
 	for _, g := range arrays {
 		for _, to := range a.repeat(g) {
-			if to.To.Row-to.From.Row != g.To.Row-g.From.Row || to.To.Col-to.From.Col != g.To.Col-g.From.Col {
+			if to.To.Row-to.From.Row != g.To.Row-g.From.Row || to.To.Column-to.From.Column != g.To.Column-g.From.Column {
 				return nil, invalid("xlsx.part-of-array", "the array formula in "+g.From.String()+" cannot be split")
 			}
 		}
@@ -589,7 +589,7 @@ func (s *Sheet) arrangeCells(a *arrangement) {
 		for _, to := range a.repeat(g) {
 			d.arrays = append(d.arrays, to)
 			if r := d.row(to.From.Row); r != nil {
-				if j, ok := r.find(to.From.Col); ok {
+				if j, ok := r.find(to.From.Column); ok {
 					if id := r.formulaAt(j); id != 0 {
 						f := d.formula(id)
 						f.ref = to.stored()
@@ -616,11 +616,11 @@ func (s *Sheet) arrangeColumnRuns(a *arrangement) {
 	var cols []colRun
 	add := func(c colRun, lo, hi, at int) {
 		from, to := max(c.min, lo), min(c.max, hi-1)
-		if from > to || at+from-lo > MaxCols {
+		if from > to || at+from-lo > MaxColumns {
 			return
 		}
 		n := c
-		n.min, n.max = at+from-lo, min(at+to-lo, MaxCols)
+		n.min, n.max = at+from-lo, min(at+to-lo, MaxColumns)
 		cols = append(cols, n)
 	}
 	for _, p := range a.pieces {
@@ -629,7 +629,7 @@ func (s *Sheet) arrangeColumnRuns(a *arrangement) {
 		}
 	}
 	for _, c := range s.cols {
-		add(c, a.through+1, MaxCols+1, a.total+1)
+		add(c, a.through+1, MaxColumns+1, a.total+1)
 	}
 	slices.SortStableFunc(cols, func(x, y colRun) int { return cmp.Compare(x.min, y.min) })
 	s.cols = cols
@@ -709,7 +709,7 @@ func (s *Sheet) arrangeRanges(a *arrangement) {
 				continue
 			}
 			setAttr(n, "ref", moved.stored())
-			if name == "autoFilter" && !a.rows && moved.To.Col-moved.From.Col != g.To.Col-g.From.Col {
+			if name == "autoFilter" && !a.rows && moved.To.Column-moved.From.Column != g.To.Column-g.From.Column {
 				// Criteria count columns from the left edge.
 				for c := range n.Elements() {
 					c.Remove()
@@ -776,11 +776,11 @@ func (s *Sheet) arrangeTables(a *arrangement) []headerCell {
 // arrangeColumns lists the columns of a table as they will stand.
 func (t *Table) arrangeColumns(a *arrangement, old, g Range) []headerCell {
 	nodes := t.columnNodes()
-	from := make([]int, g.To.Col-g.From.Col+1) // the old column of each, from 1
+	from := make([]int, g.To.Column-g.From.Column+1) // the old column of each, from 1
 	for i := range nodes {
-		for _, p := range a.all(old.From.Col + i) {
-			if p >= g.From.Col && p <= g.To.Col {
-				from[p-g.From.Col] = i + 1
+		for _, p := range a.all(old.From.Column + i) {
+			if p >= g.From.Column && p <= g.To.Column {
+				from[p-g.From.Column] = i + 1
 			}
 		}
 	}
@@ -825,7 +825,7 @@ func (t *Table) arrangeColumns(a *arrangement, old, g Range) []headerCell {
 		next++
 		setAttr(node, "name", name)
 		if t.HeaderRows() > 0 {
-			headers = append(headers, headerCell{Ref{g.From.Row, g.From.Col + k}, decodeText(name)})
+			headers = append(headers, headerCell{Ref{g.From.Row, g.From.Column + k}, decodeText(name)})
 		}
 	}
 	setAttr(list, "count", itoa(len(from)))

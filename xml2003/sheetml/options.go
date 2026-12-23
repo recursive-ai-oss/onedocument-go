@@ -59,7 +59,7 @@ func (b *book) options(out *spreadsheet.Sheet, s *sheet, options, breaks markup.
 		ShowFormulas: has("DisplayFormulas"), RightToLeft: has("DisplayRightToLeft")}
 	if has("FreezePanes") {
 		view.FrozenRows = whole(options, "SplitHorizontal", maxRows-1)
-		view.FrozenCols = whole(options, "SplitVertical", maxCols-1)
+		view.FrozenColumns = whole(options, "SplitVertical", maxCols-1)
 	} else if has("SplitHorizontal") || has("SplitVertical") {
 		b.c.Omit(options, "view", "split panes are left out")
 	}

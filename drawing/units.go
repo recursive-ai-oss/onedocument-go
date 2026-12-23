@@ -20,6 +20,9 @@ const (
 // Points returns the length in points.
 func (e EMU) Points() float64 { return float64(e) / float64(EMUPerPoint) }
 
+// EMUFromPoints returns the length nearest to p points.
+func EMUFromPoints(p float64) EMU { return EMU(math.Round(float64(p * float64(EMUPerPoint)))) }
+
 // Angle is an angle in 60,000ths of a degree, clockwise.
 type Angle int32
 
@@ -44,14 +47,23 @@ type TextPoints int32
 // Points returns the size in points.
 func (t TextPoints) Points() float64 { return float64(t) / 100 }
 
-// Opt is a property that may be left unset, so that it is inherited.
+// Opt is a property that is either set or left to be inherited. The zero Opt is
+// unset. It is the type of every optional property in this module.
 type Opt[T any] struct {
+	// Value is the value of a set property; it means nothing when Set is false.
 	Value T
-	Set   bool
+	// Set reports whether there is a value.
+	Set bool
 }
 
-// Some returns a set property.
-func Some[T any](v T) Opt[T] { return Opt[T]{v, true} }
+// Set returns a set property holding v.
+func Set[T any](v T) Opt[T] { return Opt[T]{v, true} }
+
+// Get returns the value and whether it is set.
+func (o Opt[T]) Get() (T, bool) { return o.Value, o.Set }
+
+// IsSet reports whether a value is set.
+func (o Opt[T]) IsSet() bool { return o.Set }
 
 // Or returns the value, or def when the property is unset.
 func (o Opt[T]) Or(def T) T {

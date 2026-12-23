@@ -27,7 +27,7 @@ func dump(n calc.Node) string {
 		case *calc.ErrorLit:
 			b.WriteString("error " + x.Code.String() + " " + x.Sheet.Path + x.Sheet.Book + x.Sheet.First)
 		case *calc.ArrayLit:
-			b.WriteString("array " + strconv.Itoa(x.Rows) + "x" + strconv.Itoa(x.Cols))
+			b.WriteString("array " + strconv.Itoa(x.Rows) + "x" + strconv.Itoa(x.Columns))
 		case *calc.MissingNode:
 			b.WriteString("missing")
 		case *calc.RefNode:
@@ -64,7 +64,7 @@ func dump(n calc.Node) string {
 // roundTrip checks that every way of writing f parses back to the same tree.
 func roundTrip(t *testing.T, f *calc.Formula, parse ...calc.ParseOption) {
 	t.Helper()
-	origin := calc.Cell{Row: 70, Col: 9}
+	origin := calc.Cell{Row: 70, Column: 9}
 	for name, form := range map[string]struct {
 		format []calc.FormatOption
 		parse  []calc.ParseOption
@@ -158,7 +158,7 @@ func TestPrint(t *testing.T) {
 }
 
 func TestR1C1(t *testing.T) {
-	origin := calc.R1C1(calc.Cell{Row: 5, Col: 3})
+	origin := calc.R1C1(calc.Cell{Row: 5, Column: 3})
 	for in, a1 := range map[string]string{
 		"R1C1":             "$A$1",
 		"R[1]C[1]+RC":      "D6+C5",
@@ -260,11 +260,11 @@ func TestAdjust(t *testing.T) {
 		{"SUM(A1:A9)", calc.DeleteRows{Sheet: "s", Row: 2, Count: 3}, "SUM(A1:A6)"},
 		{"SUM(A3:A9)+SUM(A1:A3)", calc.DeleteRows{Sheet: "s", Row: 2, Count: 3}, "SUM(A2:A6)+SUM(A1:A1)"},
 		{"A3+A8+SUM(2:4)", calc.DeleteRows{Sheet: "s", Row: 2, Count: 3}, "#REF!+A5+SUM(#REF!)"},
-		{"B1+SUM(A:D)+3:3", calc.InsertCols{Sheet: "s", Col: 2, Count: 1}, "C1+SUM(A:E)+3:3"},
-		{"SUM(A1:D1)+B1+D1", calc.DeleteCols{Sheet: "s", Col: 2, Count: 2}, "SUM(A1:B1)+#REF!+B1"},
+		{"B1+SUM(A:D)+3:3", calc.InsertColumns{Sheet: "s", Column: 2, Count: 1}, "C1+SUM(A:E)+3:3"},
+		{"SUM(A1:D1)+B1+D1", calc.DeleteColumns{Sheet: "s", Column: 2, Count: 2}, "SUM(A1:B1)+#REF!+B1"},
 		{"SUM(B9:B1)", calc.DeleteRows{Sheet: "s", Row: 1, Count: 1}, "SUM(B8:B1)"},
-		{"A1+B2+SUM(A1:B2)+A3+D4", calc.MoveCells{From: calc.Area{Sheet: "s", Row1: 1, Col1: 1, Row2: 2, Col2: 2}, ToRow: 4, ToCol: 4}, "D4+E5+SUM(D4:E5)+A3+#REF!"},
-		{"A1+s!A1+C1", calc.MoveCells{From: calc.Area{Sheet: "s", Row1: 1, Col1: 1, Row2: 1, Col2: 1}, ToSheet: "t", ToRow: 2, ToCol: 2}, "t!B2+t!B2+C1"},
+		{"A1+B2+SUM(A1:B2)+A3+D4", calc.MoveCells{From: calc.Area{Sheet: "s", Row1: 1, Column1: 1, Row2: 2, Column2: 2}, ToRow: 4, ToColumn: 4}, "D4+E5+SUM(D4:E5)+A3+#REF!"},
+		{"A1+s!A1+C1", calc.MoveCells{From: calc.Area{Sheet: "s", Row1: 1, Column1: 1, Row2: 1, Column2: 1}, ToSheet: "t", ToRow: 2, ToColumn: 2}, "t!B2+t!B2+C1"},
 		{"Old!A1+SUM(Old:Mar!B2)+Old!Name", calc.RenameSheet{From: "old", To: "New name"}, "'New name'!A1+SUM('New name:Mar'!B2)+'New name'!Name"},
 		{"Jan!A1+SUM(Jan:Mar!A1)+Feb!A1", calc.DeleteSheet{Sheet: "Jan", Order: order}, "#REF!A1+SUM(Feb:Mar!A1)+Feb!A1"},
 		{"SUM(Feb:Mar!A1)+SUM(Jan:Mar!A1)", calc.DeleteSheet{Sheet: "Mar", Order: order}, "SUM(Feb!A1)+SUM(Jan:Feb!A1)"},
@@ -338,7 +338,7 @@ func evalErr(t *testing.T, r calc.Resolver, text string, opts ...calc.EvalOption
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = calc.NewEvaluator(r, opts...).Eval(context.Background(), f, calc.Cell{Sheet: "Sheet1", Row: 1, Col: 30})
+	_, err = calc.NewEvaluator(r, opts...).Eval(context.Background(), f, calc.Cell{Sheet: "Sheet1", Row: 1, Column: 30})
 	return err
 }
 

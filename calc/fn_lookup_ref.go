@@ -76,7 +76,7 @@ func offset(c *Call, args []Value) Value {
 	if v, ok := c.refused(args[1:]); ok {
 		return v
 	}
-	numbers := [4]float64{0, 0, float64(a.Rows()), float64(a.Cols())}
+	numbers := [4]float64{0, 0, float64(a.Rows()), float64(a.Columns())}
 	for i, v := range args[1:] {
 		if i >= 2 && v.missing {
 			continue
@@ -87,7 +87,7 @@ func offset(c *Call, args []Value) Value {
 		}
 		numbers[i] = math.Trunc(max(-1<<28, min(f, 1<<28)))
 	}
-	row, col := a.Row1+int(numbers[0]), a.Col1+int(numbers[1])
+	row, col := a.Row1+int(numbers[0]), a.Column1+int(numbers[1])
 	height, width := int(numbers[2]), int(numbers[3])
 	if height == 0 || width == 0 {
 		return ErrorValue(ErrorRef)
@@ -98,10 +98,10 @@ func offset(c *Call, args []Value) Value {
 	if width < 0 {
 		col, width = col+width+1, -width
 	}
-	if row < 1 || col < 1 || row+height-1 > MaxRows || col+width-1 > MaxCols {
+	if row < 1 || col < 1 || row+height-1 > MaxRows || col+width-1 > MaxColumns {
 		return ErrorValue(ErrorRef)
 	}
-	a.Row1, a.Col1, a.Row2, a.Col2 = row, col, row+height-1, col+width-1
+	a.Row1, a.Column1, a.Row2, a.Column2 = row, col, row+height-1, col+width-1
 	return ReferenceValue(a)
 }
 
@@ -185,7 +185,7 @@ func address(c *Call, args []Value) Value {
 			return ErrorValue(code)
 		}
 	}
-	if row < 1 || row > MaxRows || col < 1 || col > MaxCols {
+	if row < 1 || row > MaxRows || col < 1 || col > MaxColumns {
 		return ErrorValue(ErrorValueError)
 	}
 	var b strings.Builder
@@ -228,7 +228,7 @@ func address(c *Call, args []Value) Value {
 // of their numbers.
 func position(columns bool) func(*Call, []Value) Value {
 	return func(c *Call, args []Value) Value {
-		a := Area{Row1: c.at.Row, Col1: c.at.Col, Row2: c.at.Row, Col2: c.at.Col}
+		a := Area{Row1: c.at.Row, Column1: c.at.Column, Row2: c.at.Row, Column2: c.at.Column}
 		if len(args) > 0 && !args[0].missing {
 			v := args[0]
 			if v.kind == KindError {
@@ -245,7 +245,7 @@ func position(columns bool) func(*Call, []Value) Value {
 		}
 		first, n := a.Row1, a.Rows()
 		if columns {
-			first, n = a.Col1, a.Cols()
+			first, n = a.Column1, a.Columns()
 		}
 		if n == 1 {
 			return NumberValue(float64(first))

@@ -44,7 +44,7 @@ func (c *Call) visible(args []Value, s skip, visit func(Value)) ErrorCode {
 					if byFilter && s.filtered || (byHand || byFilter) && s.hidden {
 						return
 					}
-					if s.nested && res.IsSubtotal(Cell{Sheet: area.Sheet, Row: area.Row1 + row, Col: area.Col1 + col}) {
+					if s.nested && res.IsSubtotal(Cell{Sheet: area.Sheet, Row: area.Row1 + row, Column: area.Column1 + col}) {
 						return
 					}
 				}

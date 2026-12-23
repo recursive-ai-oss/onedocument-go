@@ -52,7 +52,7 @@ func ParseLine(n markup.Node) Line {
 		Head: lineEnd(dml(n, "headEnd")), Tail: lineEnd(dml(n, "tailEnd")),
 	}
 	if d := dml(n, "prstDash"); !d.IsZero() {
-		l.Dash = Some(attr(d, "val"))
+		l.Dash = Set(attr(d, "val"))
 	}
 	for d := range dml(n, "custDash").Elements() {
 		if dmlName(d) == "ds" && len(l.CustomDash) < maxDashStops {
@@ -61,7 +61,7 @@ func ParseLine(n markup.Node) Line {
 	}
 	for _, join := range []string{"round", "bevel", "miter"} {
 		if j := dml(n, join); !j.IsZero() {
-			l.Join, l.MiterLimit = Some(join), pctAttr(j, "lim")
+			l.Join, l.MiterLimit = Set(join), pctAttr(j, "lim")
 			break
 		}
 	}

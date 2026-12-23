@@ -33,7 +33,7 @@ type PageBorders struct {
 }
 
 func parseLineNumbering(n markup.Node) LineNumbering {
-	l := LineNumbering{Start: 1, Restart: "newPage", Distance: twipsAttr(n, "distance").v}
+	l := LineNumbering{Start: 1, Restart: "newPage", Distance: twipsAttr(n, "distance").Value}
 	l.CountBy, _ = intAttr(n, "countBy")
 	if v, ok := intAttr(n, "start"); ok {
 		l.Start = v

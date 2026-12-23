@@ -3,7 +3,9 @@ package document_test
 import (
 	"archive/zip"
 	"bytes"
+	"errors"
 	"io"
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -387,12 +389,17 @@ func TestTableEdits(t *testing.T) {
 	step("delete it", tbl.DeleteColumn(2), "a@0,0 2x1; b@0,1 1x2; c@1,1 1x1; d@1,2 1x1")
 	step("delete the first row", tbl.DeleteRow(0), "@0,0 1x1; c@0,1 1x1; d@0,2 1x1")
 	step("append a row", tbl.InsertRow(1), "@0,0 1x1; c@0,1 1x1; d@0,2 1x1; @1,0 1x1; @1,1 1x1; @1,2 1x1")
-	step("merge", tbl.Merge(0, 1, 1, 2), "@0,0 1x1; c\nd@0,1 2x2; @1,0 1x1")
+	step("merge", tbl.Merge(0, 1, 2, 2), "@0,0 1x1; c\nd@0,1 2x2; @1,0 1x1")
 	if len(tbl.Grid()) != 3 {
 		t.Errorf("grid %v", tbl.Grid())
 	}
-	if err := tbl.Merge(1, 0, 1, 1); err == nil {
+	if err := tbl.Merge(1, 0, 1, 2); err == nil {
 		t.Error("a merge through a merged cell was accepted")
+	}
+	for _, size := range [][2]int{{0, 1}, {1, 0}, {-1, 1}, {4, 1}, {1, 4}, {1, math.MaxInt}} {
+		if err := tbl.Merge(0, 0, size[0], size[1]); !errors.Is(err, diag.ErrInvalid) {
+			t.Errorf("a block of %v: %v", size, err)
+		}
 	}
 }
 

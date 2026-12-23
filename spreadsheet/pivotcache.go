@@ -228,7 +228,7 @@ func (w *Workbook) loadCache(definition markup.Node, records markup.Node) (*pvCa
 		if !n.Is(nsMain, "cacheField") {
 			continue
 		}
-		if len(c.fields) >= MaxCols*2 {
+		if len(c.fields) >= MaxColumns*2 {
 			return nil, pivotInvalid("the cache has too many fields")
 		}
 		f := &pvField{name: attr(n, "name"), node: n, formula: attr(n, "formula"), database: attrBool(n, "databaseField", true)}
@@ -413,7 +413,7 @@ func (w *Workbook) buildCache(src PivotSource, old *pvCache) (*pvCache, error) {
 	if headers != nil {
 		first = g.From.Row
 	}
-	cols, records := g.To.Col-g.From.Col+1, max(0, g.To.Row-first+1)
+	cols, records := g.To.Column-g.From.Column+1, max(0, g.To.Row-first+1)
 	if cols*max(1, records) > maxPivotSourceCells {
 		return nil, &diag.LimitError{Limit: "PivotRecords", Max: maxPivotSourceCells}
 	}
@@ -425,7 +425,7 @@ func (w *Workbook) buildCache(src PivotSource, old *pvCache) (*pvCache, error) {
 			if i < len(headers) {
 				name = headers[i]
 			}
-		} else if v := w.pivotCellValue(s, g.From.Row, g.From.Col+i); v.kind != pvBlank {
+		} else if v := w.pivotCellValue(s, g.From.Row, g.From.Column+i); v.kind != pvBlank {
 			name = v.label(c.ctx)
 		}
 		if name == "" {
@@ -442,7 +442,7 @@ func (w *Workbook) buildCache(src PivotSource, old *pvCache) (*pvCache, error) {
 		seen := map[pvValue]bool{}
 		raw := make([]pvValue, records)
 		for r := range records {
-			raw[r] = w.pivotCellValue(s, first+r, g.From.Col+i)
+			raw[r] = w.pivotCellValue(s, first+r, g.From.Column+i)
 			if k := raw[r].key(); !seen[k] {
 				seen[k] = true
 				values = append(values, raw[r])

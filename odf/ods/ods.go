@@ -12,9 +12,10 @@ import (
 	"bytes"
 	"context"
 	"io"
-	"os"
 	"path/filepath"
 	"strings"
+
+	"recursiveai.org/go/onedocument/internal/atomicfile"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/format"
@@ -159,9 +160,21 @@ func ConvertContext(ctx context.Context, p *odf.Package, opts ...Option) (*sprea
 // changed one is written anew from the workbook, taking over only the user
 // interface settings and RDF metadata of the file.
 func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossReport, error) {
+	return WriteContext(context.Background(), w, wb, opts...)
+}
+
+// WriteContext is [Write], abandoned with the error of ctx when ctx is
+// done. What w has been given by then is incomplete.
+func WriteContext(ctx context.Context, w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossReport, error) {
+	check := stop.New(ctx)
+	w = atomicfile.Writer(ctx, w)
 	c := newConfig(opts)
+	c.stop = check
 	p, rep, err := save(wb, c)
 	if err != nil {
+		return nil, err
+	}
+	if err := check.Err(); err != nil {
 		return nil, err
 	}
 	if c.format == format.FODS {
@@ -175,6 +188,13 @@ func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossRep
 // WriteFile writes a workbook to a file in the format of its extension, .ods,
 // .ots or .fods, through a temporary file which then takes its place.
 func WriteFile(path string, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossReport, error) {
+	return WriteFileContext(context.Background(), path, wb, opts...)
+}
+
+// WriteFileContext is [WriteFile], abandoned with the error of ctx when ctx is
+// done. An existing file is then left as it was, and no temporary file
+// remains.
+func WriteFileContext(ctx context.Context, path string, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossReport, error) {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".ods":
 		opts = append(opts, WithFormat(format.ODS))
@@ -183,22 +203,9 @@ func WriteFile(path string, wb *spreadsheet.Workbook, opts ...Option) (*diag.Los
 	case ".fods":
 		opts = append(opts, WithFormat(format.FODS))
 	}
-	f, err := os.CreateTemp(filepath.Dir(path), ".ods-*")
-	if err != nil {
-		return nil, err
-	}
-	defer os.Remove(f.Name())
-	rep, err := Write(f, wb, opts...)
-	if e := f.Chmod(0o644); err == nil {
-		err = e
-	}
-	if e := f.Close(); err == nil {
-		err = e
-	}
-	if err != nil {
-		return nil, err
-	}
-	return rep, os.Rename(f.Name(), path)
+	return atomicfile.WriteReportContext(ctx, path, func(w io.Writer) (*diag.LossReport, error) {
+		return WriteContext(ctx, w, wb, opts...)
+	})
 }
 
 // Export converts a workbook into an OpenDocument package, which the caller

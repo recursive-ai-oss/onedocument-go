@@ -135,8 +135,8 @@ func (f *EffectiveFormats) loadRules() {
 			}
 			r := &effectiveRule{ConditionalRule: s.rule(n, space), ranges: list, box: list[0], bar: plainBar()}
 			for _, g := range list[1:] {
-				r.box.From.Row, r.box.From.Col = min(r.box.From.Row, g.From.Row), min(r.box.From.Col, g.From.Col)
-				r.box.To.Row, r.box.To.Col = max(r.box.To.Row, g.To.Row), max(r.box.To.Col, g.To.Col)
+				r.box.From.Row, r.box.From.Column = min(r.box.From.Row, g.From.Row), min(r.box.From.Column, g.From.Column)
+				r.box.To.Row, r.box.To.Column = max(r.box.To.Row, g.To.Row), max(r.box.To.Column, g.To.Column)
 			}
 			if g.extended {
 				r.over = parseOverlay(n.Child(nsX14, "dxf"))
@@ -197,7 +197,7 @@ type ruleReader struct {
 
 func (r *ruleReader) Read(_ calc.Cell, a calc.Area) {
 	rows, cols := r.Extent(a.Sheet)
-	r.f.spend(max(0, min(a.Row2, rows)-a.Row1+1) * max(0, min(a.Col2, cols)-a.Col1+1))
+	r.f.spend(max(0, min(a.Row2, rows)-a.Row1+1) * max(0, min(a.Column2, cols)-a.Column1+1))
 }
 
 func (r *ruleReader) Volatile(calc.Cell) {}
@@ -261,7 +261,7 @@ func (f *EffectiveFormats) condition(r *effectiveRule) *calc.Formula {
 	case "timePeriod":
 		if text = first(); text == "" {
 			if pattern, ok := timePeriods[r.TimePeriod]; ok {
-				text, _ = shiftFormula(pattern, r.box.From.Row-1, r.box.From.Col-1)
+				text, _ = shiftFormula(pattern, r.box.From.Row-1, r.box.From.Column-1)
 			}
 		}
 	}
@@ -290,8 +290,8 @@ func (f *EffectiveFormats) evaluate(formula *calc.Formula, from, ref Ref) (calc.
 		return calc.Value{}, false
 	}
 	f.reader.clockless = false
-	v, err := f.eval.Eval(f.ctx, formula.Shift(ref.Row-from.Row, ref.Col-from.Col),
-		calc.Cell{Sheet: f.s.name, Row: ref.Row, Col: ref.Col})
+	v, err := f.eval.Eval(f.ctx, formula.Shift(ref.Row-from.Row, ref.Column-from.Column),
+		calc.Cell{Sheet: f.s.name, Row: ref.Row, Column: ref.Column})
 	if err != nil {
 		if e := f.ctx.Err(); e != nil {
 			f.fail(e)
@@ -309,7 +309,7 @@ func (f *EffectiveFormats) count(r *effectiveRule) {
 	r.counted = true
 	r.texts = map[string]int{}
 	for _, g := range r.ranges {
-		f.reader.Cells(calc.Area{Sheet: f.s.name, Row1: g.From.Row, Col1: g.From.Col, Row2: g.To.Row, Col2: g.To.Col},
+		f.reader.Cells(calc.Area{Sheet: f.s.name, Row1: g.From.Row, Column1: g.From.Column, Row2: g.To.Row, Column2: g.To.Column},
 			func(_, _ int, v calc.Value) bool {
 				if v.Kind() == calc.KindNumber {
 					r.numbers = append(r.numbers, v.Num())
@@ -594,7 +594,7 @@ func (f *EffectiveFormats) applyRules(out *EffectiveFormat, ref Ref) {
 			continue
 		}
 		if !read {
-			v, read = calcValue(f.s.CellAt(ref.Row, ref.Col).Value()), true
+			v, read = calcValue(f.s.CellAt(ref.Row, ref.Column).Value()), true
 		}
 		number := v.Kind() == calc.KindNumber
 		switch {

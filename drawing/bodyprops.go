@@ -60,11 +60,11 @@ func ParseBodyProperties(n markup.Node) BodyProperties {
 	for c := range consumer.Children(n) {
 		switch dmlName(c) {
 		case "noAutofit":
-			p.Autofit = Some(Autofit{Kind: AutofitNone})
+			p.Autofit = Set(Autofit{Kind: AutofitNone})
 		case "normAutofit":
-			p.Autofit = Some(Autofit{AutofitShrink, pctAttr(c, "fontScale").Or(Percent100), pctAttr(c, "lnSpcReduction").Value})
+			p.Autofit = Set(Autofit{AutofitShrink, pctAttr(c, "fontScale").Or(Percent100), pctAttr(c, "lnSpcReduction").Value})
 		case "spAutoFit":
-			p.Autofit = Some(Autofit{Kind: AutofitShape})
+			p.Autofit = Set(Autofit{Kind: AutofitShape})
 		case "prstTxWarp":
 			p.Warp = str(c, "prst")
 		}
@@ -102,11 +102,11 @@ func (p BodyProperties) Inherit(base BodyProperties) BodyProperties {
 // properties that nothing sets: insets of a tenth of an inch at the sides and
 // half that above and below, wrapped horizontal text anchored at the top.
 var DefaultBodyProperties = BodyProperties{
-	Rotation: Some(Angle(0)), SpaceFirstLast: Some(false), VerticalOverflow: Some("overflow"),
-	HorizontalOverflow: Some("overflow"), Vertical: Some("horz"), Wrap: Some("square"),
-	InsetLeft: Some(EMU(91440)), InsetTop: Some(EMU(45720)), InsetRight: Some(EMU(91440)),
-	InsetBottom: Some(EMU(45720)), Columns: Some(1), ColumnSpacing: Some(EMU(0)),
-	RightToLeftColumns: Some(false), Anchor: Some("t"), AnchorCenter: Some(false), Upright: Some(false),
+	Rotation: Set(Angle(0)), SpaceFirstLast: Set(false), VerticalOverflow: Set("overflow"),
+	HorizontalOverflow: Set("overflow"), Vertical: Set("horz"), Wrap: Set("square"),
+	InsetLeft: Set(EMU(91440)), InsetTop: Set(EMU(45720)), InsetRight: Set(EMU(91440)),
+	InsetBottom: Set(EMU(45720)), Columns: Set(1), ColumnSpacing: Set(EMU(0)),
+	RightToLeftColumns: Set(false), Anchor: Set("t"), AnchorCenter: Set(false), Upright: Set(false),
 }
 
 func (p BodyProperties) attrs() []string {

@@ -13,14 +13,14 @@ import (
 type facts struct{ *book }
 
 func (facts) Formula(c calc.Cell) (string, bool) {
-	if c.Row == 1 && c.Col == 2 {
+	if c.Row == 1 && c.Column == 2 {
 		return "=A1*10", true
 	}
 	return "", false
 }
 
 func (facts) CellStyle(c calc.Cell) calc.CellStyle {
-	if c.Col == 2 {
+	if c.Column == 2 {
 		return calc.CellStyle{NumberFormat: "#,##0.00_);[Red](#,##0.00)", Width: 12.7, CustomWidth: true, Prefix: "^", Unlocked: true}
 	}
 	return calc.CellStyle{}
@@ -118,7 +118,7 @@ func TestFamilies(t *testing.T) {
 		{full, `WEBSERVICE("https://example.com")`, `"WEBSERVICE1"`},
 		{full, `CUBEVALUE("c","m")`, "#NAME?"},
 	} {
-		if got := evalText(t, c.res, calc.Cell{Sheet: "Sheet1", Row: 5, Col: 7}, c.formula); got != c.want {
+		if got := evalText(t, c.res, calc.Cell{Sheet: "Sheet1", Row: 5, Column: 7}, c.formula); got != c.want {
 			t.Errorf("%s = %s, want %s", c.formula, got, c.want)
 		}
 	}
@@ -143,11 +143,11 @@ func (k *keys) value(row, col int) calc.Value {
 	return calc.NumberValue(float64(row * (1 + 9*(col-1))))
 }
 
-func (k *keys) Cell(c calc.Cell) calc.Value { return k.value(c.Row, c.Col) }
+func (k *keys) Cell(c calc.Cell) calc.Value { return k.value(c.Row, c.Column) }
 
 func (k *keys) Cells(a calc.Area, visit func(int, int, calc.Value) bool) {
 	for row := a.Row1; row <= min(a.Row2, k.n); row++ {
-		for col := a.Col1; col <= min(a.Col2, 2); col++ {
+		for col := a.Column1; col <= min(a.Column2, 2); col++ {
 			if !visit(row, col, k.value(row, col)) {
 				return
 			}
@@ -161,7 +161,7 @@ func (k cachedKeys) LookupCache() *calc.LookupCache { return &k.cache }
 
 func TestLookupsReadLittle(t *testing.T) {
 	const n = 100_000
-	at := calc.Cell{Row: 1, Col: 4}
+	at := calc.Cell{Row: 1, Column: 4}
 	// No array of the range is ever built.
 	small := calc.WithMaxArrayCells(100)
 
@@ -207,7 +207,7 @@ func TestLookupsReadLittle(t *testing.T) {
 	}
 	// A change the cache is told of is seen.
 	k.changed = map[int]float64{5: -1}
-	k.cache.Invalidate(calc.Cell{Row: 5, Col: 1})
+	k.cache.Invalidate(calc.Cell{Row: 5, Column: 1})
 	look(-1, "5")
 	look(-1, "5")
 	k.changed = nil

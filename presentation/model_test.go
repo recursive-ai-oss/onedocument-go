@@ -365,9 +365,9 @@ func TestStrictPercentages(t *testing.T) {
 	for q := range run.TextBody().Paragraphs() {
 		for r := range q.Runs() {
 			props := r.Properties()
-			props.Baseline = drawing.Some(drawing.Percentage(30000))
+			props.Baseline = drawing.Set(drawing.Percentage(30000))
 			check(t, r.SetProperties(props))
-			props.Baseline = drawing.Some(drawing.Percentage(-2500))
+			props.Baseline = drawing.Set(drawing.Percentage(-2500))
 			check(t, r.SetProperties(props))
 		}
 	}

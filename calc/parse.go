@@ -163,7 +163,7 @@ func (n r1c1Notation) applyFormat(c *formatConfig) { c.r1c1, c.origin = true, Ce
 // is read as 1.
 func R1C1(origin Cell) Notation {
 	origin.Row = max(origin.Row, 1)
-	origin.Col = max(origin.Col, 1)
+	origin.Column = max(origin.Column, 1)
 	return r1c1Notation(origin)
 }
 
@@ -688,8 +688,8 @@ func (p *parser) array() Node {
 			continue
 		case p.cfg.sep.Row, '}':
 			if a.Rows == 0 {
-				a.Cols = cols
-			} else if cols != a.Cols {
+				a.Columns = cols
+			} else if cols != a.Columns {
 				p.fail(ArrayRagged, "array rows differ in length")
 			}
 			a.Rows++
@@ -1244,16 +1244,16 @@ func (p *parser) scanA1(i int) (CellRef, RefShape, int, bool) {
 		if c < 'a' || c > 'z' {
 			break
 		}
-		r.Col = r.Col*26 + int(c-'a') + 1
+		r.Column = r.Column*26 + int(c-'a') + 1
 		letters++
 		i++
 	}
-	if letters > 3 || r.Col > MaxCols {
+	if letters > 3 || r.Column > MaxColumns {
 		return r, 0, 0, false
 	}
 	rowAbs := false
 	if letters > 0 {
-		r.AbsCol = abs
+		r.AbsColumn = abs
 		if p.at(i) == '$' && isDigit(p.at(i+1)) {
 			rowAbs = true
 			i++
@@ -1326,7 +1326,7 @@ func (p *parser) scanR1C1(i int) (CellRef, RefShape, int, bool) {
 	}
 	shape := RefCell
 	row, rowAbs, hasRow := part('r', p.cfg.origin.Row, MaxRows)
-	col, colAbs, hasCol := part('c', p.cfg.origin.Col, MaxCols)
+	col, colAbs, hasCol := part('c', p.cfg.origin.Column, MaxColumns)
 	switch {
 	case hasRow && hasCol:
 	case hasRow:
@@ -1336,7 +1336,7 @@ func (p *parser) scanR1C1(i int) (CellRef, RefShape, int, bool) {
 	default:
 		return r, 0, 0, false
 	}
-	r = CellRef{Row: row, Col: col, AbsRow: rowAbs, AbsCol: colAbs}
+	r = CellRef{Row: row, Column: col, AbsRow: rowAbs, AbsColumn: colAbs}
 	return r, shape, i, true
 }
 

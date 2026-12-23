@@ -249,23 +249,23 @@ func (t *tableLook) regions(ref Ref) (out [tableParts]Range, in [tableParts]bool
 		if !on || !t.parts[part].set {
 			return
 		}
-		r := Range{From: Ref{Row: rows[0], Col: cols[0]}, To: Ref{Row: rows[1], Col: cols[1]}}
+		r := Range{From: Ref{Row: rows[0], Column: cols[0]}, To: Ref{Row: rows[1], Column: cols[1]}}
 		if r.Contains(ref) {
 			out[part], in[part] = r, true
 		}
 	}
-	all, width := [2]int{g.From.Row, g.To.Row}, [2]int{g.From.Col, g.To.Col}
-	left, right := [2]int{g.From.Col, min(g.From.Col+max(t.labels, 1)-1, g.To.Col)}, [2]int{g.To.Col, g.To.Col}
+	all, width := [2]int{g.From.Row, g.To.Row}, [2]int{g.From.Column, g.To.Column}
+	left, right := [2]int{g.From.Column, min(g.From.Column+max(t.labels, 1)-1, g.To.Column)}, [2]int{g.To.Column, g.To.Column}
 	head, foot := [2]int{g.From.Row, min(g.From.Row+max(t.header, 1)-1, g.To.Row)}, [2]int{g.To.Row, g.To.Row}
 	data := [2]int{g.From.Row + t.header, g.To.Row - t.totals}
 
 	add(partWhole, true, all, width)
 	if t.colBands && ref.Row >= data[0] && ref.Row <= data[1] {
 		a, b := max(1, t.parts[partColumnStripe1].size), max(1, t.parts[partColumnStripe2].size)
-		at := (ref.Col - g.From.Col) % (a + b)
-		start := ref.Col - at
-		add(partColumnStripe1, at < a, data, [2]int{start, min(start+a-1, g.To.Col)})
-		add(partColumnStripe2, at >= a, data, [2]int{start + a, min(start+a+b-1, g.To.Col)})
+		at := (ref.Column - g.From.Column) % (a + b)
+		start := ref.Column - at
+		add(partColumnStripe1, at < a, data, [2]int{start, min(start+a-1, g.To.Column)})
+		add(partColumnStripe2, at >= a, data, [2]int{start + a, min(start+a+b-1, g.To.Column)})
 	}
 	if t.rowBands && ref.Row >= data[0] && ref.Row <= data[1] {
 		a, b := max(1, t.parts[partRowStripe1].size), max(1, t.parts[partRowStripe2].size)
@@ -302,9 +302,9 @@ func (t *tableLook) line(ref Ref, side int) (*BorderLine, int) {
 		var outer bool
 		switch side {
 		case sideLeft:
-			outer = ref.Col == g.From.Col
+			outer = ref.Column == g.From.Column
 		case sideRight:
-			outer = ref.Col == g.To.Col
+			outer = ref.Column == g.To.Column
 		case sideTop:
 			outer, inner = ref.Row == g.From.Row, sideHorizontal
 		case sideBottom:
@@ -363,7 +363,7 @@ func (t *tableLook) apply(st *Style, ref Ref, normal Font) {
 		}
 		l, part := t.line(ref, side)
 		n := neighbour[side]
-		if other, at := t.line(Ref{Row: ref.Row + n.row, Col: ref.Col + n.col}, n.facing); at > part {
+		if other, at := t.line(Ref{Row: ref.Row + n.row, Column: ref.Column + n.col}, n.facing); at > part {
 			l = other
 		}
 		if l != nil {

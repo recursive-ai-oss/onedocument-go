@@ -7,60 +7,51 @@ package textops
 import (
 	"context"
 	"io"
-)
 
-// ExtractOptions is what an [ExtractOption] sets. The zero value is the
-// default: everything that reads as current text, without list labels.
-type ExtractOptions struct {
-	// Deleted includes text that a tracked change deleted or moved away.
-	Deleted bool
-	// SkipHeadersFooters, SkipNotes and SkipComments leave out headers and
-	// footers, footnotes, endnotes and speaker notes, and comments.
-	SkipHeadersFooters, SkipNotes, SkipComments bool
-	// ListLabels writes the number or bullet of a list paragraph before it.
-	ListLabels bool
-}
+	"recursiveai.org/go/onedocument/internal/extract"
+)
 
 // ExtractOption configures text extraction. An option that does not apply to a
 // kind of file is ignored by it.
-type ExtractOption interface{ apply(*ExtractOptions) }
+type ExtractOption interface{ apply(*extract.Options) }
 
-type extractOption func(*ExtractOptions)
+type extractOption func(*extract.Options)
 
-func (f extractOption) apply(o *ExtractOptions) { f(o) }
+func (f extractOption) apply(o *extract.Options) { f(o) }
 
 // IncludeDeleted includes deleted and moved-from text.
 func IncludeDeleted() ExtractOption {
-	return extractOption(func(o *ExtractOptions) { o.Deleted = true })
+	return extractOption(func(o *extract.Options) { o.Deleted = true })
 }
 
 // WithoutHeadersFooters leaves out headers and footers.
 func WithoutHeadersFooters() ExtractOption {
-	return extractOption(func(o *ExtractOptions) { o.SkipHeadersFooters = true })
+	return extractOption(func(o *extract.Options) { o.SkipHeadersFooters = true })
 }
 
 // WithoutNotes leaves out footnotes, endnotes and speaker notes.
 func WithoutNotes() ExtractOption {
-	return extractOption(func(o *ExtractOptions) { o.SkipNotes = true })
+	return extractOption(func(o *extract.Options) { o.SkipNotes = true })
 }
 
 // WithoutComments leaves out comments.
 func WithoutComments() ExtractOption {
-	return extractOption(func(o *ExtractOptions) { o.SkipComments = true })
+	return extractOption(func(o *extract.Options) { o.SkipComments = true })
 }
 
 // WithListLabels writes list numbers and bullets.
 func WithListLabels() ExtractOption {
-	return extractOption(func(o *ExtractOptions) { o.ListLabels = true })
+	return extractOption(func(o *extract.Options) { o.ListLabels = true })
 }
 
-// NewExtractOptions applies opts to the defaults.
-func NewExtractOptions(opts ...ExtractOption) ExtractOptions {
-	var o ExtractOptions
-	for _, f := range opts {
-		f.apply(&o)
+func init() {
+	extract.Resolve = func(opts any) extract.Options {
+		var o extract.Options
+		for _, f := range opts.([]ExtractOption) {
+			f.apply(&o)
+		}
+		return o
 	}
-	return o
 }
 
 // Extractor is a file whose text can be written out: a line for each paragraph
@@ -81,10 +72,4 @@ type Paragraph struct {
 	Offset int64
 	// InTable and InTextBox say where the paragraph stands.
 	InTable, InTextBox bool
-}
-
-// Normalizer is a file that can list its paragraphs in the normalized form.
-// Empty paragraphs are left out.
-type Normalizer interface {
-	NormalizedText(ctx context.Context) ([]Paragraph, error)
 }

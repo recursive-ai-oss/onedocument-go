@@ -30,7 +30,7 @@ func sequence(c *Call, args []Value) Value {
 		return ErrorValue(ErrorValueError)
 	case rows == 0 || cols == 0:
 		return ErrorValue(ErrorCalc)
-	case rows > MaxRows || cols > MaxCols:
+	case rows > MaxRows || cols > MaxColumns:
 		return ErrorValue(ErrorValueError)
 	}
 	out := c.NewArray(int(rows), int(cols))

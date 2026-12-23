@@ -588,15 +588,15 @@ func wordLum(c RGB, f func(l float64) float64) RGB {
 	return RGB{cut(v.r), cut(v.g), cut(v.b)}
 }
 
-// WordShade applies w:themeShade: the share of the luminance kept, out of 255.
+// DocumentShade applies w:themeShade: the share of the luminance kept, out of 255.
 // ECMA-376 Part 1, 17.3.2.6.
-func WordShade(c RGB, shade uint8) RGB {
+func DocumentShade(c RGB, shade uint8) RGB {
 	return wordLum(c, func(l float64) float64 { return float64(l * (float64(shade) / 255)) })
 }
 
-// WordTint applies w:themeTint: the luminance moves towards white, keeping the
+// DocumentTint applies w:themeTint: the luminance moves towards white, keeping the
 // share tint/255 of the difference. ECMA-376 Part 1, 17.3.2.6.
-func WordTint(c RGB, tint uint8) RGB {
+func DocumentTint(c RGB, tint uint8) RGB {
 	t := float64(tint) / 255
 	return wordLum(c, func(l float64) float64 { return float64(l*t) + (1 - t) })
 }

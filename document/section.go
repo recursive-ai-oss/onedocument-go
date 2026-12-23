@@ -188,8 +188,8 @@ func (s *Section) Setup() PageSetup {
 			}
 		case "pgSz":
 			w, h := twipsAttr(c, "w"), twipsAttr(c, "h")
-			if w.v > 0 && h.v > 0 {
-				p.Width, p.Height = w.v, h.v
+			if w.Value > 0 && h.Value > 0 {
+				p.Width, p.Height = w.Value, h.Value
 			} else {
 				s.d.once("docx.section-page-size-invalid", itoa(s.index), "a page size that cannot be used")
 			}
@@ -216,7 +216,7 @@ func (s *Section) Setup() PageSetup {
 						continue
 					}
 					if cols++; len(p.Unequal) < 45 {
-						p.Unequal = append(p.Unequal, Column{twipsAttr(col, "w").v, twipsAttr(col, "space").v})
+						p.Unequal = append(p.Unequal, Column{twipsAttr(col, "w").Value, twipsAttr(col, "space").Value})
 					}
 				}
 				if n, ok := intAttr(c, "num"); ok && cols > 0 && n != cols {
@@ -252,7 +252,7 @@ func (s *Section) Setup() PageSetup {
 			if t, ok := attr(c, "type"); ok {
 				p.GridType = t
 			}
-			p.LinePitch = twipsAttr(c, "linePitch").v
+			p.LinePitch = twipsAttr(c, "linePitch").Value
 			if v, ok := intAttr(c, "charSpace"); ok {
 				p.CharSpace = Set(v)
 			}

@@ -6,6 +6,7 @@ import (
 	"context"
 	"io"
 	"os"
+
 	"recursiveai.org/go/onedocument/internal/hubsave"
 	"recursiveai.org/go/onedocument/internal/unseal"
 
@@ -384,10 +385,16 @@ func (f *File) Remove() (*Report, error) {
 // WriteTo writes the file. One that has not been changed is written as it was
 // read, except that an encrypted file is encrypted anew, with fresh salts.
 func (f *File) WriteTo(w io.Writer) (int64, error) {
+	return f.WriteToContext(context.Background(), w)
+}
+
+// WriteToContext is [File.WriteTo], abandoned with the error of ctx when ctx is
+// done. What w has been given by then is incomplete.
+func (f *File) WriteToContext(ctx context.Context, w io.Writer) (int64, error) {
 	if f.host == packageHost {
-		return hubsave.Write(context.Background(), w, f.protection, f.pkg.Flat(), f.pkg.WriteTo)
+		return hubsave.Write(ctx, atomicfile.Writer(ctx, w), f.protection, f.pkg.Flat(), f.pkg.WriteTo)
 	}
-	return f.cf.WriteTo(w)
+	return f.cf.WriteTo(atomicfile.Writer(ctx, w))
 }
 
 // SaveFile writes the file to path, through a temporary file that is renamed
@@ -395,13 +402,20 @@ func (f *File) WriteTo(w io.Writer) (int64, error) {
 // options say otherwise: [officecrypt.WithEncryption] or
 // [officecrypt.WithoutEncryption], which apply to OOXML files.
 func (f *File) SaveFile(path string, opts ...officecrypt.SaveOption) error {
+	return f.SaveFileContext(context.Background(), path, opts...)
+}
+
+// SaveFileContext is [File.SaveFile], abandoned with the error of ctx when ctx is
+// done. An existing file is then left as it was, and no temporary file
+// remains.
+func (f *File) SaveFileContext(ctx context.Context, path string, opts ...officecrypt.SaveOption) error {
 	if f.host == packageHost {
-		return hubsave.File(context.Background(), path, f.pkg, officecrypt.Resolve(f.protection, opts...), f.pkg.Flat())
+		return hubsave.File(ctx, path, f.pkg, officecrypt.Resolve(f.protection, opts...), f.pkg.Flat())
 	}
 	if err := unseal.Refuse(officecrypt.Resolve(nil, opts...), "a file of this kind"); err != nil {
 		return err
 	}
-	return atomicfile.Write(context.Background(), path, nil, func(w io.Writer) error {
+	return atomicfile.Write(ctx, path, nil, func(w io.Writer) error {
 		_, err := f.WriteTo(w)
 		return err
 	})

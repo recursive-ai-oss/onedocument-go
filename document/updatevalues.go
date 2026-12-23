@@ -76,6 +76,9 @@ func (u *updater) values() error {
 		return u.value(f, code)
 	}
 	for _, f := range fields {
+		if err := u.stop.Step(); err != nil {
+			return err
+		}
 		if err := visit(f); err != nil {
 			return err
 		}
@@ -208,6 +211,9 @@ func (e *fieldEngine) noteMark(reference markup.Node, pages Pages) string {
 func (u *updater) pageFields() error {
 	written := map[int]string{} // the lists, see lists
 	for pass := 1; pass <= maxPagePasses; pass++ {
+		if err := u.stop.Err(); err != nil {
+			return err
+		}
 		fields, err := u.d.Fields()
 		if err != nil {
 			return err

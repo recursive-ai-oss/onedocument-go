@@ -127,12 +127,12 @@ func appendTemplateKey(dst []byte, text string, at Ref) ([]byte, bool) {
 			dst = append(dst, text[kept:start]...)
 			kept = j
 			flags := byte(1)
-			row, col := ref.Row-at.Row, ref.Col-at.Col
+			row, col := ref.Row-at.Row, ref.Column-at.Column
 			if ref.AbsRow {
 				flags, row = flags|2, ref.Row
 			}
-			if ref.AbsCol {
-				flags, col = flags|4, ref.Col
+			if ref.AbsColumn {
+				flags, col = flags|4, ref.Column
 			}
 			// No formula text holds a zero byte here, so it marks a
 			// reference.
@@ -169,14 +169,14 @@ func keyCell(word string) (calc.CellRef, bool) {
 	var r calc.CellRef
 	i := 0
 	if i < len(word) && word[i] == '$' {
-		r.AbsCol, i = true, i+1
+		r.AbsColumn, i = true, i+1
 	}
 	letters := 0
 	for ; i < len(word) && word[i]|0x20 >= 'a' && word[i]|0x20 <= 'z'; i++ {
 		if letters++; letters > 3 {
 			return r, false
 		}
-		r.Col = r.Col*26 + int(word[i]|0x20-'a') + 1
+		r.Column = r.Column*26 + int(word[i]|0x20-'a') + 1
 	}
 	if i < len(word) && word[i] == '$' {
 		r.AbsRow, i = true, i+1
@@ -188,5 +188,5 @@ func keyCell(word string) (calc.CellRef, bool) {
 		}
 		r.Row = r.Row*10 + int(word[i]-'0')
 	}
-	return r, i == len(word) && letters > 0 && digits > 0 && r.Col <= calc.MaxCols && r.Row >= 1 && r.Row <= calc.MaxRows
+	return r, i == len(word) && letters > 0 && digits > 0 && r.Column <= calc.MaxColumns && r.Row >= 1 && r.Row <= calc.MaxRows
 }

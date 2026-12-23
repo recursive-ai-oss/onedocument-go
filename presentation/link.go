@@ -119,7 +119,7 @@ func (s *Shape) SetRunLink(run drawing.TextRun, l Link) error {
 		if err != nil {
 			return err
 		}
-		props.Link = drawing.Some(h)
+		props.Link = drawing.Set(h)
 	}
 	if err := run.SetProperties(props); err != nil {
 		return err

@@ -1,15 +1,16 @@
 package spreadsheet
 
 import (
+	"context"
 	"io"
 	"math"
-	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"recursiveai.org/go/onedocument/internal/atomicfile"
 
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/internal/pyscript"
@@ -129,40 +130,20 @@ func NewStreamWriter(w io.Writer, opts ...StreamWriterOption) *StreamWriter {
 // WriteStreamFile writes a workbook to a file with the calls write makes,
 // through a temporary file that is renamed over path once it is complete.
 func WriteStreamFile(path string, write func(*StreamWriter) error, opts ...StreamWriterOption) error {
-	return replaceFile(path, func(f io.Writer) error {
+	return WriteStreamFileContext(context.Background(), path, write, opts...)
+}
+
+// WriteStreamFileContext is [WriteStreamFile], abandoned when ctx is
+// done: the next of write's calls that reaches the file fails with it. An
+// existing file is then left as it was, and no temporary file remains.
+func WriteStreamFileContext(ctx context.Context, path string, write func(*StreamWriter) error, opts ...StreamWriterOption) error {
+	return atomicfile.Write(ctx, path, nil, func(f io.Writer) error {
 		sw := NewStreamWriter(f, opts...)
 		if err := write(sw); err != nil {
 			return err
 		}
 		return sw.Close()
 	})
-}
-
-func replaceFile(path string, write func(io.Writer) error) (err error) {
-	mode := os.FileMode(0o644)
-	if st, e := os.Stat(path); e == nil {
-		mode = st.Mode().Perm()
-	}
-	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if err != nil {
-			f.Close()
-			os.Remove(f.Name())
-		}
-	}()
-	if err = write(f); err != nil {
-		return err
-	}
-	if err = f.Chmod(mode); err != nil {
-		return err
-	}
-	if err = f.Close(); err != nil {
-		return err
-	}
-	return os.Rename(f.Name(), path)
 }
 
 func (sw *StreamWriter) usable() error {
@@ -213,10 +194,10 @@ func (sw *StreamWriter) numberStyle(code string) (int, error) {
 // SheetOptions says how a streamed worksheet looks.
 type SheetOptions struct {
 	Columns []ColumnRun
-	// FreezeRows and FreezeCols are the rows and columns that stay in place.
-	FreezeRows, FreezeCols int
-	HideGridLines          bool
-	Visibility             Visibility
+	// FreezeRows and FreezeColumns are the rows and columns that stay in place.
+	FreezeRows, FreezeColumns int
+	HideGridLines             bool
+	Visibility                Visibility
 }
 
 // NewSheet ends the sheet being written, if any, and starts the next.
@@ -241,14 +222,14 @@ func (sw *StreamWriter) NewSheet(name string, o SheetOptions) (*SheetWriter, err
 			return nil, invalid("xlsx.sheet-name", "there is already a sheet named "+strconv.Quote(name))
 		}
 	}
-	if o.FreezeRows < 0 || o.FreezeRows >= MaxRows || o.FreezeCols < 0 || o.FreezeCols >= MaxCols {
+	if o.FreezeRows < 0 || o.FreezeRows >= MaxRows || o.FreezeColumns < 0 || o.FreezeColumns >= MaxColumns {
 		return nil, invalid("xlsx.freeze", "the frozen rows and columns are outside the sheet")
 	}
 	cols := slices.Clone(o.Columns)
 	slices.SortFunc(cols, func(a, b ColumnRun) int { return a.Min - b.Min })
 	last := 0
 	for _, c := range cols {
-		if c.Min <= last || c.Max < c.Min || c.Max > MaxCols || !(c.WidthChars >= 0 && c.WidthChars <= 255) ||
+		if c.Min <= last || c.Max < c.Min || c.Max > MaxColumns || !(c.WidthChars >= 0 && c.WidthChars <= 255) ||
 			c.OutlineLevel < 0 || c.OutlineLevel > 7 {
 			return nil, invalid("xlsx.columns", "column settings are outside the sheet or overlap")
 		}
@@ -273,11 +254,11 @@ func (sw *StreamWriter) NewSheet(name string, o SheetOptions) (*SheetWriter, err
 		b = append(b, ` tabSelected="1"`...)
 	}
 	b = append(b, '>')
-	if o.FreezeRows > 0 || o.FreezeCols > 0 {
+	if o.FreezeRows > 0 || o.FreezeColumns > 0 {
 		b = append(b, "<pane"...)
 		pane := "bottomRight"
-		if o.FreezeCols > 0 {
-			b = append(b, ` xSplit="`+strconv.Itoa(o.FreezeCols)+`"`...)
+		if o.FreezeColumns > 0 {
+			b = append(b, ` xSplit="`+strconv.Itoa(o.FreezeColumns)+`"`...)
 		} else {
 			pane = "bottomLeft"
 		}
@@ -286,7 +267,7 @@ func (sw *StreamWriter) NewSheet(name string, o SheetOptions) (*SheetWriter, err
 		} else {
 			pane = "topRight"
 		}
-		at := Ref{o.FreezeRows + 1, o.FreezeCols + 1}
+		at := Ref{o.FreezeRows + 1, o.FreezeColumns + 1}
 		b = append(b, ` topLeftCell="`+at.String()+`" activePane="`+pane+`" state="frozen"/><selection pane="`+pane+`"/>`...)
 	}
 	b = append(b, `</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>`...)
@@ -449,7 +430,7 @@ func (sh *SheetWriter) Cell(c OutCell) error {
 	if col == 0 {
 		col = sh.col + 1
 	}
-	if col <= sh.col || col > MaxCols {
+	if col <= sh.col || col > MaxColumns {
 		return invalid("xlsx.cell-order", "column "+strconv.Itoa(col)+" does not follow the last cell inside the sheet")
 	}
 	// Everything that can be refused is checked before anything is written.
@@ -750,7 +731,7 @@ func (sh *SheetWriter) BeginTable(t StreamTable) error {
 		}
 		seen[k] = true
 	}
-	if len(t.Columns) == 0 || t.Column < 1 || t.Column+len(t.Columns)-1 > MaxCols || sh.row+2 > MaxRows {
+	if len(t.Columns) == 0 || t.Column < 1 || t.Column+len(t.Columns)-1 > MaxColumns || sh.row+2 > MaxRows {
 		return invalid("xlsx.table", "the table does not fit the sheet")
 	}
 	if !validName(t.Name) || sh.sw.tableNames[strings.ToLower(t.Name)] {

@@ -49,7 +49,7 @@ func (w *Workbook) updateCache(x *xpart, ref markup.Node, sheets []*Sheet) error
 	if numbers {
 		cacheName = "numCache"
 	}
-	cols := g.To.Col - g.From.Col + 1
+	cols := g.To.Column - g.From.Column + 1
 	count := (g.To.Row - g.From.Row + 1) * cols
 	var points strings.Builder
 	prefix := ref.Prefix()
@@ -76,7 +76,7 @@ func (w *Workbook) updateCache(x *xpart, ref markup.Node, sheets []*Sheet) error
 			} else if value = c.DisplayText(); value == "" {
 				continue
 			}
-			n := (at.Row-g.From.Row)*cols + at.Col - g.From.Col
+			n := (at.Row-g.From.Row)*cols + at.Column - g.From.Column
 			points.WriteString("<" + prefix + `pt idx="` + strconv.Itoa(n) + `">` +
 				el("v").withText(value).xml(strings.TrimSuffix(prefix, ":")) + "</" + prefix + "pt>")
 		}

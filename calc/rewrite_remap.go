@@ -11,14 +11,14 @@ type RemapRows struct {
 	Map func(from, to int, cell bool) (int, int, bool)
 }
 
-// RemapCols is [RemapRows] for columns.
-type RemapCols struct {
+// RemapColumns is [RemapRows] for columns.
+type RemapColumns struct {
 	Sheet string
 	Map   func(from, to int, cell bool) (int, int, bool)
 }
 
-func (RemapRows) edit() {}
-func (RemapCols) edit() {}
+func (RemapRows) edit()    {}
+func (RemapColumns) edit() {}
 
 // remap moves the two ends of a span, which may stand in either order.
 func remap(a, b *int, cell bool, to func(int, int, bool) (int, int, bool)) bool {

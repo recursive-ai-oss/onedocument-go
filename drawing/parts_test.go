@@ -139,7 +139,7 @@ func TestPictureEffects(t *testing.T) {
 func TestSetFillKeepsPictureEffects(t *testing.T) {
 	root := parse(t, `<a:spPr `+ns+`><a:blipFill><a:blip r:embed="rId1"><a:grayscl/></a:blip></a:blipFill><a:ln/></a:spPr>`)
 	props := drawing.ShapeProperties{Node: root}
-	err := props.SetFill(drawing.Fill{Kind: drawing.PictureFill, Picture: &drawing.BlipFill{Embed: "rId9", Stretch: drawing.Some(drawing.RelativeRect{})}})
+	err := props.SetFill(drawing.Fill{Kind: drawing.PictureFill, Picture: &drawing.BlipFill{Embed: "rId9", Stretch: drawing.Set(drawing.RelativeRect{})}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +172,7 @@ func TestThreeDAndEffectGraph(t *testing.T) {
 		sp.TopBevel.Value.Width != 76200 || sp.ContourColor.Name() != "" || !sp.ContourColor.IsSet() {
 		t.Fatalf("%+v %+v %+v", e.Graph, scene, sp)
 	}
-	for _, err := range []error{props.SetEffects(e), props.SetScene3D(drawing.Some(scene)), props.SetShape3D(drawing.Some(sp))} {
+	for _, err := range []error{props.SetEffects(e), props.SetScene3D(drawing.Set(scene)), props.SetShape3D(drawing.Set(sp))} {
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -181,7 +181,7 @@ func TestThreeDAndEffectGraph(t *testing.T) {
 		t.Fatalf("rewritten: %s", got)
 	}
 	other := drawing.ShapeProperties{Node: parse(t, `<a:spPr `+ns+`/>`)}
-	for _, err := range []error{other.SetShape3D(drawing.Some(sp)), other.SetEffects(e), other.SetScene3D(drawing.Some(scene))} {
+	for _, err := range []error{other.SetShape3D(drawing.Set(sp)), other.SetEffects(e), other.SetScene3D(drawing.Set(scene))} {
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -227,7 +227,7 @@ func TestThemeEffectStyleAndObjectDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := line.Properties.SetLine(drawing.Line{Width: drawing.Some(drawing.EMU(7))}); err != nil {
+	if err := line.Properties.SetLine(drawing.Line{Width: drawing.Set(drawing.EMU(7))}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := theme.AddObjectDefault(drawing.ShapeDefault); err != nil {
@@ -251,7 +251,7 @@ func TestAnchors(t *testing.T) {
 		`<wp:extent cx="5" cy="6"/><wp:effectExtent l="1" t="0" r="0" b="0"/><wp:wrapSquare wrapText="bothSides"/><wp:docPr id="1" name="Picture 1" descr="a"/>` +
 		`<a:graphic><a:graphicData uri="urn:u"/></a:graphic></wp:anchor>`
 	root := parse(t, word)
-	d, ok := drawing.ParseWordDrawing(root)
+	d, ok := drawing.ParseDocumentDrawing(root)
 	if !ok || d.Inline || d.Extent != (drawing.Size{CX: 5, CY: 6}) || d.Horizontal.Offset != 100 || d.Vertical.Align != "top" ||
 		d.Wrap.Kind != "square" || d.Properties.Description != "a" || !d.LayoutInCell {
 		t.Fatalf("%+v", d)
@@ -260,16 +260,16 @@ func TestAnchors(t *testing.T) {
 		t.Error(v)
 	}
 	before := string(root.Document().Bytes())
-	if err := drawing.SetWordDrawing(root, d); err != nil || string(root.Document().Bytes()) != before {
+	if err := drawing.SetDocumentDrawing(root, d); err != nil || string(root.Document().Bytes()) != before {
 		t.Fatal(err, "unchanged anchor rewritten")
 	}
-	d.Vertical = drawing.WordPosition{RelativeFrom: "margin", Offset: 9}
-	d.Wrap = drawing.WordWrap{Kind: "tight", Distances: drawing.Margins{Left: 1, Top: 2}}
+	d.Vertical = drawing.DocumentPosition{RelativeFrom: "margin", Offset: 9}
+	d.Wrap = drawing.DocumentWrap{Kind: "tight", Distances: drawing.Margins{Left: 1, Top: 2}}
 	d.Extent.CX, d.BehindText, d.Properties.Name = 50, true, "New"
-	if err := drawing.SetWordDrawing(root, d); err != nil {
+	if err := drawing.SetDocumentDrawing(root, d); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := drawing.ParseWordDrawing(root)
+	got, _ := drawing.ParseDocumentDrawing(root)
 	if got.Vertical != d.Vertical || got.Wrap.Kind != "tight" || len(got.Wrap.Polygon) != 5 || got.Extent.CX != 50 ||
 		!got.BehindText || got.Properties.Name != "New" || strings.Contains(string(root.Document().Bytes()), "AlternateContent") {
 		t.Errorf("%+v\n%s", got, root.Document().Bytes())
@@ -277,8 +277,8 @@ func TestAnchors(t *testing.T) {
 	if got.Wrap.Distances != (drawing.Margins{Left: 1}) {
 		t.Error("a tight wrap has side distances only", got.Wrap.Distances)
 	}
-	d.Wrap = drawing.WordWrap{Kind: "topAndBottom", Text: "left", Distances: drawing.Margins{Left: 1, Top: 2}}
-	if err := drawing.SetWordDrawing(root, d); err != nil || !strings.Contains(string(root.Document().Bytes()), `<wp:wrapTopAndBottom distT="2"/>`) {
+	d.Wrap = drawing.DocumentWrap{Kind: "topAndBottom", Text: "left", Distances: drawing.Margins{Left: 1, Top: 2}}
+	if err := drawing.SetDocumentDrawing(root, d); err != nil || !strings.Contains(string(root.Document().Bytes()), `<wp:wrapTopAndBottom distT="2"/>`) {
 		t.Error(err, string(root.Document().Bytes()))
 	}
 

@@ -46,7 +46,7 @@ func TestMoveToAnotherSheet(t *testing.T) {
 	must(t, two.Cell("H1").SetFormula("Sheet1!A1+Two!A5"))
 	must(t, w.DefineName(spreadsheet.DefinedName{Name: "Pair", Formula: "Sheet1!$A$1:$B$1"}))
 	must(t, s.Merge(rng("A2:B2")))
-	must(t, s.SetComment(spreadsheet.Ref{Row: 1, Col: 1}, "Ann", "note"))
+	must(t, s.SetComment(spreadsheet.Ref{Row: 1, Column: 1}, "Ann", "note"))
 	must(t, s.SetHyperlink(spreadsheet.Hyperlink{Range: rng("B1"), URL: "https://example.com/"}))
 	must(t, s.AddValidation(spreadsheet.Validation{Ranges: []spreadsheet.Range{rng("B1:B3")}, Type: "custom",
 		Formula1: "B1>A1"}))
@@ -151,7 +151,7 @@ func TestStructuredReferences(t *testing.T) {
 		t.Errorf("a second column of the same name: %v", err)
 	}
 
-	must(t, s.DeleteCols(2, 1))
+	must(t, s.DeleteColumns(2, 1))
 	check(t, "column deleted", column(s, "D1", "D2", "D3"), []string{"SUM(#REF!)", "SUM(Goods[Price])", "ROWS(Goods)"})
 	reopen(t, w)
 
@@ -230,7 +230,7 @@ func TestResolver(t *testing.T) {
 	value := func(text string) string {
 		f, err := calc.Parse(text)
 		must(t, err)
-		v, err := eval.Eval(context.Background(), f, calc.Cell{Sheet: "Sheet1", Row: 10, Col: 1})
+		v, err := eval.Eval(context.Background(), f, calc.Cell{Sheet: "Sheet1", Row: 10, Column: 1})
 		must(t, err)
 		return v.String()
 	}
@@ -263,7 +263,7 @@ func TestLookupCacheFollowsEdits(t *testing.T) {
 	at := func(key int) string {
 		f, err := calc.Parse(fmt.Sprintf("MATCH(%d,A1:A500,0)", key))
 		must(t, err)
-		v, err := eval.Eval(context.Background(), f, calc.Cell{Sheet: "Sheet1", Row: 1, Col: 2})
+		v, err := eval.Eval(context.Background(), f, calc.Cell{Sheet: "Sheet1", Row: 1, Column: 2})
 		must(t, err)
 		return v.String()
 	}
@@ -289,7 +289,7 @@ func TestResolverConcurrentReads(t *testing.T) {
 	done := make(chan string)
 	for range 8 {
 		go func() {
-			v, err := eval.Eval(context.Background(), f, calc.Cell{Sheet: "Sheet1", Row: 9, Col: 9})
+			v, err := eval.Eval(context.Background(), f, calc.Cell{Sheet: "Sheet1", Row: 9, Column: 9})
 			done <- fmt.Sprint(v, err)
 		}()
 	}

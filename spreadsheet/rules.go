@@ -127,7 +127,7 @@ func (m *transfer) gatherRules() ([]ruleState, error) {
 // ruleText is a formula of a rule as it reads at the cell that is shift away
 // from the one it was written for.
 func ruleText(text string, from, to Ref) string {
-	if out, ok := shiftFormula(text, to.Row-from.Row, to.Col-from.Col); ok {
+	if out, ok := shiftFormula(text, to.Row-from.Row, to.Column-from.Column); ok {
 		return out
 	}
 	return text
@@ -291,7 +291,7 @@ func (m *transfer) gatherNotes() []carriedNote {
 
 func (m *transfer) putNotes(carried []carriedNote) error {
 	for _, c := range carried {
-		at := Ref{c.at.Row + m.dRow, c.at.Col + m.dCol}
+		at := Ref{c.at.Row + m.dRow, c.at.Column + m.dCol}
 		if len(c.thread) > 0 {
 			for _, e := range c.thread {
 				if err := m.dst.AddThreadEntry(at, e); err != nil {

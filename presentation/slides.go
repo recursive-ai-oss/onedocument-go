@@ -3,6 +3,7 @@ package presentation
 import (
 	"bytes"
 	"context"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/officecrypt"
 	"strconv"
 
@@ -121,17 +122,31 @@ func (p *Presentation) ExtractSlides(start, count int) (*Presentation, error) {
 // SplitEvery returns the presentation cut into pieces of n slides, the last one
 // with what is left; see [Presentation.ExtractSlides].
 func (p *Presentation) SplitEvery(n int) ([]*Presentation, error) {
+	return p.SplitEveryContext(context.Background(), n)
+}
+
+// SplitEveryContext is [Presentation.SplitEvery], abandoned between pieces
+// with the error of ctx when ctx is done, without any pieces. p is not
+// changed.
+func (p *Presentation) SplitEveryContext(ctx context.Context, n int) ([]*Presentation, error) {
 	if n < 1 {
 		return nil, p.invalid("pptx.slide-index", "a piece needs a slide")
 	}
 	var out []*Presentation
 	total := p.SlideCount()
+	check := stop.New(ctx)
 	for at := 0; at < total; at += n {
+		if err := check.Err(); err != nil {
+			return nil, err
+		}
 		piece, err := p.ExtractSlides(at, min(n, total-at))
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, piece)
+	}
+	if err := check.Err(); err != nil {
+		return nil, err
 	}
 	return out, nil
 }

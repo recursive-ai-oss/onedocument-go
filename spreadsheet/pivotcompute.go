@@ -201,7 +201,7 @@ func (n pvNames) Name(_ calc.Cell, _, name string) (calc.Definition, bool) {
 }
 
 func (p *pvFormula) eval(values pvNames) pvResult {
-	v, err := calc.NewEvaluator(values, calc.WithMaxSteps(1<<16)).Eval(context.Background(), p.formula, calc.Cell{Sheet: "s", Row: 1, Col: 1})
+	v, err := calc.NewEvaluator(values, calc.WithMaxSteps(1<<16)).Eval(context.Background(), p.formula, calc.Cell{Sheet: "s", Row: 1, Column: 1})
 	if err != nil {
 		return pvResult{err: "#VALUE!"}
 	}

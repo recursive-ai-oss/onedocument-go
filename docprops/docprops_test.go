@@ -13,7 +13,7 @@ import (
 
 func Example() {
 	pkg := opc.New()
-	props, err := docprops.Open(pkg)
+	props, err := docprops.FromPackage(pkg)
 	if err != nil {
 		panic(err)
 	}
@@ -29,7 +29,7 @@ func Example() {
 	if err != nil {
 		panic(err)
 	}
-	read, err := docprops.Open(again)
+	read, err := docprops.FromPackage(again)
 	if err != nil {
 		panic(err)
 	}
@@ -57,7 +57,7 @@ func TestEditKeepsUnknown(t *testing.T) {
 	const src = `<c:coreProperties xmlns:c="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" ` +
 		`xmlns:d="http://purl.org/dc/elements/1.1/" xmlns:x="urn:x"><!--kept--><x:own a="1"/><d:title>old</d:title></c:coreProperties>`
 	pkg, part := withCore(t, src)
-	props, err := docprops.Open(pkg)
+	props, err := docprops.FromPackage(pkg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestEditKeepsUnknown(t *testing.T) {
 			t.Errorf("missing %s in %s", want, data)
 		}
 	}
-	reread, err := docprops.Open(pkg)
+	reread, err := docprops.FromPackage(pkg)
 	if err != nil || len(reread.Defects()) != 0 {
 		t.Fatal(err, reread.Defects())
 	}
@@ -102,7 +102,7 @@ func TestEditKeepsUnknown(t *testing.T) {
 
 func TestDamagedPartIsNotOverwritten(t *testing.T) {
 	pkg, part := withCore(t, "<broken")
-	props, err := docprops.Open(pkg)
+	props, err := docprops.FromPackage(pkg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +116,7 @@ func TestDamagedPartIsNotOverwritten(t *testing.T) {
 
 func TestCustomTypes(t *testing.T) {
 	pkg := opc.New()
-	props, _ := docprops.Open(pkg)
+	props, _ := docprops.FromPackage(pkg)
 	when := time.Date(2025, 5, 6, 7, 8, 9, 0, time.UTC)
 	values := []struct {
 		name  string
@@ -160,7 +160,7 @@ func TestCustomTypes(t *testing.T) {
 
 func TestElementsByNameAndCustomTypes(t *testing.T) {
 	pkg := opc.New()
-	props, err := docprops.Open(pkg)
+	props, err := docprops.FromPackage(pkg)
 	if err != nil {
 		t.Fatal(err)
 	}

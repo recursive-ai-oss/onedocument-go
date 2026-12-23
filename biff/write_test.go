@@ -15,7 +15,7 @@ func TestWriteReadsBack(t *testing.T) {
 	s.Cell("B1").SetString("Ünïcode")
 	s.Cell("C1").SetBool(true)
 	s.Cell("D1").SetFormula("A1*2")
-	if err := s.SetComment(spreadsheet.Ref{Row: 2, Col: 1}, "Ana", "a note"); err != nil {
+	if err := s.SetComment(spreadsheet.Ref{Row: 2, Column: 1}, "Ana", "a note"); err != nil {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer

@@ -7,6 +7,8 @@ import (
 	"strings"
 	"unicode/utf16"
 
+	"recursiveai.org/go/onedocument/internal/stop"
+
 	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/diag"
@@ -86,6 +88,7 @@ type sstEntry struct {
 func (s sstEntry) plain() bool { return len(s.runs) == 0 && len(s.ext) == 0 }
 
 type exporter struct {
+	stop   *stop.Check // of a write under a context
 	wb     *spreadsheet.Workbook
 	lim    diag.Limits
 	loss   *diag.LossReport
@@ -223,7 +226,7 @@ func unescape(s string) string {
 
 // build makes the streams of the compound file of a workbook.
 func build(wb *spreadsheet.Workbook, c config) ([]cfbio.Item, *diag.LossReport, error) {
-	e := &exporter{wb: wb, lim: c.lim, loss: &diag.LossReport{}, current: -1, sstIndex: map[string]int{},
+	e := &exporter{wb: wb, stop: c.stop, lim: c.lim, loss: &diag.LossReport{}, current: -1, sstIndex: map[string]int{},
 		books: []outBook{{kind: bookSelf}}, dates: wb.DateSystem()}
 	main := wb.Package().MainPart()
 	if main == nil {
@@ -387,8 +390,8 @@ func (e *exporter) definedNames() {
 		}
 		if r, ok := parseArea(s.filterRange); ok {
 			f := calc.Formula{Root: &calc.RefNode{Sheet: calc.SheetSpec{First: s.name}, Shape: calc.RefArea,
-				From: calc.CellRef{Row: r.r1 + 1, Col: r.c1 + 1, AbsRow: true, AbsCol: true},
-				To:   calc.CellRef{Row: r.r2 + 1, Col: r.c2 + 1, AbsRow: true, AbsCol: true}}}
+				From: calc.CellRef{Row: r.r1 + 1, Column: r.c1 + 1, AbsRow: true, AbsColumn: true},
+				To:   calc.CellRef{Row: r.r2 + 1, Column: r.c2 + 1, AbsRow: true, AbsColumn: true}}}
 			e.names = append(e.names, outName{flags: lblHidden, sheet: i, name: filterDatabaseName, text: f.Format(calc.Stored())})
 		}
 	}
@@ -540,7 +543,7 @@ func (e *exporter) tokens(text string, use tokens.Use, row, col int) (rgce, extr
 		return nil, nil, errors.New("PY calls a script, which this format cannot hold")
 	}
 	rgce, extra, err = tokens.Encode(f.Root, tokens.Context{Format: tokens.BIFF8, Use: use,
-		Origin: calc.Cell{Row: row + 1, Col: col + 1}, Index: e})
+		Origin: calc.Cell{Row: row + 1, Column: col + 1}, Index: e})
 	if err == nil && len(rgce) > 0xFFFF {
 		err = tokens.ErrTokens
 	}
@@ -1023,7 +1026,7 @@ func (e *exporter) cache(r *records, book int) {
 		for _, row := range children(data, "row") {
 			for _, c := range children(row, "cell") {
 				ref, err := spreadsheet.ParseRef(attr(c, "r"))
-				if err != nil || ref.Row > maxRow+1 || ref.Col > maxCol+1 {
+				if err != nil || ref.Row > maxRow+1 || ref.Column > maxCol+1 {
 					continue
 				}
 				text := child(c, "v").Text()
@@ -1046,7 +1049,7 @@ func (e *exporter) cache(r *records, book int) {
 					v.u8(1)
 					v.f64(f)
 				}
-				cells = append(cells, cached{ref.Row - 1, ref.Col - 1, v})
+				cells = append(cells, cached{ref.Row - 1, ref.Column - 1, v})
 			}
 		}
 		var crns []body

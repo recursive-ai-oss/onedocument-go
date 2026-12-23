@@ -66,7 +66,7 @@ func cutCell(s string) (ref spreadsheet.Ref, absRow, absCol bool, ok bool) {
 	}
 	start := i
 	for i < len(s) && s[i] >= 'A' && s[i] <= 'Z' && i-start < 4 {
-		ref.Col = ref.Col*26 + int(s[i]-'A') + 1
+		ref.Column = ref.Column*26 + int(s[i]-'A') + 1
 		i++
 	}
 	if i == start && absCol {
@@ -79,8 +79,8 @@ func cutCell(s string) (ref spreadsheet.Ref, absRow, absCol bool, ok bool) {
 		ref.Row = ref.Row*10 + int(s[i]-'0')
 		i++
 	}
-	ok = i == len(s) && i > 0 && ref.Col <= spreadsheet.MaxCols && ref.Row <= spreadsheet.MaxRows &&
-		(ref.Col > 0 || ref.Row > 0)
+	ok = i == len(s) && i > 0 && ref.Column <= spreadsheet.MaxColumns && ref.Row <= spreadsheet.MaxRows &&
+		(ref.Column > 0 || ref.Row > 0)
 	return ref, absRow, absCol, ok
 }
 
@@ -112,7 +112,7 @@ func parseAddress(s string) address {
 		a.abs[2], a.abs[3] = r, c
 	}
 	a.wholeCols = a.from.Row == 0 && a.to.Row == 0
-	a.wholeRows = a.from.Col == 0 && a.to.Col == 0
+	a.wholeRows = a.from.Column == 0 && a.to.Column == 0
 	a.valid = a.wholeCols || a.wholeRows || a.from.Valid() && a.to.Valid()
 	return a
 }
@@ -124,7 +124,7 @@ func (a address) cells() spreadsheet.Range {
 		from.Row, to.Row = 1, spreadsheet.MaxRows
 	}
 	if a.wholeRows {
-		from.Col, to.Col = 1, spreadsheet.MaxCols
+		from.Column, to.Column = 1, spreadsheet.MaxColumns
 	}
 	return spreadsheet.Cells(from, to)
 }
@@ -148,11 +148,11 @@ func quoteSheet(name string) string {
 func (a address) formula(sheet string) string {
 	end := func(ref spreadsheet.Ref, absRow, absCol bool) string {
 		var b strings.Builder
-		if ref.Col > 0 {
+		if ref.Column > 0 {
 			if absCol {
 				b.WriteByte('$')
 			}
-			b.WriteString(spreadsheet.ColumnName(ref.Col))
+			b.WriteString(spreadsheet.ColumnName(ref.Column))
 		}
 		if ref.Row > 0 {
 			if absRow {
@@ -178,7 +178,7 @@ func odfAddress(sheet string, g spreadsheet.Range, absolute bool) string {
 		d = "$"
 	}
 	end := func(r spreadsheet.Ref) string {
-		return d + name + "." + d + spreadsheet.ColumnName(r.Col) + d + itoa(r.Row)
+		return d + name + "." + d + spreadsheet.ColumnName(r.Column) + d + itoa(r.Row)
 	}
 	out := end(g.From)
 	if g.To != g.From {

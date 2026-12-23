@@ -146,7 +146,7 @@ func (sb *sheetBuilder) endFeature() {
 		if options&(1<<7) != 0 {
 			rgce := f.take(f.u16())
 			c.array = options&(1<<8) != 0
-			text, err := b.text(rgce, nil, tokens.CellUse, calc.Cell{Row: t.at.r2 + 1, Col: t.at.c1 + i + 1})
+			text, err := b.text(rgce, nil, tokens.CellUse, calc.Cell{Row: t.at.r2 + 1, Column: t.at.c1 + i + 1})
 			if err != nil {
 				bad()
 				return
@@ -188,7 +188,7 @@ func (b *book) tableParts(s *sheet, taken map[string]bool, next *int) [][]byte {
 		taken[key], held = true, append(held, t.at)
 		*next++
 		ref := func(r2 int) string {
-			return spreadsheet.Cells(spreadsheet.Ref{Row: t.at.r1 + 1, Col: t.at.c1 + 1}, spreadsheet.Ref{Row: r2 + 1, Col: t.at.c2 + 1}).String()
+			return spreadsheet.Cells(spreadsheet.Ref{Row: t.at.r1 + 1, Column: t.at.c1 + 1}, spreadsheet.Ref{Row: r2 + 1, Column: t.at.c2 + 1}).String()
 		}
 		header, totals, shown := "", "", ""
 		if t.headerRows == 0 {

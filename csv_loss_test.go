@@ -15,7 +15,7 @@ import (
 func TestConvertReportsFieldsOffTheGrid(t *testing.T) {
 	dir := t.TempDir()
 	in := filepath.Join(dir, "wide.csv")
-	if err := os.WriteFile(in, []byte(strings.Repeat("1,", spreadsheet.MaxCols)+"2\n"), 0o600); err != nil {
+	if err := os.WriteFile(in, []byte(strings.Repeat("1,", spreadsheet.MaxColumns)+"2\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	report, err := onedocument.Convert(in, filepath.Join(dir, "wide.xlsx"))

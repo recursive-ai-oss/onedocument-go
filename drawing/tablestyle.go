@@ -93,15 +93,15 @@ func tableBorder(n markup.Node) Opt[TableBorder] {
 	if n.IsZero() {
 		return Opt[TableBorder]{}
 	}
-	return Some(TableBorder{ParseLine(dml(n, "ln")), styleReference(dml(n, "lnRef"))})
+	return Set(TableBorder{ParseLine(dml(n, "ln")), styleReference(dml(n, "lnRef"))})
 }
 
 func onOff(s string) Opt[bool] {
 	switch s {
 	case "on":
-		return Some(true)
+		return Set(true)
 	case "off":
-		return Some(false)
+		return Set(false)
 	}
 	return Opt[bool]{}
 }
@@ -113,7 +113,7 @@ func tablePart(n markup.Node) TablePartStyle {
 	f := dml(text, "fontRef")
 	p.Font = FontReference{attr(f, "idx"), colorIn(f)}
 	if font := dml(text, "font"); !font.IsZero() {
-		p.Typeface = Some(fontCollection(font))
+		p.Typeface = Set(fontCollection(font))
 	}
 	p.Color = colorIn(text)
 	cell := dml(n, "tcStyle")
@@ -137,7 +137,7 @@ func ParseTableStyle(n markup.Node) TableStyle {
 	s.EffectRef = styleReference(dml(bg, "effectRef"))
 	for i, name := range tablePartNames {
 		if part := dml(n, name); !part.IsZero() {
-			s.Parts[i] = Some(tablePart(part))
+			s.Parts[i] = Set(tablePart(part))
 		}
 	}
 	return s
@@ -200,7 +200,7 @@ func ParseTableProperties(n markup.Node) TableProperties {
 		StyleID: dml(n, "tableStyleId").Text(), Fill: fillIn(n), Effects: effectsIn(n),
 	}
 	if s := dml(n, "tableStyle"); !s.IsZero() {
-		p.Style = Some(ParseTableStyle(s))
+		p.Style = Set(ParseTableStyle(s))
 	}
 	return p
 }
@@ -349,7 +349,7 @@ func (r *Resolver) TableCell(s TableStyle, props TableProperties, row, col, rows
 		if p.Typeface.Set {
 			c := p.Typeface.Value
 			layer.DefaultRun.Latin, layer.DefaultRun.EastAsian, layer.DefaultRun.ComplexScript =
-				Some(c.Latin), Some(c.EastAsian), Some(c.ComplexScript)
+				Set(c.Latin), Set(c.EastAsian), Set(c.ComplexScript)
 		}
 		if p.Color.IsSet() {
 			layer.DefaultRun.Fill = Solid(p.Color)

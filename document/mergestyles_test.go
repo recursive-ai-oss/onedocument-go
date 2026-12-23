@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/officecrypt"
 )
 
 func TestMergeStyles(t *testing.T) {
@@ -85,7 +86,7 @@ func TestMergeListsAndLosses(t *testing.T) {
 func TestProtectionPasswords(t *testing.T) {
 	for _, edit := range []string{"readOnly", "comments", "trackedChanges", "forms"} {
 		d := opsDoc(t, "text")
-		if err := d.Protect(edit, document.ProtectOptions{Password: "secret", SpinCount: 10}); err != nil {
+		if err := d.Protect("secret", document.Protection{Edit: edit}, officecrypt.WithSpinCount(10)); err != nil {
 			t.Fatal(err)
 		}
 		got := open(t, save(t, d))
@@ -94,7 +95,7 @@ func TestProtectionPasswords(t *testing.T) {
 			t.Fatalf("%s: %+v", edit, p)
 		}
 		for password, want := range map[string]bool{"secret": true, "Secret": false} {
-			if err := got.CheckProtectionPassword(password); (err == nil) != want {
+			if err := got.CheckPassword(password); (err == nil) != want {
 				t.Errorf("%s %q: %v", edit, password, err)
 			}
 		}

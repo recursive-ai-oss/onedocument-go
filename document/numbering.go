@@ -157,7 +157,7 @@ func (s *numberingSheet) abstract(numID int) *abstractList {
 		seen[a] = true
 		var next *abstractList
 		if st := s.d.sheet().byID[a.numStyleLink]; st != nil {
-			if target := s.instances[st.para.NumID.v]; target != nil {
+			if target := s.instances[st.para.NumID.Value]; target != nil {
 				next = s.abstracts[target.abstract]
 			}
 		}
@@ -537,7 +537,7 @@ func (d *Document) countLabels() map[markup.Node]Label {
 				if !seen[numID] {
 					seen[numID] = true
 					for i, o := range sheet.instances[numID].start {
-						if o.set {
+						if o.Set {
 							c.used[i] = false
 						}
 					}

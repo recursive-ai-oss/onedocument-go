@@ -240,7 +240,7 @@ func (p *Presentation) Properties() (*docprops.Properties, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.props == nil {
-		props, err := docprops.Open(p.pkg, docprops.WithLimits(p.lim))
+		props, err := docprops.FromPackage(p.pkg, docprops.WithLimits(p.lim))
 		if err != nil {
 			return nil, err
 		}

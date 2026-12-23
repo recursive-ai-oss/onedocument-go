@@ -61,9 +61,9 @@ func TestFootersKeepFormatting(t *testing.T) {
 	check(t, s.SetFooters(Footers{ShowDate: true, Date: "1 May"}))
 	date := s.placeholderOf(PlaceholderDate)
 	for para := range date.TextBody().Paragraphs() {
-		check(t, para.SetProperties(drawing.ParagraphProperties{Align: drawing.Some("r")}))
+		check(t, para.SetProperties(drawing.ParagraphProperties{Align: drawing.Set("r")}))
 		for r := range para.Runs() {
-			check(t, r.SetProperties(drawing.RunProperties{Bold: drawing.Some(true), Size: drawing.Some(drawing.TextPoints(900))}))
+			check(t, r.SetProperties(drawing.RunProperties{Bold: drawing.Set(true), Size: drawing.Set(drawing.TextPoints(900))}))
 		}
 	}
 	for _, f := range []Footers{{ShowDate: true, Date: "2 May"}, {ShowDate: true, Date: "3 May", DateField: "datetime1"}} {
@@ -106,7 +106,7 @@ func TestShapes(t *testing.T) {
 	for para := range tb.TextBody().Paragraphs() {
 		for r := range para.Runs() {
 			if r.Kind() == drawing.PlainRun {
-				check(t, r.SetProperties(drawing.RunProperties{Italic: drawing.Some(true)}))
+				check(t, r.SetProperties(drawing.RunProperties{Italic: drawing.Set(true)}))
 			}
 		}
 	}
@@ -227,8 +227,8 @@ func TestTables(t *testing.T) {
 		{func() error { return tb.Merge(0, 0, 2, 2) }, "a+b+d+e(2x2),-,c / -,-,f / g,h,i"},
 		{func() error { return tb.InsertRow(1) }, "a+b+d+e(3x2),-,c / -,-, / -,-,f / g,h,i"},
 		{func() error { return tb.InsertColumn(1) }, "a+b+d+e(3x3),-,-,c / -,-,-, / -,-,-,f / g,,h,i"},
-		{func() error { return tb.RemoveRow(0) }, "a+b+d+e(2x3),-,-, / -,-,-,f / g,,h,i"},
-		{func() error { return tb.RemoveColumn(0) }, "a+b+d+e(2x2),-, / -,-,f / ,h,i"},
+		{func() error { return tb.DeleteRow(0) }, "a+b+d+e(2x3),-,-, / -,-,-,f / g,,h,i"},
+		{func() error { return tb.DeleteColumn(0) }, "a+b+d+e(2x2),-, / -,-,f / ,h,i"},
 		{func() error { return tb.Cell(0, 0).Split() }, "a+b+d+e,, / ,,f / ,h,i"},
 		{func() error { return tb.InsertRow(3) }, "a+b+d+e,, / ,,f / ,h,i / ,,"},
 		{func() error { return tb.InsertColumn(3) }, "a+b+d+e,,, / ,,f, / ,h,i, / ,,,"},
@@ -241,7 +241,7 @@ func TestTables(t *testing.T) {
 	}
 	for _, bad := range []func() error{
 		func() error { return tb.Merge(3, 3, 2, 2) },
-		func() error { return tb.RemoveRow(4) },
+		func() error { return tb.DeleteRow(4) },
 		func() error { return tb.InsertColumn(-1) },
 		func() error { check(t, tb.Merge(0, 0, 1, 2)); return tb.Merge(0, 1, 2, 1) },
 	} {

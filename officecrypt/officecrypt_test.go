@@ -356,14 +356,14 @@ func TestPasswordHash(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		word, err := officecrypt.NewWordPasswordHash("pw", opts...)
+		word, err := officecrypt.NewDocumentPasswordHash("pw", opts...)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if modern.Verify("pw") != nil || word.VerifyWord("pw") != nil {
+		if modern.Verify("pw") != nil || word.VerifyDocument("pw") != nil {
 			t.Error(h, "the password does not verify")
 		}
-		if !errors.Is(modern.Verify("pW"), diag.ErrPassword) || !errors.Is(word.VerifyWord("pW"), diag.ErrPassword) ||
+		if !errors.Is(modern.Verify("pW"), diag.ErrPassword) || !errors.Is(word.VerifyDocument("pW"), diag.ErrPassword) ||
 			!errors.Is(word.Verify("pw"), diag.ErrPassword) {
 			t.Error(h, "a wrong password verifies")
 		}

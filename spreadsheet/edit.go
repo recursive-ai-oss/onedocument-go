@@ -81,10 +81,10 @@ func (w *Workbook) rewriteOutsideCells(sheets []*Sheet, fn rewriter) {
 		for _, t := range s.Tables() {
 			changed := false
 			g := t.Range()
-			at := Ref{g.From.Row + t.HeaderRows(), g.From.Col}
+			at := Ref{g.From.Row + t.HeaderRows(), g.From.Column}
 			for i, c := range t.columnNodes() {
 				for _, name := range []string{"calculatedColumnFormula", "totalsRowFormula"} {
-					cell := Ref{at.Row, at.Col + i}
+					cell := Ref{at.Row, at.Column + i}
 					if name == "totalsRowFormula" {
 						cell.Row = g.To.Row
 					}
@@ -206,7 +206,7 @@ func (e shift) limit() int {
 	if e.rows {
 		return MaxRows
 	}
-	return MaxCols
+	return MaxColumns
 }
 
 // position returns where row or column n goes; false when it is deleted or
@@ -246,7 +246,7 @@ func (e shift) apply(g Range) (Range, bool) {
 	if e.rows {
 		g.From.Row, g.To.Row, ok = e.span(g.From.Row, g.To.Row)
 	} else {
-		g.From.Col, g.To.Col, ok = e.span(g.From.Col, g.To.Col)
+		g.From.Column, g.To.Column, ok = e.span(g.From.Column, g.To.Column)
 	}
 	return g, ok
 }
@@ -256,7 +256,7 @@ func (e shift) ref(r Ref) (Ref, bool) {
 	if e.rows {
 		r.Row, ok = e.position(r.Row)
 	} else {
-		r.Col, ok = e.position(r.Col)
+		r.Column, ok = e.position(r.Column)
 	}
 	return r, ok
 }
@@ -264,7 +264,7 @@ func (e shift) ref(r Ref) (Ref, bool) {
 // splits reports whether the change would leave only part of the range as it
 // was: rows or columns inserted inside it, or some of them deleted.
 func (e shift) splits(g Range) bool {
-	from, to := g.From.Col, g.To.Col
+	from, to := g.From.Column, g.To.Column
 	if e.rows {
 		from, to = g.From.Row, g.To.Row
 	}
@@ -282,9 +282,9 @@ func (e shift) edit(sheet string) calc.Edit {
 	case e.rows:
 		return calc.DeleteRows{Sheet: sheet, Row: e.at, Count: -e.count}
 	case e.count > 0:
-		return calc.InsertCols{Sheet: sheet, Col: e.at, Count: e.count}
+		return calc.InsertColumns{Sheet: sheet, Column: e.at, Count: e.count}
 	}
-	return calc.DeleteCols{Sheet: sheet, Col: e.at, Count: -e.count}
+	return calc.DeleteColumns{Sheet: sheet, Column: e.at, Count: -e.count}
 }
 
 // InsertRows inserts n empty rows above row at. Cells, merged ranges, tables,
@@ -298,11 +298,11 @@ func (s *Sheet) InsertRows(at, n int) error { return s.shift(shift{true, at, n},
 // only go with the whole table.
 func (s *Sheet) DeleteRows(at, n int) error { return s.shift(shift{true, at, -n}, n) }
 
-// InsertCols is [Sheet.InsertRows] for columns, to the left of column at.
-func (s *Sheet) InsertCols(at, n int) error { return s.shift(shift{false, at, n}, n) }
+// InsertColumns is [Sheet.InsertRows] for columns, to the left of column at.
+func (s *Sheet) InsertColumns(at, n int) error { return s.shift(shift{false, at, n}, n) }
 
-// DeleteCols is [Sheet.DeleteRows] for columns.
-func (s *Sheet) DeleteCols(at, n int) error { return s.shift(shift{false, at, -n}, n) }
+// DeleteColumns is [Sheet.DeleteRows] for columns.
+func (s *Sheet) DeleteColumns(at, n int) error { return s.shift(shift{false, at, -n}, n) }
 
 func (s *Sheet) shift(e shift, n int) error {
 	if err := s.Load(); err != nil {
@@ -383,7 +383,7 @@ func (s *Sheet) rebaseRules(e shift) {
 				if e.rows {
 					first.Row = e.at - e.count
 				} else {
-					first.Col = e.at - e.count
+					first.Column = e.at - e.count
 				}
 			}
 			if anchor := list[0].From; first != anchor {
@@ -401,7 +401,7 @@ func (s *Sheet) rebaseRules(e shift) {
 func (s *Sheet) checkShift(e shift) error {
 	if e.count > 0 {
 		if g, ok := s.data.bounds(); ok {
-			last := g.To.Col
+			last := g.To.Column
 			if e.rows {
 				last = g.To.Row
 			}
@@ -518,7 +518,7 @@ func (s *Sheet) shiftCells(e shift) {
 		}
 		d.arrays = append(d.arrays, g)
 		if r := d.row(g.From.Row); r != nil {
-			if j, ok := r.find(g.From.Col); ok {
+			if j, ok := r.find(g.From.Column); ok {
 				if id := r.formulaAt(j); id != 0 {
 					f := d.formula(id)
 					f.ref = g.stored()
@@ -572,7 +572,7 @@ func (s *Sheet) shiftRanges(e shift) {
 			}
 			setAttr(n, "ref", moved.stored())
 			if name == "autoFilter" && !e.rows {
-				shiftFilterColumns(n, e, g.From.Col, moved.From.Col)
+				shiftFilterColumns(n, e, g.From.Column, moved.From.Column)
 			}
 		case n.Is(nsMain, "conditionalFormatting"), n.Is(nsMain, "dataValidation") && !n.Parent().Is(nsX14, "dataValidations"),
 			n.Is(nsMain, "protectedRange"), n.Is(nsMain, "ignoredError"):
@@ -648,7 +648,7 @@ func (s *Sheet) shiftTables(e shift) []headerCell {
 			cols := t.columnNodes()
 			if e.count < 0 {
 				for i, c := range cols {
-					if _, ok := e.position(old.From.Col + i); !ok {
+					if _, ok := e.position(old.From.Column + i); !ok {
 						c.Remove()
 					}
 				}
@@ -659,7 +659,7 @@ func (s *Sheet) shiftTables(e shift) []headerCell {
 					used[strings.ToLower(attr(c, "name"))] = true
 					next = max(next, attrInt(c, "id", 0)+1)
 				}
-				before := cols[e.at-old.From.Col]
+				before := cols[e.at-old.From.Column]
 				number := 1
 				for i := range e.count {
 					name := "Column" + itoa(number)
@@ -726,7 +726,7 @@ func (s *Sheet) shiftNotes(e shift) {
 			notes.drawing.touch()
 		case to != at:
 			data.Child(nsVMLx, "Row").SetText(itoa(to.Row - 1))
-			data.Child(nsVMLx, "Column").SetText(itoa(to.Col - 1))
+			data.Child(nsVMLx, "Column").SetText(itoa(to.Column - 1))
 			// The box moves with its cell.
 			anchor := data.Child(nsVMLx, "Anchor")
 			parts := strings.Split(textOf(anchor), ",")
@@ -735,7 +735,7 @@ func (s *Sheet) shiftNotes(e shift) {
 					if e.rows {
 						i += 2
 					}
-					v := atoi(parts[i]) + (to.Row - at.Row) + (to.Col - at.Col)
+					v := atoi(parts[i]) + (to.Row - at.Row) + (to.Column - at.Column)
 					parts[i] = " " + itoa(max(v, 0))
 				}
 				anchor.SetText(strings.TrimSpace(strings.Join(parts, ",")))

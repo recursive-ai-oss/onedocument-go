@@ -29,9 +29,9 @@ func TestWordThemeValues(t *testing.T) {
 		{"FFFFFF", true, 0xF2, "F2F2F2"}, {"FFFFFF", true, 0xD9, "D9D9D9"}, {"FFFFFF", true, 0xA6, "A6A6A6"},
 		{"000000", false, 0xF2, "0D0D0D"}, {"000000", false, 0xD9, "262626"}, {"000000", false, 0x80, "7F7F7F"},
 	} {
-		apply := drawing.WordTint
+		apply := drawing.DocumentTint
 		if c.shade {
-			apply = drawing.WordShade
+			apply = drawing.DocumentShade
 		}
 		got, want := apply(rgb(c.base), c.amount), rgb(c.want)
 		off := func(a, b uint8) int { return max(int(a)-int(b), int(b)-int(a)) }

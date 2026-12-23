@@ -48,7 +48,7 @@ func TestTokenClasses(t *testing.T) {
 		{"IFERROR(A2,A2)", false, "23 01000000 44" + one + "24" + one + "4203 ff00"},
 	} {
 		book := &addInBook{}
-		cx := tokens.Context{Format: tokens.BIFF8, Origin: calc.Cell{Row: 1, Col: 4}, Index: book}
+		cx := tokens.Context{Format: tokens.BIFF8, Origin: calc.Cell{Row: 1, Column: 4}, Index: book}
 		if c.array {
 			cx.Use = tokens.ArrayUse
 		}

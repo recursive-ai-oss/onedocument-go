@@ -22,7 +22,7 @@ func CheckFile(path string, opts ...Option) (*Report, error) {
 	}
 	ctx := context.Background()
 	switch info.Format.Kind() {
-	case format.Word:
+	case format.Document:
 		d, err := document.OpenFile(path)
 		if err != nil {
 			return nil, err

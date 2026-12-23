@@ -21,7 +21,7 @@ func textFont(n markup.Node) Opt[TextFont] {
 	if n.IsZero() {
 		return Opt[TextFont]{}
 	}
-	return Some(TextFont{attr(n, "typeface"), attr(n, "panose"), intAttr(n, "pitchFamily"), intAttr(n, "charset")})
+	return Set(TextFont{attr(n, "typeface"), attr(n, "panose"), intAttr(n, "pitchFamily"), intAttr(n, "charset")})
 }
 
 func (w *xw) font(name string, f Opt[TextFont]) {
@@ -329,7 +329,7 @@ func (t *Theme) SetFonts(major bool, latin, eastAsian, complexScript TextFont) e
 	}
 	for i, f := range []TextFont{latin, eastAsian, complexScript} {
 		var w xw
-		w.font(fontSlots[i], Some(f))
+		w.font(fontSlots[i], Set(f))
 		if err := fontSlots.replace(c, i, w.String()); err != nil {
 			return err
 		}

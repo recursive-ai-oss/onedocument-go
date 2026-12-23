@@ -6,31 +6,31 @@ import "strconv"
 // It is the place a formula is evaluated at. A formula that belongs to no
 // grid, such as a template expression, uses the zero Cell, which counts as A1.
 type Cell struct {
-	Sheet    string
-	Row, Col int
+	Sheet       string
+	Row, Column int
 }
 
 // Area is a rectangle of cells. Rows and columns are 1-based and inclusive,
-// with Row1 <= Row2 and Col1 <= Col2. Whole rows and columns span the full
+// with Row1 <= Row2 and Column1 <= Column2. Whole rows and columns span the full
 // width or height of the sheet.
 type Area struct {
 	// Book names another workbook and is empty for the formula's own.
 	Book string
 	// Sheet is the sheet. A resolver receives the name already filled in.
-	Sheet                  string
-	Row1, Col1, Row2, Col2 int
+	Sheet                        string
+	Row1, Column1, Row2, Column2 int
 }
 
 // Rows returns the number of rows.
 func (a Area) Rows() int { return a.Row2 - a.Row1 + 1 }
 
-// Cols returns the number of columns.
-func (a Area) Cols() int { return a.Col2 - a.Col1 + 1 }
+// Columns returns the number of columns.
+func (a Area) Columns() int { return a.Column2 - a.Column1 + 1 }
 
 // Contains reports whether the cell at row and col lies in the area,
 // regardless of sheet.
 func (a Area) Contains(row, col int) bool {
-	return row >= a.Row1 && row <= a.Row2 && col >= a.Col1 && col <= a.Col2
+	return row >= a.Row1 && row <= a.Row2 && col >= a.Column1 && col <= a.Column2
 }
 
 // String writes the area in A1 notation with its sheet, for messages.
@@ -44,13 +44,13 @@ func (a Area) String() string {
 	}
 	switch {
 	case a.Row1 == 1 && a.Row2 == MaxRows:
-		return s + ColumnName(a.Col1) + ":" + ColumnName(a.Col2)
-	case a.Col1 == 1 && a.Col2 == MaxCols:
+		return s + ColumnName(a.Column1) + ":" + ColumnName(a.Column2)
+	case a.Column1 == 1 && a.Column2 == MaxColumns:
 		return s + strconv.Itoa(a.Row1) + ":" + strconv.Itoa(a.Row2)
 	}
-	s += ColumnName(a.Col1) + strconv.Itoa(a.Row1)
-	if a.Row1 != a.Row2 || a.Col1 != a.Col2 {
-		s += ":" + ColumnName(a.Col2) + strconv.Itoa(a.Row2)
+	s += ColumnName(a.Column1) + strconv.Itoa(a.Row1)
+	if a.Row1 != a.Row2 || a.Column1 != a.Column2 {
+		s += ":" + ColumnName(a.Column2) + strconv.Itoa(a.Row2)
 	}
 	return s
 }

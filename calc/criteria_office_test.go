@@ -20,7 +20,7 @@ func TestCriteriaAsExcelAnswers(t *testing.T) {
 		`REGEXTEST(UNICHAR(1635),"\d")`: "TRUE",
 		`REGEXTEST(UNICHAR(233),"\w")`:  "TRUE",
 	} {
-		if got := evalText(t, book, calc.Cell{Sheet: "Sheet1", Row: 20, Col: 10}, formula); got != want {
+		if got := evalText(t, book, calc.Cell{Sheet: "Sheet1", Row: 20, Column: 10}, formula); got != want {
 			t.Errorf("%s = %s, want %s", formula, got, want)
 		}
 	}

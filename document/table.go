@@ -107,7 +107,7 @@ func (t Table) Grid() []Twips {
 	var out []Twips
 	for c := range kids(child(t.node, "tblGrid")) {
 		if isW(c, "gridCol") {
-			out = append(out, twipsAttr(c, "w").v)
+			out = append(out, twipsAttr(c, "w").Value)
 		}
 	}
 	return out
@@ -549,7 +549,7 @@ func (r Row) SetFormat(p RowProperties) error {
 	}
 	if v, ok := p.Height.Get(); ok {
 		a := []string{"val", itoa(int(v))}
-		if p.ExactHeight.v {
+		if p.ExactHeight.Value {
 			a = append(a, "hRule", "exact")
 		}
 		if err := replaceChild(trPr, trPrOrder, "trHeight", t.el("trHeight", "", a...)); err != nil {
@@ -570,8 +570,8 @@ func (t Table) Direct() TableProperties { return parseTableProperties(child(t.no
 func (t tag) tableBorders(name string, b TableBorders) string {
 	var s strings.Builder
 	for i, side := range b.sides() {
-		if side.set {
-			s.WriteString(t.border(tableBorderNames[i], side.v))
+		if side.Set {
+			s.WriteString(t.border(tableBorderNames[i], side.Value))
 		}
 	}
 	return t.el(name, s.String())
@@ -583,8 +583,8 @@ func (t tag) margins(name string, m Margins) string {
 		name string
 		v    Opt[Twips]
 	}{{"top", m.Top}, {"left", m.Left}, {"bottom", m.Bottom}, {"right", m.Right}} {
-		if x.v.set {
-			s += t.el(x.name, "", "w", itoa(int(x.v.v)), "type", "dxa")
+		if x.v.Set {
+			s += t.el(x.name, "", "w", itoa(int(x.v.Value)), "type", "dxa")
 		}
 	}
 	return t.el(name, s)

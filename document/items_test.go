@@ -264,10 +264,10 @@ func TestUnset(t *testing.T) {
 
 func TestProtection(t *testing.T) {
 	d, _ := example("x")
-	if err := d.Protect("forms", document.ProtectOptions{Password: "secret"}); err != nil {
+	if err := d.Protect("secret", document.Protection{Edit: "forms"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := d.SetWriteProtection(true, "w", nil); err != nil {
+	if err := d.SetWriteProtection(true, "w"); err != nil {
 		t.Fatal(err)
 	}
 	if err := d.SetSettings(document.SettingsProperties{TrackRevisions: document.Set(true), Zoom: document.Set(120)}); err != nil {
@@ -280,7 +280,7 @@ func TestProtection(t *testing.T) {
 	if p, ok := d.Protection(); !ok || p.Edit != "forms" || !p.HasPassword {
 		t.Errorf("%+v", p)
 	}
-	if err := d.CheckProtectionPassword("secret"); err != nil {
+	if err := d.CheckPassword("secret"); err != nil {
 		t.Error(err)
 	}
 	if err := d.CheckWritePassword("no"); !errors.Is(err, diag.ErrPassword) {

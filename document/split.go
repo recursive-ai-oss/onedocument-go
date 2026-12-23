@@ -3,6 +3,7 @@ package document
 import (
 	"bytes"
 	"context"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/officecrypt"
 	"slices"
 	"strings"
@@ -19,6 +20,12 @@ const maxSplitPieces = 1000
 // SplitSections returns one document for each section of d that holds a body
 // block; see [Document.SplitBefore].
 func (d *Document) SplitSections() ([]*Document, error) {
+	return d.SplitSectionsContext(context.Background())
+}
+
+// SplitSectionsContext is [Document.SplitSections], abandoned with the error
+// of ctx when ctx is done, without any pieces. d is not changed.
+func (d *Document) SplitSectionsContext(ctx context.Context) ([]*Document, error) {
 	body, err := d.bodyBlocks()
 	if err != nil {
 		return nil, err
@@ -29,7 +36,7 @@ func (d *Document) SplitSections() ([]*Document, error) {
 			cuts = append(cuts, i+1)
 		}
 	}
-	return d.SplitBefore(cuts...)
+	return d.SplitBeforeContext(ctx, cuts...)
 }
 
 // SplitHeadings cuts before every paragraph of the body whose outline level,
@@ -37,6 +44,12 @@ func (d *Document) SplitSections() ([]*Document, error) {
 // piece of its own. Level 1 cuts at the main headings only. It fails with
 // [diag.ErrInvalid] for a level outside 1 to 9. See [Document.SplitBefore].
 func (d *Document) SplitHeadings(level int) ([]*Document, error) {
+	return d.SplitHeadingsContext(context.Background(), level)
+}
+
+// SplitHeadingsContext is [Document.SplitHeadings], abandoned with the error
+// of ctx when ctx is done, without any pieces. d is not changed.
+func (d *Document) SplitHeadingsContext(ctx context.Context, level int) ([]*Document, error) {
 	if level < 1 || level > 9 {
 		return nil, invalid("docx.heading-level", "a heading level is 1 to 9")
 	}
@@ -53,7 +66,7 @@ func (d *Document) SplitHeadings(level int) ([]*Document, error) {
 			cuts = append(cuts, i)
 		}
 	}
-	return d.SplitBefore(cuts...)
+	return d.SplitBeforeContext(ctx, cuts...)
 }
 
 // SplitBefore cuts the body before the blocks with the given indexes, counted
@@ -71,6 +84,16 @@ func (d *Document) SplitHeadings(level int) ([]*Document, error) {
 // An index that names no block fails with [diag.ErrInvalid], and a cut into
 // more than 1000 pieces with [diag.ErrLimit].
 func (d *Document) SplitBefore(blocks ...int) ([]*Document, error) {
+	return d.SplitBeforeContext(context.Background(), blocks...)
+}
+
+// SplitBeforeContext is [Document.SplitBefore], abandoned with the error of
+// ctx when ctx is done, without any pieces. d is not changed.
+func (d *Document) SplitBeforeContext(ctx context.Context, blocks ...int) ([]*Document, error) {
+	check := stop.New(ctx)
+	if err := check.Err(); err != nil {
+		return nil, err
+	}
 	body, err := d.bodyBlocks()
 	if err != nil {
 		return nil, err
@@ -88,13 +111,16 @@ func (d *Document) SplitBefore(blocks ...int) ([]*Document, error) {
 		return nil, diag.NewError(diag.ErrLimit, "docx.too-many-pieces", diag.Location{}, "the document would split into "+itoa(n)+" pieces")
 	}
 	var whole bytes.Buffer
-	if _, err := d.WriteToContext(context.Background(), &whole, officecrypt.WithoutEncryption()); err != nil {
+	if _, err := d.WriteToContext(ctx, &whole, officecrypt.WithoutEncryption()); err != nil {
 		return nil, err
 	}
 	cuts = append(cuts, len(body))
 	out := make([]*Document, 0, len(cuts))
 	lo := 0
 	for _, hi := range cuts {
+		if err := check.Err(); err != nil {
+			return nil, err
+		}
 		piece, err := OpenBytes(whole.Bytes(), WithLimits(d.lim))
 		if err != nil {
 			return nil, err
@@ -106,6 +132,9 @@ func (d *Document) SplitBefore(blocks ...int) ([]*Document, error) {
 		}
 		piece.protection = d.protection
 		out, lo = append(out, piece), hi
+	}
+	if err := check.Err(); err != nil {
+		return nil, err
 	}
 	return out, nil
 }

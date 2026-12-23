@@ -23,6 +23,9 @@ const maxDepth = 16
 func (e *exporter) blocks(blocks []document.Block, c flowContext) {
 	open := &fieldStack{e: e}
 	for i, b := range blocks {
+		if e.stop.Stopped() {
+			return
+		}
 		last := i == len(blocks)-1
 		switch v := b.(type) {
 		case document.Paragraph:

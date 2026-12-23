@@ -112,7 +112,7 @@ func (c *cache) shared(f *ParagraphFormat) *ParagraphFormat {
 
 // styled returns the style in effect and the list the paragraph is in.
 func (p Paragraph) styled(direct *ParagraphProperties) (style *styleDef, numID, level int, fromStyle bool) {
-	style = p.d.styleRef(direct.Style.v, ParagraphStyle)
+	style = p.d.styleRef(direct.Style.Value, ParagraphStyle)
 	c := p.d.chainOf(style)
 	numID, named := direct.NumID.Get()
 	if !named {
@@ -163,30 +163,30 @@ func (p Paragraph) resolve() *ParagraphFormat {
 	sheet := p.d.sheet()
 	theme := p.d.colors()
 	f := &ParagraphFormat{
-		Alignment:   m.Alignment.v,
-		IndentStart: m.IndentStart.v, IndentEnd: m.IndentEnd.v, FirstLineIndent: m.FirstLine.v,
-		SpaceBefore: m.SpaceBefore.v, SpaceAfter: m.SpaceAfter.v, AutoBefore: m.AutoBefore.v, AutoAfter: m.AutoAfter.v,
+		Alignment:   m.Alignment.Value,
+		IndentStart: m.IndentStart.Value, IndentEnd: m.IndentEnd.Value, FirstLineIndent: m.FirstLine.Value,
+		SpaceBefore: m.SpaceBefore.Value, SpaceAfter: m.SpaceAfter.Value, AutoBefore: m.AutoBefore.Value, AutoAfter: m.AutoAfter.Value,
 		LineSpacing: m.LineSpacing.Or(LineSpacing{Value: 240}),
-		KeepNext:    m.KeepNext.v, KeepLines: m.KeepLines.v, PageBreakBefore: m.PageBreakBefore.v,
-		WidowControl: m.WidowControl.Or(true), ContextualSpacing: m.ContextualSpacing.v,
-		SuppressLineNumbers: m.SuppressLineNumbers.v, SuppressHyphen: m.SuppressHyphen.v,
-		RightToLeft: m.RightToLeft.v, MirrorIndents: m.MirrorIndents.v,
+		KeepNext:    m.KeepNext.Value, KeepLines: m.KeepLines.Value, PageBreakBefore: m.PageBreakBefore.Value,
+		WidowControl: m.WidowControl.Or(true), ContextualSpacing: m.ContextualSpacing.Value,
+		SuppressLineNumbers: m.SuppressLineNumbers.Value, SuppressHyphen: m.SuppressHyphen.Value,
+		RightToLeft: m.RightToLeft.Value, MirrorIndents: m.MirrorIndents.Value,
 		SnapToGrid: m.SnapToGrid.Or(true), WordWrap: m.WordWrap.Or(true),
 		OutlineLevel: m.OutlineLevel.Or(9), NumID: numID, Level: level,
 		Tabs: m.Tabs,
 	}
-	if m.Hanging.set {
-		f.FirstLineIndent = -m.Hanging.v
+	if m.Hanging.Set {
+		f.FirstLineIndent = -m.Hanging.Value
 	}
 	if style != nil {
 		f.StyleID = style.id
 	}
 	// Word gives a document with no paragraph defaults 8 points after.
-	if !sheet.hasDocPara && !m.SpaceAfter.set {
+	if !sheet.hasDocPara && !m.SpaceAfter.Set {
 		f.SpaceAfter = 160
 	}
 	for i, dst := range []*Border{&f.BorderTop, &f.BorderLeft, &f.BorderBottom, &f.BorderRight, &f.BorderBetween, &f.BorderBar} {
-		*dst = m.Borders.sides()[i].v
+		*dst = m.Borders.sides()[i].Value
 		dst.Color.Value = theme.color(dst.Color)
 	}
 	if s, ok := m.Shading.Get(); ok {
@@ -233,7 +233,7 @@ func (p Paragraph) runFormat(direct *RunProperties) *RunFormat {
 	sheet := d.sheet()
 	f := p.format()
 	para := &d.chainOf(sheet.byID[f.StyleID]).run
-	charStyle := d.styleRef(direct.Style.v, CharacterStyle)
+	charStyle := d.styleRef(direct.Style.Value, CharacterStyle)
 	char := &d.chainOf(charStyle).run
 	var table *RunProperties
 	if t := p.tableLayers(); t != nil {
@@ -257,15 +257,15 @@ func (p Paragraph) runFormat(direct *RunProperties) *RunFormat {
 	for i := range out {
 		set, on, offs := false, false, 0
 		for _, l := range levels {
-			if l[i].set {
-				set, on = true, on != l[i].v
-				if !l[i].v {
+			if l[i].Set {
+				set, on = true, on != l[i].Value
+				if !l[i].Value {
 					offs++
 				}
 			}
 		}
 		if set {
-			if defaults[i].v {
+			if defaults[i].Value {
 				on = offs%2 == 0
 			}
 			*out[i] = Set(on)
@@ -284,17 +284,17 @@ func (d *Document) formatRun(m *RunProperties) *RunFormat {
 	th := d.colors()
 	f := &RunFormat{
 		ASCII: th.font(m.ASCII), HighANSI: th.font(m.HighANSI), EastAsia: th.font(m.EastAsia), ComplexScript: th.font(m.ComplexScript),
-		FontHint: m.FontHint.v,
-		Bold:     m.Bold.v, BoldComplex: m.BoldComplex.v, Italic: m.Italic.v, ItalicComplex: m.ItalicComplex.v,
-		Caps: m.Caps.v, SmallCaps: m.SmallCaps.v, Strike: m.Strike.v, DoubleStrike: m.DoubleStrike.v,
-		Outline: m.Outline.v, Shadow: m.Shadow.v, Emboss: m.Emboss.v, Imprint: m.Imprint.v,
-		Hidden: m.Hidden.v, WebHidden: m.WebHidden.v, SpecHidden: m.SpecHidden.v, NoProof: m.NoProof.v,
-		RightToLeft: m.RightToLeft.v, Complex: m.Complex.v,
-		Size: m.Size.v, SizeComplex: m.SizeComplex.v,
+		FontHint: m.FontHint.Value,
+		Bold:     m.Bold.Value, BoldComplex: m.BoldComplex.Value, Italic: m.Italic.Value, ItalicComplex: m.ItalicComplex.Value,
+		Caps: m.Caps.Value, SmallCaps: m.SmallCaps.Value, Strike: m.Strike.Value, DoubleStrike: m.DoubleStrike.Value,
+		Outline: m.Outline.Value, Shadow: m.Shadow.Value, Emboss: m.Emboss.Value, Imprint: m.Imprint.Value,
+		Hidden: m.Hidden.Value, WebHidden: m.WebHidden.Value, SpecHidden: m.SpecHidden.Value, NoProof: m.NoProof.Value,
+		RightToLeft: m.RightToLeft.Value, Complex: m.Complex.Value,
+		Size: m.Size.Value, SizeComplex: m.SizeComplex.Value,
 		Color:     Auto,
-		Highlight: m.Highlight.v, VerticalAlign: m.VerticalAlign.v, Position: m.Position.v, Spacing: m.Spacing.v,
-		Scale: m.Scale.Or(100), Kern: m.Kern.v, Emphasis: m.Emphasis.v,
-		Language: m.Language.v, LanguageEastAsia: m.LanguageEastAsia.v, LanguageBidi: m.LanguageBidi.v,
+		Highlight: m.Highlight.Value, VerticalAlign: m.VerticalAlign.Value, Position: m.Position.Value, Spacing: m.Spacing.Value,
+		Scale: m.Scale.Or(100), Kern: m.Kern.Value, Emphasis: m.Emphasis.Value,
+		Language: m.Language.Value, LanguageEastAsia: m.LanguageEastAsia.Value, LanguageBidi: m.LanguageBidi.Value,
 	}
 	if c, ok := m.Color.Get(); ok {
 		f.Color = th.color(c)

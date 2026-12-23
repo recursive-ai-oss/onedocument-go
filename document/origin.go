@@ -74,7 +74,7 @@ func (p Paragraph) tableStyleStating(has func(*chain) bool) (string, bool) {
 	for n := p.node.Parent(); !n.IsZero(); n = n.Parent() {
 		if isW(n, "tbl") {
 			t := Table{d: p.d, part: p.part, node: n}
-			if def := p.d.styleRef(t.Direct().Style.v, TableStyle); def != nil {
+			if def := p.d.styleRef(t.Direct().Style.Value, TableStyle); def != nil {
 				return def.id, true
 			}
 			break
@@ -142,7 +142,7 @@ func (r Run) Origin(field string) (Origin, error) {
 	}
 	p := r.p
 	styled := func(s *styleDef) bool { return has(s.run) }
-	if id, ok := p.d.styleStating(p.d.styleRef(direct.Style.v, CharacterStyle), styled); ok {
+	if id, ok := p.d.styleStating(p.d.styleRef(direct.Style.Value, CharacterStyle), styled); ok {
 		return Origin{FromCharacterStyle, id}, nil
 	}
 	if id, ok := p.d.styleStating(p.d.sheet().byID[p.format().StyleID], styled); ok {

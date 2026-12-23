@@ -328,8 +328,8 @@ func (rr *RowReader) start() error {
 		switch rec.Type {
 		case rtWsDim:
 			if r := f.rfx(); !f.bad && r.valid() {
-				rr.dim = spreadsheet.Range{From: spreadsheet.Ref{Row: r.r1 + 1, Col: r.c1 + 1},
-					To: spreadsheet.Ref{Row: r.r2 + 1, Col: r.c2 + 1}}
+				rr.dim = spreadsheet.Range{From: spreadsheet.Ref{Row: r.r1 + 1, Column: r.c1 + 1},
+					To: spreadsheet.Ref{Row: r.r2 + 1, Column: r.c2 + 1}}
 				rr.hasDim = true
 			}
 		case rtColInfo:
@@ -551,8 +551,8 @@ func (rr *RowReader) cell(rec Record) (bool, error) {
 			return false, err
 		}
 		if i < len(shared) {
-			c.Type, c.String = spreadsheet.String, shared[i]
-			if c.String == "" {
+			c.Type, c.Shared = spreadsheet.String, shared[i]
+			if c.Shared == "" {
 				c.Bytes = []byte{}
 			}
 		} else {
@@ -575,7 +575,7 @@ func (rr *RowReader) cell(rec Record) (bool, error) {
 		case f.bad:
 			rr.defect("xlsb.formula-unreadable", "a formula is cut short")
 		case exp:
-			at := calc.Cell{Row: row, Col: column}
+			at := calc.Cell{Row: row, Column: column}
 			if si, ok := rr.groups[at]; ok {
 				if si >= 0 {
 					c.HasFormula = true
@@ -599,7 +599,7 @@ func (rr *RowReader) cell(rec Record) (bool, error) {
 
 func (s *Stream) formula(sheet int, rgce, extra []byte, use tokens.Use, row, col int) (string, error) {
 	s.im.current = sheet
-	return s.im.formula(rgce, extra, use, calc.Cell{Row: row, Col: col})
+	return s.im.formula(rgce, extra, use, calc.Cell{Row: row, Column: col})
 }
 
 // group reads the shared or array formula after the last cell.
@@ -625,7 +625,7 @@ func (rr *RowReader) group(rec Record) {
 	if len(rr.groups) >= rr.s.im.lim.MaxCells {
 		return
 	}
-	rr.groups[calc.Cell{Row: c.Row, Col: c.Column}] = si
+	rr.groups[calc.Cell{Row: c.Row, Column: c.Column}] = si
 	if si >= 0 {
 		rr.shared++
 	}

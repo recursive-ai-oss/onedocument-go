@@ -2,9 +2,12 @@ package rtfdoc
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"slices"
 	"strings"
+
+	"recursiveai.org/go/onedocument/internal/stop"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/docprops"
@@ -19,10 +22,18 @@ import (
 // that ignores style sheets shows the same. The output depends only on d. A
 // part of d that cannot be parsed is an error, as are errors of w.
 func Write(w io.Writer, d *document.Document) (*diag.LossReport, error) {
+	return WriteContext(context.Background(), w, d)
+}
+
+// WriteContext is [Write], abandoned with the error of ctx when ctx is
+// done. What w has been given by then is incomplete.
+func WriteContext(ctx context.Context, w io.Writer, d *document.Document) (*diag.LossReport, error) {
 	if err := unseal.Refuse(d.Encryption(), "RTF"); err != nil {
 		return nil, err
 	}
-	e := &exporter{d: d, loss: &diag.LossReport{}, fontIndex: map[string]int{}, colorIndex: map[document.Color]int{},
+	check := stop.New(ctx)
+	w = atomicfile.Writer(ctx, w)
+	e := &exporter{d: d, stop: check, loss: &diag.LossReport{}, fontIndex: map[string]int{}, colorIndex: map[document.Color]int{},
 		styleNumber: map[string]int{}, listNumber: map[int]int{}, authorIndex: map[string]int{}, authors: []string{"Unknown"},
 		marks: map[document.Paragraph][]mark{}, notes: map[[2]int]*document.Story{}, comments: map[int]*document.Comment{}}
 	sections, err := d.Sections()
@@ -46,6 +57,9 @@ func Write(w io.Writer, d *document.Document) (*diag.LossReport, error) {
 		e.section(s, i, i == len(sections)-1)
 	}
 	if err := e.w.Close(); err != nil {
+		return nil, err
+	}
+	if err := check.Err(); err != nil {
 		return nil, err
 	}
 	// The style sheet may add fonts and colours too.
@@ -103,10 +117,18 @@ func Write(w io.Writer, d *document.Document) (*diag.LossReport, error) {
 // WriteFile is [Write] to the file at path, which is replaced in one step and
 // only when writing succeeds.
 func WriteFile(path string, d *document.Document) (*diag.LossReport, error) {
-	return atomicfile.WriteReport(path, func(w io.Writer) (*diag.LossReport, error) { return Write(w, d) })
+	return WriteFileContext(context.Background(), path, d)
+}
+
+// WriteFileContext is [WriteFile], abandoned with the error of ctx when ctx is
+// done. An existing file is then left as it was, and no temporary file
+// remains.
+func WriteFileContext(ctx context.Context, path string, d *document.Document) (*diag.LossReport, error) {
+	return atomicfile.WriteReportContext(ctx, path, func(w io.Writer) (*diag.LossReport, error) { return WriteContext(ctx, w, d) })
 }
 
 type exporter struct {
+	stop *stop.Check // of a write under a context
 	d    *document.Document
 	w    *rtf.Writer
 	loss *diag.LossReport

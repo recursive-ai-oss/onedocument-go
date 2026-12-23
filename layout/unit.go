@@ -1,10 +1,15 @@
 package layout
 
-import "math"
+import (
+	"math"
+
+	"recursiveai.org/go/onedocument/layout/mathbox"
+)
 
 // Length is a distance or a position in units of 1/127000 of a point, chosen so
-// that twips, EMUs, half points and eighths of a point are all whole.
-type Length int64
+// that twips, EMUs, half points and eighths of a point are all whole. It is the
+// same type as [mathbox.Length].
+type Length = mathbox.Length
 
 // Point is one typographic point, 1/72 inch.
 const Point Length = 127000
@@ -15,9 +20,6 @@ const (
 	eighth    = Point / 8
 	emu       = Length(10)
 )
-
-// Points returns the length in points.
-func (l Length) Points() float64 { return float64(l) / float64(Point) }
 
 // Pt returns the length nearest to p points. Values beyond a billion points are
 // cut off there.

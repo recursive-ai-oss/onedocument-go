@@ -336,7 +336,7 @@ func Decode(rgce, extra []byte, cx Context) (calc.Node, error) {
 	if cx.Format == BIFF8 {
 		d.rows, d.cols = 1<<16, 1<<8
 	}
-	d.cx.Origin.Row, d.cx.Origin.Col = max(cx.Origin.Row, 1), max(cx.Origin.Col, 1)
+	d.cx.Origin.Row, d.cx.Origin.Column = max(cx.Origin.Row, 1), max(cx.Origin.Column, 1)
 	for len(d.code.b) > 0 {
 		if err := d.token(); err != nil {
 			return nil, err
@@ -399,14 +399,14 @@ func (d *tokenDecoder) row() int {
 // halves count from the origin.
 func (d *tokenDecoder) corner(row, field int, offset bool) calc.CellRef {
 	col, colRel, rowRel := d.column(field)
-	c := calc.CellRef{AbsRow: !rowRel, AbsCol: !colRel}
+	c := calc.CellRef{AbsRow: !rowRel, AbsColumn: !colRel}
 	if offset && rowRel {
 		row = (d.cx.Origin.Row - 1 + row) % d.rows // row is a two's complement offset
 	}
 	if offset && colRel {
-		col = (d.cx.Origin.Col - 1 + col) % d.cols
+		col = (d.cx.Origin.Column - 1 + col) % d.cols
 	}
-	c.Row, c.Col = row%d.rows+1, col%d.cols+1
+	c.Row, c.Column = row%d.rows+1, col%d.cols+1
 	return c
 }
 
@@ -422,7 +422,7 @@ func (d *tokenDecoder) area(offset bool) *calc.RefNode {
 	switch {
 	case n.From.Row == 1 && n.To.Row == d.rows && n.From.AbsRow && n.To.AbsRow:
 		n.Shape = calc.RefColumns
-	case n.From.Col == 1 && n.To.Col == d.cols && n.From.AbsCol && n.To.AbsCol:
+	case n.From.Column == 1 && n.To.Column == d.cols && n.From.AbsColumn && n.To.AbsColumn:
 		n.Shape = calc.RefRows
 	}
 	return n
@@ -733,7 +733,7 @@ func (d *tokenDecoder) array() error {
 	if rows <= 0 || cols <= 0 || rows > len(d.extra.b) || cols > len(d.extra.b) || rows*cols > len(d.extra.b)/2 {
 		return tokenError("an array constant of %d by %d", rows, cols)
 	}
-	a := &calc.ArrayLit{Rows: rows, Cols: cols, Elems: make([]calc.Node, 0, rows*cols)}
+	a := &calc.ArrayLit{Rows: rows, Columns: cols, Elems: make([]calc.Node, 0, rows*cols)}
 	for range rows * cols {
 		kind := d.extra.u8()
 		var v calc.Node

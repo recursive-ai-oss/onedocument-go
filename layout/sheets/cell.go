@@ -394,7 +394,7 @@ func (b *builder) setText(p *plan, c spreadsheet.Cell, st *cellStyle, at place) 
 		horizontal = ""
 	}
 	if horizontal == "centerContinuous" && !at.merged {
-		for col := at.ref.Col + 1; col <= spreadsheet.MaxCols && col-at.ref.Col <= maxSpill; col++ {
+		for col := at.ref.Column + 1; col <= spreadsheet.MaxColumns && col-at.ref.Column <= maxSpill; col++ {
 			n := p.s.CellAt(at.ref.Row, col)
 			if n.Type() != spreadsheet.Empty || p.merged(at.ref.Row, col) >= 0 ||
 				b.style(n.StyleIndex()).Alignment.Horizontal != "centerContinuous" {
@@ -519,7 +519,7 @@ func (b *builder) setText(p *plan, c spreadsheet.Cell, st *cellStyle, at place) 
 		paragraph.Align = layout.AlignDistribute
 	}
 
-	out := &cellText{first: at.ref.Col, last: at.ref.Col + at.cols - 1, right: at.width, width: full}
+	out := &cellText{first: at.ref.Column, last: at.ref.Column + at.cols - 1, right: at.width, width: full}
 	var height layout.Length
 	switch {
 	case turned && !stack:
@@ -567,7 +567,7 @@ func (b *builder) setText(p *plan, c spreadsheet.Cell, st *cellStyle, at place) 
 		}
 	}
 	if at.cols > 1 && !at.merged {
-		out.last = at.ref.Col + at.cols - 1
+		out.last = at.ref.Column + at.cols - 1
 	}
 	dy := at.height - height
 	switch a.Vertical {
@@ -589,7 +589,7 @@ const maxSpill = 256
 // it, as far as it needs on each side.
 func (b *builder) spill(p *plan, out *cellText, at place, left, right layout.Length) {
 	free := func(col int) bool {
-		return col >= 1 && col <= spreadsheet.MaxCols && p.s.CellAt(at.ref.Row, col).Type() == spreadsheet.Empty &&
+		return col >= 1 && col <= spreadsheet.MaxColumns && p.s.CellAt(at.ref.Row, col).Type() == spreadsheet.Empty &&
 			p.merged(at.ref.Row, col) < 0
 	}
 	// On a mirrored sheet the columns after a cell are to its left.
@@ -597,11 +597,11 @@ func (b *builder) spill(p *plan, out *cellText, at place, left, right layout.Len
 	if p.mirror != 0 {
 		step = -1
 	}
-	for col := at.ref.Col - step; left > 0 && max(col-at.ref.Col, at.ref.Col-col) <= maxSpill && free(col); col -= step {
+	for col := at.ref.Column - step; left > 0 && max(col-at.ref.Column, at.ref.Column-col) <= maxSpill && free(col); col -= step {
 		w := p.widths.of(col)
 		out.left, left, out.first, out.last = out.left-w, left-w, min(out.first, col), max(out.last, col)
 	}
-	for col := at.ref.Col + step; right > 0 && max(col-at.ref.Col, at.ref.Col-col) <= maxSpill && free(col); col += step {
+	for col := at.ref.Column + step; right > 0 && max(col-at.ref.Column, at.ref.Column-col) <= maxSpill && free(col); col += step {
 		w := p.widths.of(col)
 		out.right, right, out.first, out.last = out.right+w, right-w, min(out.first, col), max(out.last, col)
 	}

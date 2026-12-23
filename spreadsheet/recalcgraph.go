@@ -147,7 +147,7 @@ func (b *builder) sheet(index int32, s *Sheet) {
 			}
 			at := Ref{int(row.num), int(row.cells[i].col)}
 			f := s.data.formula(id)
-			n := node{sheet: index, row: int32(at.Row), col: uint16(at.Col), rows: 1, cols: 1, formula: id}
+			n := node{sheet: index, row: int32(at.Row), col: uint16(at.Column), rows: 1, cols: 1, formula: id}
 			class := plainFormula
 			switch f.kind {
 			case DataTableFormula:
@@ -155,12 +155,12 @@ func (b *builder) sheet(index int32, s *Sheet) {
 				continue
 			case ArrayFormula:
 				class = arrayFormula
-				if row.ext != nil && hasAttr(row.ext.cells[uint16(at.Col)].attrs, "cm") {
+				if row.ext != nil && hasAttr(row.ext.cells[uint16(at.Column)].attrs, "cm") {
 					class = dynamicFormula
 				}
 				g, err := ParseRange(f.ref)
-				if err == nil && g.From == at && (g.To.Row-g.From.Row+1) <= calc.DefaultMaxArrayCells/(g.To.Col-g.From.Col+1) {
-					n.rows, n.cols = int32(g.To.Row-g.From.Row+1), uint16(g.To.Col-g.From.Col+1)
+				if err == nil && g.From == at && (g.To.Row-g.From.Row+1) <= calc.DefaultMaxArrayCells/(g.To.Column-g.From.Column+1) {
+					n.rows, n.cols = int32(g.To.Row-g.From.Row+1), uint16(g.To.Column-g.From.Column+1)
 				}
 			}
 			t, ok := b.kept(&n, class)
@@ -218,8 +218,8 @@ func relative(f *calc.Formula) bool {
 			if r.Shape == calc.RefCell {
 				to = from
 			}
-			found = found || !from.AbsRow && r.Shape != calc.RefColumns || !from.AbsCol && r.Shape != calc.RefRows ||
-				!to.AbsRow && r.Shape != calc.RefColumns || !to.AbsCol && r.Shape != calc.RefRows
+			found = found || !from.AbsRow && r.Shape != calc.RefColumns || !from.AbsColumn && r.Shape != calc.RefRows ||
+				!to.AbsRow && r.Shape != calc.RefColumns || !to.AbsColumn && r.Shape != calc.RefRows
 		}
 		return !found
 	})
@@ -256,13 +256,13 @@ func (b *builder) template(sheet int32, at Ref, text string, class formulaClass)
 	if scanned {
 		key = templateKey{sheet, class, string(buf)}
 	} else {
-		key = templateKey{sheet, class, f.Format(calc.R1C1(calc.Cell{Row: at.Row, Col: at.Col}), calc.Stored())}
+		key = templateKey{sheet, class, f.Format(calc.R1C1(calc.Cell{Row: at.Row, Column: at.Column}), calc.Stored())}
 		if t, ok := b.g.byText[key]; ok {
 			return t, true
 		}
 	}
 	t := &template{formula: f, origin: at, class: class, volatile: b.registry.IsVolatile(f)}
-	b.collect(t, calc.Cell{Sheet: b.sheets[sheet], Row: at.Row, Col: at.Col}, sheet, f.Root, false, map[string]bool{})
+	b.collect(t, calc.Cell{Sheet: b.sheets[sheet], Row: at.Row, Column: at.Column}, sheet, f.Root, false, map[string]bool{})
 	b.g.tmpls = append(b.g.tmpls, t)
 	b.g.byText[key] = int32(len(b.g.tmpls) - 1)
 	return b.g.byText[key], true
@@ -373,11 +373,11 @@ func (r *run) static(nd *node, yield func(depgraph.Rect)) {
 		}
 		r1, ok1 := at(p.from.Row, t.origin.Row, MaxRows, p.from.AbsRow, nd.row)
 		r2, ok2 := at(p.to.Row, t.origin.Row, MaxRows, p.to.AbsRow, nd.row)
-		c1, ok3 := at(p.from.Col, t.origin.Col, MaxCols, p.from.AbsCol, int32(nd.col))
-		c2, ok4 := at(p.to.Col, t.origin.Col, MaxCols, p.to.AbsCol, int32(nd.col))
+		c1, ok3 := at(p.from.Column, t.origin.Column, MaxColumns, p.from.AbsColumn, int32(nd.col))
+		c2, ok4 := at(p.to.Column, t.origin.Column, MaxColumns, p.to.AbsColumn, int32(nd.col))
 		switch p.shape {
 		case calc.RefRows:
-			c1, c2, ok3, ok4 = 1, MaxCols, true, true
+			c1, c2, ok3, ok4 = 1, MaxColumns, true, true
 		case calc.RefColumns:
 			r1, r2, ok1, ok2 = 1, MaxRows, true, true
 		}
@@ -390,7 +390,7 @@ func (r *run) static(nd *node, yield func(depgraph.Rect)) {
 
 // tableRect is the block a structured reference of the node names.
 func (r *run) tableRect(nd *node, n *calc.TableNode) (depgraph.Rect, bool) {
-	at := calc.Cell{Sheet: r.sheets[nd.sheet].name, Row: int(nd.row), Col: int(nd.col)}
+	at := calc.Cell{Sheet: r.sheets[nd.sheet].name, Row: int(nd.row), Column: int(nd.col)}
 	t, ok := r.w.Resolver().Table(at, n.Table)
 	sheet, known := r.byName[strings.ToLower(t.Range.Sheet)]
 	if !ok || !known {
@@ -413,10 +413,10 @@ func (r *run) tableRect(nd *node, n *calc.TableNode) (depgraph.Rect, bool) {
 	add(calc.TableData, data1, data2)
 	add(calc.TableTotals, data2+1, a.Row2)
 	add(calc.TableThisRow, int(nd.row), int(nd.row))
-	c1, c2 := a.Col1, a.Col2
+	c1, c2 := a.Column1, a.Column2
 	if n.First != "" {
 		column := func(name string) int {
-			return a.Col1 + slices.IndexFunc(t.Columns, func(c string) bool { return strings.EqualFold(c, name) })
+			return a.Column1 + slices.IndexFunc(t.Columns, func(c string) bool { return strings.EqualFold(c, name) })
 		}
 		c1 = column(n.First)
 		c2 = c1
@@ -424,7 +424,7 @@ func (r *run) tableRect(nd *node, n *calc.TableNode) (depgraph.Rect, bool) {
 			c2 = column(n.Last)
 		}
 	}
-	if last == 0 || min(c1, c2) < a.Col1 {
+	if last == 0 || min(c1, c2) < a.Column1 {
 		return depgraph.Rect{}, false
 	}
 	return depgraph.Rect{Sheet: sheet, Row1: int32(first), Row2: int32(last), Col1: uint16(min(c1, c2)), Col2: uint16(max(c1, c2))}, true
@@ -434,7 +434,7 @@ func (r *run) tableRect(nd *node, n *calc.TableNode) (depgraph.Rect, bool) {
 // 18.3.1.40).
 func (b *builder) dataTable(sheet int32, at Ref, f formula) {
 	g, err := ParseRange(f.ref)
-	if err != nil || g.From != at || g.From.Row < 2 || g.From.Col < 2 {
+	if err != nil || g.From != at || g.From.Row < 2 || g.From.Column < 2 {
 		return
 	}
 	t := dataTable{sheet: sheet, at: at, ref: g}
@@ -457,7 +457,7 @@ func (b *builder) dataTable(sheet int32, at Ref, f formula) {
 			Location: diag.Location{Sheet: b.sheets[sheet], Cell: at.String()}})
 		return
 	}
-	if cells := (g.To.Row - g.From.Row + 1) * (g.To.Col - g.From.Col + 1); cells > maxTableCells {
+	if cells := (g.To.Row - g.From.Row + 1) * (g.To.Column - g.From.Column + 1); cells > maxTableCells {
 		b.w.log.Add(diag.Defect{Code: "calc.data-table", Severity: diag.Dropped,
 			Message:  "a data table of " + strconv.Itoa(cells) + " cells is too large to fill",
 			Location: diag.Location{Sheet: b.sheets[sheet], Cell: at.String()}})

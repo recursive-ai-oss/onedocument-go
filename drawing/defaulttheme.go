@@ -29,9 +29,9 @@ func DefaultTheme() []byte {
 	w.start("fontScheme", "name", "Office")
 	for _, f := range [][2]string{{"majorFont", "Calibri Light"}, {"minorFont", "Calibri"}} {
 		w.start(f[0])
-		w.font("latin", Some(TextFont{Typeface: f[1]}))
-		w.font("ea", Some(TextFont{}))
-		w.font("cs", Some(TextFont{}))
+		w.font("latin", Set(TextFont{Typeface: f[1]}))
+		w.font("ea", Set(TextFont{}))
+		w.font("cs", Set(TextFont{}))
 		w.end()
 	}
 	w.end()
@@ -47,8 +47,8 @@ func DefaultTheme() []byte {
 	w.end()
 	w.start("lnStyleLst")
 	for _, width := range []EMU{6350, 12700, 19050} {
-		w.line("ln", Line{Width: Some(width), Cap: Some("flat"), Compound: Some("sng"), Align: Some("ctr"),
-			Fill: placeholder, Dash: Some("solid"), Join: Some("miter"), MiterLimit: Some(Percentage(800000))})
+		w.line("ln", Line{Width: Set(width), Cap: Set("flat"), Compound: Set("sng"), Align: Set("ctr"),
+			Fill: placeholder, Dash: Set("solid"), Join: Set("miter"), MiterLimit: Set(Percentage(800000))})
 	}
 	w.end()
 	w.start("effectStyleLst")

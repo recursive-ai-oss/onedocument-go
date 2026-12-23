@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 
+	"recursiveai.org/go/onedocument/internal/stop"
+
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/drawing"
@@ -22,13 +24,14 @@ type converter struct {
 	format string
 	hidden bool
 	lists  int
+	stop   *stop.Check
 }
 
 // Convert reads the slides of p, hidden slides and shapes too if hidden is
 // set. Losses are named format+".name". numbered puts "Slide n: " before each
 // title.
-func Convert(p *presentation.Presentation, format string, hidden, numbered bool, loss *diag.LossReport) (*flow.Document, error) {
-	c := &converter{p: p, loss: loss, format: format, hidden: hidden}
+func Convert(p *presentation.Presentation, format string, hidden, numbered bool, loss *diag.LossReport, check *stop.Check) (*flow.Document, error) {
+	c := &converter{p: p, stop: check, loss: loss, format: format, hidden: hidden}
 	out := &flow.Document{}
 	props, err := p.Properties()
 	if err != nil {
@@ -81,6 +84,9 @@ func (c *converter) slide(s *presentation.Slide) (*flow.Block, error) {
 	titled := false
 	var walk func(sh *presentation.Shape, depth int)
 	walk = func(sh *presentation.Shape, depth int) {
+		if c.stop.Stopped() {
+			return
+		}
 		if sh.Hidden() && !c.hidden {
 			c.lose("hidden", diag.Omitted, "hidden shapes are not written")
 			return

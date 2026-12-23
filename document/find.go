@@ -1,6 +1,8 @@
 package document
 
 import (
+	"context"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"strings"
 	"unicode/utf8"
 
@@ -252,7 +254,19 @@ func (d *Document) Find(q textops.Query, opts ...SearchOption) ([]Hit, error) {
 // drawings and unknown markup stay where they are. Matches that cannot be
 // edited safely are listed in the report and left alone.
 func (d *Document) Replace(q textops.Query, with string, opts ...SearchOption) (textops.Report, error) {
+	return d.ReplaceContext(context.Background(), q, with, opts...)
+}
+
+// ReplaceContext is [Document.Replace], abandoned with the error of ctx when
+// ctx is done. The paragraphs and field codes dealt with by then stay
+// replaced, each of them completely, and the report lists them; the others
+// are as they were.
+func (d *Document) ReplaceContext(ctx context.Context, q textops.Query, with string, opts ...SearchOption) (textops.Report, error) {
 	var report textops.Report
+	check := stop.New(ctx)
+	if err := check.Err(); err != nil {
+		return report, err
+	}
 	m, err := q.Compile()
 	if err != nil {
 		return report, err
@@ -275,6 +289,9 @@ func (d *Document) Replace(q textops.Query, with string, opts ...SearchOption) (
 		}
 	}
 	for _, p := range paragraphs {
+		if err := check.Step(); err != nil {
+			return report, err
+		}
 		t := searchable(p)
 		matches := m.Find(t.text)
 		if len(matches) == 0 {
@@ -316,6 +333,9 @@ func (d *Document) Replace(q textops.Query, with string, opts ...SearchOption) (
 			return report, err
 		}
 		for i, n := range nodes {
+			if err := check.Step(); err != nil {
+				return report, err
+			}
 			s := instruction(n)
 			matches := m.Find(s)
 			if len(matches) == 0 {
@@ -348,7 +368,7 @@ func (d *Document) Replace(q textops.Query, with string, opts ...SearchOption) (
 			report.Items = append(report.Items, items...)
 		}
 	}
-	return report, nil
+	return report, check.Err()
 }
 
 var errUntracked = invalid("docx.untracked", "a field instruction cannot be changed as a tracked change")

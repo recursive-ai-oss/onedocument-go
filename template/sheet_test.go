@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
 	"recursiveai.org/go/onedocument/spreadsheet"
@@ -114,7 +115,7 @@ func TestWorkbookColumnsAndSheets(t *testing.T) {
 
 func TestWorkbookOverflow(t *testing.T) {
 	file := book(t, "A1", "{% for x in xs scope=column %}{{ x }}{% endfor %}")
-	_, _, err := renderBook(t, file, map[string]any{"xs": make([]int, spreadsheet.MaxCols+1)})
+	_, _, err := renderBook(t, file, map[string]any{"xs": make([]int, spreadsheet.MaxColumns+1)})
 	var e *diag.Error
 	if !errors.As(err, &e) || e.Defect.Code != "template.sheet-overflow" {
 		t.Error(err)
@@ -128,7 +129,7 @@ func TestWorkbookTextBoxAndDefects(t *testing.T) {
 	}
 	s := w.SheetAt(0)
 	// A drawing to hold a text box.
-	if err := s.AddPicture(spreadsheet.Ref{Row: 5, Col: 5}, spreadsheet.Picture{Data: []byte("x"), ContentType: "image/png",
+	if err := s.AddPicture(spreadsheet.Ref{Row: 5, Column: 5}, spreadsheet.Picture{Data: []byte("x"), ContentType: "image/png",
 		Extension: "png", Width: 9525, Height: 9525}); err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +143,7 @@ func TestWorkbookTextBoxAndDefects(t *testing.T) {
 		t.Fatal(err)
 	}
 	s = w.SheetAt(0)
-	if err := s.EditTextBoxes(func(p []markup.Node) bool {
+	if err := bridge.EditTextBoxes(s, func(p []markup.Node) bool {
 		if got := p[0].Child(p[0].NamespaceURI(), "r").Child(p[0].NamespaceURI(), "t").Text(); got != "Total 5" {
 			t.Error("text box", got)
 		}

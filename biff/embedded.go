@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/ole"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
@@ -146,7 +147,7 @@ func (e *embedded) place(b *book, z *sizes, anchor []byte) {
 		b.loss.Add("xls.embedded-object-position", diag.Approximated, diag.Location{},
 			"an embedded object begins at the corner of its first cell")
 	}
-	e.at = spreadsheet.Ref{Col: col + 1, Row: row + 1}
+	e.at = spreadsheet.Ref{Column: col + 1, Row: row + 1}
 }
 
 // addObjects puts the objects into the finished workbook.
@@ -156,7 +157,7 @@ func addObjects(w *spreadsheet.Workbook, objects []embedded) error {
 		if s == nil {
 			return formatError("xls.embedded-object", "the sheet of an object is missing")
 		}
-		if err := s.AddObject(e.at, e.object, e.width, e.height); err != nil {
+		if err := s.AddObject(e.at, e.object, drawing.EMU(e.width), drawing.EMU(e.height)); err != nil {
 			return err
 		}
 	}

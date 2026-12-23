@@ -167,7 +167,7 @@ func ExampleTable_Merge() {
 	d := document.New()
 	body, _ := d.Body()
 	t, _ := body.AddTable([][]string{{"a", "b"}, {"c", "d"}})
-	if err := t.Merge(0, 0, 0, 1); err != nil {
+	if err := t.Merge(0, 0, 1, 2); err != nil {
 		panic(err)
 	}
 	c, _ := t.Cell(0, 1)

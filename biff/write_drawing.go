@@ -65,7 +65,7 @@ func (e *exporter) drawing(s *outSheet) error {
 	}
 	if sheet := e.wb.SheetAt(index); sheet != nil {
 		for _, c := range sheet.Comments() {
-			row, col := c.Ref.Row-1, c.Ref.Col-1
+			row, col := c.Ref.Row-1, c.Ref.Column-1
 			if row > maxRow || col > maxCol {
 				e.lose("xls.grid", s.name, "", "a note past the grid is not written")
 				continue

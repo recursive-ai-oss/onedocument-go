@@ -35,7 +35,7 @@ func parsePosition(n markup.Node) (TablePosition, bool) {
 	}
 	// Word stores offsets one twip larger than they are.
 	offset := func(name string) (Twips, bool) {
-		v := twipsAttr(n, name).v
+		v := twipsAttr(n, name).Value
 		if v > 0 {
 			v--
 		}
@@ -44,8 +44,8 @@ func parsePosition(n markup.Node) (TablePosition, bool) {
 	var xZero, yZero bool
 	p.X, xZero = offset("tblpX")
 	p.Y, yZero = offset("tblpY")
-	p.LeftFromText, p.RightFromText = twipsAttr(n, "leftFromText").v, twipsAttr(n, "rightFromText").v
-	p.TopFromText, p.BottomFromText = twipsAttr(n, "topFromText").v, twipsAttr(n, "bottomFromText").v
+	p.LeftFromText, p.RightFromText = twipsAttr(n, "leftFromText").Value, twipsAttr(n, "rightFromText").Value
+	p.TopFromText, p.BottomFromText = twipsAttr(n, "topFromText").Value, twipsAttr(n, "bottomFromText").Value
 	ignored := xZero && yZero && p.XAlign == "" && p.YAlign == "" && p.HorizontalAnchor == "text" && p.VerticalAnchor != "text"
 	return p, stated && !ignored
 }

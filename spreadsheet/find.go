@@ -1,6 +1,8 @@
 package spreadsheet
 
 import (
+	"context"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"slices"
 	"strings"
 
@@ -140,7 +142,18 @@ func (w *Workbook) Find(q textops.Query, opts ...SearchOption) ([]textops.Hit, e
 // and one that other cells share, is left as it was and listed in the report.
 // Nothing is recalculated.
 func (w *Workbook) Replace(q textops.Query, with string, opts ...SearchOption) (textops.Report, error) {
+	return w.ReplaceContext(context.Background(), q, with, opts...)
+}
+
+// ReplaceContext is [Workbook.Replace], abandoned with the error of ctx when
+// ctx is done. The cells dealt with by then stay replaced, each of them
+// completely, and the report lists them; the others are as they were.
+func (w *Workbook) ReplaceContext(ctx context.Context, q textops.Query, with string, opts ...SearchOption) (textops.Report, error) {
 	var report textops.Report
+	check := stop.New(ctx)
+	if err := check.Err(); err != nil {
+		return report, err
+	}
 	m, err := q.Compile()
 	if err != nil {
 		return report, err
@@ -153,6 +166,9 @@ func (w *Workbook) Replace(q textops.Query, with string, opts ...SearchOption) (
 		return report, err
 	}
 	err = w.searchCells(c, func(cl Cell, value pooled, f formula, hasFormula bool) error {
+		if err := check.Step(); err != nil {
+			return err
+		}
 		text := value.text
 		if hasFormula {
 			if !c.formulas {
@@ -209,6 +225,9 @@ func (w *Workbook) Replace(q textops.Query, with string, opts ...SearchOption) (
 		report.Items = append(report.Items, items...)
 		return nil
 	})
+	if err == nil {
+		err = check.Err()
+	}
 	return report, err
 }
 

@@ -64,10 +64,10 @@ func ParseRunProperties(n markup.Node) RunProperties {
 		p.UnderlineColor = fillIn(u).Color
 	}
 	if r := dml(n, "rtl"); !r.IsZero() {
-		p.RightToLeft = Some(boolAttr(r, "val").Or(true))
+		p.RightToLeft = Set(boolAttr(r, "val").Or(true))
 	}
 	if h := dml(n, "hlinkClick"); !h.IsZero() {
-		p.Link = Some(Hyperlink{relAttr(h, "id"), attr(h, "action"), attr(h, "tooltip")})
+		p.Link = Set(Hyperlink{relAttr(h, "id"), attr(h, "action"), attr(h, "tooltip")})
 	}
 	return p
 }
@@ -283,27 +283,27 @@ func ParseParagraphProperties(n markup.Node) ParagraphProperties {
 	for c := range consumer.Children(n) {
 		switch dmlName(c) {
 		case "buNone":
-			p.Bullet = Some(Bullet{Kind: BulletNone})
+			p.Bullet = Set(Bullet{Kind: BulletNone})
 		case "buChar":
-			p.Bullet = Some(Bullet{Kind: BulletCharacter, Char: attr(c, "char")})
+			p.Bullet = Set(Bullet{Kind: BulletCharacter, Char: attr(c, "char")})
 		case "buAutoNum":
-			p.Bullet = Some(Bullet{Kind: BulletNumber, Numbers: attr(c, "type"), StartAt: intAttr(c, "startAt")})
+			p.Bullet = Set(Bullet{Kind: BulletNumber, Numbers: attr(c, "type"), StartAt: intAttr(c, "startAt")})
 		case "buBlip":
-			p.Bullet = Some(Bullet{Kind: BulletPicture, Picture: relAttr(dml(c, "blip"), "embed")})
+			p.Bullet = Set(Bullet{Kind: BulletPicture, Picture: relAttr(dml(c, "blip"), "embed")})
 		case "buClrTx":
-			p.BulletColor = Some(BulletColor{FollowText: true})
+			p.BulletColor = Set(BulletColor{FollowText: true})
 		case "buClr":
-			p.BulletColor = Some(BulletColor{Color: colorIn(c)})
+			p.BulletColor = Set(BulletColor{Color: colorIn(c)})
 		case "buSzTx":
-			p.BulletSize = Some(BulletSize{FollowText: true})
+			p.BulletSize = Set(BulletSize{FollowText: true})
 		case "buSzPct":
-			p.BulletSize = Some(BulletSize{Percent: pctAttr(c, "val").Or(Percent100)})
+			p.BulletSize = Set(BulletSize{Percent: pctAttr(c, "val").Or(Percent100)})
 		case "buSzPts":
-			p.BulletSize = Some(BulletSize{Points: pointsAttr(c, "val").Value})
+			p.BulletSize = Set(BulletSize{Points: pointsAttr(c, "val").Value})
 		case "buFontTx":
-			p.BulletFont = Some(BulletFont{FollowText: true})
+			p.BulletFont = Set(BulletFont{FollowText: true})
 		case "buFont":
-			p.BulletFont = Some(BulletFont{Font: textFont(c).Value})
+			p.BulletFont = Set(BulletFont{Font: textFont(c).Value})
 		case "tabLst":
 			p.Tabs = []TabStop{}
 			for t := range c.Elements() {
@@ -404,7 +404,7 @@ func (p ParagraphProperties) elements() (parts [8]string) {
 		case f.Value.FollowText:
 			w.leaf("buFontTx")
 		default:
-			w.font("buFont", Some(f.Value.Font))
+			w.font("buFont", Set(f.Value.Font))
 		}
 	})
 	build(6, func(w *xw) {
@@ -527,7 +527,7 @@ func (s TextStyles) Paragraph(direct ParagraphProperties) ParagraphProperties {
 	for i := range s {
 		out = out.Inherit(s[i].Levels[level]).Inherit(s[i].Default)
 	}
-	out.Level = Some(level)
+	out.Level = Set(level)
 	return out
 }
 

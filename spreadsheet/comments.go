@@ -193,7 +193,7 @@ func (s *Sheet) SetComment(at Ref, author, text string) error {
 	// Excel wants the comments in row order.
 	var next markup.Node
 	for _, n := range commentNodes(notes.legacy) {
-		if r, err := ParseRef(attr(n, "ref")); err == nil && (r.Row > at.Row || r.Row == at.Row && r.Col > at.Col) {
+		if r, err := ParseRef(attr(n, "ref")); err == nil && (r.Row > at.Row || r.Row == at.Row && r.Column > at.Column) {
 			next = n
 			break
 		}
@@ -275,7 +275,7 @@ func noteShape(x *xpart, at Ref) (shape, data markup.Node) {
 			continue
 		}
 		d := sh.Child(nsVMLx, "ClientData")
-		if attr(d, "ObjectType") == "Note" && vmlInt(d, "Row") == at.Row-1 && vmlInt(d, "Column") == at.Col-1 {
+		if attr(d, "ObjectType") == "Note" && vmlInt(d, "Row") == at.Row-1 && vmlInt(d, "Column") == at.Column-1 {
 			return sh, d
 		}
 	}
@@ -357,9 +357,9 @@ func (s *Sheet) addNoteShape(notes *notes, at Ref) error {
 		}
 	}
 	id := max(used+1, block*1024+1)
-	row, col := at.Row-1, at.Col-1
-	anchor := fmt.Sprintf("%d, 15, %d, 2, %d, 15, %d, 16", min(col+1, MaxCols-1), max(row-1, 0),
-		min(col+3, MaxCols-1), row+3)
+	row, col := at.Row-1, at.Column-1
+	anchor := fmt.Sprintf("%d, 15, %d, 2, %d, 15, %d, 16", min(col+1, MaxColumns-1), max(row-1, 0),
+		min(col+3, MaxColumns-1), row+3)
 	shape := `<v:shape xmlns:v="` + nsVML + `" xmlns:o="` + nsVMLo + `" xmlns:x="` + nsVMLx + `" id="_x0000_s` +
 		strconv.Itoa(id) + `" type="#` + noteTyp + `" style="position:absolute;margin-left:59.25pt;margin-top:1.5pt;` +
 		`width:108pt;height:59.25pt;z-index:1;visibility:hidden" fillcolor="#ffffe1" o:insetmode="auto">` +

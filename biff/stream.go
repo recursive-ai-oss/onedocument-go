@@ -582,7 +582,7 @@ func (rr *RowReader) step() error {
 		return nil
 	case recDimensions, recDimensions2:
 		if r1, r2, c1, c2, ok := b.dimensions(r); ok {
-			rr.dim = spreadsheet.Range{From: spreadsheet.Ref{Row: r1 + 1, Col: c1 + 1}, To: spreadsheet.Ref{Row: r2, Col: c2}}
+			rr.dim = spreadsheet.Range{From: spreadsheet.Ref{Row: r1 + 1, Column: c1 + 1}, To: spreadsheet.Ref{Row: r2, Column: c2}}
 			rr.hasDim = true
 		}
 		return nil
@@ -703,8 +703,8 @@ func (rr *RowReader) value(c *cell, to *spreadsheet.StreamCell) {
 			to.Date = time.Time{}
 		}
 	case cellShared:
-		to.Type, to.String = spreadsheet.String, rr.s.strings[c.str]
-		if to.String == "" {
+		to.Type, to.Shared = spreadsheet.String, rr.s.strings[c.str]
+		if to.Shared == "" {
 			to.Bytes = []byte{}
 		}
 	case cellBool:
@@ -729,7 +729,7 @@ func (rr *RowReader) formula(c *cell, to *spreadsheet.StreamCell) error {
 	b.current, b.formulaText = rr.idx, rr.formulaText
 	defer func() { rr.formulaText, b.current = b.formulaText, -1 }()
 	rgce := c.formula.rgce
-	origin := calc.Cell{Row: c.row + 1, Col: c.col + 1}
+	origin := calc.Cell{Row: c.row + 1, Column: c.col + 1}
 	set := func(kind spreadsheet.FormulaKind, text string) {
 		to.HasFormula = true
 		to.Formula.Kind, to.Formula.Text = kind, []byte(text)

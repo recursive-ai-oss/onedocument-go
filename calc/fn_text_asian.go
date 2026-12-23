@@ -66,10 +66,10 @@ func phonetic(c *Call, args []Value) Value {
 		return ErrorValue(ErrorValueError)
 	}
 	a := areas[0]
-	a.Row2, a.Col2 = a.Row1, a.Col1
+	a.Row2, a.Column2 = a.Row1, a.Column1
 	v := c.cell(a)
 	if r, ok := c.Resolver().(PhoneticResolver); ok && a.Book == "" {
-		if s, ok := r.Phonetic(Cell{Sheet: a.Sheet, Row: a.Row1, Col: a.Col1}); ok {
+		if s, ok := r.Phonetic(Cell{Sheet: a.Sheet, Row: a.Row1, Column: a.Column1}); ok {
 			return textResult(s)
 		}
 	}

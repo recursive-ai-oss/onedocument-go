@@ -11,7 +11,7 @@ func r1c1(text string, at Ref) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	return f.Format(calc.R1C1(calc.Cell{Row: at.Row, Col: at.Col}), calc.Stored()), true
+	return f.Format(calc.R1C1(calc.Cell{Row: at.Row, Column: at.Column}), calc.Stored()), true
 }
 
 // checkKeys fails if two formulas share a key but not their R1C1 form.

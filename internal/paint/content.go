@@ -286,7 +286,7 @@ func (p *Painter) VML(o *Objects, shape markup.Node, box layout.Rect) {
 		s.Fill = drawing.Solid(vmlColor(attr(shape, "fillcolor"), "FFFFFF"))
 	}
 	if !off(attr(shape, "stroked")) {
-		s.Line = drawing.Line{Width: drawing.Some(drawing.EMU(9525)), Fill: drawing.Solid(vmlColor(attr(shape, "strokecolor"), "000000"))}
+		s.Line = drawing.Line{Width: drawing.Set(drawing.EMU(9525)), Fill: drawing.Solid(vmlColor(attr(shape, "strokecolor"), "000000"))}
 	}
 	if shape.LocalName() == "rect" || child(shape, "textbox") != (markup.Node{}) {
 		p.Shape(s)

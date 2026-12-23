@@ -250,7 +250,7 @@ func (c *Conversion) Properties(root markup.Node, pkg *opc.Package) error {
 	if core.IsZero() && custom.IsZero() {
 		return nil
 	}
-	p, err := docprops.Open(pkg)
+	p, err := docprops.FromPackage(pkg)
 	if err != nil {
 		return err
 	}

@@ -2,7 +2,10 @@
 package mdsheet
 
 import (
+	"context"
 	"io"
+
+	"recursiveai.org/go/onedocument/internal/stop"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/atomicfile"
@@ -20,13 +23,24 @@ import (
 // report names what was left out. Text is escaped so that it never reads as
 // markup.
 func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...markdown.WriteOption) (*diag.LossReport, error) {
+	return WriteContext(context.Background(), w, wb, opts...)
+}
+
+// WriteContext is [Write], abandoned with the error of ctx when ctx is
+// done. What w has been given by then is incomplete.
+func WriteContext(ctx context.Context, w io.Writer, wb *spreadsheet.Workbook, opts ...markdown.WriteOption) (*diag.LossReport, error) {
 	if err := unseal.Refuse(wb.Encryption(), "Markdown"); err != nil {
 		return nil, err
 	}
+	check := stop.New(ctx)
+	w = atomicfile.Writer(ctx, w)
 	c := mdwrite.NewConfig(opts)
 	loss := &diag.LossReport{}
-	text, err := sheetflow.Convert(wb, "markdown", c.IncludeHidden, loss)
+	text, err := sheetflow.Convert(wb, "markdown", c.IncludeHidden, loss, check)
 	if err != nil {
+		return nil, err
+	}
+	if err := check.Err(); err != nil {
 		return nil, err
 	}
 	if err := mdwrite.Write(w, text, c, loss); err != nil {
@@ -38,5 +52,14 @@ func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...markdown.WriteOption) 
 // WriteFile is [Write] to the file at path, which is replaced in one step and
 // only when writing succeeds.
 func WriteFile(path string, wb *spreadsheet.Workbook, opts ...markdown.WriteOption) (*diag.LossReport, error) {
-	return atomicfile.WriteReport(path, func(w io.Writer) (*diag.LossReport, error) { return Write(w, wb, opts...) })
+	return WriteFileContext(context.Background(), path, wb, opts...)
+}
+
+// WriteFileContext is [WriteFile], abandoned with the error of ctx when ctx is
+// done. An existing file is then left as it was, and no temporary file
+// remains.
+func WriteFileContext(ctx context.Context, path string, wb *spreadsheet.Workbook, opts ...markdown.WriteOption) (*diag.LossReport, error) {
+	return atomicfile.WriteReportContext(ctx, path, func(w io.Writer) (*diag.LossReport, error) {
+		return WriteContext(ctx, w, wb, opts...)
+	})
 }

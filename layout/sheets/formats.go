@@ -30,7 +30,7 @@ func (b *builder) look(p *plan, ref spreadsheet.Ref) *cellStyle {
 		return st
 	}
 	if !p.formats.Affects(ref) {
-		return b.style(p.s.CellAt(ref.Row, ref.Col).StyleIndex())
+		return b.style(p.s.CellAt(ref.Row, ref.Column).StyleIndex())
 	}
 	f := p.formats.At(ref)
 	st := b.newStyle(f.Style)
@@ -51,26 +51,26 @@ func (b *builder) formatted(p *plan, used *spreadsheet.Ref) error {
 	areas := p.formats.Areas()
 	for _, t := range p.s.Tables() {
 		if g := t.Range(); g.Valid() && slices.Contains(areas, g) {
-			used.Row, used.Col = max(used.Row, g.To.Row), max(used.Col, g.To.Col)
+			used.Row, used.Column = max(used.Row, g.To.Row), max(used.Column, g.To.Column)
 		}
 	}
 	far := *used
 	added := map[int]bool{}
 	visited := 0
 	for _, g := range areas {
-		if g.From.Col > far.Col {
+		if g.From.Column > far.Column {
 			continue
 		}
 		for row := g.From.Row; row <= min(g.To.Row, far.Row); row++ {
 			if err := b.ctx.Err(); err != nil {
 				return err
 			}
-			for col := g.From.Col; col <= min(g.To.Col, far.Col); col++ {
+			for col := g.From.Column; col <= min(g.To.Column, far.Column); col++ {
 				if visited++; visited > maxCells {
 					b.note("layout.conditional-format-limit")
 					return nil
 				}
-				ref := spreadsheet.Ref{Row: row, Col: col}
+				ref := spreadsheet.Ref{Row: row, Column: col}
 				if p.s.CellAt(row, col).Type() != spreadsheet.Empty || !b.look(p, ref).shows() {
 					continue
 				}

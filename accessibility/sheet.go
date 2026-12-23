@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
@@ -93,8 +94,8 @@ func (c *sheetCheck) sheet(s *spreadsheet.Sheet) error {
 			return
 		}
 		u.over = spreadsheet.Range{
-			From: spreadsheet.Ref{Row: min(u.over.From.Row, cell.Ref().Row), Col: min(u.over.From.Col, cell.Ref().Col)},
-			To:   spreadsheet.Ref{Row: max(u.over.To.Row, cell.Ref().Row), Col: max(u.over.To.Col, cell.Ref().Col)},
+			From: spreadsheet.Ref{Row: min(u.over.From.Row, cell.Ref().Row), Column: min(u.over.From.Column, cell.Ref().Column)},
+			To:   spreadsheet.Ref{Row: max(u.over.To.Row, cell.Ref().Row), Column: max(u.over.To.Column, cell.Ref().Column)},
 		}
 	}
 	blank := true
@@ -249,10 +250,10 @@ func (c *sheetCheck) links(s *spreadsheet.Sheet) {
 		if d := a.Range.From.Row - b.Range.From.Row; d != 0 {
 			return d
 		}
-		return a.Range.From.Col - b.Range.From.Col
+		return a.Range.From.Column - b.Range.From.Column
 	})
 	for _, h := range links {
-		cell := s.CellAt(h.Range.From.Row, h.Range.From.Col)
+		cell := s.CellAt(h.Range.From.Row, h.Range.From.Column)
 		value := cell.Value()
 		text := value.Text
 		switch value.Type {
@@ -273,7 +274,7 @@ func (c *sheetCheck) links(s *spreadsheet.Sheet) {
 func (c *sheetCheck) drawings(s *spreadsheet.Sheet) (drawn bool, err error) {
 	strict := c.wb.Package().Strict()
 	drawing := -1
-	err = s.EditDrawings(func(root markup.Node) bool {
+	err = bridge.EditDrawings(s, func(root markup.Node) bool {
 		drawing++
 		var walk func(n markup.Node)
 		walk = func(n markup.Node) {
@@ -346,7 +347,7 @@ func onDrawing(s *spreadsheet.Sheet, drawing int, found markup.Node) nodeEdit {
 		place := placeOf(found)
 		var failed error
 		at := -1
-		err := s.EditDrawings(func(root markup.Node) bool {
+		err := bridge.EditDrawings(s, func(root markup.Node) bool {
 			if at++; at != drawing {
 				return false
 			}

@@ -177,10 +177,10 @@ func (t *ThemeColors) SheetThemeColor(index int) (RGB, bool) {
 	return t.RGB(s)
 }
 
-// WordThemeColor returns the colour of a word processing w:themeColor value
+// DocumentThemeColor returns the colour of a word processing w:themeColor value
 // ("accent1", "dark2", "text1", "background1", …) before its tint or shade.
 // ECMA-376 Part 1, 17.18.97.
-func (t *ThemeColors) WordThemeColor(name string, m ColorMap) (RGB, bool) {
+func (t *ThemeColors) DocumentThemeColor(name string, m ColorMap) (RGB, bool) {
 	if i := slices.Index([]string{"background1", "text1", "background2", "text2"}, name); i >= 0 {
 		return t.RGB(m[i])
 	}

@@ -71,12 +71,12 @@ type ErrorLit struct {
 	Cells *RefNode
 }
 
-// ArrayLit is an array constant such as {1,2;3,4}. Elems holds Rows*Cols
+// ArrayLit is an array constant such as {1,2;3,4}. Elems holds Rows*Columns
 // literals row by row, each a *NumberLit, *TextLit, *BoolLit or *ErrorLit.
 type ArrayLit struct {
 	Pos
-	Rows, Cols int
-	Elems      []Node
+	Rows, Columns int
+	Elems         []Node
 }
 
 // MissingNode is an argument left empty, as the second one in F(1,,3).
@@ -97,12 +97,12 @@ type SheetSpec struct {
 // IsZero reports whether the spec names no workbook and no sheet.
 func (s SheetSpec) IsZero() bool { return s == SheetSpec{} }
 
-// CellRef is one corner of a reference. Row and Col are numbered from 1 and
+// CellRef is one corner of a reference. Row and Column are numbered from 1 and
 // are always the position referred to from where the formula sits; the Abs
 // flags say which parts stay put when the formula is copied.
 type CellRef struct {
-	Row, Col       int
-	AbsRow, AbsCol bool
+	Row, Column       int
+	AbsRow, AbsColumn bool
 }
 
 // RefShape says which form a reference has.

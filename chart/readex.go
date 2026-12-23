@@ -206,10 +206,10 @@ func (r *reader) layoutProperties(g *Group, pr markup.Node) {
 		g.BinCount = int(min(v, 10000))
 	}
 	if v, ok := number(attr(b, "underflow")); ok {
-		g.Underflow = drawing.Some(v)
+		g.Underflow = drawing.Set(v)
 	}
 	if v, ok := number(attr(b, "overflow")); ok {
-		g.Overflow = drawing.Some(v)
+		g.Overflow = drawing.Set(v)
 	}
 }
 
@@ -331,7 +331,7 @@ func (r *reader) extendedAxis(n markup.Node) *Axis {
 		to   *drawing.Opt[float64]
 	}{{"min", &a.Min}, {"max", &a.Max}, {"majorUnit", &a.MajorUnit}, {"minorUnit", &a.MinorUnit}} {
 		if v, ok := number(attr(scaling, f.name)); ok {
-			*f.to = drawing.Some(v)
+			*f.to = drawing.Set(v)
 		}
 	}
 	if g := xc(n, "majorGridlines"); !g.IsZero() {

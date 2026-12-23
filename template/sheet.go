@@ -10,7 +10,9 @@ import (
 	"unicode/utf8"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
@@ -151,7 +153,7 @@ func (b *sheetBinder) bind(index int, s *spreadsheet.Sheet) {
 	}
 	paragraph := 0
 	// A drawing that cannot be read is left as it is.
-	_ = s.EditTextBoxes(func(list []markup.Node) bool {
+	_ = bridge.EditTextBoxes(s, func(list []markup.Node) bool {
 		for _, p := range list {
 			u := &node{unit: true, loc: diag.Location{Sheet: name}, ref: &boundBox{paragraph}, keep: true}
 			paragraph++
@@ -174,7 +176,7 @@ func (b *sheetBinder) bind(index int, s *spreadsheet.Sheet) {
 	bs.columns = columns
 	line := func(r spreadsheet.Ref) int {
 		if columns {
-			return r.Col
+			return r.Column
 		}
 		return r.Row
 	}
@@ -462,7 +464,7 @@ func (b *sheetBinder) write(r *run, wb *spreadsheet.Workbook, c *sheetCopy) erro
 	}
 	limit, size := spreadsheet.MaxRows, int64(0)
 	if bs.columns {
-		limit = spreadsheet.MaxCols
+		limit = spreadsheet.MaxColumns
 	}
 	layout := make([]spreadsheet.Stretch, 0, len(axis))
 	blocks := map[*block]int{}
@@ -505,7 +507,7 @@ func (b *sheetBinder) write(r *run, wb *spreadsheet.Workbook, c *sheetCopy) erro
 		}
 		moved := func(at spreadsheet.Ref) spreadsheet.Ref {
 			if bs.columns {
-				at.Col = places[i]
+				at.Column = places[i]
 			} else {
 				at.Row = places[i]
 			}
@@ -576,7 +578,7 @@ func typed(u *node, pieces []piece) (piece, bool) {
 
 // cell writes what a tagged cell came to; o is nil when a block left it out.
 func (b *sheetBinder) cell(r *run, s *spreadsheet.Sheet, at spreadsheet.Ref, u *node, o *out) error {
-	c := s.CellAt(at.Row, at.Col)
+	c := s.CellAt(at.Row, at.Column)
 	if o == nil {
 		return c.Clear()
 	}
@@ -676,7 +678,7 @@ func (b *sheetBinder) picture(r *run, s *spreadsheet.Sheet, at spreadsheet.Ref, 
 	}
 	cx, cy := image.size(opts)
 	return s.AddPicture(at, spreadsheet.Picture{Data: image.data, ContentType: image.contentType, Extension: image.ext,
-		Width: cx, Height: cy, Description: p.opts["alt"]})
+		Width: drawing.EMU(cx), Height: drawing.EMU(cy), Description: p.opts["alt"]})
 }
 
 // others writes headers, footers and text boxes.
@@ -706,7 +708,7 @@ func (b *sheetBinder) others(r *run, s *spreadsheet.Sheet, bs *boundSheet, rende
 	}
 	paragraph := 0
 	var failed error
-	err := s.EditTextBoxes(func(list []markup.Node) bool {
+	err := bridge.EditTextBoxes(s, func(list []markup.Node) bool {
 		changed := false
 		for _, p := range list {
 			u := boxes[paragraph]

@@ -132,7 +132,7 @@ type cellPos struct {
 func (t Table) info() *tableInfo {
 	return t.d.current().tables.get(t.node, func() *tableInfo {
 		direct := t.Direct()
-		ti := &tableInfo{style: t.d.tableStyle(direct.Style.v), grid: t.Logical(), cells: map[markup.Node]cellPos{}}
+		ti := &tableInfo{style: t.d.tableStyle(direct.Style.Value), grid: t.Logical(), cells: map[markup.Node]cellPos{}}
 		ti.props.overlay(ti.style.base.table)
 		if w := ti.style.parts[wholeTable]; w != nil {
 			ti.props.overlay(w.table)
@@ -223,7 +223,7 @@ func (d *Document) cellLayers(tc markup.Node) *chain {
 }
 
 func (d *Document) border(o Opt[Border]) Border {
-	b := o.v
+	b := o.Value
 	b.Color.Value = d.colors().color(b.Color)
 	return b
 }
@@ -233,8 +233,8 @@ func (t Table) Format() TableFormat {
 	ti := t.info()
 	p := ti.props
 	f := TableFormat{
-		Width: p.Width.Or(Width{Type: "auto"}), Alignment: p.Alignment.v, Indent: p.Indent.v,
-		CellSpacing: p.CellSpacing.v, FixedLayout: p.FixedLayout.v, RightToLeft: p.RightToLeft.v, Look: ti.look,
+		Width: p.Width.Or(Width{Type: "auto"}), Alignment: p.Alignment.Value, Indent: p.Indent.Value,
+		CellSpacing: p.CellSpacing.Value, FixedLayout: p.FixedLayout.Value, RightToLeft: p.RightToLeft.Value, Look: ti.look,
 	}
 	// Word reads a width of nothing, or of "nil", as automatic
 	// ([MS-OI29500] 2.1.166).
@@ -244,8 +244,8 @@ func (t Table) Format() TableFormat {
 	if t.floats() {
 		f.Position = p.Position
 	}
-	f.NoOverlap = p.NoOverlap.v
-	if s := t.d.styleRef(p.Style.v, TableStyle); s != nil {
+	f.NoOverlap = p.NoOverlap.Value
+	if s := t.d.styleRef(p.Style.Value, TableStyle); s != nil {
 		f.StyleID = s.id
 	}
 	for i, dst := range []*Border{&f.BorderTop, &f.BorderLeft, &f.BorderBottom, &f.BorderRight, &f.BorderInsideHorizontal, &f.BorderInsideVertical} {
@@ -302,8 +302,8 @@ func (c Cell) Format() CellFormat {
 	f := CellFormat{
 		Width:     cell.Width.Or(Width{Type: "auto"}),
 		BorderTop: c.d.border(borders[0]), BorderLeft: c.d.border(borders[1]), BorderBottom: c.d.border(borders[2]), BorderRight: c.d.border(borders[3]),
-		MarginTop: margins.Top.v, MarginLeft: margins.Left.v, MarginBottom: margins.Bottom.v, MarginRight: margins.Right.v,
-		VerticalAlign: cell.VerticalAlign.Or("top"), TextDirection: cell.TextDirection.Or("lrTb"), NoWrap: cell.NoWrap.v,
+		MarginTop: margins.Top.Value, MarginLeft: margins.Left.Value, MarginBottom: margins.Bottom.Value, MarginRight: margins.Right.Value,
+		VerticalAlign: cell.VerticalAlign.Or("top"), TextDirection: cell.TextDirection.Or("lrTb"), NoWrap: cell.NoWrap.Value,
 	}
 	shade := table.Shading
 	over(&shade, cell.Shading)

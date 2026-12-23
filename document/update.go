@@ -1,6 +1,8 @@
 package document
 
 import (
+	"context"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"slices"
 	"strconv"
 	"strings"
@@ -67,6 +69,7 @@ const (
 const tocMark = "_Toc"
 
 type updater struct {
+	stop   *stop.Check
 	d      *Document
 	opts   UpdateOptions
 	report UpdateReport
@@ -112,7 +115,19 @@ type updater struct {
 // [UpdateOptions.Paginate] when it lists page numbers, and is otherwise left as
 // it is and listed in the report.
 func (d *Document) UpdateFields(opts UpdateOptions) (UpdateReport, error) {
-	u := &updater{d: d, opts: opts, skipped: map[markup.Node]bool{}}
+	return d.UpdateFieldsContext(context.Background(), opts)
+}
+
+// UpdateFieldsContext is [Document.UpdateFields], abandoned with the error of
+// ctx when ctx is done. The fields updated by then keep their new results,
+// the report names what was done, and the rest is as it was.
+// [UpdateOptions.Paginate] is not interrupted.
+func (d *Document) UpdateFieldsContext(ctx context.Context, opts UpdateOptions) (UpdateReport, error) {
+	check := stop.New(ctx)
+	if err := check.Err(); err != nil {
+		return UpdateReport{}, err
+	}
+	u := &updater{stop: check, d: d, opts: opts, skipped: map[markup.Node]bool{}}
 	// Later steps read what earlier ones wrote: captions, then the tables of
 	// contents that list them, then what refers to either, then page numbers.
 	for _, step := range []func() error{u.sequences, u.tables, u.values, u.pageFields} {
@@ -120,7 +135,7 @@ func (d *Document) UpdateFields(opts UpdateOptions) (UpdateReport, error) {
 			return u.report, err
 		}
 	}
-	return u.report, nil
+	return u.report, check.Err()
 }
 
 func (u *updater) skip(f *Field) {
@@ -215,6 +230,9 @@ func (u *updater) sequences() error {
 	var at []*Field
 	var values []string
 	for _, f := range fields {
+		if err := u.stop.Step(); err != nil {
+			return err
+		}
 		if f.Type() != "SEQ" {
 			continue
 		}
@@ -328,6 +346,9 @@ func (u *updater) tables() error {
 	// What the engine read is out of date once a table of contents is rebuilt.
 	defer func() { u.cached = nil }()
 	for i := 0; i < maxTOCs; i++ {
+		if err := u.stop.Err(); err != nil {
+			return err
+		}
 		fields, err := u.open()
 		if err != nil {
 			return err
@@ -364,6 +385,9 @@ func (u *updater) entries(spec tocSpec) ([]tocEntry, error) {
 	captioned := map[markup.Node]bool{}
 	begins, ends := map[markup.Node]bool{}, map[markup.Node]bool{}
 	for _, f := range fields {
+		if u.stop.Stopped() {
+			break
+		}
 		switch f.Type() {
 		case "SEQ":
 			if a := f.Code().Arguments; spec.caption != "" && len(a) > 0 && strings.EqualFold(a[0], spec.caption) {

@@ -246,9 +246,9 @@ func (f FontReference) TextStyle() ListStyle {
 		p.DefaultRun.Fill = Solid(f.Color)
 	}
 	if code := map[string]string{"major": "+mj-", "minor": "+mn-"}[f.Index]; code != "" {
-		p.DefaultRun.Latin = Some(TextFont{Typeface: code + "lt"})
-		p.DefaultRun.EastAsian = Some(TextFont{Typeface: code + "ea"})
-		p.DefaultRun.ComplexScript = Some(TextFont{Typeface: code + "cs"})
+		p.DefaultRun.Latin = Set(TextFont{Typeface: code + "lt"})
+		p.DefaultRun.EastAsian = Set(TextFont{Typeface: code + "ea"})
+		p.DefaultRun.ComplexScript = Set(TextFont{Typeface: code + "cs"})
 	}
 	return ListStyle{Default: p}
 }
@@ -383,16 +383,16 @@ func (r *Resolver) Shape(sources ...ShapeSource) Shape {
 		}
 		if !out.Scene.Set {
 			if v, ok := props.Scene3D(); ok {
-				out.Scene = Some(v)
+				out.Scene = Set(v)
 			} else {
 				out.Scene = themeScene
 			}
 		}
 		if !out.ThreeD.Set {
 			if v, ok := props.Shape3D(); ok {
-				out.ThreeD = Some(v.Resolve(ctx))
+				out.ThreeD = Set(v.Resolve(ctx))
 			} else if theme3D.Set {
-				out.ThreeD = Some(theme3D.Value.Resolve(r.Colors(themeColor)))
+				out.ThreeD = Set(theme3D.Value.Resolve(r.Colors(themeColor)))
 			}
 		}
 		if out.Font.Index == "" && !out.Font.Color.IsSet() {

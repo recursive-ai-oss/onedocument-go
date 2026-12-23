@@ -1,9 +1,7 @@
 package document
 
 import (
-	"crypto"
 	"encoding/base64"
-	"io"
 	"strings"
 
 	"recursiveai.org/go/onedocument/markup"
@@ -22,7 +20,7 @@ type Protection struct {
 	// Formatting restricts formatting to the styles that are not locked.
 	Formatting bool
 	// HasPassword reports that switching the restriction off asks for a
-	// password; see [Document.CheckProtectionPassword].
+	// password; see [Document.CheckPassword].
 	HasPassword bool
 }
 
@@ -33,22 +31,6 @@ type WriteProtection struct {
 	Recommended bool
 	// HasPassword reports that writing asks for a password.
 	HasPassword bool
-}
-
-// ProtectOptions are the choices that go with a protection.
-type ProtectOptions struct {
-	// Password, when not empty, is asked for to switch the protection off.
-	// Only its first 15 characters count in a Transitional document, as in
-	// Word.
-	Password string
-	// Formatting also restricts formatting to unlocked styles.
-	Formatting bool
-	// Random supplies the salt of the password; nil is crypto/rand.Reader.
-	Random io.Reader
-	// Hash and SpinCount choose how the password is hashed; zero values are
-	// SHA-512 and 100,000 iterations.
-	Hash      crypto.Hash
-	SpinCount int
 }
 
 func (d *Document) settingsRoot() markup.Node { return d.secondary("settings", "settings") }
@@ -77,20 +59,26 @@ func (d *Document) Protection() (Protection, bool) {
 	return Protection{Edit: edit, Enforced: flagAttr(n, "enforcement"), Formatting: flagAttr(n, "formatting"), HasPassword: hasHash(n)}, true
 }
 
-// Protect restricts editing to what edit names ("readOnly", "comments",
-// "trackedChanges", "forms", or "none" with Formatting) and switches the
-// restriction on, replacing any there was.
-func (d *Document) Protect(edit string, opts ProtectOptions) error {
-	switch edit {
+// Protect restricts editing to what p.Edit names ("readOnly", "comments",
+// "trackedChanges", "forms", or "none" with p.Formatting) and switches the
+// restriction on, replacing any there was. p.Formatting also restricts
+// formatting to unlocked styles; p.Enforced and p.HasPassword are ignored.
+//
+// A password that is not "" is asked for to switch the protection off. Only its
+// first 15 characters count in a Transitional document, as in Word. It is
+// hashed with SHA-512, 100,000 iterations and a salt from crypto/rand unless
+// the options of [officecrypt.NewPasswordHash] say otherwise.
+func (d *Document) Protect(password string, p Protection, opts ...officecrypt.Option) error {
+	switch p.Edit {
 	case "readOnly", "comments", "trackedChanges", "forms", "none":
 	default:
-		return invalid("docx.protection", "no such restriction: "+edit)
+		return invalid("docx.protection", "no such restriction: "+p.Edit)
 	}
-	a := []string{"edit", edit, "enforcement", "1"}
-	if opts.Formatting {
+	a := []string{"edit", p.Edit, "enforcement", "1"}
+	if p.Formatting {
 		a = append(a, "formatting", "1")
 	}
-	return d.setProtected("documentProtection", a, opts.Password, opts.Random, officecrypt.WithHash(opts.Hash), officecrypt.WithSpinCount(opts.SpinCount))
+	return d.setProtected("documentProtection", a, password, opts...)
 }
 
 // Unprotect removes the editing restriction.
@@ -107,7 +95,7 @@ func (d *Document) WriteProtection() (WriteProtection, bool) {
 
 // SetWriteProtection asks applications to open the document read only: by
 // recommendation, unless a password is given to write it.
-func (d *Document) SetWriteProtection(recommended bool, password string, random io.Reader, opts ...officecrypt.Option) error {
+func (d *Document) SetWriteProtection(recommended bool, password string, opts ...officecrypt.Option) error {
 	var a []string
 	if recommended {
 		a = []string{"recommended", "1"}
@@ -115,7 +103,7 @@ func (d *Document) SetWriteProtection(recommended bool, password string, random 
 	if !recommended && password == "" {
 		return d.removeSetting("writeProtection")
 	}
-	return d.setProtected("writeProtection", a, password, random, opts...)
+	return d.setProtected("writeProtection", a, password, opts...)
 }
 
 func (d *Document) removeSetting(local string) error {
@@ -131,11 +119,8 @@ func (d *Document) removeSetting(local string) error {
 
 // setProtected writes a protection element with the hash of the password, in
 // the attributes Word writes for the conformance class of the document.
-func (d *Document) setProtected(local string, a []string, password string, random io.Reader, opts ...officecrypt.Option) error {
+func (d *Document) setProtected(local string, a []string, password string, opts ...officecrypt.Option) error {
 	if password != "" {
-		if random != nil {
-			opts = append(opts, officecrypt.WithRandom(random))
-		}
 		b64 := base64.StdEncoding.EncodeToString
 		if d.pkg.Strict() {
 			h, err := officecrypt.NewPasswordHash(password, opts...)
@@ -144,7 +129,7 @@ func (d *Document) setProtected(local string, a []string, password string, rando
 			}
 			a = append(a, "algorithmName", h.Algorithm, "hashValue", b64(h.Value), "saltValue", b64(h.Salt), "spinCount", itoa(h.SpinCount))
 		} else {
-			h, err := officecrypt.NewWordPasswordHash(password, opts...)
+			h, err := officecrypt.NewDocumentPasswordHash(password, opts...)
 			if err != nil {
 				return err
 			}
@@ -165,14 +150,14 @@ func (d *Document) setProtected(local string, a []string, password string, rando
 	return replaceChild(root, settingsOrder, local, writer(root).el(local, "", a...))
 }
 
-// CheckProtectionPassword reports whether password switches the editing
-// restriction off: nil if it does, an error matching [diag.ErrPassword] if not.
-func (d *Document) CheckProtectionPassword(password string) error {
+// CheckPassword reports whether password switches the editing restriction off:
+// nil if it does or no password is set, an error matching [diag.ErrPassword] if
+// not.
+func (d *Document) CheckPassword(password string) error {
 	return d.checkPassword("documentProtection", password)
 }
 
-// CheckWritePassword is [Document.CheckProtectionPassword] for the write
-// protection.
+// CheckWritePassword is [Document.CheckPassword] for the write protection.
 func (d *Document) CheckWritePassword(password string) error {
 	return d.checkPassword("writeProtection", password)
 }
@@ -180,7 +165,7 @@ func (d *Document) CheckWritePassword(password string) error {
 func (d *Document) checkPassword(local, password string) error {
 	n := child(d.settingsRoot(), local)
 	if !hasHash(n) {
-		return invalid("docx.no-password", "no password is set")
+		return nil
 	}
 	decode := func(name string) []byte {
 		b, _ := base64.StdEncoding.DecodeString(strings.TrimSpace(attrS(n, name)))
@@ -196,7 +181,7 @@ func (d *Document) checkPassword(local, password string) error {
 		return h.Verify(password, lim)
 	}
 	h := officecrypt.PasswordHash{Algorithm: officecrypt.HashAlgorithmName(number("cryptAlgorithmSid")), Salt: decode("salt"), Value: decode("hash"), SpinCount: number("cryptSpinCount")}
-	return h.VerifyWord(password, lim)
+	return h.VerifyDocument(password, lim)
 }
 
 // Permission is a stretch of a protected document that some may still edit

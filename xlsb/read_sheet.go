@@ -38,14 +38,14 @@ func (f *fields) sqref() (string, calc.Cell) {
 	n := f.u32()
 	if n > len(f.b)/16 {
 		f.bad = true
-		return "A1", calc.Cell{Row: 1, Col: 1}
+		return "A1", calc.Cell{Row: 1, Column: 1}
 	}
 	var out []byte
-	first := calc.Cell{Row: 1, Col: 1}
+	first := calc.Cell{Row: 1, Column: 1}
 	for i := range n {
 		r := f.rfx()
 		if i == 0 && r.valid() {
-			first = calc.Cell{Row: r.r1 + 1, Col: r.c1 + 1}
+			first = calc.Cell{Row: r.r1 + 1, Column: r.c1 + 1}
 		}
 		if i > 0 {
 			out = append(out, ' ')
@@ -464,9 +464,9 @@ func (s *sheetReader) cellFormula(c *pendingCell, flags int, rgce, extra []byte)
 	if flags&2 != 0 {
 		c.fAttrs = []string{"ca", "1"}
 	}
-	at := calc.Cell{Row: s.row + 1, Col: c.col + 1}
+	at := calc.Cell{Row: s.row + 1, Column: c.col + 1}
 	if row, col, ok := tokens.ParseExp(tokens.XLSB, rgce, extra); ok {
-		anchor := calc.Cell{Row: row, Col: col}
+		anchor := calc.Cell{Row: row, Column: col}
 		if g, ok := s.groups[anchor]; ok {
 			// The other cells of an array formula hold only values.
 			if g.shared {
@@ -508,7 +508,7 @@ func (s *sheetReader) groupFormula(typ int, f *fields) {
 	}
 	rgce := f.take(f.u32())
 	extra := f.take(f.u32())
-	at := calc.Cell{Row: s.row + 1, Col: s.cell.col + 1}
+	at := calc.Cell{Row: s.row + 1, Column: s.cell.col + 1}
 	use := tokens.SharedUse
 	if typ == rtArrFmla {
 		use = tokens.ArrayUse

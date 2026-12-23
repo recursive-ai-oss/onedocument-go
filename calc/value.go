@@ -9,8 +9,8 @@ import (
 const (
 	// MaxRows is the number of rows of a sheet.
 	MaxRows = 1048576
-	// MaxCols is the number of columns of a sheet (column XFD).
-	MaxCols = 16384
+	// MaxColumns is the number of columns of a sheet (column XFD).
+	MaxColumns = 16384
 	// MaxTextLength is the longest text a value may hold, counted in UTF-16
 	// code units. An operation that would build a longer text gives #VALUE!.
 	MaxTextLength = 32767
@@ -278,8 +278,8 @@ func ArrayOf(cols int, values ...Value) *Array {
 // Rows returns the number of rows.
 func (a *Array) Rows() int { return a.rows }
 
-// Cols returns the number of columns.
-func (a *Array) Cols() int { return a.cols }
+// Columns returns the number of columns.
+func (a *Array) Columns() int { return a.cols }
 
 // At returns the element at row r and column c. It panics when out of range.
 func (a *Array) At(r, c int) Value {

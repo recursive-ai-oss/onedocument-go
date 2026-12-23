@@ -111,8 +111,8 @@ type source struct {
 }
 
 func (c *Call) source(v Value) (source, ErrorCode) {
-	if areas := v.Areas(); len(areas) == 1 && areas[0].Rows() < MaxRows && areas[0].Cols() < MaxCols {
-		return source{v: v, rows: areas[0].Rows(), cols: areas[0].Cols()}, 0
+	if areas := v.Areas(); len(areas) == 1 && areas[0].Rows() < MaxRows && areas[0].Columns() < MaxColumns {
+		return source{v: v, rows: areas[0].Rows(), cols: areas[0].Columns()}, 0
 	}
 	v = c.Value(v)
 	switch v.kind {
@@ -135,8 +135,8 @@ func (s source) at(r, k int) Value {
 		return s.v.Array().At(r, k)
 	case KindReference:
 		a := s.v.Areas()[0]
-		a.Row1, a.Col1 = a.Row1+r, a.Col1+k
-		a.Row2, a.Col2 = a.Row1, a.Col1
+		a.Row1, a.Column1 = a.Row1+r, a.Column1+k
+		a.Row2, a.Column2 = a.Row1, a.Column1
 		return ReferenceValue(a)
 	}
 	return s.v
@@ -282,7 +282,7 @@ func makeArray(c *Call, args []Value) Value {
 		return ErrorValue(code)
 	}
 	// The sizes are not truncated: a fraction is refused.
-	if rows != math.Trunc(rows) || cols != math.Trunc(cols) || rows < 1 || cols < 1 || rows > MaxRows || cols > MaxCols {
+	if rows != math.Trunc(rows) || cols != math.Trunc(cols) || rows < 1 || cols < 1 || rows > MaxRows || cols > MaxColumns {
 		return ErrorValue(ErrorValueError)
 	}
 	out := c.NewArray(int(rows), int(cols))

@@ -179,7 +179,7 @@ func number(s string) (float64, bool) {
 
 func optFloat(n markup.Node, local string) drawing.Opt[float64] {
 	if v, ok := number(val(n, local)); ok {
-		return drawing.Some(v)
+		return drawing.Set(v)
 	}
 	return drawing.Opt[float64]{}
 }
@@ -197,7 +197,7 @@ func optInt(n markup.Node, local string, lo, hi int) drawing.Opt[int] {
 	if _, ok := number(val(n, local)); !ok {
 		return drawing.Opt[int]{}
 	}
-	return drawing.Some(integer(n, local, 0, lo, hi))
+	return drawing.Set(integer(n, local, 0, lo, hi))
 }
 
 func str(n markup.Node, local, def string) string {
@@ -239,14 +239,14 @@ func runProperties(f *TextFormat, p markup.Node) {
 		return
 	}
 	if v, ok := number(attr(p, "sz")); ok && v > 0 && v <= 400000 {
-		f.Size = drawing.Some(v / 100)
+		f.Size = drawing.Set(v / 100)
 	}
 	for _, b := range []struct {
 		name string
 		to   *drawing.Opt[bool]
 	}{{"b", &f.Bold}, {"i", &f.Italic}} {
 		if v := attr(p, b.name); v != "" {
-			*b.to = drawing.Some(v == "1" || v == "true")
+			*b.to = drawing.Set(v == "1" || v == "true")
 		}
 	}
 	for e := range children(p) {
@@ -272,7 +272,7 @@ func textProperties(txPr markup.Node) *TextFormat {
 	f := &TextFormat{}
 	// -60000000 is the value Office writes for "not rotated".
 	if v, ok := number(attr(ac(txPr, "bodyPr"), "rot")); ok && v >= -5400000 && v <= 5400000 {
-		f.Rotation = drawing.Some(drawing.Angle(v))
+		f.Rotation = drawing.Set(drawing.Angle(v))
 	}
 	runProperties(f, ac(ac(ac(txPr, "p"), "pPr"), "defRPr"))
 	return f
@@ -311,7 +311,7 @@ func richText(rich markup.Node, f *TextFormat) string {
 		}
 	}
 	if v, ok := number(attr(ac(rich, "bodyPr"), "rot")); ok && v >= -5400000 && v <= 5400000 {
-		f.Rotation = drawing.Some(drawing.Angle(v))
+		f.Rotation = drawing.Set(drawing.Angle(v))
 	}
 	return b.String()
 }

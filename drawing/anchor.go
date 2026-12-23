@@ -10,8 +10,8 @@ import (
 // The namespaces of the drawing anchors of word processing documents and
 // spreadsheets.
 const (
-	WordDrawingNamespace  = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
-	SheetDrawingNamespace = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+	DocumentDrawingNamespace = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+	SheetDrawingNamespace    = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
 )
 
 // ObjectProperties are the non-visual properties of a drawing object:
@@ -56,16 +56,16 @@ func SetObjectProperties(n markup.Node, p ObjectProperties) error {
 // Margins are distances at the four sides of a box.
 type Margins struct{ Left, Top, Right, Bottom EMU }
 
-// WordPosition is wp:positionH or wp:positionV: an alignment or an offset
+// DocumentPosition is wp:positionH or wp:positionV: an alignment or an offset
 // relative to a part of the page.
-type WordPosition struct {
+type DocumentPosition struct {
 	RelativeFrom string // "page", "margin", "column", "paragraph", …
 	Align        string // "left", "center", "top", …; "" when Offset is used
 	Offset       EMU
 }
 
-// WordWrap says how text flows around an anchored object.
-type WordWrap struct {
+// DocumentWrap says how text flows around an anchored object.
+type DocumentWrap struct {
 	Kind string // "none", "square", "tight", "through" or "topAndBottom"
 	Text string // the sides text flows on: "bothSides", "left", "right", "largest"
 	// Distances is the space kept from the text, where the wrap element gives
@@ -76,9 +76,9 @@ type WordWrap struct {
 	Polygon []Point
 }
 
-// WordDrawing is wp:inline or wp:anchor, the placement of an object in a
+// DocumentDrawing is wp:inline or wp:anchor, the placement of an object in a
 // document.
-type WordDrawing struct {
+type DocumentDrawing struct {
 	Inline       bool
 	Distances    Margins
 	Extent       Size
@@ -89,8 +89,8 @@ type WordDrawing struct {
 	RelativeHeight                   int64 // the order of overlapping objects
 	BehindText, Locked, LayoutInCell bool
 	AllowOverlap                     bool
-	Horizontal, Vertical             WordPosition
-	Wrap                             WordWrap
+	Horizontal, Vertical             DocumentPosition
+	Wrap                             DocumentWrap
 }
 
 const maxWrapPoints = 10000
@@ -114,7 +114,7 @@ func child(n markup.Node, space, local string) (found, holder markup.Node) {
 }
 
 func wp(n markup.Node, local string) markup.Node {
-	c, _ := child(n, WordDrawingNamespace, local)
+	c, _ := child(n, DocumentDrawingNamespace, local)
 	return c
 }
 
@@ -122,18 +122,18 @@ func margins(n markup.Node, l, t, r, b string) Margins {
 	return Margins{emuAttr(n, l).Value, emuAttr(n, t).Value, emuAttr(n, r).Value, emuAttr(n, b).Value}
 }
 
-func wordPosition(n markup.Node) WordPosition {
+func wordPosition(n markup.Node) DocumentPosition {
 	v, _ := parseEMU(wp(n, "posOffset").Text())
-	return WordPosition{attr(n, "relativeFrom"), strings.TrimSpace(wp(n, "align").Text()), v}
+	return DocumentPosition{attr(n, "relativeFrom"), strings.TrimSpace(wp(n, "align").Text()), v}
 }
 
-func wordWrap(n markup.Node) (WordWrap, markup.Node) {
+func wordWrap(n markup.Node) (DocumentWrap, markup.Node) {
 	for c := range consumer.Children(n) {
 		kind, ok := wrapElements[c.LocalName()]
-		if !ok || !c.Is(WordDrawingNamespace, c.LocalName()) {
+		if !ok || !c.Is(DocumentDrawingNamespace, c.LocalName()) {
 			continue
 		}
-		w := WordWrap{Kind: kind, Text: attr(c, "wrapText"), Distances: margins(c, "distL", "distT", "distR", "distB")}
+		w := DocumentWrap{Kind: kind, Text: attr(c, "wrapText"), Distances: margins(c, "distL", "distT", "distR", "distB")}
 		for p := range wp(c, "wrapPolygon").Elements() {
 			if len(w.Polygon) < maxWrapPoints {
 				w.Polygon = append(w.Polygon, Point{emuAttr(p, "x").Value, emuAttr(p, "y").Value})
@@ -141,17 +141,17 @@ func wordWrap(n markup.Node) (WordWrap, markup.Node) {
 		}
 		return w, c
 	}
-	return WordWrap{}, markup.Node{}
+	return DocumentWrap{}, markup.Node{}
 }
 
-// ParseWordDrawing reads wp:inline or wp:anchor; false for anything else.
-func ParseWordDrawing(n markup.Node) (WordDrawing, bool) {
-	inline := n.Is(WordDrawingNamespace, "inline")
-	if !inline && !n.Is(WordDrawingNamespace, "anchor") {
-		return WordDrawing{}, false
+// ParseDocumentDrawing reads wp:inline or wp:anchor; false for anything else.
+func ParseDocumentDrawing(n markup.Node) (DocumentDrawing, bool) {
+	inline := n.Is(DocumentDrawingNamespace, "inline")
+	if !inline && !n.Is(DocumentDrawingNamespace, "anchor") {
+		return DocumentDrawing{}, false
 	}
 	extent := wp(n, "extent")
-	d := WordDrawing{
+	d := DocumentDrawing{
 		Inline: inline, Distances: margins(n, "distL", "distT", "distR", "distB"),
 		Extent:       Size{emuAttr(extent, "cx").Value, emuAttr(extent, "cy").Value},
 		EffectExtent: margins(wp(n, "effectExtent"), "l", "t", "r", "b"),
@@ -162,7 +162,7 @@ func ParseWordDrawing(n markup.Node) (WordDrawing, bool) {
 	}
 	if boolAttr(n, "simplePos").Value {
 		p := wp(n, "simplePos")
-		d.SimplePosition = Some(Point{emuAttr(p, "x").Value, emuAttr(p, "y").Value})
+		d.SimplePosition = Set(Point{emuAttr(p, "x").Value, emuAttr(p, "y").Value})
 	}
 	v, _ := parseInt(attr(n, "relativeHeight"))
 	d.RelativeHeight = v
@@ -179,13 +179,13 @@ func Graphic(n markup.Node) markup.Node {
 	return dml(dml(n, "graphic"), "graphicData")
 }
 
-// SetWordDrawing writes the size, the placement, the wrapping and the object
+// SetDocumentDrawing writes the size, the placement, the wrapping and the object
 // properties to wp:inline or wp:anchor. Whether it is inline is not changed.
 // The wrapping is rewritten only when it differs, without its effect extent.
 // A position that differs replaces the alternatives that newer applications
 // wrote for it.
-func SetWordDrawing(n markup.Node, d WordDrawing) error {
-	was, ok := ParseWordDrawing(n)
+func SetDocumentDrawing(n markup.Node, d DocumentDrawing) error {
+	was, ok := ParseDocumentDrawing(n)
 	if !ok {
 		return errNoNode
 	}
@@ -226,7 +226,7 @@ func SetWordDrawing(n markup.Node, d WordDrawing) error {
 		}
 		return "0"
 	}
-	attrs := func(d WordDrawing) []string {
+	attrs := func(d DocumentDrawing) []string {
 		return []string{"simplePos", flag(d.SimplePosition.Set), "relativeHeight", itoa(d.RelativeHeight),
 			"behindDoc", flag(d.BehindText), "locked", flag(d.Locked), "layoutInCell", flag(d.LayoutInCell),
 			"allowOverlap", flag(d.AllowOverlap)}
@@ -249,12 +249,12 @@ func SetWordDrawing(n markup.Node, d WordDrawing) error {
 	}
 	for _, p := range []struct {
 		name     string
-		was, now WordPosition
+		was, now DocumentPosition
 	}{{"positionH", was.Horizontal, d.Horizontal}, {"positionV", was.Vertical, d.Vertical}} {
 		if p.was == p.now {
 			continue
 		}
-		_, holder := child(n, WordDrawingNamespace, p.name)
+		_, holder := child(n, DocumentDrawingNamespace, p.name)
 		if holder.IsZero() {
 			return errNoNode
 		}
@@ -278,7 +278,7 @@ func SetWordDrawing(n markup.Node, d WordDrawing) error {
 	return err
 }
 
-func wrapXML(prefix string, w WordWrap) string {
+func wrapXML(prefix string, w DocumentWrap) string {
 	name := ""
 	for element, kind := range wrapElements {
 		if kind == w.Kind {

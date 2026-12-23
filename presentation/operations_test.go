@@ -30,7 +30,7 @@ func TestProtectAndFind(t *testing.T) {
 	if p.CheckPassword("wrong") == nil {
 		t.Error("a wrong password matched")
 	}
-	if err := p.Unprotect(); err != nil || p.Protected() {
+	if err := p.Unprotect(); err != nil || p.Protected() || p.CheckPassword("any") != nil {
 		t.Error("still protected", err)
 	}
 	if hits, err := p.Find(textops.Query{Find: "nothing"}); err != nil || len(hits) != 0 {

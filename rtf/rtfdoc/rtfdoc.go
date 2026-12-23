@@ -157,6 +157,15 @@ func digest(d *document.Document) (sum [sha256.Size]byte, err error) {
 // is unchanged, and otherwise what [Write] makes of the document, with its
 // loss report.
 func (f *File) Write(w io.Writer) (*diag.LossReport, error) {
+	return f.WriteContext(context.Background(), w)
+}
+
+// WriteContext is [File.Write], abandoned with the error of ctx when ctx is
+// done. What w has been given by then is incomplete.
+func (f *File) WriteContext(ctx context.Context, w io.Writer) (*diag.LossReport, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if err := unseal.Refuse(f.Document.Encryption(), "RTF"); err != nil {
 		return nil, err
 	}
@@ -168,7 +177,7 @@ func (f *File) Write(w io.Writer) (*diag.LossReport, error) {
 		_, err = io.Copy(w, bytes.NewReader(f.source))
 		return &diag.LossReport{}, err
 	}
-	return Write(w, f.Document)
+	return WriteContext(ctx, w, f.Document)
 }
 
 func newConfig(opts []Option) config {

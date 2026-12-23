@@ -128,7 +128,7 @@ func valueOf(convert func(Value) Value) func(*Call, []Value) Value {
 		v := args[0]
 		if areas := v.Areas(); len(areas) > 0 {
 			a := areas[0]
-			a.Row2, a.Col2 = a.Row1, a.Col1
+			a.Row2, a.Column2 = a.Row1, a.Column1
 			return convert(c.cell(a))
 		}
 		return c.Lift(func(v []Value) Value { return convert(v[0]) }, v)
@@ -184,19 +184,19 @@ func (c *Call) eachCell(v Value, f func(Cell) Value) Value {
 		if a.Book != "" {
 			return ErrorValue(ErrorNA)
 		}
-		return f(Cell{Sheet: a.Sheet, Row: a.Row1 + r, Col: a.Col1 + k})
+		return f(Cell{Sheet: a.Sheet, Row: a.Row1 + r, Column: a.Column1 + k})
 	}
-	rows, cols := a.Rows(), a.Cols()
+	rows, cols := a.Rows(), a.Columns()
 	if rows == 1 && cols == 1 {
 		return at(0, 0)
 	}
-	if e := c.e.extent; e != nil && (rows == MaxRows || cols == MaxCols) {
+	if e := c.e.extent; e != nil && (rows == MaxRows || cols == MaxColumns) {
 		lastRow, lastCol := e.Extent(a.Sheet)
 		if rows == MaxRows {
 			rows = max(min(lastRow, MaxRows), 1)
 		}
-		if cols == MaxCols {
-			cols = max(min(lastCol, MaxCols), 1)
+		if cols == MaxColumns {
+			cols = max(min(lastCol, MaxColumns), 1)
 		}
 	}
 	out := c.NewArray(rows, cols)
@@ -333,7 +333,7 @@ func cellInfo(c *Call, args []Value) Value {
 	if code != 0 {
 		return ErrorValue(code)
 	}
-	a := Area{Sheet: c.at.Sheet, Row1: c.at.Row, Col1: c.at.Col}
+	a := Area{Sheet: c.at.Sheet, Row1: c.at.Row, Column1: c.at.Column}
 	given := len(args) > 1 && !args[1].missing
 	if given {
 		if args[1].kind == KindError {
@@ -345,8 +345,8 @@ func cellInfo(c *Call, args []Value) Value {
 		}
 		a = areas[0]
 	}
-	a.Row2, a.Col2 = a.Row1, a.Col1
-	cell := Cell{Sheet: a.Sheet, Row: a.Row1, Col: a.Col1}
+	a.Row2, a.Column2 = a.Row1, a.Column1
+	cell := Cell{Sheet: a.Sheet, Row: a.Row1, Column: a.Column1}
 	// A formula does not read itself.
 	content := func() Value {
 		if !given {
@@ -365,7 +365,7 @@ func cellInfo(c *Call, args []Value) Value {
 	}
 	switch strings.ToLower(kind) {
 	case "address":
-		s := "$" + ColumnName(a.Col1) + "$" + strconv.Itoa(a.Row1)
+		s := "$" + ColumnName(a.Column1) + "$" + strconv.Itoa(a.Row1)
 		if a.Book != "" || !strings.EqualFold(a.Sheet, c.at.Sheet) {
 			_, name := c.fileName()
 			if a.Book != "" {
@@ -384,7 +384,7 @@ func cellInfo(c *Call, args []Value) Value {
 	case "row":
 		return NumberValue(float64(a.Row1))
 	case "col":
-		return NumberValue(float64(a.Col1))
+		return NumberValue(float64(a.Column1))
 	case "contents":
 		v := content()
 		if v.kind == KindBlank {

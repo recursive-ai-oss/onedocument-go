@@ -70,12 +70,12 @@ func (s *Sheet) readColumns(root markup.Node) []colRun {
 					c.extra = append(c.extra, a.Name.Local, a.Value)
 				}
 			}
-			if c.min < 1 || c.max > MaxCols || c.min > c.max {
+			if c.min < 1 || c.max > MaxColumns || c.min > c.max {
 				s.defect("xlsx.column-range", diag.Dropped, "a column setting has no range of columns of the sheet", Ref{})
 				invalid = append(invalid, n)
 				continue
 			}
-			if len(out) < MaxCols {
+			if len(out) < MaxColumns {
 				out = append(out, c)
 			}
 		}
@@ -187,14 +187,14 @@ type Column struct {
 func (s *Sheet) Column(n int) Column { return Column{s, n} }
 
 func (c Column) info() colRun {
-	if !c.s.ok() || c.n < 1 || c.n > MaxCols {
+	if !c.s.ok() || c.n < 1 || c.n > MaxColumns {
 		return colRun{}
 	}
 	return c.s.columnInfo(c.n)
 }
 
 func (c Column) edit(f func(*colRun)) error {
-	if c.n < 1 || c.n > MaxCols {
+	if c.n < 1 || c.n > MaxColumns {
 		return invalid("xlsx.invalid-reference", "there is no such column")
 	}
 	if err := c.s.Load(); err != nil {

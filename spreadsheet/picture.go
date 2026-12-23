@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
 )
@@ -32,7 +33,7 @@ type Picture struct {
 	// zero a PNG, JPEG or GIF is placed at its natural size, its pixels at 96
 	// to the inch; with one zero it follows the other in the picture's
 	// proportions.
-	Width, Height int64
+	Width, Height drawing.EMU
 	// Description is the alternative text.
 	Description string
 }
@@ -60,11 +61,11 @@ func (p *Picture) size() {
 	w, h := float64(config.Width), float64(config.Height)
 	switch {
 	case p.Width == 0 && p.Height == 0:
-		p.Width, p.Height = min(int64(config.Width), most/emuPixel)*emuPixel, min(int64(config.Height), most/emuPixel)*emuPixel
+		p.Width, p.Height = drawing.EMU(min(int64(config.Width), most/emuPixel)*emuPixel), drawing.EMU(min(int64(config.Height), most/emuPixel)*emuPixel)
 	case p.Width == 0:
-		p.Width = int64(min(math.Round(float64(p.Height)*w/h), most))
+		p.Width = drawing.EMU(min(math.Round(float64(p.Height)*w/h), most))
 	default:
-		p.Height = int64(min(math.Round(float64(p.Width)*h/w), most))
+		p.Height = drawing.EMU(min(math.Round(float64(p.Width)*h/w), most))
 	}
 }
 
@@ -116,8 +117,8 @@ func (s *Sheet) AddPicture(at Ref, p Picture) error {
 		}
 		return n, min(left, size(n))
 	}
-	col, colOff := corner(at.Col, p.Width, s.columnEMU, MaxCols)
-	row, rowOff := corner(at.Row, p.Height, s.rowEMU, MaxRows)
+	col, colOff := corner(at.Column, int64(p.Width), s.columnEMU, MaxColumns)
+	row, rowOff := corner(at.Row, int64(p.Height), s.rowEMU, MaxRows)
 	marker := func(name string, col int, colOff int64, row int, rowOff int64) string {
 		return "<xdr:" + name + "><xdr:col>" + itoa(col-1) + "</xdr:col><xdr:colOff>" + strconv.FormatInt(colOff, 10) +
 			"</xdr:colOff><xdr:row>" + itoa(row-1) + "</xdr:row><xdr:rowOff>" + strconv.FormatInt(rowOff, 10) +
@@ -130,9 +131,9 @@ func (s *Sheet) AddPicture(at Ref, p Picture) error {
 	if s.wb.pkg.Strict() {
 		spaces, drawing, rel = strictSD, strictDrawing, strictRel
 	}
-	cx, cy := strconv.FormatInt(p.Width, 10), strconv.FormatInt(p.Height, 10)
+	cx, cy := strconv.FormatInt(int64(p.Width), 10), strconv.FormatInt(int64(p.Height), 10)
 	fragment := `<xdr:twoCellAnchor xmlns:xdr="` + spaces + `" xmlns:a="` + drawing + `" editAs="oneCell">` +
-		marker("from", at.Col, 0, at.Row, 0) + marker("to", col, colOff, row, rowOff) +
+		marker("from", at.Column, 0, at.Row, 0) + marker("to", col, colOff, row, rowOff) +
 		`<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="` + itoa(shapes) + `" name="Picture ` + itoa(shapes) + `" descr="` + descr.String() + `"/>` +
 		`<xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill>` +
 		`<a:blip xmlns:r="` + rel + `" r:embed="` + id + `"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>` +
@@ -232,10 +233,10 @@ func (s *Sheet) drawing() (*xpart, error) {
 	return x, nil
 }
 
-// EditTextBoxes calls f with the paragraphs (a:p elements) of the text boxes
+// editTextBoxes calls f with the paragraphs (a:p elements) of the text boxes
 // and shapes drawn on the sheet, once for each drawing that has any. When f
 // reports that it changed them, the drawing is written again.
-func (s *Sheet) EditTextBoxes(f func(paragraphs []markup.Node) (changed bool)) error {
+func (s *Sheet) editTextBoxes(f func(paragraphs []markup.Node) (changed bool)) error {
 	if err := s.Load(); err != nil {
 		return err
 	}

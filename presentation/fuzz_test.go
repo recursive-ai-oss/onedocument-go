@@ -85,8 +85,8 @@ func FuzzOpen(f *testing.F) {
 					t.Merge(0, 0, 2, 2)
 					t.InsertRow(1)
 					t.InsertColumn(0)
-					t.RemoveRow(0)
-					t.RemoveColumn(1)
+					t.DeleteRow(0)
+					t.DeleteColumn(1)
 				}
 			}
 			for sh := range s.Shapes() {

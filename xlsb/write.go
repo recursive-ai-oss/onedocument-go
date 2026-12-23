@@ -5,13 +5,14 @@ import (
 	"context"
 	"crypto/sha256"
 	"io"
-	"os"
 	"path"
-	"path/filepath"
-	"recursiveai.org/go/onedocument/internal/hubsave"
-	"recursiveai.org/go/onedocument/officecrypt"
 	"slices"
 	"strings"
+
+	"recursiveai.org/go/onedocument/internal/atomicfile"
+	"recursiveai.org/go/onedocument/internal/hubsave"
+	"recursiveai.org/go/onedocument/internal/stop"
+	"recursiveai.org/go/onedocument/officecrypt"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/bridge"
@@ -54,6 +55,7 @@ type exportName struct {
 }
 
 type exporter struct {
+	stop   *stop.Check // of a write under a context
 	x, out *opc.Package
 	origin *origin
 	lim    diag.Limits
@@ -84,9 +86,21 @@ type exporter struct {
 // be written as tokens, such as one naming a sheet that does not exist, leaves
 // its cell with the cached value and is reported as "xlsb.formula".
 func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossReport, error) {
+	return WriteContext(context.Background(), w, wb, opts...)
+}
+
+// WriteContext is [Write], abandoned with the error of ctx when ctx is
+// done. What w has been given by then is incomplete.
+func WriteContext(ctx context.Context, w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossReport, error) {
+	check := stop.New(ctx)
+	w = atomicfile.Writer(ctx, w)
 	c := newConfig(opts)
+	c.stop = check
 	pkg, loss, err := build(wb, c)
 	if err != nil {
+		return nil, err
+	}
+	if err := check.Err(); err != nil {
 		return nil, err
 	}
 	p := wb.Encryption()
@@ -96,7 +110,7 @@ func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossRep
 			p = officecrypt.NewProtection(c.password)
 		}
 	}
-	if _, err := hubsave.Write(context.Background(), w, p, false, pkg.WriteTo); err != nil {
+	if _, err := hubsave.Write(ctx, w, p, false, pkg.WriteTo); err != nil {
 		return nil, err
 	}
 	return loss, nil
@@ -105,26 +119,16 @@ func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossRep
 // WriteFile is [Write] to a file, through a temporary file that is renamed over
 // it.
 func WriteFile(name string, wb *spreadsheet.Workbook, opts ...Option) (loss *diag.LossReport, err error) {
-	f, err := os.CreateTemp(filepath.Dir(name), ".xlsb-*")
-	if err != nil {
-		return nil, err
-	}
-	defer func() {
-		if err != nil {
-			f.Close()
-			os.Remove(f.Name())
-		}
-	}()
-	if loss, err = Write(f, wb, opts...); err != nil {
-		return nil, err
-	}
-	if err = f.Chmod(0o644); err != nil {
-		return nil, err
-	}
-	if err = f.Close(); err != nil {
-		return nil, err
-	}
-	return loss, os.Rename(f.Name(), name)
+	return WriteFileContext(context.Background(), name, wb, opts...)
+}
+
+// WriteFileContext is [WriteFile], abandoned with the error of ctx when ctx is
+// done. An existing file is then left as it was, and no temporary file
+// remains.
+func WriteFileContext(ctx context.Context, name string, wb *spreadsheet.Workbook, opts ...Option) (loss *diag.LossReport, err error) {
+	return atomicfile.WriteReportContext(ctx, name, func(w io.Writer) (*diag.LossReport, error) {
+		return WriteContext(ctx, w, wb, opts...)
+	})
 }
 
 func (e *exporter) lose(code string, part, cell, message string) {
@@ -187,7 +191,7 @@ func build(wb *spreadsheet.Workbook, c config) (*opc.Package, *diag.LossReport, 
 	if err := bridge.Prepare(wb); err != nil {
 		return nil, nil, err
 	}
-	e := &exporter{x: wb.Package(), lim: c.lim, loss: &diag.LossReport{}, current: -1}
+	e := &exporter{x: wb.Package(), stop: c.stop, lim: c.lim, loss: &diag.LossReport{}, current: -1}
 	if o, ok := (*bridge.Origin(wb)).(*origin); ok {
 		out, err := o.open()
 		if err != nil {

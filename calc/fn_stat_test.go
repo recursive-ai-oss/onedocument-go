@@ -13,7 +13,7 @@ import (
 type hiddenBook struct{ *book }
 
 func (hiddenBook) RowHidden(_ string, row int) (bool, bool) { return row == 2, row == 3 }
-func (hiddenBook) IsSubtotal(c calc.Cell) bool              { return c.Col == 1 && c.Row == 5 }
+func (hiddenBook) IsSubtotal(c calc.Cell) bool              { return c.Column == 1 && c.Row == 5 }
 
 func TestSubtotalAndAggregate(t *testing.T) {
 	// A1:A6 = 1, 2, 4, 8, 16, #DIV/0!
@@ -47,7 +47,7 @@ func TestSubtotalAndAggregate(t *testing.T) {
 		`RANK(1,{1,2})`:                        "#VALUE!",
 		`ROUND(FORECAST.ETS(8,A1:A5,A1:A5),9)`: "#NUM!",
 	} {
-		if got := evalText(t, hiddenBook{b}, calc.Cell{Sheet: "Sheet1", Row: 20, Col: 3}, formula); got != want {
+		if got := evalText(t, hiddenBook{b}, calc.Cell{Sheet: "Sheet1", Row: 20, Column: 3}, formula); got != want {
 			t.Errorf("%s = %s, want %s", formula, got, want)
 		}
 	}
@@ -81,7 +81,7 @@ func TestForecastETS(t *testing.T) {
 }
 
 func TestRandomSeed(t *testing.T) {
-	at := calc.Cell{Sheet: "Sheet1", Row: 1, Col: 1}
+	at := calc.Cell{Sheet: "Sheet1", Row: 1, Column: 1}
 	draw := func(at calc.Cell, seed uint64) string {
 		return evalText(t, nil, at, "RAND()&\" \"&RAND()", calc.WithRandomSeed(seed))
 	}
@@ -89,7 +89,7 @@ func TestRandomSeed(t *testing.T) {
 	if first != draw(at, 1) {
 		t.Error("the same seed and cell give other numbers")
 	}
-	if first == draw(at, 2) || first == draw(calc.Cell{Sheet: "Sheet1", Row: 2, Col: 1}, 1) {
+	if first == draw(at, 2) || first == draw(calc.Cell{Sheet: "Sheet1", Row: 2, Column: 1}, 1) {
 		t.Error("another seed or cell gives the same numbers")
 	}
 	if got := evalText(t, nil, at, "LET(a,RAND(),b,RAND(),AND(a<>b,a>=0,a<1))"); got != "TRUE" {

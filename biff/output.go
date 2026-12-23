@@ -14,7 +14,7 @@ import (
 
 const calcName = tokens.NameUse
 
-var firstCell = calc.Cell{Row: 1, Col: 1}
+var firstCell = calc.Cell{Row: 1, Column: 1}
 
 const (
 	nsMac   = "http://schemas.microsoft.com/office/excel/2006/main"

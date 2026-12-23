@@ -44,9 +44,9 @@ func ExampleColor_Resolve() {
 	// Output: 376092
 }
 
-func ExampleWordShade() {
+func ExampleDocumentShade() {
 	// Accent 2 of the Office 2007 theme, darker by a quarter.
-	fmt.Println(drawing.WordShade(drawing.RGB{R: 0xC0, G: 0x50, B: 0x4D}, 0xBF).Hex())
+	fmt.Println(drawing.DocumentShade(drawing.RGB{R: 0xC0, G: 0x50, B: 0x4D}, 0xBF).Hex())
 	// Output: 943634
 }
 
@@ -57,14 +57,14 @@ func ExampleSheetTint() {
 
 func ExampleTextStyles() {
 	master := drawing.ListStyle{}
-	master.Levels[1].DefaultRun.Size = drawing.Some(drawing.TextPoints(2000))
-	master.Levels[1].MarginLeft = drawing.Some(drawing.EMU(457200))
+	master.Levels[1].DefaultRun.Size = drawing.Set(drawing.TextPoints(2000))
+	master.Levels[1].MarginLeft = drawing.Set(drawing.EMU(457200))
 	var shape drawing.ListStyle
-	shape.Default.DefaultRun.Bold = drawing.Some(true)
+	shape.Default.DefaultRun.Bold = drawing.Set(true)
 
-	direct := drawing.ParagraphProperties{Level: drawing.Some(1)}
+	direct := drawing.ParagraphProperties{Level: drawing.Set(1)}
 	paragraph := drawing.TextStyles{shape, master}.Paragraph(direct)
-	run := drawing.RunProperties{Italic: drawing.Some(true)}.Inherit(paragraph.DefaultRun)
+	run := drawing.RunProperties{Italic: drawing.Set(true)}.Inherit(paragraph.DefaultRun)
 	fmt.Println(paragraph.MarginLeft.Value, run.Size.Value.Points(), run.Bold.Value, run.Italic.Value)
 	// Output: 457200 20 true true
 }
@@ -73,7 +73,7 @@ func ExampleTextBody() {
 	d, _ := markup.Parse([]byte(`<p:txBody ` + ns + `><a:bodyPr/><a:p><a:r><a:t>Hello</a:t></a:r></a:p></p:txBody>`))
 	body := drawing.TextBody{Node: d.Root()}
 	p, _ := body.AddParagraph()
-	_, _ = p.AddRun("world", drawing.RunProperties{Bold: drawing.Some(true)})
+	_, _ = p.AddRun("world", drawing.RunProperties{Bold: drawing.Set(true)})
 	fmt.Printf("%q\n", body.Text())
 	// Output: "Hello\nworld"
 }
@@ -148,7 +148,7 @@ func TestOfficeThemeColors(t *testing.T) {
 		`w:bg1="dark1" w:t1="light1"/>`))
 	for name, want := range map[string]string{"text1": "FFFFFF", "background1": "000000", "dark1": "000000",
 		"accent2": "ED7D31", "hyperlink": "0563C1"} {
-		if c, ok := s.Colors.WordThemeColor(name, m); !ok || c.Hex() != want {
+		if c, ok := s.Colors.DocumentThemeColor(name, m); !ok || c.Hex() != want {
 			t.Errorf("%s = %s", name, c.Hex())
 		}
 	}
@@ -183,8 +183,8 @@ func TestTheme(t *testing.T) {
 		theme.SetFonts(true, drawing.TextFont{Typeface: "Aptos"}, drawing.TextFont{}, drawing.TextFont{}),
 		theme.SetScriptFont(true, "Jpan", "Yu Gothic"),
 		theme.SetFillStyle(2, drawing.Fill{Kind: drawing.NoFill}),
-		theme.SetLineStyle(0, drawing.Line{Width: drawing.Some(drawing.EMU(1))}),
-		theme.SetEffectStyle(1, drawing.Effects{SoftEdge: drawing.Some(drawing.EMU(5))}),
+		theme.SetLineStyle(0, drawing.Line{Width: drawing.Set(drawing.EMU(1))}),
+		theme.SetEffectStyle(1, drawing.Effects{SoftEdge: drawing.Set(drawing.EMU(5))}),
 		theme.SetBackgroundStyle(0, drawing.Solid(drawing.PresetColor("red"))),
 	}
 	for i, err := range steps {
@@ -228,7 +228,7 @@ func TestEditsKeepUnknownMarkup(t *testing.T) {
 	xf.Offset.Value.X = 9
 	for _, err := range []error{
 		props.SetTransform(xf),
-		props.SetLine(drawing.Line{Width: drawing.Some(drawing.EMU(12700)), Fill: drawing.Solid(drawing.ThemeColorRef("tx1"))}),
+		props.SetLine(drawing.Line{Width: drawing.Set(drawing.EMU(12700)), Fill: drawing.Solid(drawing.ThemeColorRef("tx1"))}),
 		props.SetFill(drawing.Fill{Kind: drawing.NoFill}),
 		props.SetEffects(drawing.Effects{Set: true}),
 		props.SetPresetGeometry("ellipse", nil),
@@ -273,14 +273,14 @@ func TestTextEdits(t *testing.T) {
 		t.Fatalf("writing back what was read changed the markup:\n%s", got)
 	}
 	rp := runs[0].Properties()
-	rp.Size, rp.Fill = drawing.Some(drawing.TextPoints(2400)), drawing.Solid(drawing.PresetColor("red"))
+	rp.Size, rp.Fill = drawing.Set(drawing.TextPoints(2400)), drawing.Solid(drawing.PresetColor("red"))
 	pp := p.Properties()
-	pp.Bullet = drawing.Some(drawing.Bullet{Kind: drawing.BulletNumber, Numbers: "arabicPeriod"})
-	pp.SpaceBefore = drawing.Some(drawing.Spacing{Points: 600, Exact: true})
-	pp.DefaultRun.Italic = drawing.Some(true)
+	pp.Bullet = drawing.Set(drawing.Bullet{Kind: drawing.BulletNumber, Numbers: "arabicPeriod"})
+	pp.SpaceBefore = drawing.Set(drawing.Spacing{Points: 600, Exact: true})
+	pp.DefaultRun.Italic = drawing.Set(true)
 	bp := body.BodyProperties()
-	bp.Anchor = drawing.Some("ctr")
-	bp.Autofit = drawing.Some(drawing.Autofit{Kind: drawing.AutofitShrink, FontScale: 90000})
+	bp.Anchor = drawing.Set("ctr")
+	bp.Autofit = drawing.Set(drawing.Autofit{Kind: drawing.AutofitShrink, FontScale: 90000})
 	for _, err := range []error{runs[0].SetProperties(rp), p.SetProperties(pp), body.SetBodyProperties(bp),
 		runs[0].SetText(" a<b ")} {
 		if err != nil {

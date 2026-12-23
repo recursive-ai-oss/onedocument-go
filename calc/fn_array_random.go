@@ -27,7 +27,7 @@ func randArray(c *Call, args []Value) Value {
 	low, high := n[2], n[3]
 	// The sizes are judged before the bounds.
 	switch {
-	case rows < 0 || cols < 0 || rows > MaxRows || cols > MaxCols:
+	case rows < 0 || cols < 0 || rows > MaxRows || cols > MaxColumns:
 		return ErrorValue(ErrorValueError)
 	case rows == 0 || cols == 0:
 		return ErrorValue(ErrorCalc)

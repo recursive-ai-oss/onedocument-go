@@ -1,6 +1,8 @@
 package presentation
 
 import (
+	"context"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"slices"
 	"strings"
 
@@ -171,7 +173,18 @@ func (p *Presentation) Find(q textops.Query, opts ...SearchOption) ([]textops.Hi
 // begins and keeps its formatting; a line feed or vertical tab in it becomes a
 // line break.
 func (p *Presentation) Replace(q textops.Query, with string, opts ...SearchOption) (textops.Report, error) {
+	return p.ReplaceContext(context.Background(), q, with, opts...)
+}
+
+// ReplaceContext is [Presentation.Replace], abandoned with the error of ctx
+// when ctx is done. The paragraphs dealt with by then stay replaced, each of
+// them completely, and the report lists them; the others are as they were.
+func (p *Presentation) ReplaceContext(ctx context.Context, q textops.Query, with string, opts ...SearchOption) (textops.Report, error) {
 	var report textops.Report
+	check := stop.New(ctx)
+	if err := check.Err(); err != nil {
+		return report, err
+	}
 	m, err := q.Compile()
 	if err != nil {
 		return report, err
@@ -181,6 +194,11 @@ func (p *Presentation) Replace(q textops.Query, with string, opts ...SearchOptio
 	}
 	parts := searchedParts(opts)
 	for _, sp := range p.searched(parts) {
+		if !sp.fallback {
+			if err := check.Step(); err != nil {
+				return report, err
+			}
+		}
 		t := paragraphText(sp.node)
 		matches := m.Find(t.text)
 		var items []textops.Replacement
@@ -205,7 +223,7 @@ func (p *Presentation) Replace(q textops.Query, with string, opts ...SearchOptio
 			report.Issues = append(report.Issues, issues...)
 		}
 	}
-	return report, nil
+	return report, check.Err()
 }
 
 type invalidText string
@@ -303,4 +321,3 @@ func replaceSegments(t paragraphRuns, start, end int, text string) error {
 }
 
 var _ textops.Extractor = (*Presentation)(nil)
-var _ textops.Normalizer = (*Presentation)(nil)

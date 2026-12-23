@@ -118,7 +118,7 @@ func (sb *sheetBuilder) group(typ uint16, f *fields) {
 // cells of an array beyond the first, or for tokens that cannot be read.
 func (b *book) cellFormula(w *xmlWriter, s *sheet, c *cell) error {
 	rgce := c.formula.rgce
-	origin := calc.Cell{Row: c.row + 1, Col: c.col + 1}
+	origin := calc.Cell{Row: c.row + 1, Column: c.col + 1}
 	if len(rgce) == 0 || rgce[0] != 0x01 && rgce[0] != 0x02 {
 		text, err := b.text(rgce, c.formula.extra, tokens.CellUse, origin)
 		if err != nil || text == "" {

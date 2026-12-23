@@ -323,7 +323,7 @@ func errorIn(v calc.Value) (calc.ErrorCode, bool) {
 	case calc.KindArray:
 		a := v.Array()
 		for i := range a.Rows() {
-			for j := range a.Cols() {
+			for j := range a.Columns() {
 				if a.At(i, j).Kind() == calc.KindError {
 					return errorIn(a.At(i, j))
 				}

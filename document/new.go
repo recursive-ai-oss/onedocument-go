@@ -191,7 +191,7 @@ func (s Styles) AddBuiltIn(name string) (Style, error) {
 		edge := Set(Border{Style: "single", Width: 4, Color: RGBColor(Auto)})
 		var borders strings.Builder
 		for _, n := range tableBorderNames {
-			borders.WriteString(t.border(n, edge.v))
+			borders.WriteString(t.border(n, edge.Value))
 		}
 		if _, err := insertOrdered(st.node, stylesOrder, "tblPr", t.el("tblPr", t.el("tblBorders", borders.String()))); err != nil {
 			return st, err

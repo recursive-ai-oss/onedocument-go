@@ -76,7 +76,7 @@ type Kind uint8
 // that more than one family reads.
 const (
 	KindUnknown Kind = iota
-	Word
+	Document
 	Spreadsheet
 	Presentation
 )
@@ -84,7 +84,7 @@ const (
 // String returns "word", "spreadsheet", "presentation" or "unknown".
 func (k Kind) String() string {
 	switch k {
-	case Word:
+	case Document:
 		return "word"
 	case Spreadsheet:
 		return "spreadsheet"
@@ -107,12 +107,12 @@ var table = [...]struct {
 	main string
 }{
 	Unknown:           {name: "unknown"},
-	DOCX:              {"docx", ooxml + "wordprocessingml.document", Word, ooxml + "wordprocessingml.document.main+xml"},
-	DOCM:              {"docm", ms + "word.document.macroEnabled.12", Word, ms + "word.document.macroEnabled.main+xml"},
-	DOTX:              {"dotx", ooxml + "wordprocessingml.template", Word, ooxml + "wordprocessingml.template.main+xml"},
-	DOTM:              {"dotm", ms + "word.template.macroEnabled.12", Word, ms + "word.template.macroEnabledTemplate.main+xml"},
-	DOC:               {"doc", "application/msword", Word, ""},
-	WordML2003:        {"xml", "application/xml", Word, ""},
+	DOCX:              {"docx", ooxml + "wordprocessingml.document", Document, ooxml + "wordprocessingml.document.main+xml"},
+	DOCM:              {"docm", ms + "word.document.macroEnabled.12", Document, ms + "word.document.macroEnabled.main+xml"},
+	DOTX:              {"dotx", ooxml + "wordprocessingml.template", Document, ooxml + "wordprocessingml.template.main+xml"},
+	DOTM:              {"dotm", ms + "word.template.macroEnabled.12", Document, ms + "word.template.macroEnabledTemplate.main+xml"},
+	DOC:               {"doc", "application/msword", Document, ""},
+	WordML2003:        {"xml", "application/xml", Document, ""},
 	XLSX:              {"xlsx", ooxml + "spreadsheetml.sheet", Spreadsheet, ooxml + "spreadsheetml.sheet.main+xml"},
 	XLSM:              {"xlsm", ms + "excel.sheet.macroEnabled.12", Spreadsheet, ms + "excel.sheet.macroEnabled.main+xml"},
 	XLTX:              {"xltx", ooxml + "spreadsheetml.template", Spreadsheet, ooxml + "spreadsheetml.template.main+xml"},
@@ -129,18 +129,18 @@ var table = [...]struct {
 	PPSM:              {"ppsm", ms + "powerpoint.slideshow.macroEnabled.12", Presentation, ms + "powerpoint.slideshow.macroEnabled.main+xml"},
 	PPAM:              {"ppam", ms + "powerpoint.addin.macroEnabled.12", Presentation, ms + "powerpoint.addin.macroEnabled.main+xml"},
 	PPT:               {"ppt", ms + "powerpoint", Presentation, ""},
-	RTF:               {"rtf", "application/rtf", Word, ""},
-	ODT:               {"odt", odf + "text", Word, ""},
+	RTF:               {"rtf", "application/rtf", Document, ""},
+	ODT:               {"odt", odf + "text", Document, ""},
 	ODS:               {"ods", odf + "spreadsheet", Spreadsheet, ""},
 	ODP:               {"odp", odf + "presentation", Presentation, ""},
-	FODT:              {"fodt", odf + "text", Word, ""},
+	FODT:              {"fodt", odf + "text", Document, ""},
 	FODS:              {"fods", odf + "spreadsheet", Spreadsheet, ""},
 	FODP:              {"fodp", odf + "presentation", Presentation, ""},
 	CSV:               {"csv", "text/csv", Spreadsheet, ""},
 	TSV:               {"tsv", "text/tab-separated-values", Spreadsheet, ""},
 	HTML:              {"html", "text/html", KindUnknown, ""},
 	Markdown:          {"md", "text/markdown", KindUnknown, ""},
-	OTT:               {"ott", odf + "text-template", Word, ""},
+	OTT:               {"ott", odf + "text-template", Document, ""},
 	OTS:               {"ots", odf + "spreadsheet-template", Spreadsheet, ""},
 	OTP:               {"otp", odf + "presentation-template", Presentation, ""},
 	PDF:               {"pdf", "application/pdf", KindUnknown, ""},
@@ -149,7 +149,7 @@ var table = [...]struct {
 	TIFF:              {"tiff", "image/tiff", KindUnknown, ""},
 	WebP:              {"webp", "image/webp", KindUnknown, ""},
 	SVG:               {"svg", "image/svg+xml", KindUnknown, ""},
-	FlatDOCX:          {"xml", "application/xml", Word, ""},
+	FlatDOCX:          {"xml", "application/xml", Document, ""},
 	FlatXLSX:          {"xml", "application/xml", Spreadsheet, ""},
 	FlatPPTX:          {"xml", "application/xml", Presentation, ""},
 	XLSLegacy:         {"xls", ms + "excel", Spreadsheet, ""},

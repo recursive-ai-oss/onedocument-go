@@ -78,7 +78,7 @@ func (a *area) add(r rect) {
 func (a *area) ranges() []spreadsheet.Range {
 	out := make([]spreadsheet.Range, len(a.rects))
 	for i, r := range a.rects {
-		out[i] = spreadsheet.Range{From: spreadsheet.Ref{Row: r.r1, Col: r.c1}, To: spreadsheet.Ref{Row: r.r2, Col: r.c2}}
+		out[i] = spreadsheet.Range{From: spreadsheet.Ref{Row: r.r1, Column: r.c1}, To: spreadsheet.Ref{Row: r.r2, Column: r.c2}}
 	}
 	return out
 }
@@ -481,10 +481,10 @@ func (r *reader) columns(t *tableState, n markup.Node, level int, hidden bool, d
 		switch {
 		case c.Is(odf.NSTable, "table-column"):
 			n := r.repeat(c, "number-columns-repeated")
-			if t.col > spreadsheet.MaxCols {
+			if t.col > spreadsheet.MaxColumns {
 				continue
 			}
-			col := column{min: t.col, max: min(spreadsheet.MaxCols, t.col+n-1), outline: min(level, 7)}
+			col := column{min: t.col, max: min(spreadsheet.MaxColumns, t.col+n-1), outline: min(level, 7)}
 			t.col = col.max + 1
 			if col.min > 1 && len(t.s.colBreaks) < maxItems && r.pageBreak("table-column", c) {
 				t.s.colBreaks = append(t.s.colBreaks, col.min-1)
@@ -547,7 +547,7 @@ func (r *reader) writeColumns(x *strings.Builder, s *sheetState) error {
 		width := c.width
 		// The standard width of a column that runs to the edge of the sheet
 		// says nothing.
-		if c.max == spreadsheet.MaxCols && math.Abs(width-12.140625) < 0.2 {
+		if c.max == spreadsheet.MaxColumns && math.Abs(width-12.140625) < 0.2 {
 			width = 0
 		}
 		if width == 0 && style == 0 && !c.hidden && c.outline == 0 {
@@ -588,7 +588,7 @@ func (s *sheetState) columnStyle(col int) (string, int) {
 		return 0
 	})
 	if !found {
-		return "", spreadsheet.MaxCols
+		return "", spreadsheet.MaxColumns
 	}
 	return s.cols[i].style, s.cols[i].max
 }
@@ -685,13 +685,13 @@ func (r *reader) row(t *tableState, n markup.Node, level int, hidden bool) error
 			continue
 		}
 		repeat := r.repeat(c, "number-columns-repeated")
-		if col > spreadsheet.MaxCols {
+		if col > spreadsheet.MaxColumns {
 			if !c.FirstElement().IsZero() || attr(c, odf.NSTable, "formula") != "" || attr(c, odf.NSOffice, "value-type") != "" {
 				r.defect("past-the-sheet", "cells past the last column of a sheet are left out")
 			}
 			continue
 		}
-		repeat = min(repeat, spreadsheet.MaxCols-col+1)
+		repeat = min(repeat, spreadsheet.MaxColumns-col+1)
 		out, err := r.cell(c)
 		if err != nil {
 			return err
@@ -850,7 +850,7 @@ func writeCell(x *strings.Builder, ref string, c *cell) {
 				col = col*26 + int(l-'A') + 1
 			}
 			row, _ := strconv.Atoi(strings.TrimLeft(ref, "ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
-			x.WriteString(` t="array" ref="` + ref + ":" + spreadsheet.ColumnName(min(spreadsheet.MaxCols, col+c.matC-1)) +
+			x.WriteString(` t="array" ref="` + ref + ":" + spreadsheet.ColumnName(min(spreadsheet.MaxColumns, col+c.matC-1)) +
 				itoa(min(spreadsheet.MaxRows, row+c.matR-1)) + `"`)
 		}
 		x.WriteString(">" + escape(c.formula) + "</f>")
@@ -884,10 +884,10 @@ func (r *reader) mark(s *sheetState, c *cell, style string, at rect) {
 			a.add(at)
 		}
 	}
-	from := spreadsheet.Ref{Row: at.r1, Col: at.c1}
+	from := spreadsheet.Ref{Row: at.r1, Column: at.c1}
 	if (c.spanR > 1 || c.spanC > 1) && len(s.merges) < maxMerges {
 		s.merges = append(s.merges, rect{at.r1, at.c1, min(spreadsheet.MaxRows, at.r1+max(c.spanR, 1)-1),
-			min(spreadsheet.MaxCols, at.c1+max(c.spanC, 1)-1)})
+			min(spreadsheet.MaxColumns, at.c1+max(c.spanC, 1)-1)})
 		// Spanning cells that repeat would overlap each other.
 		c.spanR, c.spanC = 0, 0
 	}

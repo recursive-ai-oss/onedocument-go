@@ -47,7 +47,7 @@ func (l *LookupCache) Invalidate(c Cell) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for k := range l.entries {
-		if k.area.Contains(c.Row, c.Col) && strings.EqualFold(k.area.Sheet, c.Sheet) {
+		if k.area.Contains(c.Row, c.Column) && strings.EqualFold(k.area.Sheet, c.Sheet) {
 			l.indexed -= l.entries[k].size
 			delete(l.entries, k)
 		}
@@ -180,7 +180,7 @@ func (c *Call) block(v Value) (block, ErrorCode) {
 		if c.e.observer != nil {
 			c.e.observer.Read(c.at, a)
 		}
-		return block{res: r, area: a, rows: a.Rows(), cols: a.Cols()}, 0
+		return block{res: r, area: a, rows: a.Rows(), cols: a.Columns()}, 0
 	case KindArray:
 		a := v.Array()
 		return block{array: a, rows: a.rows, cols: a.cols}, 0
@@ -194,7 +194,7 @@ func (b block) at(c *Call, r, k int) Value {
 	if b.array != nil {
 		return b.array.data[r*b.cols+k]
 	}
-	return b.res.Cell(Cell{Sheet: b.area.Sheet, Row: b.area.Row1 + r, Col: b.area.Col1 + k})
+	return b.res.Cell(Cell{Sheet: b.area.Sheet, Row: b.area.Row1 + r, Column: b.area.Column1 + k})
 }
 
 // column returns column k of the block as a list.
@@ -205,8 +205,8 @@ func (b block) column(c *Call, k int) lookList {
 		return l
 	}
 	l.res, l.area = b.res, b.area
-	l.area.Col1 += k
-	l.area.Col2 = l.area.Col1
+	l.area.Column1 += k
+	l.area.Column2 = l.area.Column1
 	return l
 }
 
@@ -241,9 +241,9 @@ func (l *lookList) at(i int) Value {
 		return l.data[l.first+i*l.stride]
 	}
 	if l.vertical {
-		return l.res.Cell(Cell{Sheet: l.area.Sheet, Row: l.area.Row1 + i, Col: l.area.Col1})
+		return l.res.Cell(Cell{Sheet: l.area.Sheet, Row: l.area.Row1 + i, Column: l.area.Column1})
 	}
-	return l.res.Cell(Cell{Sheet: l.area.Sheet, Row: l.area.Row1, Col: l.area.Col1 + i})
+	return l.res.Cell(Cell{Sheet: l.area.Sheet, Row: l.area.Row1, Column: l.area.Column1 + i})
 }
 
 // each visits the values from first to last until visit returns false. Blank
@@ -262,7 +262,7 @@ func (l *lookList) each(visit func(i int, v Value) bool) {
 		if l.vertical {
 			return visit(row-l.area.Row1, v)
 		}
-		return visit(col-l.area.Col1, v)
+		return visit(col-l.area.Column1, v)
 	})
 }
 
@@ -272,13 +272,13 @@ func (l *lookList) used() int {
 	if l.data != nil {
 		return l.n
 	}
-	whole := l.vertical && l.n == MaxRows || !l.vertical && l.n == MaxCols
+	whole := l.vertical && l.n == MaxRows || !l.vertical && l.n == MaxColumns
 	if e := l.c.e.extent; e != nil && l.area.Book == "" && l.n > indexFrom {
 		rows, cols := e.Extent(l.area.Sheet)
 		if l.vertical {
 			return max(min(l.n, rows-l.area.Row1+1), 0)
 		}
-		return max(min(l.n, cols-l.area.Col1+1), 0)
+		return max(min(l.n, cols-l.area.Column1+1), 0)
 	}
 	if !whole {
 		return l.n

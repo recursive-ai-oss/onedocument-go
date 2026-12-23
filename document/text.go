@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/equation"
+	"recursiveai.org/go/onedocument/internal/extract"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
 	"recursiveai.org/go/onedocument/textops"
@@ -18,7 +19,7 @@ type extractor struct {
 	// linear writes equations in linear form rather than as their characters
 	// alone.
 	linear bool
-	opts   textops.ExtractOptions
+	opts   extract.Options
 	ctx    context.Context
 	// fields holds, for every complex field that is open, whether its
 	// instruction is being read.
@@ -217,7 +218,7 @@ func (d *Document) WriteTextContext(ctx context.Context, w io.Writer, opts ...te
 	if err != nil {
 		return err
 	}
-	o := textops.NewExtractOptions(opts...)
+	o := extract.Resolve(opts)
 	x := &extractor{d: d, opts: o, ctx: ctx, linear: true}
 	var written bool
 	var last *opc.Part
@@ -279,7 +280,7 @@ func (d *Document) WriteTextContext(ctx context.Context, w io.Writer, opts ...te
 	return nil
 }
 
-func skipped(k StoryKind, o textops.ExtractOptions) bool {
+func skipped(k StoryKind, o extract.Options) bool {
 	switch k {
 	case HeaderStory, FooterStory:
 		return o.SkipHeadersFooters

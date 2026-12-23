@@ -10,7 +10,7 @@ import (
 
 func ExampleSheet_SetValues() {
 	s := spreadsheet.New().SheetAt(0)
-	err := s.SetValues(spreadsheet.Ref{Row: 1, Col: 1}, [][]any{{"Item", "Price"}, {"Tea", 2.5}})
+	err := s.SetValues(spreadsheet.Ref{Row: 1, Column: 1}, [][]any{{"Item", "Price"}, {"Tea", 2.5}})
 	fmt.Println(s.Cell("B2").DisplayText(), err)
 	// Output: 2.5 <nil>
 }

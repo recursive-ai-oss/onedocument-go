@@ -187,12 +187,12 @@ func (b *book) ranges(n markup.Node) []spreadsheet.Range {
 	var out []spreadsheet.Range
 	text := strings.TrimSpace(n.Child(nsExcel, "Range").Text())
 	for _, p := range splitList(text) {
-		r1, c1, r2, c2, _, ok := reference(strings.TrimSpace(p), calc.Cell{Row: 1, Col: 1}, maxRows, maxCols)
+		r1, c1, r2, c2, _, ok := reference(strings.TrimSpace(p), calc.Cell{Row: 1, Column: 1}, maxRows, maxCols)
 		if !ok || len(out) >= 8192 {
 			b.c.Repaired(n, "bad-range", "a range that cannot be read is left out")
 			continue
 		}
-		out = append(out, spreadsheet.Cells(spreadsheet.Ref{Row: r1, Col: c1}, spreadsheet.Ref{Row: r2, Col: c2}))
+		out = append(out, spreadsheet.Cells(spreadsheet.Ref{Row: r1, Column: c1}, spreadsheet.Ref{Row: r2, Column: c2}))
 	}
 	return out
 }
@@ -205,7 +205,7 @@ func (b *book) condition(n markup.Node, name string, first spreadsheet.Ref) stri
 	if e.IsZero() || text == "" {
 		return ""
 	}
-	f, _ := b.formula(e, "="+strings.TrimPrefix(text, "="), calc.Cell{Row: first.Row, Col: first.Col})
+	f, _ := b.formula(e, "="+strings.TrimPrefix(text, "="), calc.Cell{Row: first.Row, Column: first.Column})
 	return f
 }
 
@@ -390,7 +390,7 @@ func (b *book) autoFilter(x *strings.Builder, n markup.Node) {
 	if n.IsZero() {
 		return
 	}
-	r1, c1, r2, c2, _, ok := reference(xattr(n, "Range"), calc.Cell{Row: 1, Col: 1}, maxRows, maxCols)
+	r1, c1, r2, c2, _, ok := reference(xattr(n, "Range"), calc.Cell{Row: 1, Column: 1}, maxRows, maxCols)
 	if !ok {
 		b.c.Repaired(n, "bad-range", "a filter whose range cannot be read is left out")
 		return

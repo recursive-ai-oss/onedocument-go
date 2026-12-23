@@ -81,7 +81,7 @@ func (b *builder) readObjects(p *plan, root markup.Node) error {
 		}
 		// Markers count from zero and are off the sheet in a damaged file.
 		clamp := func(m *drawing.CellMarker) {
-			m.Column = max(0, min(m.Column, spreadsheet.MaxCols-1))
+			m.Column = max(0, min(m.Column, spreadsheet.MaxColumns-1))
 			m.Row = max(0, min(m.Row, spreadsheet.MaxRows-1))
 			m.ColumnOffset, m.RowOffset = max(0, m.ColumnOffset), max(0, m.RowOffset)
 		}
@@ -181,18 +181,18 @@ func (r *rowSizes) foot(n int) layout.Length {
 func (o *object) farthest(p *plan, rows *rowSizes) spreadsheet.Ref {
 	a := o.anchor
 	if a.Kind == drawing.TwoCellAnchor {
-		to := spreadsheet.Ref{Row: a.To.Row + 1, Col: a.To.Column + 1}
+		to := spreadsheet.Ref{Row: a.To.Row + 1, Column: a.To.Column + 1}
 		// An end on the edge of a cell does not reach into it.
 		if a.To.ColumnOffset == 0 && a.To.Column > a.From.Column {
-			to.Col--
+			to.Column--
 		}
 		if a.To.RowOffset == 0 && a.To.Row > a.From.Row {
 			to.Row--
 		}
 		// An object on its side reaches past its cells.
 		if o.side {
-			n := max(to.Row-a.From.Row, to.Col-a.From.Column)
-			to.Row, to.Col = min(to.Row+n, spreadsheet.MaxRows), min(to.Col+n, spreadsheet.MaxCols)
+			n := max(to.Row-a.From.Row, to.Column-a.From.Column)
+			to.Row, to.Column = min(to.Row+n, spreadsheet.MaxRows), min(to.Column+n, spreadsheet.MaxColumns)
 		}
 		return to
 	}
@@ -203,12 +203,12 @@ func (o *object) farthest(p *plan, rows *rowSizes) spreadsheet.Ref {
 		col, row = 1, 1
 		wide, high = wide+emu(a.Position.X), high+emu(a.Position.Y)
 	}
-	for ; col < spreadsheet.MaxCols && wide > p.widths.of(col); col++ {
+	for ; col < spreadsheet.MaxColumns && wide > p.widths.of(col); col++ {
 		wide -= p.widths.of(col)
 	}
 	end := rows.foot(row-1) + high
 	row += sort.Search(spreadsheet.MaxRows-row, func(k int) bool { return rows.foot(row+k) >= end })
-	return spreadsheet.Ref{Row: row, Col: col}
+	return spreadsheet.Ref{Row: row, Column: col}
 }
 
 // bounds is where the object is on the sheet, unscaled.

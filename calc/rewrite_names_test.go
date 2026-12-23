@@ -8,7 +8,7 @@ import (
 )
 
 func TestAdjustNamesAndTables(t *testing.T) {
-	table := calc.Table{Name: "T", Range: calc.Area{Sheet: "Data", Row1: 2, Col1: 2, Row2: 6, Col2: 4},
+	table := calc.Table{Name: "T", Range: calc.Area{Sheet: "Data", Row1: 2, Column1: 2, Row2: 6, Column2: 4},
 		HeaderRows: 1, TotalsRows: 1, Columns: []string{"a", "b", "c"}}
 	drop := func(gone ...string) calc.Edit {
 		return calc.DeleteTableColumns{Table: "T", Columns: table.Columns, Deleted: gone}
@@ -51,8 +51,8 @@ func TestAdjustNamesAndTables(t *testing.T) {
 func ExampleFormula_Moved() {
 	f, _ := calc.Parse("A1+B9")
 	// The formula's cell goes with A1:A2 to another sheet.
-	moved, _ := f.Moved(calc.MoveCells{From: calc.Area{Sheet: "One", Row1: 1, Col1: 1, Row2: 2, Col2: 1},
-		ToSheet: "Two", ToRow: 5, ToCol: 1})
+	moved, _ := f.Moved(calc.MoveCells{From: calc.Area{Sheet: "One", Row1: 1, Column1: 1, Row2: 2, Column2: 1},
+		ToSheet: "Two", ToRow: 5, ToColumn: 1})
 	fmt.Println(moved.Format())
 	// Output: A5+One!B9
 }

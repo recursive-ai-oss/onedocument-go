@@ -19,13 +19,13 @@ import (
 
 // View is how a sheet is shown on screen.
 type View struct {
-	// FrozenRows and FrozenCols are the rows and columns that stay in place
+	// FrozenRows and FrozenColumns are the rows and columns that stay in place
 	// while the rest scrolls.
-	FrozenRows, FrozenCols int
-	HideGridLines          bool
-	HideHeaders            bool
-	ShowFormulas           bool
-	RightToLeft            bool
+	FrozenRows, FrozenColumns int
+	HideGridLines             bool
+	HideHeaders               bool
+	ShowFormulas              bool
+	RightToLeft               bool
 	// ZoomPercent is 10 to 400; 0 is 100.
 	ZoomPercent int
 	// TabColor is the colour of the sheet's tab, the zero Color for none.
@@ -40,7 +40,7 @@ func (s *Sheet) View() View {
 		ZoomPercent: attrInt(n, "zoomScale", 0),
 		TabColor:    parseColor(s.root().Child(nsMain, "sheetPr").Child(nsMain, "tabColor"))}
 	if p := n.Child(nsMain, "pane"); strings.HasPrefix(attr(p, "state"), "frozen") {
-		v.FrozenCols, v.FrozenRows = int(attrFloat(p, "xSplit", 0)), int(attrFloat(p, "ySplit", 0))
+		v.FrozenColumns, v.FrozenRows = int(attrFloat(p, "xSplit", 0)), int(attrFloat(p, "ySplit", 0))
 	}
 	return v
 }
@@ -50,7 +50,7 @@ func (s *Sheet) SetView(v View) error {
 	if err := s.Load(); err != nil {
 		return err
 	}
-	if v.FrozenRows < 0 || v.FrozenRows >= MaxRows || v.FrozenCols < 0 || v.FrozenCols >= MaxCols ||
+	if v.FrozenRows < 0 || v.FrozenRows >= MaxRows || v.FrozenColumns < 0 || v.FrozenColumns >= MaxColumns ||
 		v.ZoomPercent != 0 && (v.ZoomPercent < 10 || v.ZoomPercent > 400) {
 		return invalid("xlsx.view", "the view is out of range")
 	}
@@ -82,20 +82,20 @@ func (s *Sheet) SetView(v View) error {
 		removeChild(n, c)
 	}
 	s.changed()
-	if v.FrozenRows == 0 && v.FrozenCols == 0 {
+	if v.FrozenRows == 0 && v.FrozenColumns == 0 {
 		return nil
 	}
-	top := Ref{v.FrozenRows + 1, v.FrozenCols + 1}.String()
+	top := Ref{v.FrozenRows + 1, v.FrozenColumns + 1}.String()
 	pane := el("pane")
 	active := "bottomRight"
 	switch {
-	case v.FrozenCols == 0:
+	case v.FrozenColumns == 0:
 		active = "bottomLeft"
 	case v.FrozenRows == 0:
 		active = "topRight"
 	}
-	if v.FrozenCols > 0 {
-		pane.num("xSplit", v.FrozenCols)
+	if v.FrozenColumns > 0 {
+		pane.num("xSplit", v.FrozenColumns)
 	}
 	if v.FrozenRows > 0 {
 		pane.num("ySplit", v.FrozenRows)
@@ -282,10 +282,10 @@ func (s *Sheet) SetPageSetup(p PageSetup) error {
 	}
 	root := s.frame.Root()
 	s.changed()
-	if err := s.setPageBreaks("rowBreaks", p.RowBreaks, MaxRows, MaxCols); err != nil {
+	if err := s.setPageBreaks("rowBreaks", p.RowBreaks, MaxRows, MaxColumns); err != nil {
 		return err
 	}
-	if err := s.setPageBreaks("colBreaks", p.ColumnBreaks, MaxCols, MaxRows); err != nil {
+	if err := s.setPageBreaks("colBreaks", p.ColumnBreaks, MaxColumns, MaxRows); err != nil {
 		return err
 	}
 	set := func(n markup.Node, name string, on bool, value string) {
@@ -429,7 +429,7 @@ func (s *Sheet) SetPrintTitles(firstRow, lastRow, firstCol, lastCol int) error {
 		parts = append(parts, quoteSheet(s.name)+"!"+absolute(g))
 	}
 	if firstRow != 0 || lastRow != 0 {
-		g := Range{Ref{firstRow, 1}, Ref{lastRow, MaxCols}}
+		g := Range{Ref{firstRow, 1}, Ref{lastRow, MaxColumns}}
 		if !g.Valid() {
 			return invalid("xlsx.invalid-range", "not rows")
 		}
@@ -498,7 +498,7 @@ func (s *Sheet) Protection() (Protection, bool) {
 // HasPassword reports whether removing the sheet's protection asks for a
 // password.
 func (s *Sheet) HasPassword() bool {
-	if _, ok := s.PasswordKey(); ok {
+	if _, ok := s.passwordKey(); ok {
 		return true
 	}
 	return s.ownPassword()
@@ -551,51 +551,39 @@ func (s *Sheet) Protect(password string, p Protection, opts ...officecrypt.Optio
 }
 
 // Unprotect removes the protection; no password is needed.
-func (s *Sheet) Unprotect() {
-	s.key = nil
-	if s.ok() && removeChild(s.frame.Root(), "sheetProtection") {
-		s.changed()
-	}
-}
-
-// CheckPassword reports whether password is the one that protects the sheet.
-// It is false for a sheet without one.
-func (s *Sheet) CheckPassword(password string) (bool, error) {
+func (s *Sheet) Unprotect() error {
 	if err := s.Load(); err != nil {
-		return false, err
-	}
-	if k, ok := s.PasswordKey(); ok {
-		return k.check(password), nil
-	}
-	return checkPassword(s.frame.Root().Child(nsMain, "sheetProtection"), "", password)
-}
-
-// Protect stops sheets from being added, removed, moved or renamed in Excel,
-// with a password if it is not "".
-func (w *Workbook) Protect(password string) error {
-	e := el("workbookProtection")
-	if password != "" {
-		hashAttrs(e, "workbook", password, "")
-	}
-	w.keepRevisionsPassword(e)
-	if attrBool(w.book.root().Child(nsMain, "workbookProtection"), "lockRevision", false) {
-		e.set("lockRevision", "1")
-	}
-	w.key = nil
-	e.set("lockStructure", "1")
-	if _, err := replaceChild(w.book.root(), workbookOrder, e); err != nil {
 		return err
 	}
-	w.book.touch()
+	s.key = nil
+	if removeChild(s.frame.Root(), "sheetProtection") {
+		s.changed()
+	}
 	return nil
 }
 
-// Unprotect removes the protection of the workbook's structure.
-func (w *Workbook) Unprotect() {
+// CheckPassword reports whether password switches the protection of the sheet
+// off: nil if it does or no password is set, an error matching
+// [diag.ErrPassword] if not, and [diag.ErrUnsupported] for a hash that is not
+// known.
+func (s *Sheet) CheckPassword(password string) error {
+	if err := s.Load(); err != nil {
+		return err
+	}
+	if k, ok := s.passwordKey(); ok {
+		return (*passwordKey)(&k).verify(password)
+	}
+	n := s.frame.Root().Child(nsMain, "sheetProtection")
+	return verifyPassword(n, "", password, attr(n, "hashValue") != "" || attr(n, "password") != "")
+}
+
+// Unprotect removes the protection of the workbook; no password is needed.
+func (w *Workbook) Unprotect() error {
 	w.key = nil
 	if removeChild(w.book.root(), "workbookProtection") {
 		w.book.touch()
 	}
+	return nil
 }
 
 // WorkbookProtection is what a protected workbook locks.
@@ -616,7 +604,7 @@ func (w *Workbook) Protection() (WorkbookProtection, bool) {
 	if n.IsZero() {
 		return WorkbookProtection{}, false
 	}
-	_, key := w.PasswordKey()
+	_, key := w.passwordKey()
 	return WorkbookProtection{LockStructure: attrBool(n, "lockStructure", false),
 		LockWindows:          attrBool(n, "lockWindows", false),
 		HasPassword:          key || attr(n, "workbookHashValue") != "" || attr(n, "workbookPassword") != "",
@@ -629,13 +617,16 @@ func (w *Workbook) Protected() bool {
 	return attrBool(w.book.root().Child(nsMain, "workbookProtection"), "lockStructure", false)
 }
 
-// CheckPassword reports whether password is the one that protects the
-// workbook's structure.
-func (w *Workbook) CheckPassword(password string) (bool, error) {
-	if k, ok := w.PasswordKey(); ok {
-		return k.check(password), nil
+// CheckPassword reports whether password switches the protection of the
+// workbook off: nil if it does or no password is set, an error matching
+// [diag.ErrPassword] if not, and [diag.ErrUnsupported] for a hash that is not
+// known.
+func (w *Workbook) CheckPassword(password string) error {
+	if k, ok := w.passwordKey(); ok {
+		return (*passwordKey)(&k).verify(password)
 	}
-	return checkPassword(w.book.root().Child(nsMain, "workbookProtection"), "workbook", password)
+	n := w.book.root().Child(nsMain, "workbookProtection")
+	return verifyPassword(n, "workbook", password, attr(n, "workbookHashValue") != "" || attr(n, "workbookPassword") != "")
 }
 
 // MaxSpinCount is the most hash iterations [Sheet.CheckPassword] will do.

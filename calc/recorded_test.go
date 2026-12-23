@@ -54,7 +54,7 @@ func recordedFiles(t testing.TB) map[string][]recorded {
 			// column B.
 			files[name] = append(files[name], recorded{
 				file: name, id: row[0], entry: row[1], formula: row[2], a1: row[3], r1c1: row[4], answer: row[5],
-				origin: calc.Cell{Row: 60*i + 1, Col: 2},
+				origin: calc.Cell{Row: 60*i + 1, Column: 2},
 			})
 		}
 	}
@@ -296,7 +296,7 @@ func TestRecordedAnswers(t *testing.T) {
 						v = calc.TextValue(c[1])
 					}
 				}
-				sheet.set("", at.Row, at.Col, v)
+				sheet.set("", at.Row, at.Column, v)
 			}
 		}
 		workbook := rows[0].a1 != ""
@@ -308,7 +308,7 @@ func TestRecordedAnswers(t *testing.T) {
 				h, w, values := parseAnswer(t, r.answer)
 				for i, v := range values {
 					if h*w <= 1000 {
-						sheet.set("", r.origin.Row+i/w, r.origin.Col+i%w, v)
+						sheet.set("", r.origin.Row+i/w, r.origin.Column+i%w, v)
 					}
 				}
 			}
@@ -323,13 +323,13 @@ func TestRecordedAnswers(t *testing.T) {
 			ran++
 			at := r.origin
 			if !workbook {
-				at = calc.Cell{Row: 1, Col: 2}
+				at = calc.Cell{Row: 1, Column: 2}
 			}
 			got, err := e.Eval(context.Background(), f, at)
 			h, w, want := parseAnswer(t, r.answer)
 			gh, gw, values := 1, 1, []calc.Value{got}
 			if a := got.Array(); a != nil {
-				gh, gw, values = a.Rows(), a.Cols(), values[:0]
+				gh, gw, values = a.Rows(), a.Columns(), values[:0]
 				for i := range gh {
 					for j := range gw {
 						values = append(values, a.At(i, j))

@@ -122,7 +122,7 @@ func (w *Workbook) WriteTextContext(ctx context.Context, out io.Writer, _ ...tex
 
 // NormalizedText lists the text cells of the worksheets in tab and row order,
 // each as a paragraph in a table. The offset is that of the cell's start tag, or
-// zero for a cell that was not read from the part.
+// zero for a cell that was not read from the part. Empty cells are left out.
 func (w *Workbook) NormalizedText(ctx context.Context) ([]textops.Paragraph, error) {
 	var out []textops.Paragraph
 	for _, s := range w.sheets {

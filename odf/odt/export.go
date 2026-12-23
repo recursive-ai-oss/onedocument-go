@@ -510,6 +510,9 @@ func (w *walker) walk(n markup.Node, rev revision, depth int) error {
 	}
 	fl, x := w.fl, w.fl.x
 	for c := range n.Elements() {
+		if err := x.c.stop.Step(); err != nil {
+			return err
+		}
 		space, local := markup.Canonical(c.NamespaceURI()), c.LocalName()
 		var err error
 		switch {

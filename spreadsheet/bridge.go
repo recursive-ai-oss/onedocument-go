@@ -3,10 +3,33 @@ package spreadsheet
 import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/bridge"
+	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
 )
 
 func init() {
+	bridge.SetPasswordKey = func(v any, k bridge.PasswordKey) {
+		switch t := v.(type) {
+		case *Workbook:
+			t.key = keep(k)
+		case *Sheet:
+			t.key = keep(k)
+		}
+	}
+	bridge.GetPasswordKey = func(v any) (bridge.PasswordKey, bool) {
+		if w, ok := v.(*Workbook); ok {
+			return w.passwordKey()
+		}
+		return v.(*Sheet).passwordKey()
+	}
+	bridge.SetLegacyPassword = func(v any, verifier string) error {
+		if w, ok := v.(*Workbook); ok {
+			return w.setLegacyPassword(verifier)
+		}
+		return v.(*Sheet).setLegacyPassword(verifier)
+	}
+	bridge.EditDrawings = func(v any, f func(markup.Node) bool) error { return v.(*Sheet).editDrawings(f) }
+	bridge.EditTextBoxes = func(v any, f func([]markup.Node) bool) error { return v.(*Sheet).editTextBoxes(f) }
 	bridge.AddDefects = func(v any, defects []diag.Defect) {
 		for _, d := range defects {
 			v.(*Workbook).log.Add(d)

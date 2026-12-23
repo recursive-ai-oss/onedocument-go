@@ -83,9 +83,9 @@ func ExampleDocument_ContentControls() {
 
 func ExampleDocument_Protect() {
 	d, _ := example("Do not change.")
-	d.Protect("readOnly", document.ProtectOptions{Password: "sample"})
+	d.Protect("sample", document.Protection{Edit: "readOnly"})
 	p, _ := d.Protection()
-	fmt.Println(p.Edit, p.Enforced, p.HasPassword, d.CheckProtectionPassword("sample") == nil)
+	fmt.Println(p.Edit, p.Enforced, p.HasPassword, d.CheckPassword("sample") == nil)
 	// Output:
 	// readOnly true true true
 }

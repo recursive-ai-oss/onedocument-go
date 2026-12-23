@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
@@ -30,10 +31,10 @@ func band(t testing.TB) (*spreadsheet.Workbook, *spreadsheet.Sheet) {
 	s.Cell("B2").SetFormula("A2*2")
 	s.Cell("A3").SetFormula("SUM(A2:A2)")
 	s.Cell("B3").SetFormula("A2")
-	if err := s.Merge(spreadsheet.Cells(spreadsheet.Ref{Row: 2, Col: 3}, spreadsheet.Ref{Row: 2, Col: 4})); err != nil {
+	if err := s.Merge(spreadsheet.Cells(spreadsheet.Ref{Row: 2, Column: 3}, spreadsheet.Ref{Row: 2, Column: 4})); err != nil {
 		t.Fatal(err)
 	}
-	s.SetComment(spreadsheet.Ref{Row: 2, Col: 1}, "Ada", "each")
+	s.SetComment(spreadsheet.Ref{Row: 2, Column: 1}, "Ada", "each")
 	return w, s
 }
 
@@ -92,7 +93,7 @@ func TestArrangeRowsRemoved(t *testing.T) {
 
 func TestArrangeTables(t *testing.T) {
 	_, s := band(t)
-	table, err := s.AddTable("T", spreadsheet.Cells(spreadsheet.Ref{Row: 1, Col: 1}, spreadsheet.Ref{Row: 2, Col: 2}), spreadsheet.TableOptions{})
+	table, err := s.AddTable("T", spreadsheet.Cells(spreadsheet.Ref{Row: 1, Column: 1}, spreadsheet.Ref{Row: 2, Column: 2}), spreadsheet.TableOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +165,7 @@ func ExampleSheet_ArrangeColumns() {
 
 func ExampleSheet_AddPicture() {
 	s := spreadsheet.New().SheetAt(0)
-	err := s.AddPicture(spreadsheet.Ref{Row: 2, Col: 2}, spreadsheet.Picture{
+	err := s.AddPicture(spreadsheet.Ref{Row: 2, Column: 2}, spreadsheet.Picture{
 		Data: []byte("\x89PNG\r\n\x1a\n"), ContentType: "image/png", Extension: "png",
 		Width: 914400, Height: 457200, Description: "Logo",
 	})
@@ -173,21 +174,19 @@ func ExampleSheet_AddPicture() {
 	// <nil>
 }
 
-func ExampleSheet_EditTextBoxes() {
+func TestEditTextBoxesWithoutAny(t *testing.T) {
 	s := spreadsheet.New().SheetAt(0)
-	// A new sheet has no text boxes.
-	err := s.EditTextBoxes(func(p []markup.Node) bool {
-		fmt.Println(len(p), "paragraphs")
+	if err := bridge.EditTextBoxes(s, func([]markup.Node) bool {
+		t.Error("a new sheet has no text boxes")
 		return false
-	})
-	fmt.Println(err)
-	// Output:
-	// <nil>
+	}); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func ExampleSheet_SetCommentText() {
 	s := spreadsheet.New().SheetAt(0)
-	at := spreadsheet.Ref{Row: 1, Col: 1}
+	at := spreadsheet.Ref{Row: 1, Column: 1}
 	s.SetComment(at, "Ada", "draft")
 	err := s.SetCommentText(at, "final")
 	fmt.Println(s.Comments()[0].Text, err)
@@ -205,7 +204,7 @@ func ExampleWorkbook_UpdateChartCaches() {
 
 func TestArrangeThreads(t *testing.T) {
 	w, s := band(t)
-	at := spreadsheet.Ref{Row: 2, Col: 2}
+	at := spreadsheet.Ref{Row: 2, Column: 2}
 	for _, text := range []string{"why?", "because"} {
 		if err := s.AddThreadEntry(at, spreadsheet.ThreadEntry{Author: "Ada", Text: text}); err != nil {
 			t.Fatal(err)

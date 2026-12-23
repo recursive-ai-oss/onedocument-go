@@ -49,7 +49,7 @@ func (s *Sheet) arrangeNotes(a *arrangement) {
 		}
 		// Excel wants comments in row order.
 		slices.SortStableFunc(out, func(x, y noteCopy) int {
-			return cmp.Or(cmp.Compare(x.at.Row, y.at.Row), cmp.Compare(x.at.Col, y.at.Col))
+			return cmp.Or(cmp.Compare(x.at.Row, y.at.Row), cmp.Compare(x.at.Column, y.at.Column))
 		})
 		for _, c := range out {
 			parent.AppendXML(c.xml)
@@ -137,7 +137,7 @@ func (s *Sheet) arrangeNoteShapes(a *arrangement, notes *notes) {
 		anchor := strings.Split(textOf(data.Child(nsVMLx, "Anchor")), ",")
 		for i, to := range a.placesOf(at) {
 			data.Child(nsVMLx, "Row").SetText(itoa(to.Row - 1))
-			data.Child(nsVMLx, "Column").SetText(itoa(to.Col - 1))
+			data.Child(nsVMLx, "Column").SetText(itoa(to.Column - 1))
 			// The box moves with its cell.
 			if len(anchor) == 8 {
 				moved := slices.Clone(anchor)

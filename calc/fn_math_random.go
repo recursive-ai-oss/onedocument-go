@@ -22,7 +22,7 @@ func (c *Call) Random() float64 {
 		h = mix(h ^ uint64(c.at.Sheet[i]))
 	}
 	h = mix(h ^ uint64(c.at.Row))
-	h = mix(h ^ uint64(c.at.Col))
+	h = mix(h ^ uint64(c.at.Column))
 	h = mix(h ^ c.draws)
 	c.draws++
 	return float64(h>>11) * 0x1p-53

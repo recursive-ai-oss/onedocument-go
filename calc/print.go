@@ -169,7 +169,7 @@ func (p *printer) print(n Node, min int) {
 		p.b.WriteByte('{')
 		for i, e := range n.Elems {
 			if i > 0 {
-				if i%max(n.Cols, 1) == 0 {
+				if i%max(n.Columns, 1) == 0 {
 					p.b.WriteByte(p.cfg.sep.Row)
 				} else {
 					p.b.WriteByte(p.cfg.sep.Column)
@@ -419,7 +419,7 @@ func needsQuotes(name string) bool {
 	}
 	// A name that reads as a reference, such as A1, R1C1 or R.
 	for _, r1c1 := range [...]bool{false, true} {
-		q := parser{s: name, cfg: parseConfig{r1c1: r1c1, origin: Cell{Row: 1, Col: 1}}}
+		q := parser{s: name, cfg: parseConfig{r1c1: r1c1, origin: Cell{Row: 1, Column: 1}}}
 		var end int
 		var ok bool
 		var shape RefShape
@@ -495,15 +495,15 @@ func (p *printer) corner(shape RefShape, c CellRef) {
 			part('R', c.Row, p.cfg.origin.Row, c.AbsRow)
 		}
 		if hasCol {
-			part('C', c.Col, p.cfg.origin.Col, c.AbsCol)
+			part('C', c.Column, p.cfg.origin.Column, c.AbsColumn)
 		}
 		return
 	}
 	if hasCol {
-		if c.AbsCol {
+		if c.AbsColumn {
 			p.b.WriteByte('$')
 		}
-		p.b.WriteString(ColumnName(c.Col))
+		p.b.WriteString(ColumnName(c.Column))
 	}
 	if hasRow {
 		if c.AbsRow {

@@ -157,7 +157,7 @@ func (f *EffectiveFormats) At(ref Ref) EffectiveFormat {
 	if f.s == nil || !ref.Valid() || !f.s.ok() {
 		return EffectiveFormat{}
 	}
-	out := EffectiveFormat{Style: f.s.CellAt(ref.Row, ref.Col).Style()}
+	out := EffectiveFormat{Style: f.s.CellAt(ref.Row, ref.Column).Style()}
 	for _, t := range f.tables {
 		if t.g.Contains(ref) {
 			t.apply(&out.Style, ref, f.normal)

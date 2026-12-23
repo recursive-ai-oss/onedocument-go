@@ -115,7 +115,7 @@ func (c *Chart) with(s textStyle, f *TextFormat) textStyle {
 		s.family = c.Typeface(f.Font)
 	}
 	if f.Rotation.Set {
-		s.rotation = drawing.Some(float64(f.Rotation.Value) / 60000)
+		s.rotation = drawing.Set(float64(f.Rotation.Value) / 60000)
 	}
 	return s
 }

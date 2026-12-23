@@ -125,7 +125,7 @@ func (e *Evaluator) Eval(ctx context.Context, f *Formula, at Cell) (result Value
 	if err := ctx.Err(); err != nil {
 		return Value{}, err
 	}
-	at.Row, at.Col = max(at.Row, 1), max(at.Col, 1)
+	at.Row, at.Column = max(at.Row, 1), max(at.Column, 1)
 	c := calls.Get().(*Call)
 	*c = Call{e: e, ctx: ctx, at: at, stack: c.stack[:0], array: f.Array}
 	defer func() {
@@ -317,7 +317,7 @@ func (c *Call) node(n Node) Value {
 	case *NameNode:
 		return c.name(n)
 	case *ArrayLit:
-		a := c.NewArray(n.Rows, n.Cols)
+		a := c.NewArray(n.Rows, n.Columns)
 		if a == nil || len(n.Elems) != len(a.data) {
 			return ErrorValue(ErrorValueError)
 		}
@@ -360,7 +360,7 @@ func (c *Call) supplied(v Value) Value {
 // result turns the value of the root expression into what Eval returns.
 func (c *Call) result(v Value) Value {
 	// A block that would run off the sheet cannot spill.
-	if a := v.Areas(); len(a) == 1 && !c.fits(a[0].Rows(), a[0].Cols()) {
+	if a := v.Areas(); len(a) == 1 && !c.fits(a[0].Rows(), a[0].Columns()) {
 		return ErrorValue(ErrorSpill)
 	}
 	// Before dynamic arrays a formula that names a range showed one cell of
@@ -394,7 +394,7 @@ func (c *Call) result(v Value) Value {
 }
 
 func (c *Call) fits(rows, cols int) bool {
-	return rows <= MaxRows-c.at.Row+1 && cols <= MaxCols-c.at.Col+1
+	return rows <= MaxRows-c.at.Row+1 && cols <= MaxColumns-c.at.Column+1
 }
 
 // sheetExists reports whether a sheet name can be referred to.
@@ -406,23 +406,23 @@ func (c *Call) sheetExists(name string) bool {
 }
 
 func (c *Call) reference(n *RefNode) Value {
-	a := Area{Sheet: n.Sheet.First, Row1: n.From.Row, Col1: n.From.Col, Row2: n.From.Row, Col2: n.From.Col}
+	a := Area{Sheet: n.Sheet.First, Row1: n.From.Row, Column1: n.From.Column, Row2: n.From.Row, Column2: n.From.Column}
 	if n.Shape != RefCell {
-		a.Row2, a.Col2 = n.To.Row, n.To.Col
+		a.Row2, a.Column2 = n.To.Row, n.To.Column
 	}
 	if a.Row1 > a.Row2 {
 		a.Row1, a.Row2 = a.Row2, a.Row1
 	}
-	if a.Col1 > a.Col2 {
-		a.Col1, a.Col2 = a.Col2, a.Col1
+	if a.Column1 > a.Column2 {
+		a.Column1, a.Column2 = a.Column2, a.Column1
 	}
 	switch n.Shape {
 	case RefRows:
-		a.Col1, a.Col2 = 1, MaxCols
+		a.Column1, a.Column2 = 1, MaxColumns
 	case RefColumns:
 		a.Row1, a.Row2 = 1, MaxRows
 	}
-	if a.Row1 < 1 || a.Col1 < 1 || a.Row2 > MaxRows || a.Col2 > MaxCols {
+	if a.Row1 < 1 || a.Column1 < 1 || a.Row2 > MaxRows || a.Column2 > MaxColumns {
 		return ErrorValue(ErrorRef)
 	}
 	a.Book = n.Sheet.Path + n.Sheet.Book
@@ -468,7 +468,7 @@ func (c *Call) threeD(a Area, last string) Value {
 
 // trim drops the blank rows and columns at the edges an operator asks for.
 func (c *Call) trim(a Area, mode TrimMode) Value {
-	r1, c1, r2, c2 := a.Row2+1, a.Col2+1, a.Row1-1, a.Col1-1
+	r1, c1, r2, c2 := a.Row2+1, a.Column2+1, a.Row1-1, a.Column1-1
 	c.scan(a, func(row, col int, _ Value) bool {
 		r1, c1, r2, c2 = min(r1, row), min(c1, col), max(r2, row), max(c2, col)
 		return true
@@ -477,10 +477,10 @@ func (c *Call) trim(a Area, mode TrimMode) Value {
 		return ErrorValue(ErrorRef)
 	}
 	if mode&TrimLeading != 0 {
-		a.Row1, a.Col1 = r1, c1
+		a.Row1, a.Column1 = r1, c1
 	}
 	if mode&TrimTrailing != 0 {
-		a.Row2, a.Col2 = r2, c2
+		a.Row2, a.Column2 = r2, c2
 	}
 	return ReferenceValue(a)
 }
@@ -504,14 +504,14 @@ func (c *Call) cell(a Area) Value {
 		c.e.observer.Read(c.at, a)
 	}
 	c.step(1)
-	return r.Cell(Cell{Sheet: a.Sheet, Row: a.Row1, Col: a.Col1})
+	return r.Cell(Cell{Sheet: a.Sheet, Row: a.Row1, Column: a.Column1})
 }
 
 // scan visits the non-blank cells of an area, counting each as a step.
 func (c *Call) scan(a Area, visit func(row, col int, v Value) bool) {
 	r, ok := c.resolverFor(a)
 	if !ok {
-		visit(a.Row1, a.Col1, ErrorValue(ErrorRef))
+		visit(a.Row1, a.Column1, ErrorValue(ErrorRef))
 		return
 	}
 	if c.e.observer != nil {
@@ -577,22 +577,22 @@ func (c *Call) Value(v Value) Value {
 		return ErrorValue(ErrorValueError)
 	}
 	a := areas[0]
-	if a.Row1 == a.Row2 && a.Col1 == a.Col2 {
+	if a.Row1 == a.Row2 && a.Column1 == a.Column2 {
 		return c.cell(a)
 	}
-	rows, cols := a.Rows(), a.Cols()
-	if c.e.extent != nil && a.Book == "" && (rows == MaxRows || cols == MaxCols) {
+	rows, cols := a.Rows(), a.Columns()
+	if c.e.extent != nil && a.Book == "" && (rows == MaxRows || cols == MaxColumns) {
 		lastRow, lastCol := c.e.extent.Extent(a.Sheet)
 		if rows == MaxRows {
 			rows = max(min(lastRow, MaxRows), 1)
 		}
-		if cols == MaxCols {
-			cols = max(min(lastCol, MaxCols), 1)
+		if cols == MaxColumns {
+			cols = max(min(lastCol, MaxColumns), 1)
 		}
 	}
 	out := c.NewArray(rows, cols)
 	c.scan(a, func(row, col int, x Value) bool {
-		if r, k := row-a.Row1, col-a.Col1; r >= 0 && r < rows && k >= 0 && k < cols {
+		if r, k := row-a.Row1, col-a.Column1; r >= 0 && r < rows && k >= 0 && k < cols {
 			out.data[r*cols+k] = x
 		}
 		return true
@@ -613,12 +613,12 @@ func (c *Call) intersect(v Value) Value {
 		}
 		a := areas[0]
 		switch {
-		case a.Row1 == a.Row2 && a.Col1 == a.Col2:
+		case a.Row1 == a.Row2 && a.Column1 == a.Column2:
 			return v
-		case a.Col1 == a.Col2 && c.at.Row >= a.Row1 && c.at.Row <= a.Row2:
+		case a.Column1 == a.Column2 && c.at.Row >= a.Row1 && c.at.Row <= a.Row2:
 			a.Row1, a.Row2 = c.at.Row, c.at.Row
-		case a.Row1 == a.Row2 && c.at.Col >= a.Col1 && c.at.Col <= a.Col2:
-			a.Col1, a.Col2 = c.at.Col, c.at.Col
+		case a.Row1 == a.Row2 && c.at.Column >= a.Column1 && c.at.Column <= a.Column2:
+			a.Column1, a.Column2 = c.at.Column, c.at.Column
 		default:
 			return ErrorValue(ErrorValueError)
 		}
@@ -679,7 +679,7 @@ func (c *Call) definedName(sheet SheetSpec, name string) (Value, bool) {
 	if c.recursion >= c.e.maxRecur {
 		return ErrorValue(ErrorNum), true
 	}
-	root := d.Formula.shiftWrapped(c.at.Row-1, c.at.Col-1)
+	root := d.Formula.shiftWrapped(c.at.Row-1, c.at.Column-1)
 	env := c.env
 	c.env = nil
 	c.recursion++

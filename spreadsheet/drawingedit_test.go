@@ -1,20 +1,21 @@
 package spreadsheet_test
 
 import (
-	"fmt"
+	"testing"
 
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
-func ExampleSheet_EditDrawings() {
+func TestEditDrawings(t *testing.T) {
 	w := spreadsheet.New()
 	s := w.SheetAt(0)
-	s.AddPicture(spreadsheet.Ref{Row: 1, Col: 1}, spreadsheet.Picture{
+	s.AddPicture(spreadsheet.Ref{Row: 1, Column: 1}, spreadsheet.Picture{
 		Data: []byte("\x89PNG\r\n\x1a\n"), ContentType: "image/png", Extension: "png", Width: 9525, Height: 9525,
 	})
 	// The change is kept because the function reports it.
-	s.EditDrawings(func(root markup.Node) bool {
+	bridge.EditDrawings(s, func(root markup.Node) bool {
 		for n := range root.Descendants() {
 			if n.LocalName() == "cNvPr" {
 				n.SetAttr("", "descr", "A logo")
@@ -22,15 +23,15 @@ func ExampleSheet_EditDrawings() {
 		}
 		return true
 	})
-	s.EditDrawings(func(root markup.Node) bool {
+	bridge.EditDrawings(s, func(root markup.Node) bool {
 		for n := range root.Descendants() {
 			if n.LocalName() == "cNvPr" {
-				descr, _ := n.Attr("", "descr")
-				fmt.Println(descr)
+				if descr, _ := n.Attr("", "descr"); descr != "A logo" {
+					t.Error("description", descr)
+				}
 			}
 		}
 		return false
 	})
-	// Output:
-	// A logo
+
 }

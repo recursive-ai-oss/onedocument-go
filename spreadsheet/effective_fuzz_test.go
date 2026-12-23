@@ -22,7 +22,7 @@ func FuzzEffectiveFormats(f *testing.F) {
 		s.Cell("A1").SetNumber(-1e308)
 		s.Cell("A2").SetNumber(1e308)
 		s.Cell("A3").SetString(value)
-		g := []spreadsheet.Range{{From: spreadsheet.Ref{Row: 1, Col: 1}, To: spreadsheet.Ref{Row: 4, Col: 1}}}
+		g := []spreadsheet.Range{{From: spreadsheet.Ref{Row: 1, Column: 1}, To: spreadsheet.Ref{Row: 4, Column: 1}}}
 		p := spreadsheet.Threshold{Type: at, Value: value}
 		// A rule the writer refuses is not one to look at.
 		_ = s.AddConditionalFormat(g, spreadsheet.ConditionalRule{Type: kind, Operator: operator,
@@ -34,7 +34,7 @@ func FuzzEffectiveFormats(f *testing.F) {
 			spreadsheet.ConditionalRule{Type: "iconSet", IconSet: &spreadsheet.IconSet{Name: kind, Points: []spreadsheet.Threshold{p, p, p}}})
 		formats := s.EffectiveFormats()
 		for row := 1; row <= 4; row++ {
-			if b := formats.At(spreadsheet.Ref{Row: row, Col: 1}).DataBar; b != nil && !(b.Start >= -1e-9 && b.End <= 1+1e-9) {
+			if b := formats.At(spreadsheet.Ref{Row: row, Column: 1}).DataBar; b != nil && !(b.Start >= -1e-9 && b.End <= 1+1e-9) {
 				t.Errorf("bar %v to %v", b.Start, b.End)
 			}
 		}

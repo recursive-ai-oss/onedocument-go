@@ -7,7 +7,7 @@ import "recursiveai.org/go/onedocument/docprops"
 // workbook.
 func (w *Workbook) Properties() (*docprops.Properties, error) {
 	w.propsOnce.Do(func() {
-		w.props, w.propsErr = docprops.Open(w.pkg, docprops.WithLimits(w.lim))
+		w.props, w.propsErr = docprops.FromPackage(w.pkg, docprops.WithLimits(w.lim))
 	})
 	return w.props, w.propsErr
 }

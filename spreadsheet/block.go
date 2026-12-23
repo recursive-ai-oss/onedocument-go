@@ -17,7 +17,7 @@ func (s *Sheet) stored(g Range) []Cell {
 	var out []Cell
 	for i := first; i < len(rows) && int(rows[i].num) <= g.To.Row; i++ {
 		for _, c := range rows[i].cells {
-			if int(c.col) >= g.From.Col && int(c.col) <= g.To.Col {
+			if int(c.col) >= g.From.Column && int(c.col) <= g.To.Column {
 				out = append(out, Cell{s, Ref{int(rows[i].num), int(c.col)}})
 			}
 		}
@@ -77,13 +77,13 @@ func (s *Sheet) RestyleRange(g Range, change func(*Style)) error {
 	if !g.Valid() {
 		return invalid("xlsx.invalid-range", "not a range")
 	}
-	if n := int64(g.To.Row-g.From.Row+1) * int64(g.To.Col-g.From.Col+1); n > int64(s.wb.lim.MaxCells) {
+	if n := int64(g.To.Row-g.From.Row+1) * int64(g.To.Column-g.From.Column+1); n > int64(s.wb.lim.MaxCells) {
 		return &diag.LimitError{Limit: "MaxCells", Max: int64(s.wb.lim.MaxCells), Location: diag.Location{Sheet: s.name}}
 	}
 	styles := s.wb.Styles()
 	changed := map[int]int{}
 	for row := g.From.Row; row <= g.To.Row; row++ {
-		for col := g.From.Col; col <= g.To.Col; col++ {
+		for col := g.From.Column; col <= g.To.Column; col++ {
 			c := Cell{s, Ref{row, col}}
 			old := c.StyleIndex()
 			to, ok := changed[old]
@@ -118,7 +118,7 @@ func (s *Sheet) SetValues(at Ref, values [][]any) error {
 		return invalid("xlsx.invalid-range", "the values do not fit on the sheet")
 	}
 	for _, row := range values {
-		if len(row) > MaxCols-at.Col+1 {
+		if len(row) > MaxColumns-at.Column+1 {
 			return invalid("xlsx.invalid-range", "the values do not fit on the sheet")
 		}
 		for _, v := range row {
@@ -132,7 +132,7 @@ func (s *Sheet) SetValues(at Ref, values [][]any) error {
 	}
 	for i, row := range values {
 		for j, v := range row {
-			if err := (Cell{s, Ref{at.Row + i, at.Col + j}}).set(v); err != nil {
+			if err := (Cell{s, Ref{at.Row + i, at.Column + j}}).set(v); err != nil {
 				return err
 			}
 		}

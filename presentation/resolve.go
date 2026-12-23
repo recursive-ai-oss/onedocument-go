@@ -275,7 +275,7 @@ func (r *Resolution) Cell(c *Cell) drawing.CellStyle {
 	style := props.Style
 	if !style.Set && props.StyleID != "" {
 		if s, ok := r.tableStyles.Lookup(props.StyleID); ok {
-			style = drawing.Some(s)
+			style = drawing.Set(s)
 		}
 	}
 	at := func(row, column int, tc markup.Node) drawing.CellStyle {

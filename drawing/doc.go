@@ -15,7 +15,7 @@
 // attribute; the attribute counts as absent.
 //
 // [Geometry] turns a preset or custom shape into paths at a size. [TableStyle]
-// formats the cells of a presentation's tables, and [WordDrawing] and
+// formats the cells of a presentation's tables, and [DocumentDrawing] and
 // [SheetAnchor] place objects in documents and on sheets.
 //
 // Nothing here paints.

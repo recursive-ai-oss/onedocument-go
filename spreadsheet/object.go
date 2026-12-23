@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/ole"
 )
@@ -18,7 +19,7 @@ const pictureShape = "_x0000_t75"
 // of the cells it covered when added. It fails with [diag.ErrInvalid] if the
 // cell is not valid, the embedding has no data, or its preview is not a PNG,
 // JPEG, TIFF, BMP, EMF or WMF picture. [ole.Objects] lists the objects of [Workbook.Package].
-func (s *Sheet) AddObject(at Ref, e ole.Embedding, width, height int64) error {
+func (s *Sheet) AddObject(at Ref, e ole.Embedding, width, height drawing.EMU) error {
 	comments, err := s.comments()
 	if err != nil {
 		return err
@@ -102,14 +103,14 @@ func (s *Sheet) AddObject(at Ref, e ole.Embedding, width, height int64) error {
 		}
 		return n, min(left, size(n))
 	}
-	col, colOff := corner(at.Col, width, s.columnEMU, MaxCols)
-	row, rowOff := corner(at.Row, height, s.rowEMU, MaxRows)
+	col, colOff := corner(at.Column, int64(width), s.columnEMU, MaxColumns)
+	row, rowOff := corner(at.Row, int64(height), s.rowEMU, MaxRows)
 	points := func(v int64) string { return strconv.FormatFloat(float64(v)/12700, 'f', -1, 64) + "pt" }
 	shape := `<v:shape xmlns:v="` + nsVML + `" xmlns:o="` + nsVMLo + `" xmlns:x="` + nsVMLx + `" id="_x0000_s` +
-		strconv.Itoa(id) + `" type="#` + pictureShape + `" style="position:absolute;width:` + points(width) + `;height:` +
-		points(height) + `;z-index:1" o:ole=""><v:imagedata o:relid="` + markup.Escape(shown.ID) + `" o:title=""/>` +
+		strconv.Itoa(id) + `" type="#` + pictureShape + `" style="position:absolute;width:` + points(int64(width)) + `;height:` +
+		points(int64(height)) + `;z-index:1" o:ole=""><v:imagedata o:relid="` + markup.Escape(shown.ID) + `" o:title=""/>` +
 		`<x:ClientData ObjectType="Pict"><x:SizeWithCells/><x:Anchor>` +
-		fmt.Sprintf("%d, 0, %d, 0, %d, %d, %d, %d", at.Col-1, at.Row-1, col-1, colOff/emuPixel, row-1, rowOff/emuPixel) +
+		fmt.Sprintf("%d, 0, %d, 0, %d, %d, %d, %d", at.Column-1, at.Row-1, col-1, colOff/emuPixel, row-1, rowOff/emuPixel) +
 		`</x:Anchor><x:CF>Pict</x:CF><x:AutoPict/></x:ClientData></v:shape>`
 	if _, err := root.AppendXML(shape); err != nil {
 		return err
@@ -151,7 +152,7 @@ func (s *Sheet) AddObject(at Ref, e ole.Embedding, width, height int64) error {
 	if _, err := list.AppendXML(`<mc:AlternateContent xmlns:mc="` + markup.CompatibilityNamespace + `"><mc:Choice xmlns:x14="` + nsX14 + `" Requires="x14">` +
 		open + "><" + tag("objectPr") + ` defaultSize="0" ` + prefix + `:id="` + markup.Escape(preview.ID) + `"><` +
 		tag("anchor") + ` xmlns:xdr="` + space + `" moveWithCells="1">` +
-		marker("from", at.Col, 0, at.Row, 0) + marker("to", col, colOff, row, rowOff) +
+		marker("from", at.Column, 0, at.Row, 0) + marker("to", col, colOff, row, rowOff) +
 		"</" + tag("anchor") + "></" + tag("objectPr") + "></" + tag("oleObject") + ">" +
 		"</mc:Choice><mc:Fallback>" + open + "/></mc:Fallback></mc:AlternateContent>"); err != nil {
 		return err

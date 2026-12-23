@@ -10,8 +10,9 @@ import (
 	"recursiveai.org/go/onefont"
 )
 
-// Length is a distance in units of 1/127000 of a point, the unit of package
-// layout.
+// Length is a distance or a position in units of 1/127000 of a point, chosen so
+// that twips, EMUs, half points and eighths of a point are all whole. Package
+// layout calls the same type Length.
 type Length int64
 
 // Point is one typographic point.

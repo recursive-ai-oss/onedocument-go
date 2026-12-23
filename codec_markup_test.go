@@ -33,7 +33,7 @@ func TestHTMLAndMarkdown(t *testing.T) {
 		if strings.HasSuffix(name, ".html") {
 			want = format.HTML
 		}
-		if f.Format() != want || f.Kind() != format.Word || f.Document() == nil {
+		if f.Format() != want || f.Kind() != format.Document || f.Document() == nil {
 			t.Error(name, f.Format(), f.Kind())
 		}
 		f.Close()

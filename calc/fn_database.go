@@ -147,7 +147,7 @@ func (c *Call) databaseConditions(data, criteria *Array, place Area) [][]dbCondi
 			v := criteria.data[(row+1)*criteria.cols+col]
 			cond := dbCondition{column: column, value: v}
 			if column < 0 && formulas != nil && place.Row1 > 0 {
-				at := Cell{Sheet: place.Sheet, Row: place.Row1 + row + 1, Col: place.Col1 + col}
+				at := Cell{Sheet: place.Sheet, Row: place.Row1 + row + 1, Column: place.Column1 + col}
 				if text, ok := formulas.Formula(at); ok {
 					if f, err := Parse(text); err == nil {
 						cond.formula, cond.at = f, at

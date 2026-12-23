@@ -21,7 +21,7 @@ func TestLookupByRegularExpression(t *testing.T) {
 		if err != nil {
 			t.Fatal(text, err)
 		}
-		v, err := calc.NewEvaluator(nil).Eval(context.Background(), f, calc.Cell{Row: 1, Col: 1})
+		v, err := calc.NewEvaluator(nil).Eval(context.Background(), f, calc.Cell{Row: 1, Column: 1})
 		if err != nil || v.String() != want {
 			t.Errorf("%s = %v, %v; want %s", text, v, err, want)
 		}

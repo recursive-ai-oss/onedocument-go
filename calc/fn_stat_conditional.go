@@ -75,7 +75,7 @@ func (c *Call) visitRange(r conditionRange, visit func(row, col int, v Value)) {
 		limit := c.e.maxSteps - c.steps
 		r.res.Cells(part, func(row, col int, v Value) bool {
 			// A limit is raised after the resolver returns, not through it.
-			block = append(block, placedValue{row - r.area.Row1, col - r.area.Col1, v})
+			block = append(block, placedValue{row - r.area.Row1, col - r.area.Column1, v})
 			return len(block) <= limit
 		})
 		c.step(len(block))
@@ -88,12 +88,12 @@ func (c *Call) visitRange(r conditionRange, visit func(row, col int, v Value)) {
 // cellIn reads the cell at an offset within a range. An offset that leaves the
 // sheet, as a resized sum range can, is blank.
 func (c *Call) cellIn(r conditionRange, row, col int) Value {
-	row, col = row+r.area.Row1, col+r.area.Col1
-	if row > MaxRows || col > MaxCols {
+	row, col = row+r.area.Row1, col+r.area.Column1
+	if row > MaxRows || col > MaxColumns {
 		return Value{}
 	}
 	c.step(1)
-	return r.res.Cell(Cell{Sheet: r.area.Sheet, Row: row, Col: col})
+	return r.res.Cell(Cell{Sheet: r.area.Sheet, Row: row, Column: col})
 }
 
 type condition struct {
@@ -122,9 +122,9 @@ func (c *Call) conditions(args []Value, rows, cols int) ([]condition, ErrorCode)
 			return nil, code
 		}
 		if rows == 0 {
-			rows, cols = in.area.Rows(), in.area.Cols()
+			rows, cols = in.area.Rows(), in.area.Columns()
 		}
-		if in.area.Rows() != rows || in.area.Cols() != cols {
+		if in.area.Rows() != rows || in.area.Columns() != cols {
 			return nil, ErrorValueError
 		}
 		list[i] = condition{in, c.criterion(args[2*i+1])}
@@ -173,7 +173,7 @@ func countIfs(c *Call, args []Value) Value {
 		})
 	}
 	a := list[0].in.area
-	return NumberValue(float64(a.Rows()*a.Cols() - len(failed)))
+	return NumberValue(float64(a.Rows()*a.Columns() - len(failed)))
 }
 
 // matching feeds visit the numbers of values at the positions that satisfy
@@ -216,7 +216,7 @@ func singleIf(aggregate aggregateIfs) func(*Call, []Value) Value {
 			}
 			a, shape := areas[0], values.area
 			a.Row2 = min(a.Row1+shape.Rows()-1, MaxRows)
-			a.Col2 = min(a.Col1+shape.Cols()-1, MaxCols)
+			a.Column2 = min(a.Column1+shape.Columns()-1, MaxColumns)
 			if values, code = c.conditionRange(ReferenceValue(a)); code != 0 {
 				return ErrorValue(code)
 			}
@@ -232,7 +232,7 @@ func valueIfs(aggregate aggregateIfs) func(*Call, []Value) Value {
 		if code != 0 {
 			return ErrorValue(code)
 		}
-		list, code := c.conditions(args[1:], values.area.Rows(), values.area.Cols())
+		list, code := c.conditions(args[1:], values.area.Rows(), values.area.Columns())
 		if code != 0 {
 			return ErrorValue(code)
 		}
@@ -298,7 +298,7 @@ func countBlank(c *Call, args []Value) Value {
 		if code != 0 {
 			return ErrorValue(code)
 		}
-		n += a.Rows() * a.Cols()
+		n += a.Rows() * a.Columns()
 		c.visitRange(in, func(_, _ int, x Value) {
 			if x.kind != KindText || x.str != "" {
 				n--

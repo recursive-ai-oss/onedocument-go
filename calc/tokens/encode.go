@@ -37,7 +37,7 @@ func Encode(n calc.Node, cx Context) (rgce, extra []byte, err error) {
 		return nil, nil, tokenError("no index to number names with")
 	}
 	e := &tokenEncoder{cx: cx}
-	e.cx.Origin.Row, e.cx.Origin.Col = max(cx.Origin.Row, 1), max(cx.Origin.Col, 1)
+	e.cx.Origin.Row, e.cx.Origin.Column = max(cx.Origin.Row, 1), max(cx.Origin.Column, 1)
 	// The result of a formula is one value, of an array formula too.
 	at := valueOperand
 	if cx.Use == NameUse {
@@ -246,18 +246,18 @@ func (e *tokenEncoder) fields(c calc.CellRef, offset bool) (row, col int, err er
 	if e.biff8() {
 		rows, cols, mask = 1<<16, 1<<8, 0xFF
 	}
-	if c.Row < 1 || c.Row > rows || c.Col < 1 || c.Col > cols {
+	if c.Row < 1 || c.Row > rows || c.Column < 1 || c.Column > cols {
 		return 0, 0, tokenError("a reference is outside the sheet")
 	}
-	row, col = c.Row-1, c.Col-1
+	row, col = c.Row-1, c.Column-1
 	if offset && !c.AbsRow {
 		row = c.Row - e.cx.Origin.Row
 	}
-	if offset && !c.AbsCol {
-		col = c.Col - e.cx.Origin.Col
+	if offset && !c.AbsColumn {
+		col = c.Column - e.cx.Origin.Column
 	}
 	col &= mask
-	if !c.AbsCol {
+	if !c.AbsColumn {
 		col |= 0x4000
 	}
 	if !c.AbsRow {
@@ -287,12 +287,12 @@ func (e *tokenEncoder) ref(n *calc.RefNode, class byte, deleted int) error {
 	case calc.RefCell:
 		to = from
 	case calc.RefRows:
-		from.Col, from.AbsCol, to.Col, to.AbsCol = 1, true, cols, true
+		from.Column, from.AbsColumn, to.Column, to.AbsColumn = 1, true, cols, true
 	case calc.RefColumns:
 		from.Row, from.AbsRow, to.Row, to.AbsRow = 1, true, rows, true
 	}
 	offset := e.cx.Use.relative()
-	relative := !from.AbsRow || !from.AbsCol || !to.AbsRow || !to.AbsCol
+	relative := !from.AbsRow || !from.AbsColumn || !to.AbsRow || !to.AbsColumn
 	t := byte(ptgRef)
 	if n.Shape != calc.RefCell {
 		t = ptgArea
@@ -720,7 +720,7 @@ func (e *tokenEncoder) scope(function string, args []calc.Node, at operandClass)
 }
 
 func (e *tokenEncoder) array(a *calc.ArrayLit, at operandClass) error {
-	if a.Rows <= 0 || a.Cols <= 0 || len(a.Elems) != a.Rows*a.Cols || e.biff8() && (a.Cols > 256 || a.Rows > 1<<16) {
+	if a.Rows <= 0 || a.Columns <= 0 || len(a.Elems) != a.Rows*a.Columns || e.biff8() && (a.Columns > 256 || a.Rows > 1<<16) {
 		return tokenError("an array constant of the wrong shape")
 	}
 	// A constant is an array, except as the value of the formula itself.
@@ -731,11 +731,11 @@ func (e *tokenEncoder) array(a *calc.ArrayLit, at operandClass) error {
 	e.emit(ptgArray + class)
 	if e.biff8() {
 		e.code = append(e.code, make([]byte, 7)...)
-		e.extra = binary.LittleEndian.AppendUint16(append(e.extra, byte(a.Cols-1)), uint16(a.Rows-1))
+		e.extra = binary.LittleEndian.AppendUint16(append(e.extra, byte(a.Columns-1)), uint16(a.Rows-1))
 	} else {
 		e.code = append(e.code, make([]byte, 14)...)
 		e.extra = binary.LittleEndian.AppendUint32(e.extra, uint32(a.Rows))
-		e.extra = binary.LittleEndian.AppendUint32(e.extra, uint32(a.Cols))
+		e.extra = binary.LittleEndian.AppendUint32(e.extra, uint32(a.Columns))
 	}
 	for _, v := range a.Elems {
 		sign := 1.0

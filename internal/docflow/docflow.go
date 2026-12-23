@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 
+	"recursiveai.org/go/onedocument/internal/stop"
+
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/document"
@@ -18,6 +20,7 @@ import (
 const maxDepth = 16
 
 type converter struct {
+	stop   *stop.Check
 	d      *document.Document
 	out    *flow.Document
 	loss   *diag.LossReport
@@ -48,8 +51,8 @@ type styleKind struct {
 }
 
 // Convert reads the body and the notes of d. Losses are named format+".name".
-func Convert(d *document.Document, format string, hidden bool, loss *diag.LossReport) (*flow.Document, error) {
-	c := &converter{d: d, out: &flow.Document{}, loss: loss, format: format, hidden: hidden, styles: map[string]styleKind{},
+func Convert(d *document.Document, format string, hidden bool, loss *diag.LossReport, check *stop.Check) (*flow.Document, error) {
+	c := &converter{d: d, stop: check, out: &flow.Document{}, loss: loss, format: format, hidden: hidden, styles: map[string]styleKind{},
 		marks: map[document.Paragraph][]string{}, stories: map[[2]int]*document.Story{}, noted: map[[2]int]int{}, budget: 1000}
 	sections, err := d.Sections()
 	if err != nil {
@@ -168,6 +171,9 @@ func (c *converter) blocks(dst *[]*flow.Block, blocks func(func(document.Block) 
 	var listIndent document.Twips // the indent of the list item just before
 	var item *flow.Item
 	for b := range blocks {
+		if c.stop.Stopped() {
+			return
+		}
 		switch v := b.(type) {
 		case document.Paragraph:
 			f := v.Format()

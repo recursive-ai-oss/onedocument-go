@@ -14,14 +14,14 @@ import (
 type sheet []float64
 
 func (s sheet) Cell(c calc.Cell) calc.Value {
-	if c.Col == 1 && c.Row <= len(s) {
+	if c.Column == 1 && c.Row <= len(s) {
 		return calc.NumberValue(s[c.Row-1])
 	}
 	return calc.Value{}
 }
 
 func (s sheet) Cells(a calc.Area, visit func(row, col int, v calc.Value) bool) {
-	for row := a.Row1; a.Col1 == 1 && row <= min(a.Row2, len(s)); row++ {
+	for row := a.Row1; a.Column1 == 1 && row <= min(a.Row2, len(s)); row++ {
 		if !visit(row, 1, calc.NumberValue(s[row-1])) {
 			return
 		}
@@ -34,7 +34,7 @@ func Example() {
 		fmt.Println(err)
 		return
 	}
-	v, err := calc.NewEvaluator(sheet{1, 2, 3}).Eval(context.Background(), f, calc.Cell{Row: 5, Col: 1})
+	v, err := calc.NewEvaluator(sheet{1, 2, 3}).Eval(context.Background(), f, calc.Cell{Row: 5, Column: 1})
 	fmt.Println(v, err)
 	// Output: 12 <nil>
 }
@@ -42,7 +42,7 @@ func Example() {
 func ExampleParse() {
 	_, err := calc.Parse("SUM(1,")
 	fmt.Println(err)
-	f, _ := calc.Parse("R[-1]C*2", calc.R1C1(calc.Cell{Row: 2, Col: 2}))
+	f, _ := calc.Parse("R[-1]C*2", calc.R1C1(calc.Cell{Row: 2, Column: 2}))
 	fmt.Println(f)
 	// Output:
 	// calc: unexpected end of formula at offset 6
@@ -69,7 +69,7 @@ func ExampleWithMaxDepth() {
 
 func ExampleR1C1() {
 	f, _ := calc.Parse("A1+$B$2")
-	fmt.Println(f.Format(calc.R1C1(calc.Cell{Row: 3, Col: 1})))
+	fmt.Println(f.Format(calc.R1C1(calc.Cell{Row: 3, Column: 1})))
 	// Output: R[-2]C+R2C2
 }
 
@@ -117,7 +117,7 @@ func ExampleWalk() {
 	f, _ := calc.Parse("MAX(B2,C3)+1")
 	calc.Walk(f.Root, func(n calc.Node) bool {
 		if r, ok := n.(*calc.RefNode); ok {
-			fmt.Println(calc.ColumnName(r.From.Col), r.From.Row)
+			fmt.Println(calc.ColumnName(r.From.Column), r.From.Row)
 		}
 		return true
 	})
@@ -131,7 +131,7 @@ func evaluate(text string, opts ...calc.EvalOption) calc.Value {
 	if err != nil {
 		return calc.TextValue(err.Error())
 	}
-	v, err := calc.NewEvaluator(sheet{1, 2, 3}, opts...).Eval(context.Background(), f, calc.Cell{Row: 2, Col: 2})
+	v, err := calc.NewEvaluator(sheet{1, 2, 3}, opts...).Eval(context.Background(), f, calc.Cell{Row: 2, Column: 2})
 	if err != nil {
 		return calc.TextValue(err.Error())
 	}
@@ -249,7 +249,7 @@ func ExampleArrayOf() {
 func ExampleNewArray() {
 	a := calc.NewArray(1, 2)
 	a.Set(0, 1, calc.ErrorValue(calc.ErrorNA))
-	fmt.Println(a.Rows(), a.Cols(), a.At(0, 1))
+	fmt.Println(a.Rows(), a.Columns(), a.At(0, 1))
 	// Output: 1 2 #N/A
 }
 

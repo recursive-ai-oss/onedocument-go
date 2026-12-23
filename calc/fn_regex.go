@@ -126,7 +126,7 @@ func regexExtract(c *Call, args []Value) Value {
 	var found [][]int
 	limit := 1
 	if mode == 1 {
-		limit = MaxCols + 1
+		limit = MaxColumns + 1
 	}
 	code = c.search(re, runes, func(m *pcre.Matcher) (err error) {
 		found, err = m.All(limit)
@@ -142,7 +142,7 @@ func regexExtract(c *Call, args []Value) Value {
 	case 0:
 		return TextValue(string(runes[found[0][0]:found[0][1]]))
 	case 1:
-		if len(found) > MaxCols {
+		if len(found) > MaxColumns {
 			return ErrorValue(ErrorValueError)
 		}
 		out := c.NewArray(1, len(found))

@@ -17,7 +17,7 @@ import (
 
 const (
 	maxRows = spreadsheet.MaxRows
-	maxCols = spreadsheet.MaxCols
+	maxCols = spreadsheet.MaxColumns
 
 	// maxSpanned bounds the rows that exist only because a Row spans them, and
 	// the blank cells made to complete merged and array ranges. A few bytes of
@@ -402,7 +402,7 @@ func (b *book) cell(s *sheet, n markup.Node, r, col int, id string, inherited in
 		x.style = inherited
 	}
 
-	origin := calc.Cell{Row: r, Col: col}
+	origin := calc.Cell{Row: r, Column: col}
 	if text, ok := n.Attr(Namespace, "Formula"); ok {
 		x.formula, _ = b.formula(n, text, origin)
 	}

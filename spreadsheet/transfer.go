@@ -43,13 +43,13 @@ type transfer struct {
 
 // within reports whether all of a lies in b.
 func within(b, a Range) bool {
-	return a.From.Row >= b.From.Row && a.To.Row <= b.To.Row && a.From.Col >= b.From.Col && a.To.Col <= b.To.Col
+	return a.From.Row >= b.From.Row && a.To.Row <= b.To.Row && a.From.Column >= b.From.Column && a.To.Column <= b.To.Column
 }
 
 func intersect(a, b Range) (Range, bool) {
-	g := Range{Ref{max(a.From.Row, b.From.Row), max(a.From.Col, b.From.Col)},
-		Ref{min(a.To.Row, b.To.Row), min(a.To.Col, b.To.Col)}}
-	return g, g.From.Row <= g.To.Row && g.From.Col <= g.To.Col
+	g := Range{Ref{max(a.From.Row, b.From.Row), max(a.From.Column, b.From.Column)},
+		Ref{min(a.To.Row, b.To.Row), min(a.To.Column, b.To.Column)}}
+	return g, g.From.Row <= g.To.Row && g.From.Column <= g.To.Column
 }
 
 // subtract returns what is left of each range of list outside cut, as up to
@@ -63,23 +63,23 @@ func subtract(list []Range, cut Range) []Range {
 			continue
 		}
 		if g.From.Row < i.From.Row {
-			out = append(out, Range{g.From, Ref{i.From.Row - 1, g.To.Col}})
+			out = append(out, Range{g.From, Ref{i.From.Row - 1, g.To.Column}})
 		}
 		if g.To.Row > i.To.Row {
-			out = append(out, Range{Ref{i.To.Row + 1, g.From.Col}, g.To})
+			out = append(out, Range{Ref{i.To.Row + 1, g.From.Column}, g.To})
 		}
-		if g.From.Col < i.From.Col {
-			out = append(out, Range{Ref{i.From.Row, g.From.Col}, Ref{i.To.Row, i.From.Col - 1}})
+		if g.From.Column < i.From.Column {
+			out = append(out, Range{Ref{i.From.Row, g.From.Column}, Ref{i.To.Row, i.From.Column - 1}})
 		}
-		if g.To.Col > i.To.Col {
-			out = append(out, Range{Ref{i.From.Row, i.To.Col + 1}, Ref{i.To.Row, g.To.Col}})
+		if g.To.Column > i.To.Column {
+			out = append(out, Range{Ref{i.From.Row, i.To.Column + 1}, Ref{i.To.Row, g.To.Column}})
 		}
 	}
 	return out
 }
 
 func (m *transfer) offset(g Range) Range {
-	return Range{Ref{g.From.Row + m.dRow, g.From.Col + m.dCol}, Ref{g.To.Row + m.dRow, g.To.Col + m.dCol}}
+	return Range{Ref{g.From.Row + m.dRow, g.From.Column + m.dCol}, Ref{g.To.Row + m.dRow, g.To.Column + m.dCol}}
 }
 
 func (m *transfer) same() bool { return m.src == m.dst }
@@ -88,8 +88,8 @@ func (m *transfer) same() bool { return m.src == m.dst }
 func (m *transfer) leaving(s *Sheet, at Ref) bool { return m.cut && s == m.src && m.from.Contains(at) }
 
 func (m *transfer) edit() calc.MoveCells {
-	e := calc.MoveCells{From: calc.Area{Sheet: m.src.name, Row1: m.from.From.Row, Col1: m.from.From.Col,
-		Row2: m.from.To.Row, Col2: m.from.To.Col}, ToRow: m.to.From.Row, ToCol: m.to.From.Col}
+	e := calc.MoveCells{From: calc.Area{Sheet: m.src.name, Row1: m.from.From.Row, Column1: m.from.From.Column,
+		Row2: m.from.To.Row, Column2: m.from.To.Column}, ToRow: m.to.From.Row, ToColumn: m.to.From.Column}
 	if !m.same() {
 		e.ToSheet = m.dst.name
 	}
@@ -110,7 +110,7 @@ func (s *Sheet) transfer(g Range, to Cell, cut bool) error {
 	if !g.Valid() || !to.ref.Valid() {
 		return invalid("xlsx.invalid-range", "not a range")
 	}
-	m := &transfer{src: s, dst: d, from: g, dRow: to.ref.Row - g.From.Row, dCol: to.ref.Col - g.From.Col, cut: cut}
+	m := &transfer{src: s, dst: d, from: g, dRow: to.ref.Row - g.From.Row, dCol: to.ref.Column - g.From.Column, cut: cut}
 	m.to = m.offset(g)
 	if !m.to.Valid() {
 		return invalid("xlsx.off-sheet", "cells would be pushed off the sheet")
@@ -157,8 +157,8 @@ func (m *transfer) check() ([]*Table, error) {
 		case !m.cut:
 		case within(m.from, r):
 			moving = append(moving, t)
-		case t.HeaderRows() > 0 && (Range{r.From, Ref{r.From.Row, r.To.Col}}).Overlaps(m.from),
-			t.TotalsRows() > 0 && (Range{Ref{r.To.Row, r.From.Col}, r.To}).Overlaps(m.from):
+		case t.HeaderRows() > 0 && (Range{r.From, Ref{r.From.Row, r.To.Column}}).Overlaps(m.from),
+			t.TotalsRows() > 0 && (Range{Ref{r.To.Row, r.From.Column}, r.To}).Overlaps(m.from):
 			return refuse("xlsx.table-rows", "part of the header or totals of the table "+t.Name()+" cannot be moved")
 		}
 	}
@@ -170,8 +170,8 @@ func (m *transfer) check() ([]*Table, error) {
 		if m.cut && within(m.to, r) {
 			return refuse("xlsx.overlap", "the table "+t.Name()+" would be written over")
 		}
-		if t.HeaderRows() > 0 && (Range{r.From, Ref{r.From.Row, r.To.Col}}).Overlaps(m.to) ||
-			t.TotalsRows() > 0 && (Range{Ref{r.To.Row, r.From.Col}, r.To}).Overlaps(m.to) {
+		if t.HeaderRows() > 0 && (Range{r.From, Ref{r.From.Row, r.To.Column}}).Overlaps(m.to) ||
+			t.TotalsRows() > 0 && (Range{Ref{r.To.Row, r.From.Column}, r.To}).Overlaps(m.to) {
 			return refuse("xlsx.table-rows", "the header or totals of the table "+t.Name()+" would be written over")
 		}
 		for _, o := range moving {
@@ -232,8 +232,8 @@ func (s *store) inside(g Range, visit func(r *row, i int)) {
 	first, _ := s.find(g.From.Row)
 	for k := first; k < len(s.rows) && int(s.rows[k].num) <= g.To.Row; k++ {
 		r := &s.rows[k]
-		i, _ := r.find(g.From.Col)
-		for ; i < len(r.cells) && int(r.cells[i].col) <= g.To.Col; i++ {
+		i, _ := r.find(g.From.Column)
+		for ; i < len(r.cells) && int(r.cells[i].col) <= g.To.Column; i++ {
 			visit(r, i)
 		}
 	}
@@ -247,7 +247,7 @@ func (s *Sheet) ownText(f formula, at Ref) (string, error) {
 	}
 	a, ok := s.anchors[f.si]
 	if ok {
-		if text, ok := shiftFormula(a.text, at.Row-a.ref.Row, at.Col-a.ref.Col); ok {
+		if text, ok := shiftFormula(a.text, at.Row-a.ref.Row, at.Column-a.ref.Column); ok {
 			return text, nil
 		}
 	}
@@ -265,7 +265,7 @@ func (m *transfer) gather() ([]carried, error) {
 	s.data.inside(m.from, func(r *row, i int) {
 		c := r.cells[i]
 		at := Ref{int(r.num), int(c.col)}
-		x := carried{at: Ref{at.Row + m.dRow, at.Col + m.dCol}, cell: c}
+		x := carried{at: Ref{at.Row + m.dRow, at.Column + m.dCol}, cell: c}
 		if pooledKind(c.kind) {
 			x.pooled = s.data.pool[c.bits]
 		}
@@ -436,7 +436,7 @@ func (m *transfer) run(moving []*Table) error {
 			bits = d.data.addString(c.pooled)
 		}
 		r.cells[i] = c.cell
-		r.cells[i].col, r.cells[i].bits = uint16(c.at.Col), bits
+		r.cells[i].col, r.cells[i].bits = uint16(c.at.Column), bits
 		id := uint32(0)
 		if c.formula != (formula{}) {
 			id = d.data.intern(c.formula)
@@ -447,7 +447,7 @@ func (m *transfer) run(moving []*Table) error {
 			if e.cells == nil {
 				e.cells = map[uint16]cellExtra{}
 			}
-			e.cells[uint16(c.at.Col)] = c.extra
+			e.cells[uint16(c.at.Column)] = c.extra
 		}
 	}
 	for at, style := range styles {
@@ -499,7 +499,7 @@ func (m *transfer) gapStyles(cells []carried) map[Ref]uint32 {
 		if has[at] {
 			return
 		}
-		src := Cell{m.src, Ref{at.Row - m.dRow, at.Col - m.dCol}}.inheritedStyle()
+		src := Cell{m.src, Ref{at.Row - m.dRow, at.Column - m.dCol}}.inheritedStyle()
 		if src != (Cell{m.dst, at}).inheritedStyle() {
 			out[at] = src
 		}
@@ -507,10 +507,10 @@ func (m *transfer) gapStyles(cells []carried) map[Ref]uint32 {
 	// A block too large to walk takes only the places the destination has
 	// cells in.
 	const walkable = 1 << 16
-	rows, cols := m.to.To.Row-m.to.From.Row+1, m.to.To.Col-m.to.From.Col+1
+	rows, cols := m.to.To.Row-m.to.From.Row+1, m.to.To.Column-m.to.From.Column+1
 	if rows <= walkable/cols {
 		for r := m.to.From.Row; r <= m.to.To.Row; r++ {
-			for c := m.to.From.Col; c <= m.to.To.Col; c++ {
+			for c := m.to.From.Column; c <= m.to.To.Column; c++ {
 				need(Ref{r, c})
 			}
 		}
@@ -522,8 +522,8 @@ func (m *transfer) gapStyles(cells []carried) map[Ref]uint32 {
 
 // gatherSizes reads the settings of whole rows and whole columns of the block.
 func (m *transfer) gatherSizes() (rows []rowExt, cols []colRun) {
-	if m.from.From.Col == 1 && m.from.To.Col == MaxCols {
-		for n := m.from.From.Row; n <= m.from.To.Row && n-m.from.From.Row < MaxCols; n++ {
+	if m.from.From.Column == 1 && m.from.To.Column == MaxColumns {
+		for n := m.from.From.Row; n <= m.from.To.Row && n-m.from.From.Row < MaxColumns; n++ {
 			var e rowExt
 			if r := m.src.data.row(n); r != nil && r.ext != nil {
 				e = *r.ext
@@ -533,7 +533,7 @@ func (m *transfer) gatherSizes() (rows []rowExt, cols []colRun) {
 		}
 	}
 	if m.from.From.Row == 1 && m.from.To.Row == MaxRows {
-		for n := m.from.From.Col; n <= m.from.To.Col; n++ {
+		for n := m.from.From.Column; n <= m.from.To.Column; n++ {
 			cols = append(cols, m.src.columnInfo(n))
 		}
 	}
@@ -558,14 +558,14 @@ func (m *transfer) putSizes(rows []rowExt, cols []colRun) {
 			apply(m.src, m.from.From.Row+i, rowExt{})
 		}
 		for i := range cols {
-			m.src.editColumn(m.from.From.Col+i, func(c *colRun) { *c = colRun{min: c.min, max: c.max} })
+			m.src.editColumn(m.from.From.Column+i, func(c *colRun) { *c = colRun{min: c.min, max: c.max} })
 		}
 	}
 	for i, e := range rows {
 		apply(m.dst, m.to.From.Row+i, e)
 	}
 	for i, from := range cols {
-		m.dst.editColumn(m.to.From.Col+i, func(c *colRun) {
+		m.dst.editColumn(m.to.From.Column+i, func(c *colRun) {
 			n := c.min
 			*c = from
 			c.min, c.max = n, n

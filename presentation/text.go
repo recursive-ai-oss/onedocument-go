@@ -9,6 +9,7 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/extract"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/textops"
 )
@@ -99,7 +100,7 @@ func (p *Presentation) WriteText(w io.Writer, opts ...textops.ExtractOption) err
 // ctx is done, with the error of ctx. w stays open. Of the extraction options
 // only [textops.WithoutNotes] applies.
 func (p *Presentation) WriteTextContext(ctx context.Context, w io.Writer, opts ...textops.ExtractOption) error {
-	o := textops.NewExtractOptions(opts...)
+	o := extract.Resolve(opts)
 	written := false
 	emit := func(b *textBuffer) error {
 		if len(b.text) == 0 {

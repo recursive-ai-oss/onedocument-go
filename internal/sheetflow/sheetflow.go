@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 
+	"recursiveai.org/go/onedocument/internal/stop"
+
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/internal/flow"
@@ -19,7 +21,7 @@ const maxArea = 1_000_000
 
 // Convert reads the visible worksheets of w, hidden ones too if hidden is set.
 // Losses are named format+".name".
-func Convert(w *spreadsheet.Workbook, format string, hidden bool, loss *diag.LossReport) (*flow.Document, error) {
+func Convert(w *spreadsheet.Workbook, format string, hidden bool, loss *diag.LossReport, check *stop.Check) (*flow.Document, error) {
 	out := &flow.Document{}
 	lose := func(name string, kind diag.LossKind, message string) {
 		loss.Add(format+"."+name, kind, diag.Location{}, message)
@@ -67,7 +69,7 @@ func Convert(w *spreadsheet.Workbook, format string, hidden bool, loss *diag.Los
 		heading.AddText(s.Name(), flow.Format{}, nil)
 		section := &flow.Block{Kind: flow.Section, Blocks: []*flow.Block{heading}, Hidden: s.Visibility() != spreadsheet.Visible}
 		out.Blocks = append(out.Blocks, section)
-		t, err := table(w, s, hidden, defaultFont, lose)
+		t, err := table(w, s, hidden, defaultFont, lose, check)
 		if err != nil {
 			return nil, fmt.Errorf("sheet %q: %w", s.Name(), err)
 		}
@@ -89,7 +91,7 @@ type used struct {
 }
 
 func table(w *spreadsheet.Workbook, s *spreadsheet.Sheet, hidden bool, defaultFont spreadsheet.Font,
-	lose func(string, diag.LossKind, string)) (*flow.Grid, error) {
+	lose func(string, diag.LossKind, string), check *stop.Check) (*flow.Grid, error) {
 	rowHidden, colHidden := map[int]bool{}, map[int]bool{}
 	skipped := false
 	isHidden := func(r spreadsheet.Ref) bool {
@@ -101,16 +103,19 @@ func table(w *spreadsheet.Workbook, s *spreadsheet.Sheet, hidden bool, defaultFo
 			rh = s.Row(r.Row).Hidden()
 			rowHidden[r.Row] = rh
 		}
-		ch, ok := colHidden[r.Col]
+		ch, ok := colHidden[r.Column]
 		if !ok {
-			ch = s.Column(r.Col).Hidden()
-			colHidden[r.Col] = ch
+			ch = s.Column(r.Column).Hidden()
+			colHidden[r.Column] = ch
 		}
 		return rh || ch
 	}
 	var cells []used
 	at := map[spreadsheet.Ref]int{}
 	for c := range s.Cells() {
+		if check.Stopped() {
+			break
+		}
 		text := c.DisplayText()
 		_, formula := c.Formula()
 		if text == "" && !formula {
@@ -135,8 +140,8 @@ func table(w *spreadsheet.Workbook, s *spreadsheet.Sheet, hidden bool, defaultFo
 	}
 	from, to := cells[0].ref, cells[0].ref
 	grow := func(r spreadsheet.Ref) {
-		from.Row, from.Col = min(from.Row, r.Row), min(from.Col, r.Col)
-		to.Row, to.Col = max(to.Row, r.Row), max(to.Col, r.Col)
+		from.Row, from.Column = min(from.Row, r.Row), min(from.Column, r.Column)
+		to.Row, to.Column = max(to.Row, r.Row), max(to.Column, r.Column)
 	}
 	for _, c := range cells {
 		grow(c.ref)
@@ -144,8 +149,8 @@ func table(w *spreadsheet.Workbook, s *spreadsheet.Sheet, hidden bool, defaultFo
 	merges := s.MergedCells()
 	for _, m := range merges {
 		if _, ok := at[m.From]; ok && m.Valid() {
-			e := spreadsheet.Ref{Row: max(to.Row, m.To.Row), Col: max(to.Col, m.To.Col)}
-			if (e.Row-from.Row+1)*(e.Col-from.Col+1) <= maxArea {
+			e := spreadsheet.Ref{Row: max(to.Row, m.To.Row), Column: max(to.Column, m.To.Column)}
+			if (e.Row-from.Row+1)*(e.Column-from.Column+1) <= maxArea {
 				to = e
 			}
 		}
@@ -162,13 +167,13 @@ func table(w *spreadsheet.Workbook, s *spreadsheet.Sheet, hidden bool, defaultFo
 			}
 		}
 	}
-	if (to.Row-from.Row+1)*(to.Col-from.Col+1) <= maxArea {
+	if (to.Row-from.Row+1)*(to.Column-from.Column+1) <= maxArea {
 		add(&rows, rowHidden, from.Row, to.Row, func(i int) bool { return s.Row(i).Hidden() })
-		add(&cols, colHidden, from.Col, to.Col, func(i int) bool { return s.Column(i).Hidden() })
+		add(&cols, colHidden, from.Column, to.Column, func(i int) bool { return s.Column(i).Hidden() })
 	} else {
 		lose("empty-cells", diag.Approximated, "empty rows and columns of a very sparse sheet are left out")
 		for _, c := range cells {
-			rows, cols = append(rows, c.ref.Row), append(cols, c.ref.Col)
+			rows, cols = append(rows, c.ref.Row), append(cols, c.ref.Column)
 		}
 		slices.Sort(rows)
 		slices.Sort(cols)
@@ -185,21 +190,21 @@ func table(w *spreadsheet.Workbook, s *spreadsheet.Sheet, hidden bool, defaultFo
 	for _, m := range merges {
 		rs, _ := slices.BinarySearch(rows, m.From.Row)
 		re, _ := slices.BinarySearch(rows, m.To.Row+1)
-		cs, _ := slices.BinarySearch(cols, m.From.Col)
-		ce, _ := slices.BinarySearch(cols, m.To.Col+1)
+		cs, _ := slices.BinarySearch(cols, m.From.Column)
+		ce, _ := slices.BinarySearch(cols, m.To.Column+1)
 		n := (re - rs) * (ce - cs)
-		if n <= 1 || n > budget || rows[rs] != m.From.Row || cols[cs] != m.From.Col {
+		if n <= 1 || n > budget || rows[rs] != m.From.Row || cols[cs] != m.From.Column {
 			continue
 		}
 		budget -= n
-		top := spreadsheet.Ref{Row: rows[rs], Col: cols[cs]}
+		top := spreadsheet.Ref{Row: rows[rs], Column: cols[cs]}
 		if covered[top] {
 			continue
 		}
 		spans[top] = [2]int{re - rs, ce - cs}
 		for _, r := range rows[rs:re] {
 			for _, c := range cols[cs:ce] {
-				if ref := (spreadsheet.Ref{Row: r, Col: c}); ref != top {
+				if ref := (spreadsheet.Ref{Row: r, Column: c}); ref != top {
 					covered[ref] = true
 				}
 			}
@@ -214,18 +219,21 @@ func table(w *spreadsheet.Workbook, s *spreadsheet.Sheet, hidden bool, defaultFo
 		}
 		l := &flow.Link{URL: h.URL, Anchor: h.Location, Title: h.Tooltip}
 		for r := max(h.Range.From.Row, from.Row); r <= min(h.Range.To.Row, to.Row) && budget > 0; r++ {
-			for c := max(h.Range.From.Col, from.Col); c <= min(h.Range.To.Col, to.Col) && budget > 0; c++ {
-				links[spreadsheet.Ref{Row: r, Col: c}] = l
+			for c := max(h.Range.From.Column, from.Column); c <= min(h.Range.To.Column, to.Column) && budget > 0; c++ {
+				links[spreadsheet.Ref{Row: r, Column: c}] = l
 				budget--
 			}
 		}
 	}
 	g := &flow.Grid{Widths: make([]int, len(cols))}
 	for i, r := range rows {
+		if check.Stopped() {
+			break
+		}
 		row := &flow.Row{}
 		g.Rows = append(g.Rows, row)
 		for j, c := range cols {
-			ref := spreadsheet.Ref{Row: r, Col: c}
+			ref := spreadsheet.Ref{Row: r, Column: c}
 			if covered[ref] {
 				continue
 			}

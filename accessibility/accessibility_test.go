@@ -47,7 +47,7 @@ func sampleWorkbook(t testing.TB) []byte {
 	s := w.SheetAt(0)
 	s.Cell("A1").SetNumber(-1)
 	s.Cell("A1").SetStyle(spreadsheet.Style{NumberFormat: "0;[Red]0"})
-	if err := s.AddPicture(spreadsheet.Ref{Row: 2, Col: 2}, spreadsheet.Picture{Data: png, Extension: "png", ContentType: "image/png", Width: 9, Height: 9}); err != nil {
+	if err := s.AddPicture(spreadsheet.Ref{Row: 2, Column: 2}, spreadsheet.Picture{Data: png, Extension: "png", ContentType: "image/png", Width: 9, Height: 9}); err != nil {
 		t.Fatal(err)
 	}
 	return written(t, w)

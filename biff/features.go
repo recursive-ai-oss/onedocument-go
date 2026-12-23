@@ -35,11 +35,11 @@ func (f *fields) ref8() (string, pos, bool) {
 // sqref reads a list of ranges and returns it with the first cell.
 func (f *fields) sqref() (string, calc.Cell) {
 	var out []string
-	first := calc.Cell{Row: 1, Col: 1}
+	first := calc.Cell{Row: 1, Column: 1}
 	for n := f.u16(); n > 0 && f.left() >= 8 && !f.bad; n-- {
 		if r, p, ok := f.ref8(); ok {
 			if len(out) == 0 {
-				first = calc.Cell{Row: p.row + 1, Col: p.col + 1}
+				first = calc.Cell{Row: p.row + 1, Column: p.col + 1}
 			}
 			out = append(out, r)
 		}

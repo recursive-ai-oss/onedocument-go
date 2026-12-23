@@ -172,15 +172,15 @@ func openRTF(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
 	return nil
 }
 
-func saveRTF(_ context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+func saveRTF(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
 	if f.rtf != nil {
-		return f.rtf.Write(w)
+		return f.rtf.WriteContext(ctx, w)
 	}
 	d := f.Document()
 	if d == nil {
 		return nil, unsupported(format.RTF, "written from a "+f.Kind().String()+" file")
 	}
-	return rtfdoc.Write(w, d)
+	return rtfdoc.WriteContext(ctx, w, d)
 }
 
 // textCodec reads and writes an OpenDocument text format.
@@ -202,7 +202,7 @@ func textCodec(to format.Format) codec {
 			if d == nil {
 				return nil, unsupported(to, "written from a "+f.Kind().String()+" file")
 			}
-			return odt.Write(w, d, odt.WithFormat(to), odt.WithLimits(f.lim))
+			return odt.WriteContext(ctx, w, d, odt.WithFormat(to), odt.WithLimits(f.lim))
 		},
 	}
 }
@@ -226,7 +226,7 @@ func odsCodec(to format.Format) codec {
 			if wb == nil {
 				return nil, unsupported(to, "written from a "+f.Kind().String()+" file")
 			}
-			return ods.Write(w, wb, ods.WithFormat(to), ods.WithLimits(f.lim))
+			return ods.WriteContext(ctx, w, wb, ods.WithFormat(to), ods.WithLimits(f.lim))
 		},
 	}
 }
@@ -250,7 +250,7 @@ func odpCodec(to format.Format) codec {
 			if deck == nil {
 				return nil, unsupported(to, "written from a "+f.Kind().String()+" file")
 			}
-			return odp.Write(w, deck, odp.WithFormat(to), odp.WithLimits(f.lim))
+			return odp.WriteContext(ctx, w, deck, odp.WithFormat(to), odp.WithLimits(f.lim))
 		},
 	}
 }
@@ -263,20 +263,20 @@ func openXLSB(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
 	return err
 }
 
-func saveXLSB(_ context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+func saveXLSB(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
 	wb := f.Workbook()
 	if wb == nil {
 		return nil, unsupported(format.XLSB, "written from a "+f.Kind().String()+" file")
 	}
-	return xlsb.Write(w, wb, xlsb.WithLimits(f.lim))
+	return xlsb.WriteContext(ctx, w, wb, xlsb.WithLimits(f.lim))
 }
 
-func saveXLS(_ context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+func saveXLS(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
 	wb := f.Workbook()
 	if wb == nil {
 		return nil, unsupported(format.XLS, "written from a "+f.Kind().String()+" file")
 	}
-	return biff.Write(w, wb, biff.WithLimits(f.lim))
+	return biff.WriteContext(ctx, w, wb, biff.WithLimits(f.lim))
 }
 
 func sheetCodec(to format.Format) codec {
@@ -375,7 +375,7 @@ func delimitedCodec(delimiter rune) codec {
 			if delimiter == ',' && f.format == format.CSV && f.delimiter != 0 {
 				use = f.delimiter
 			}
-			return csv.Write(w, wb, csv.WithDelimiter(use))
+			return csv.WriteContext(ctx, w, wb, csv.WithDelimiter(use))
 		},
 	}
 }
@@ -411,14 +411,14 @@ func openHTML(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
 	return nil
 }
 
-func saveHTML(_ context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+func saveHTML(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
 	switch m := f.model.(type) {
 	case *document.Document:
-		return htmldoc.Write(w, m)
+		return htmldoc.WriteContext(ctx, w, m)
 	case *spreadsheet.Workbook:
-		return htmlsheet.Write(w, m)
+		return htmlsheet.WriteContext(ctx, w, m)
 	case *presentation.Presentation:
-		return htmlslides.Write(w, m)
+		return htmlslides.WriteContext(ctx, w, m)
 	}
 	return nil, unsupported(format.HTML, "written from a "+f.Kind().String()+" file")
 }
@@ -436,14 +436,14 @@ func openMarkdown(ctx context.Context, f *File, r io.ReaderAt, size int64) error
 	return nil
 }
 
-func saveMarkdown(_ context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+func saveMarkdown(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
 	switch m := f.model.(type) {
 	case *document.Document:
-		return mddoc.Write(w, m)
+		return mddoc.WriteContext(ctx, w, m)
 	case *spreadsheet.Workbook:
-		return mdsheet.Write(w, m)
+		return mdsheet.WriteContext(ctx, w, m)
 	case *presentation.Presentation:
-		return mdslides.Write(w, m)
+		return mdslides.WriteContext(ctx, w, m)
 	}
 	return nil, unsupported(format.Markdown, "written from a "+f.Kind().String()+" file")
 }

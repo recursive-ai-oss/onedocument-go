@@ -180,13 +180,16 @@ func (e *exporter) sheetData(out *records, sheet string, data markup.Node, cols 
 			if v := attr(c, "r"); v != "" {
 				ref, err := spreadsheet.ParseRef(v)
 				if err == nil {
-					at = ref.Col - 1
+					at = ref.Column - 1
 				}
 			}
 			if at <= col || at > maxCol {
 				return bounds, diag.NewError(diag.ErrInvalid, "xlsb.cell-column-invalid", diag.Location{Sheet: sheet}, "cells are out of order")
 			}
 			col = at
+			if err := e.stop.Step(); err != nil {
+				return bounds, err
+			}
 			x.cells = append(x.cells, xmlCell{c, at})
 		}
 		rows = append(rows, x)
@@ -229,6 +232,9 @@ func (e *exporter) sheetData(out *records, sheet string, data markup.Node, cols 
 		x := &rows[i]
 		w.rowHeader(x)
 		for _, c := range x.cells {
+			if err := e.stop.Step(); err != nil {
+				return bounds, err
+			}
 			if err := w.cell(x.num, c); err != nil {
 				return bounds, err
 			}

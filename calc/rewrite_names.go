@@ -276,7 +276,7 @@ func convertRef(x *TableNode, host string, e ConvertTable) Node {
 		}
 		first, last = from, to
 	}
-	left, right := a.Col1, a.Col2
+	left, right := a.Column1, a.Column2
 	if x.First != "" {
 		i := columnIndex(t.Columns, x.First)
 		j := i
@@ -286,11 +286,11 @@ func convertRef(x *TableNode, host string, e ConvertTable) Node {
 		if i < 0 || j < 0 {
 			return refError(x.Pos)
 		}
-		left, right = a.Col1+min(i, j), a.Col1+max(i, j)
+		left, right = a.Column1+min(i, j), a.Column1+max(i, j)
 	}
 	out := &RefNode{Pos: x.Pos, Shape: RefArea,
-		From: CellRef{Row: first, Col: left, AbsRow: !rel, AbsCol: !rel},
-		To:   CellRef{Row: last, Col: right, AbsRow: !rel, AbsCol: !rel}}
+		From: CellRef{Row: first, Column: left, AbsRow: !rel, AbsColumn: !rel},
+		To:   CellRef{Row: last, Column: right, AbsRow: !rel, AbsColumn: !rel}}
 	if first == last && left == right {
 		out.Shape = RefCell
 	}
@@ -330,7 +330,7 @@ func (f *Formula) Moved(e MoveCells) (moved *Formula, changed bool) {
 			to = x.From
 		}
 		if x.Shape != RefRows && x.Shape != RefColumns &&
-			e.From.Contains(x.From.Row, x.From.Col) && e.From.Contains(to.Row, to.Col) {
+			e.From.Contains(x.From.Row, x.From.Column) && e.From.Contains(to.Row, to.Column) {
 			return moveRef(x, e.From.Sheet, e.From.Sheet, local)
 		}
 		c := *x

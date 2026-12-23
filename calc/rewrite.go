@@ -112,8 +112,8 @@ func shifter(dRow, dCol int, around bool) func(Node) Node {
 			if r.Shape != RefColumns && !c.AbsRow {
 				move(&c.Row, dRow, MaxRows)
 			}
-			if r.Shape != RefRows && !c.AbsCol {
-				move(&c.Col, dCol, MaxCols)
+			if r.Shape != RefRows && !c.AbsColumn {
+				move(&c.Column, dCol, MaxColumns)
 			}
 			if r.Shape == RefCell {
 				out.To = out.From
@@ -131,7 +131,7 @@ func shifter(dRow, dCol int, around bool) func(Node) Node {
 }
 
 // Edit is a change to a workbook that references must follow: [InsertRows],
-// [DeleteRows], [InsertCols], [DeleteCols], [RemapRows], [RemapCols],
+// [DeleteRows], [InsertColumns], [DeleteColumns], [RemapRows], [RemapColumns],
 // [MoveCells], [RenameSheet],
 // [DeleteSheet], [MoveSheet], [RenameName], [RenameTable],
 // [RenameTableColumn], [DeleteTableColumns] or [ConvertTable].
@@ -149,26 +149,26 @@ type DeleteRows struct {
 	Row, Count int
 }
 
-// InsertCols inserts Count columns left of column Col of a sheet.
-type InsertCols struct {
-	Sheet      string
-	Col, Count int
+// InsertColumns inserts Count columns left of column Column of a sheet.
+type InsertColumns struct {
+	Sheet         string
+	Column, Count int
 }
 
-// DeleteCols deletes Count columns of a sheet starting at column Col.
-type DeleteCols struct {
-	Sheet      string
-	Col, Count int
+// DeleteColumns deletes Count columns of a sheet starting at column Column.
+type DeleteColumns struct {
+	Sheet         string
+	Column, Count int
 }
 
 // MoveCells cuts the block From and pastes it with its top-left corner at
-// ToRow, ToCol of ToSheet ("" for the same sheet). References to cells inside
+// ToRow, ToColumn of ToSheet ("" for the same sheet). References to cells inside
 // the block follow it, and references into cells that are overwritten become
 // #REF!.
 type MoveCells struct {
-	From         Area
-	ToSheet      string
-	ToRow, ToCol int
+	From            Area
+	ToSheet         string
+	ToRow, ToColumn int
 }
 
 // RenameSheet renames a sheet.
@@ -182,13 +182,13 @@ type DeleteSheet struct {
 	Order []string
 }
 
-func (InsertRows) edit()  {}
-func (DeleteRows) edit()  {}
-func (InsertCols) edit()  {}
-func (DeleteCols) edit()  {}
-func (MoveCells) edit()   {}
-func (RenameSheet) edit() {}
-func (DeleteSheet) edit() {}
+func (InsertRows) edit()    {}
+func (DeleteRows) edit()    {}
+func (InsertColumns) edit() {}
+func (DeleteColumns) edit() {}
+func (MoveCells) edit()     {}
+func (RenameSheet) edit()   {}
+func (DeleteSheet) edit()   {}
 
 // Adjust returns the formula as Excel rewrites it for an edit of the
 // workbook. host is the sheet the formula is on, which is what references
@@ -325,13 +325,13 @@ func adjustRef(r *RefNode, host string, e Edit) Node {
 		if strings.EqualFold(sheet, e.Sheet) && out.Shape != RefColumns {
 			ok = remove(&out.From.Row, &out.To.Row, e.Row, e.Count)
 		}
-	case InsertCols:
+	case InsertColumns:
 		if strings.EqualFold(sheet, e.Sheet) && out.Shape != RefRows {
-			ok = insert(&out.From.Col, &out.To.Col, e.Col, e.Count, MaxCols)
+			ok = insert(&out.From.Column, &out.To.Column, e.Column, e.Count, MaxColumns)
 		}
-	case DeleteCols:
+	case DeleteColumns:
 		if strings.EqualFold(sheet, e.Sheet) && out.Shape != RefRows {
-			ok = remove(&out.From.Col, &out.To.Col, e.Col, e.Count)
+			ok = remove(&out.From.Column, &out.To.Column, e.Column, e.Count)
 		}
 	case MoveCells:
 		return moveRef(r, sheet, host, e)
@@ -339,9 +339,9 @@ func adjustRef(r *RefNode, host string, e Edit) Node {
 		if strings.EqualFold(sheet, e.Sheet) && out.Shape != RefColumns {
 			ok = remap(&out.From.Row, &out.To.Row, r.Shape == RefCell, e.Map)
 		}
-	case RemapCols:
+	case RemapColumns:
 		if strings.EqualFold(sheet, e.Sheet) && out.Shape != RefRows {
-			ok = remap(&out.From.Col, &out.To.Col, r.Shape == RefCell, e.Map)
+			ok = remap(&out.From.Column, &out.To.Column, r.Shape == RefCell, e.Map)
 		}
 	}
 	if !ok {
@@ -402,21 +402,21 @@ func moveRef(r *RefNode, sheet, host string, e MoveCells) Node {
 	if r.Shape == RefCell {
 		to = r.From
 	}
-	area := Area{Row1: min(r.From.Row, to.Row), Col1: min(r.From.Col, to.Col), Row2: max(r.From.Row, to.Row), Col2: max(r.From.Col, to.Col)}
+	area := Area{Row1: min(r.From.Row, to.Row), Column1: min(r.From.Column, to.Column), Row2: max(r.From.Row, to.Row), Column2: max(r.From.Column, to.Column)}
 	switch r.Shape {
 	case RefRows:
-		area.Col1, area.Col2 = 1, MaxCols
+		area.Column1, area.Column2 = 1, MaxColumns
 	case RefColumns:
 		area.Row1, area.Row2 = 1, MaxRows
 	}
 	inside := func(b Area) bool {
-		return area.Row1 >= b.Row1 && area.Row2 <= b.Row2 && area.Col1 >= b.Col1 && area.Col2 <= b.Col2
+		return area.Row1 >= b.Row1 && area.Row2 <= b.Row2 && area.Column1 >= b.Column1 && area.Column2 <= b.Column2
 	}
 	dest := e.ToSheet
 	if dest == "" {
 		dest = e.From.Sheet
 	}
-	dRow, dCol := e.ToRow-e.From.Row1, e.ToCol-e.From.Col1
+	dRow, dCol := e.ToRow-e.From.Row1, e.ToColumn-e.From.Column1
 	switch {
 	case strings.EqualFold(sheet, e.From.Sheet) && inside(e.From):
 		out := *r
@@ -425,7 +425,7 @@ func moveRef(r *RefNode, sheet, host string, e MoveCells) Node {
 				c.Row += dRow
 			}
 			if r.Shape != RefRows {
-				c.Col += dCol
+				c.Column += dCol
 			}
 			if r.Shape == RefCell {
 				out.To = out.From
@@ -443,7 +443,7 @@ func moveRef(r *RefNode, sheet, host string, e MoveCells) Node {
 			return r
 		}
 		return &out
-	case strings.EqualFold(sheet, dest) && inside(Area{Row1: e.ToRow, Col1: e.ToCol, Row2: e.From.Row2 + dRow, Col2: e.From.Col2 + dCol}):
+	case strings.EqualFold(sheet, dest) && inside(Area{Row1: e.ToRow, Column1: e.ToColumn, Row2: e.From.Row2 + dRow, Column2: e.From.Column2 + dCol}):
 		return refError(r.Pos)
 	}
 	return r

@@ -80,7 +80,7 @@ func ExampleSheet_InsertRows() {
 	}
 	f, _ := sheet.Cell("A7").Formula()
 	fmt.Println(f.Text, sheet.MergedCells())
-	if err := sheet.DeleteCols(1, 1); err != nil {
+	if err := sheet.DeleteColumns(1, 1); err != nil {
 		panic(err)
 	}
 	fmt.Println(sheet.MergedCells())
@@ -185,7 +185,7 @@ func ExampleSheet_SetPageSetup() {
 func ExampleSheet_Protect() {
 	sheet := spreadsheet.New().SheetAt(0)
 	sheet.Protect("secret", spreadsheet.Protection{Sort: true})
-	ok, _ := sheet.CheckPassword("secret")
+	ok := sheet.CheckPassword("secret") == nil
 	p, on := sheet.Protection()
 	fmt.Println(on, ok, p.Sort, p.FormatCells)
 	// Output: true true true false
@@ -238,7 +238,7 @@ func ExampleWorkbook_ExtractText() {
 
 func ExampleParseRange() {
 	g, _ := spreadsheet.ParseRange("$B:$D")
-	fmt.Println(g, g.Contains(spreadsheet.Ref{Row: 7, Col: 3}), spreadsheet.ColumnName(28))
+	fmt.Println(g, g.Contains(spreadsheet.Ref{Row: 7, Column: 3}), spreadsheet.ColumnName(28))
 	// Output: B:D true AB
 }
 

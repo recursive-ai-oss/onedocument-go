@@ -115,7 +115,7 @@ func (b *builder) sheet(s *spreadsheet.Sheet) *sheet {
 const maxLinks = 2000
 
 func contains(r spreadsheet.Range, c spreadsheet.Ref) bool {
-	return c.Row >= r.From.Row && c.Row <= r.To.Row && c.Col >= r.From.Col && c.Col <= r.To.Col
+	return c.Row >= r.From.Row && c.Row <= r.To.Row && c.Column >= r.From.Column && c.Column <= r.To.Column
 }
 
 func (s *sheet) header(c spreadsheet.Ref) bool {
@@ -152,7 +152,7 @@ func (b *builder) target(from *spreadsheet.Sheet, location string) (string, bool
 }
 
 func (b *builder) anchor(s *sheet, c spreadsheet.Ref) string {
-	return strconv.Itoa(s.index) + "." + strconv.Itoa(c.Row) + "." + strconv.Itoa(c.Col)
+	return strconv.Itoa(s.index) + "." + strconv.Itoa(c.Row) + "." + strconv.Itoa(c.Column)
 }
 
 // linked is the address the cell leads to, "" when it has none.

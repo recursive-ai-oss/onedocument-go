@@ -2,11 +2,13 @@ package biff
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"math"
-	"os"
-	"path/filepath"
 	"unicode/utf16"
+
+	"recursiveai.org/go/onedocument/internal/atomicfile"
+	"recursiveai.org/go/onedocument/internal/stop"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/cfbio"
@@ -23,9 +25,21 @@ import (
 // for which the format has no token, is written as the cells it names. A formula that cannot be written as tokens leaves its cell with the
 // cached value and is reported as "xls.formula".
 func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossReport, error) {
+	return WriteContext(context.Background(), w, wb, opts...)
+}
+
+// WriteContext is [Write], abandoned with the error of ctx when ctx is
+// done. What w has been given by then is incomplete.
+func WriteContext(ctx context.Context, w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossReport, error) {
+	check := stop.New(ctx)
+	w = atomicfile.Writer(ctx, w)
 	c := newConfig(opts)
+	c.stop = check
 	items, loss, err := build(wb, c)
 	if err != nil {
+		return nil, err
+	}
+	if err := check.Err(); err != nil {
 		return nil, err
 	}
 	var file bytes.Buffer
@@ -55,26 +69,16 @@ func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossRep
 // WriteFile is [Write] to a file, through a temporary file that is renamed over
 // it.
 func WriteFile(name string, wb *spreadsheet.Workbook, opts ...Option) (loss *diag.LossReport, err error) {
-	f, err := os.CreateTemp(filepath.Dir(name), ".xls-*")
-	if err != nil {
-		return nil, err
-	}
-	defer func() {
-		if err != nil {
-			f.Close()
-			os.Remove(f.Name())
-		}
-	}()
-	if loss, err = Write(f, wb, opts...); err != nil {
-		return nil, err
-	}
-	if err = f.Chmod(0o644); err != nil {
-		return nil, err
-	}
-	if err = f.Close(); err != nil {
-		return nil, err
-	}
-	return loss, os.Rename(f.Name(), name)
+	return WriteFileContext(context.Background(), name, wb, opts...)
+}
+
+// WriteFileContext is [WriteFile], abandoned with the error of ctx when ctx is
+// done. An existing file is then left as it was, and no temporary file
+// remains.
+func WriteFileContext(ctx context.Context, name string, wb *spreadsheet.Workbook, opts ...Option) (loss *diag.LossReport, err error) {
+	return atomicfile.WriteReportContext(ctx, name, func(w io.Writer) (*diag.LossReport, error) {
+		return WriteContext(ctx, w, wb, opts...)
+	})
 }
 
 // WithEncryption sets how [Write] encrypts a workbook given a password; the

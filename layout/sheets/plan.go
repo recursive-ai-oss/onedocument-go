@@ -61,8 +61,8 @@ func (p *plan) merged(row, col int) int {
 	// Merged ranges do not overlap, so only the last one that starts at or
 	// before the column can hold it.
 	list := p.merging[row]
-	k := sort.Search(len(list), func(k int) bool { return p.merges[list[k]].From.Col > col })
-	if k > 0 && col <= p.merges[list[k-1]].To.Col {
+	k := sort.Search(len(list), func(k int) bool { return p.merges[list[k]].From.Column > col })
+	if k > 0 && col <= p.merges[list[k-1]].To.Column {
 		return list[k-1]
 	}
 	return -1
@@ -72,12 +72,12 @@ func (p *plan) scaled(l layout.Length) layout.Length { return l * layout.Length(
 
 // place is where the cell at ref is, merged ranges included.
 func (p *plan) place(ref spreadsheet.Ref) place {
-	at := place{ref: ref, width: p.widths.of(ref.Col), cols: 1}
+	at := place{ref: ref, width: p.widths.of(ref.Column), cols: 1}
 	rows := span{ref.Row, ref.Row}
-	if i := p.merged(ref.Row, ref.Col); i >= 0 {
+	if i := p.merged(ref.Row, ref.Column); i >= 0 {
 		g := p.merges[i]
-		at.merged, at.cols, at.width = true, g.To.Col-g.From.Col+1, 0
-		for c := g.From.Col; c <= g.To.Col; c++ {
+		at.merged, at.cols, at.width = true, g.To.Column-g.From.Column+1, 0
+		for c := g.From.Column; c <= g.To.Column; c++ {
 			at.width += p.widths.of(c)
 		}
 		rows = span{g.From.Row, g.To.Row}
@@ -93,7 +93,7 @@ func (b *builder) text(p *plan, ref spreadsheet.Ref) (*cellText, error) {
 	if t, ok := p.texts[ref]; ok {
 		return t, nil
 	}
-	c := p.s.CellAt(ref.Row, ref.Col)
+	c := p.s.CellAt(ref.Row, ref.Column)
 	var t *cellText
 	if c.Type() != spreadsheet.Empty {
 		var err error
@@ -131,7 +131,7 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 	p.formats = s.EffectiveFormats(options...)
 
 	var used spreadsheet.Ref // the far corner of what shows
-	grow := func(row, col int) { used.Row, used.Col = max(used.Row, row), max(used.Col, col) }
+	grow := func(row, col int) { used.Row, used.Column = max(used.Row, row), max(used.Column, col) }
 	count := 0
 	for c := range s.Cells() {
 		if count++; count > maxCells {
@@ -146,8 +146,8 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 		if c.Type() == spreadsheet.Empty && !b.look(p, ref).shows() {
 			continue
 		}
-		p.cells[ref.Row] = append(p.cells[ref.Row], ref.Col)
-		grow(ref.Row, ref.Col)
+		p.cells[ref.Row] = append(p.cells[ref.Row], ref.Column)
+		grow(ref.Row, ref.Column)
 	}
 	if err := b.formatted(p, &used); err != nil {
 		return nil, err
@@ -157,11 +157,11 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 			p.merges = append(p.merges, g)
 		}
 	}
-	slices.SortStableFunc(p.merges, func(a, c spreadsheet.Range) int { return cmp.Compare(a.From.Col, c.From.Col) })
+	slices.SortStableFunc(p.merges, func(a, c spreadsheet.Range) int { return cmp.Compare(a.From.Column, c.From.Column) })
 	for _, g := range p.merges {
 		// A merged range counts when its first cell shows something.
-		if _, ok := slices.BinarySearch(p.cells[g.From.Row], g.From.Col); ok {
-			grow(g.To.Row, g.To.Col)
+		if _, ok := slices.BinarySearch(p.cells[g.From.Row], g.From.Column); ok {
+			grow(g.To.Row, g.To.Column)
 		}
 	}
 	if p.setup.rightToLeft {
@@ -179,7 +179,7 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 		rows := b.rowSizes(p)
 		for _, o := range p.objects {
 			to := o.farthest(p, &rows)
-			grow(to.Row, to.Col)
+			grow(to.Row, to.Column)
 		}
 	}
 	for c := range s.Columns() {
@@ -203,7 +203,7 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 		if used.Row == 0 {
 			return p, b.remarks(p, maxPages)
 		}
-		areas = []spreadsheet.Range{{From: spreadsheet.Ref{Row: 1, Col: 1}, To: used}}
+		areas = []spreadsheet.Range{{From: spreadsheet.Ref{Row: 1, Column: 1}, To: used}}
 	} else {
 		// Whole rows and columns are printed as far as the sheet is used.
 		for i := range areas {
@@ -211,8 +211,8 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 			if g.To.Row == spreadsheet.MaxRows {
 				g.To.Row = max(g.From.Row, used.Row)
 			}
-			if g.To.Col == spreadsheet.MaxCols {
-				g.To.Col = max(g.From.Col, used.Col)
+			if g.To.Column == spreadsheet.MaxColumns {
+				g.To.Column = max(g.From.Column, used.Column)
 			}
 		}
 	}
@@ -221,9 +221,9 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 	}
 	rows, cols := titles(s)
 	p.titleRows, p.titleCols = span{rows[0], rows[1]}, span{cols[0], cols[1]}
-	lastRow, lastCol := max(used.Row, p.titleRows.to), max(used.Col, p.titleCols.to)
+	lastRow, lastCol := max(used.Row, p.titleRows.to), max(used.Column, p.titleCols.to)
 	for _, g := range areas {
-		lastRow, lastCol = max(lastRow, g.To.Row), max(lastCol, g.To.Col)
+		lastRow, lastCol = max(lastRow, g.To.Row), max(lastCol, g.To.Column)
 	}
 
 	if b.rows += lastRow; b.rows > maxRows {
@@ -247,18 +247,18 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 	// Text that spills past the last column takes the page with it.
 	if !explicit {
 		for row, list := range p.cells {
-			ref := spreadsheet.Ref{Row: row, Col: list[len(list)-1]}
-			c := s.CellAt(ref.Row, ref.Col)
-			if c.Type() != spreadsheet.String || p.merged(ref.Row, ref.Col) >= 0 {
+			ref := spreadsheet.Ref{Row: row, Column: list[len(list)-1]}
+			c := s.CellAt(ref.Row, ref.Column)
+			if c.Type() != spreadsheet.String || p.merged(ref.Row, ref.Column) >= 0 {
 				continue
 			}
 			t, err := b.text(p, ref)
 			if err != nil {
 				return nil, err
 			}
-			if t != nil && t.turn == 0 && t.last > ref.Col {
+			if t != nil && t.turn == 0 && t.last > ref.Column {
 				lastCol = max(lastCol, t.last)
-				areas[0].To.Col = max(areas[0].To.Col, t.last)
+				areas[0].To.Column = max(areas[0].To.Column, t.last)
 			}
 		}
 	}
@@ -375,7 +375,7 @@ func (p *plan) room(scale int) (width, height layout.Length) {
 }
 
 func rowsOf(g spreadsheet.Range) span { return span{g.From.Row, g.To.Row} }
-func colsOf(g spreadsheet.Range) span { return span{g.From.Col, g.To.Col} }
+func colsOf(g spreadsheet.Range) span { return span{g.From.Column, g.To.Column} }
 
 // scalePages sets the scale: that of the file, or the largest whole percentage
 // at which the sheet fits the pages asked for, without enlarging it (ECMA-376
@@ -417,7 +417,7 @@ func (b *builder) cut(p *plan, areas []spreadsheet.Range, maxPages int) error {
 		found := map[at]bool{}
 		// mark notes the pages that a rectangle of the sheet touches.
 		mark := func(r, c span) error {
-			r, c = span{max(r.from, g.From.Row), min(r.to, g.To.Row)}, span{max(c.from, g.From.Col), min(c.to, g.To.Col)}
+			r, c = span{max(r.from, g.From.Row), min(r.to, g.To.Row)}, span{max(c.from, g.From.Column), min(c.to, g.To.Column)}
 			if r.from > r.to || c.from > c.to {
 				return nil
 			}
@@ -442,11 +442,11 @@ func (b *builder) cut(p *plan, areas []spreadsheet.Range, maxPages int) error {
 				r, c := span{row, row}, span{col, col}
 				if i := p.merged(row, col); i >= 0 {
 					m := p.merges[i]
-					if m.From.Row != row || m.From.Col != col {
+					if m.From.Row != row || m.From.Column != col {
 						continue
 					}
 					r, c = rowsOf(m), colsOf(m)
-				} else if t := p.texts[spreadsheet.Ref{Row: row, Col: col}]; t != nil {
+				} else if t := p.texts[spreadsheet.Ref{Row: row, Column: col}]; t != nil {
 					c = span{t.first, t.last}
 				}
 				if err := mark(r, c); err != nil {

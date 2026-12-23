@@ -132,12 +132,12 @@ func (r *Resolver) pivotData(area calc.Area, field string, items []calc.PivotIte
 	if s == nil || area.Book != "" {
 		return calc.Value{}, calc.Area{}, false
 	}
-	at := Ref{area.Row1, area.Col1}
+	at := Ref{area.Row1, area.Column1}
 	for _, p := range r.pivotsOf(s) {
 		if !p.body.Contains(at) {
 			continue
 		}
-		covered := calc.Area{Sheet: s.name, Row1: p.body.From.Row, Col1: p.body.From.Col, Row2: p.body.To.Row, Col2: p.body.To.Col}
+		covered := calc.Area{Sheet: s.name, Row1: p.body.From.Row, Column1: p.body.From.Column, Row2: p.body.To.Row, Column2: p.body.To.Column}
 		v, ok := p.lookup(field, items)
 		return v, covered, ok
 	}
@@ -257,7 +257,7 @@ func (p *pvShown) lookup(field string, items []calc.PivotItem) (calc.Value, bool
 	}
 	for _, row := range find(p.rows, t.rows, rows) {
 		for _, col := range find(p.cols, t.cols, cols) {
-			at := Ref{p.body.From.Row + p.firstRow + row, p.body.From.Col + p.firstCol + col}
+			at := Ref{p.body.From.Row + p.firstRow + row, p.body.From.Column + p.firstCol + col}
 			if !at.Valid() {
 				continue
 			}

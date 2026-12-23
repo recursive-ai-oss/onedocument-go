@@ -374,7 +374,7 @@ func (c *conversion) writeProperties() error {
 	if !found {
 		return nil
 	}
-	target, err := docprops.Open(c.pkg, docprops.WithLimits(c.f.lim))
+	target, err := docprops.FromPackage(c.pkg, docprops.WithLimits(c.f.lim))
 	if err != nil {
 		return err
 	}

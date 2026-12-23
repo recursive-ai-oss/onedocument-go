@@ -1,6 +1,7 @@
 package document
 
 import (
+	"math"
 	"slices"
 	"strings"
 
@@ -455,16 +456,17 @@ func (t Table) DeleteColumn(column int) error {
 	return nil
 }
 
-// Merge joins the cells of a rectangle of grid positions, corners included,
-// into one. The content of the cells is kept, in reading order. It fails with
-// [diag.ErrInvalid] if the rectangle cuts through a merged cell or a row does
-// not fill it.
-func (t Table) Merge(row, column, lastRow, lastColumn int) error {
+// Merge joins a block of grid positions, rows high and columns wide with its
+// top-left corner at row and column, into one cell. The content of the cells is
+// kept, in reading order. It fails with [diag.ErrInvalid] if rows or columns is
+// less than 1, the block cuts through a merged cell or a row does not fill it.
+func (t Table) Merge(row, column, rows, columns int) error {
 	grid := t.Logical()
 	bad := invalid("docx.table-merge", "the rectangle does not consist of whole cells")
-	if row < 0 || column < 0 || lastRow < row || lastColumn < column || lastRow >= grid.Rows() {
+	if row < 0 || column < 0 || rows < 1 || columns < 1 || rows > grid.Rows()-row || columns > math.MaxInt-column {
 		return bad
 	}
+	lastRow, lastColumn := row+rows-1, column+columns-1
 	for r := row; r <= lastRow; r++ {
 		for c := column; c <= lastColumn; {
 			cell, ok := grid.At(r, c)
@@ -474,10 +476,10 @@ func (t Table) Merge(row, column, lastRow, lastColumn int) error {
 			c = cell.Column + cell.Columns
 		}
 	}
-	rows := t.rowNodes()
+	nodes := t.rowNodes()
 	var anchor markup.Node
 	for r := row; r <= lastRow; r++ {
-		cells, _, _ := places(rows[r])
+		cells, _, _ := places(nodes[r])
 		var keep markup.Node
 		for _, c := range cells {
 			if c.start < column || c.end > lastColumn+1 {

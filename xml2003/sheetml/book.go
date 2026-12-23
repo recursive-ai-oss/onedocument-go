@@ -512,7 +512,7 @@ func (b *book) finish(out *spreadsheet.Sheet, s *sheet) error {
 		return err
 	}
 	for _, m := range s.comments {
-		if err := out.SetComment(spreadsheet.Ref{Row: m.row, Col: m.col}, m.author, m.text); err != nil {
+		if err := out.SetComment(spreadsheet.Ref{Row: m.row, Column: m.col}, m.author, m.text); err != nil {
 			b.c.Repaired(s.node, "bad-comment", "a comment cannot be stored and is left out")
 		}
 	}
@@ -556,7 +556,7 @@ func (b *book) names(w *spreadsheet.Workbook, workbook markup.Node) {
 		}
 		var parts []string
 		for _, p := range splitList(body) {
-			f, ok := b.formula(n, "="+p, calc.Cell{Row: 1, Col: 1})
+			f, ok := b.formula(n, "="+p, calc.Cell{Row: 1, Column: 1})
 			if !ok {
 				return
 			}
@@ -631,7 +631,7 @@ func (b *book) workbookOptions(w *spreadsheet.Workbook, excel markup.Node) {
 		}
 	}
 	if protection.LockStructure || protection.LockWindows {
-		if err := w.SetProtection(protection, ""); err != nil {
+		if err := w.Protect("", protection); err != nil {
 			b.c.Repaired(excel, "bad-value", "the protection of the workbook cannot be stored")
 		}
 	}

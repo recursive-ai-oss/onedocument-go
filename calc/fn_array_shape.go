@@ -37,7 +37,7 @@ func blockOf(v Value) (arrayBlock, ErrorCode) {
 		if len(areas) != 1 {
 			return arrayBlock{}, ErrorValueError
 		}
-		return arrayBlock{v, areas[0].Rows(), areas[0].Cols()}, 0
+		return arrayBlock{v, areas[0].Rows(), areas[0].Columns()}, 0
 	case KindError:
 		return arrayBlock{}, v.code
 	case KindLambda:
@@ -53,7 +53,7 @@ func (c *Call) part(b arrayBlock, top, bottom, left, right int) Value {
 	if b.v.kind == KindReference {
 		a := b.v.Areas()[0]
 		a.Row1, a.Row2 = a.Row1+top, a.Row1+bottom-1
-		a.Col1, a.Col2 = a.Col1+left, a.Col1+right-1
+		a.Column1, a.Column2 = a.Column1+left, a.Column1+right-1
 		return ReferenceValue(a)
 	}
 	src := b.v.Array()
@@ -154,7 +154,7 @@ func expand(c *Call, args []Value) Value {
 		if code != 0 {
 			return ErrorValue(code)
 		}
-		if n < size[i] || n > [2]int{MaxRows, MaxCols}[i] {
+		if n < size[i] || n > [2]int{MaxRows, MaxColumns}[i] {
 			return ErrorValue(ErrorValueError)
 		}
 		size[i] = n
@@ -200,7 +200,7 @@ func stack(across bool) func(*Call, []Value) Value {
 			a := asArray(v)
 			parts = append(parts, a)
 			if across {
-				rows, cols = max(rows, a.rows), min(cols+a.cols, MaxCols+1)
+				rows, cols = max(rows, a.rows), min(cols+a.cols, MaxColumns+1)
 			} else {
 				rows, cols = min(rows+a.rows, MaxRows+1), max(cols, a.cols)
 			}
@@ -211,7 +211,7 @@ func stack(across bool) func(*Call, []Value) Value {
 			}
 			return lambdaValue(&Lambda{set: functions, across: across})
 		}
-		if rows > MaxRows || cols > MaxCols {
+		if rows > MaxRows || cols > MaxColumns {
 			return ErrorValue(ErrorValueError)
 		}
 		out := c.NewArray(rows, cols)
@@ -275,7 +275,7 @@ func flatten(column bool) func(*Call, []Value) Value {
 		if column {
 			rows, cols = cols, rows
 		}
-		if rows > MaxRows || cols > MaxCols {
+		if rows > MaxRows || cols > MaxColumns {
 			return ErrorValue(ErrorNum)
 		}
 		out := c.NewArray(rows, cols)
@@ -313,7 +313,7 @@ func wrapLines(columns bool) func(*Call, []Value) Value {
 		if columns {
 			rows, cols = n, lines
 		}
-		if rows > MaxRows || cols > MaxCols {
+		if rows > MaxRows || cols > MaxColumns {
 			return ErrorValue(ErrorNum)
 		}
 		out := c.NewArray(rows, cols)
@@ -358,7 +358,7 @@ func trimRange(c *Call, args []Value) Value {
 		return ErrorValue(ErrorValueError)
 	}
 	a := areas[0]
-	r1, c1, r2, c2 := a.Row2+1, a.Col2+1, a.Row1-1, a.Col1-1
+	r1, c1, r2, c2 := a.Row2+1, a.Column2+1, a.Row1-1, a.Column1-1
 	c.scan(a, func(row, col int, _ Value) bool {
 		r1, c1, r2, c2 = min(r1, row), min(c1, col), max(r2, row), max(c2, col)
 		return true
@@ -373,10 +373,10 @@ func trimRange(c *Call, args []Value) Value {
 		a.Row2 = r2
 	}
 	if modes[1]&1 != 0 {
-		a.Col1 = c1
+		a.Column1 = c1
 	}
 	if modes[1]&2 != 0 {
-		a.Col2 = c2
+		a.Column2 = c2
 	}
 	return ReferenceValue(a)
 }

@@ -144,7 +144,7 @@ type Properties struct {
 
 type config struct{ lim diag.Limits }
 
-// Option configures [Open].
+// Option configures [FromPackage].
 type Option interface{ apply(*config) }
 
 type option func(*config)
@@ -154,11 +154,11 @@ func (o option) apply(c *config) { o(c) }
 // WithLimits sets the resource limits for reading the property parts.
 func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
 
-// Open reads the properties of a package. A package without any has empty
+// FromPackage reads the properties of a package. A package without any has empty
 // ones. A property part that is damaged reads as empty, is reported by
 // [Properties.Defects] and refuses edits; a part that exceeds a limit is an
 // error.
-func Open(pkg *opc.Package, opts ...Option) (*Properties, error) {
+func FromPackage(pkg *opc.Package, opts ...Option) (*Properties, error) {
 	var c config
 	for _, o := range opts {
 		o.apply(&c)

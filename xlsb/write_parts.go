@@ -562,7 +562,7 @@ func parseRFX(s string) (rfx, bool) {
 	if err != nil {
 		return rfx{}, false
 	}
-	return rfx{g.From.Row - 1, g.To.Row - 1, g.From.Col - 1, g.To.Col - 1}, true
+	return rfx{g.From.Row - 1, g.To.Row - 1, g.From.Column - 1, g.To.Column - 1}, true
 }
 
 func (e *exporter) readTables() error {

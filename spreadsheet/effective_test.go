@@ -41,7 +41,7 @@ func redStyle() *spreadsheet.DifferentialStyle {
 // marked lists the rows of column A, up to n, that are filled red.
 func marked(f *spreadsheet.EffectiveFormats, n int) (out []int) {
 	for row := 1; row <= n; row++ {
-		if f.At(spreadsheet.Ref{Row: row, Col: 1}).Style.Fill.Foreground == red.Foreground {
+		if f.At(spreadsheet.Ref{Row: row, Column: 1}).Style.Fill.Foreground == red.Foreground {
 			out = append(out, row)
 		}
 	}
@@ -104,7 +104,7 @@ func TestConditionalPriority(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := s.EffectiveFormats()
-	one, two := f.At(spreadsheet.Ref{Row: 1, Col: 1}).Style, f.At(spreadsheet.Ref{Row: 2, Col: 1}).Style
+	one, two := f.At(spreadsheet.Ref{Row: 1, Column: 1}).Style, f.At(spreadsheet.Ref{Row: 2, Column: 1}).Style
 	if !one.Font.Bold || one.Fill.Foreground != spreadsheet.RGB(0x00FF00) {
 		t.Errorf("rules that do not conflict: %+v", one)
 	}
@@ -133,7 +133,7 @@ func TestScalesBarsAndIcons(t *testing.T) {
 		end   float64
 		icon  int
 	}{{0x000000, 0.1, 0}, {0x643200, 0.5, 1}, {0xC86400, 0.9, 1}} {
-		got := f.At(spreadsheet.Ref{Row: i + 1, Col: 1})
+		got := f.At(spreadsheet.Ref{Row: i + 1, Column: 1})
 		if got.Style.Fill.Foreground != spreadsheet.RGB(want.color) || got.DataBar == nil || got.Icon == nil || !got.HideValue {
 			t.Fatalf("row %d: %+v", i+1, got)
 		}
@@ -141,7 +141,7 @@ func TestScalesBarsAndIcons(t *testing.T) {
 			t.Errorf("row %d: bar %+v icon %+v", i+1, got.DataBar, got.Icon)
 		}
 	}
-	if got := f.At(spreadsheet.Ref{Row: 4, Col: 1}); got.DataBar != nil || got.Icon != nil {
+	if got := f.At(spreadsheet.Ref{Row: 4, Column: 1}); got.DataBar != nil || got.Icon != nil {
 		t.Error("text has a bar or icon")
 	}
 }
@@ -177,7 +177,7 @@ func TestTableStyle(t *testing.T) {
 	if a := at("A3"); a.Border.Left.Style != "thin" || a.Border.Right.Style != "" || a.Border.Top.Style != "thin" {
 		t.Errorf("borders: %+v", a.Border)
 	}
-	if at("C3").Fill.Pattern != "" || f.Affects(spreadsheet.Ref{Row: 5, Col: 1}) {
+	if at("C3").Fill.Pattern != "" || f.Affects(spreadsheet.Ref{Row: 5, Column: 1}) {
 		t.Error("the style reaches outside its table")
 	}
 
@@ -186,7 +186,7 @@ func TestTableStyle(t *testing.T) {
 		if err := table.SetStyle(name); err != nil {
 			t.Fatal(err)
 		}
-		if !s.EffectiveFormats().Affects(spreadsheet.Ref{Row: 1, Col: 1}) {
+		if !s.EffectiveFormats().Affects(spreadsheet.Ref{Row: 1, Column: 1}) {
 			t.Errorf("%s does not apply", name)
 		}
 	}
@@ -205,7 +205,7 @@ func ExampleSheet_EffectiveFormats() {
 		Style: &spreadsheet.DifferentialStyle{Font: &spreadsheet.Font{Bold: true}},
 	})
 	formats := s.EffectiveFormats()
-	fmt.Println(formats.At(spreadsheet.Ref{Row: 1, Col: 1}).Style.Font.Bold)
+	fmt.Println(formats.At(spreadsheet.Ref{Row: 1, Column: 1}).Style.Font.Bold)
 	// Output: true
 }
 
@@ -217,14 +217,14 @@ func TestPivotStyle(t *testing.T) {
 	// The body is A1:B4: a header row, two items and the grand total, in
 	// PivotStyleLight16.
 	f := s.EffectiveFormats()
-	at := func(row int) spreadsheet.Style { return f.At(spreadsheet.Ref{Row: row, Col: 1}).Style }
+	at := func(row int) spreadsheet.Style { return f.At(spreadsheet.Ref{Row: row, Column: 1}).Style }
 	light := spreadsheet.Theme(4, 0.79998168889431442)
 	for _, row := range []int{1, 4} {
 		if st := at(row); !st.Font.Bold || st.Fill.Foreground != light {
 			t.Errorf("row %d: %+v", row, st)
 		}
 	}
-	if st := at(2); st.Font.Bold || st.Fill.Pattern != "" || f.Affects(spreadsheet.Ref{Row: 5, Col: 1}) {
+	if st := at(2); st.Font.Bold || st.Fill.Pattern != "" || f.Affects(spreadsheet.Ref{Row: 5, Column: 1}) {
 		t.Errorf("an item: %+v", st)
 	}
 }

@@ -12,9 +12,10 @@ import (
 	"bytes"
 	"context"
 	"io"
-	"os"
 	"path/filepath"
 	"strings"
+
+	"recursiveai.org/go/onedocument/internal/atomicfile"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
@@ -153,9 +154,21 @@ func ConvertContext(ctx context.Context, p *odf.Package, opts ...Option) (*docum
 // The same document gives the same bytes, unless a password is given: salts
 // are random.
 func Write(w io.Writer, d *document.Document, opts ...Option) (*diag.LossReport, error) {
+	return WriteContext(context.Background(), w, d, opts...)
+}
+
+// WriteContext is [Write], abandoned with the error of ctx when ctx is
+// done. What w has been given by then is incomplete.
+func WriteContext(ctx context.Context, w io.Writer, d *document.Document, opts ...Option) (*diag.LossReport, error) {
+	check := stop.New(ctx)
+	w = atomicfile.Writer(ctx, w)
 	c := newConfig(opts)
+	c.stop = check
 	p, rep, err := export(d, c)
 	if err != nil {
+		return nil, err
+	}
+	if err := check.Err(); err != nil {
 		return nil, err
 	}
 	if c.format == format.FODT {
@@ -169,6 +182,13 @@ func Write(w io.Writer, d *document.Document, opts ...Option) (*diag.LossReport,
 // WriteFile writes a document to a file in the format of its extension, .odt,
 // .ott or .fodt, through a temporary file which then takes its place.
 func WriteFile(path string, d *document.Document, opts ...Option) (*diag.LossReport, error) {
+	return WriteFileContext(context.Background(), path, d, opts...)
+}
+
+// WriteFileContext is [WriteFile], abandoned with the error of ctx when ctx is
+// done. An existing file is then left as it was, and no temporary file
+// remains.
+func WriteFileContext(ctx context.Context, path string, d *document.Document, opts ...Option) (*diag.LossReport, error) {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".odt":
 		opts = append(opts, WithFormat(format.ODT))
@@ -177,22 +197,9 @@ func WriteFile(path string, d *document.Document, opts ...Option) (*diag.LossRep
 	case ".fodt":
 		opts = append(opts, WithFormat(format.FODT))
 	}
-	f, err := os.CreateTemp(filepath.Dir(path), ".odt-*")
-	if err != nil {
-		return nil, err
-	}
-	defer os.Remove(f.Name())
-	rep, err := Write(f, d, opts...)
-	if e := f.Chmod(0o644); err == nil {
-		err = e
-	}
-	if e := f.Close(); err == nil {
-		err = e
-	}
-	if err != nil {
-		return nil, err
-	}
-	return rep, os.Rename(f.Name(), path)
+	return atomicfile.WriteReportContext(ctx, path, func(w io.Writer) (*diag.LossReport, error) {
+		return WriteContext(ctx, w, d, opts...)
+	})
 }
 
 // Export converts a document into an OpenDocument package, which the caller

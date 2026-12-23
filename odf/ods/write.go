@@ -14,6 +14,7 @@ import (
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/internal/pyscript"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/numfmt"
@@ -117,7 +118,7 @@ func export(wb *spreadsheet.Workbook, c config) (*odf.Package, *diag.LossReport,
 	protected := ""
 	if wb.Protected() {
 		if p, ok := wb.Protection(); ok {
-			key, ok := wb.PasswordKey()
+			key, ok := bridge.GetPasswordKey(wb)
 			if p.HasPassword && !ok {
 				w.lose("passwords", "protection is written without its password")
 			}
@@ -201,13 +202,13 @@ func item(name, kind, value string) string {
 
 func (w *writer) settings(out *strings.Builder, s *spreadsheet.Sheet) {
 	v := s.View()
-	if v.FrozenRows == 0 && v.FrozenCols == 0 && !v.HideGridLines && v.ZoomPercent == 0 {
+	if v.FrozenRows == 0 && v.FrozenColumns == 0 && !v.HideGridLines && v.ZoomPercent == 0 {
 		return
 	}
 	var x strings.Builder
-	if v.FrozenCols > 0 {
-		x.WriteString(item("HorizontalSplitMode", "short", "2") + item("HorizontalSplitPosition", "int", itoa(v.FrozenCols)) +
-			item("PositionRight", "int", itoa(v.FrozenCols)))
+	if v.FrozenColumns > 0 {
+		x.WriteString(item("HorizontalSplitMode", "short", "2") + item("HorizontalSplitPosition", "int", itoa(v.FrozenColumns)) +
+			item("PositionRight", "int", itoa(v.FrozenColumns)))
 	}
 	if v.FrozenRows > 0 {
 		x.WriteString(item("VerticalSplitMode", "short", "2") + item("VerticalSplitPosition", "int", itoa(v.FrozenRows)) +
@@ -273,11 +274,11 @@ func (w *writer) names(all []spreadsheet.DefinedName, sheet string) string {
 		baseAddress := "$" + quoteSheet(base) + ".$A$1"
 		if isRef && ref.Sheet.First != "" && ref.Sheet.Last == "" && ref.Sheet.Book == "" && ref.Sheet.Path == "" &&
 			ref.Trim == calc.TrimNone && (ref.Shape == calc.RefCell || ref.Shape == calc.RefArea) &&
-			ref.From.AbsRow && ref.From.AbsCol && (ref.Shape == calc.RefCell || ref.To.AbsRow && ref.To.AbsCol) {
-			g := spreadsheet.Range{From: spreadsheet.Ref{Row: ref.From.Row, Col: ref.From.Col}}
+			ref.From.AbsRow && ref.From.AbsColumn && (ref.Shape == calc.RefCell || ref.To.AbsRow && ref.To.AbsColumn) {
+			g := spreadsheet.Range{From: spreadsheet.Ref{Row: ref.From.Row, Column: ref.From.Column}}
 			g.To = g.From
 			if ref.Shape == calc.RefArea {
-				g.To = spreadsheet.Ref{Row: ref.To.Row, Col: ref.To.Col}
+				g.To = spreadsheet.Ref{Row: ref.To.Row, Column: ref.To.Column}
 			}
 			out.WriteString(element("table:named-range", "", "table:name", n.Name, "table:base-cell-address", baseAddress,
 				"table:cell-range-address", odfAddress(ref.Sheet.First, g, true)))
@@ -441,7 +442,7 @@ func (w *writer) cell(c spreadsheet.Cell, x *extra) (attrs, inner string) {
 	if hasFormula {
 		a.WriteString(` table:formula="` + escape(w.formula(f.Text)) + `"`)
 		if f.Kind == spreadsheet.ArrayFormula {
-			a.WriteString(` table:number-matrix-columns-spanned="` + itoa(f.Range.To.Col-f.Range.From.Col+1) +
+			a.WriteString(` table:number-matrix-columns-spanned="` + itoa(f.Range.To.Column-f.Range.From.Column+1) +
 				`" table:number-matrix-rows-spanned="` + itoa(f.Range.To.Row-f.Range.From.Row+1) + `"`)
 		}
 	}
@@ -542,13 +543,16 @@ func (w *writer) table(out *strings.Builder, s *spreadsheet.Sheet, names []sprea
 	present := map[spreadsheet.Ref]bool{}
 	maxCol := 1
 	for c := range s.Cells() {
+		if err := w.c.stop.Step(); err != nil {
+			return err
+		}
 		if w.cells++; w.cells > w.c.lim.MaxCells {
 			return &diag.LimitError{Limit: "MaxCells", Max: int64(w.c.lim.MaxCells)}
 		}
 		r := row(c.Ref().Row)
 		r.cells = append(r.cells, c)
 		present[c.Ref()] = true
-		maxCol = max(maxCol, c.Ref().Col)
+		maxCol = max(maxCol, c.Ref().Column)
 	}
 	for r := range s.Rows() {
 		row(r.Number())
@@ -561,9 +565,9 @@ func (w *writer) table(out *strings.Builder, s *spreadsheet.Sheet, names []sprea
 			extras[ref] = x
 			if !present[ref] {
 				r := row(ref.Row)
-				r.cells = append(r.cells, s.CellAt(ref.Row, ref.Col))
+				r.cells = append(r.cells, s.CellAt(ref.Row, ref.Column))
 				present[ref] = true
-				maxCol = max(maxCol, ref.Col)
+				maxCol = max(maxCol, ref.Column)
 			}
 		}
 		return x
@@ -572,7 +576,7 @@ func (w *writer) table(out *strings.Builder, s *spreadsheet.Sheet, names []sprea
 	var spans []span
 	for _, g := range s.MergedCells() {
 		x := at(g.From)
-		x.spanRows, x.spanCols = g.To.Row-g.From.Row+1, g.To.Col-g.From.Col+1
+		x.spanRows, x.spanCols = g.To.Row-g.From.Row+1, g.To.Column-g.From.Column+1
 		spans = append(spans, span{g: g})
 	}
 	for _, v := range s.Validations() {
@@ -598,7 +602,7 @@ func (w *writer) table(out *strings.Builder, s *spreadsheet.Sheet, names []sprea
 			target = "#" + h.Location
 			if f, err := calc.Parse(h.Location); err == nil {
 				if ref, ok := f.Root.(*calc.RefNode); ok && ref.Sheet.First != "" && ref.Shape == calc.RefCell {
-					target = "#" + quoteSheet(ref.Sheet.First) + "." + spreadsheet.ColumnName(ref.From.Col) + itoa(ref.From.Row)
+					target = "#" + quoteSheet(ref.Sheet.First) + "." + spreadsheet.ColumnName(ref.From.Column) + itoa(ref.From.Row)
 				}
 			}
 		}
@@ -609,7 +613,7 @@ func (w *writer) table(out *strings.Builder, s *spreadsheet.Sheet, names []sprea
 		if h.Range.From.Valid() && target != "" {
 			x := at(h.Range.From)
 			x.link = target
-			if v := s.CellAt(h.Range.From.Row, h.Range.From.Col).Value(); v.Type == spreadsheet.Empty {
+			if v := s.CellAt(h.Range.From.Row, h.Range.From.Column).Value(); v.Type == spreadsheet.Empty {
 				w.lose("links", "a link on an empty cell is left out")
 			}
 		}
@@ -629,10 +633,10 @@ func (w *writer) table(out *strings.Builder, s *spreadsheet.Sheet, names []sprea
 		lastColumn = max(lastColumn, c.Number())
 	}
 	for _, p := range spans {
-		if p.g.To.Col < spreadsheet.MaxCols {
-			lastColumn = max(lastColumn, p.g.To.Col)
+		if p.g.To.Column < spreadsheet.MaxColumns {
+			lastColumn = max(lastColumn, p.g.To.Column)
 		} else {
-			lastColumn = spreadsheet.MaxCols
+			lastColumn = spreadsheet.MaxColumns
 		}
 	}
 
@@ -655,7 +659,7 @@ func (w *writer) table(out *strings.Builder, s *spreadsheet.Sheet, names []sprea
 		style = w.s.sized("table", "ta", properties, master)
 	}
 	_, protected := s.Protection()
-	key, hasKey := s.PasswordKey()
+	key, hasKey := bridge.GetPasswordKey(s)
 	if protected && s.HasPassword() && !hasKey {
 		w.lose("passwords", "protection is written without its password")
 	}
@@ -686,7 +690,7 @@ func (w *writer) table(out *strings.Builder, s *spreadsheet.Sheet, names []sprea
 		}
 	}
 	for _, n := range setup.ColumnBreaks {
-		if n > 0 && n < spreadsheet.MaxCols {
+		if n > 0 && n < spreadsheet.MaxColumns {
 			colBreaks[n+1] = true
 			lastColumn = max(lastColumn, n+1)
 		}
@@ -719,7 +723,7 @@ func printTitles(sheet string, names []spreadsheet.DefinedName) (rows, cols [2]i
 				case calc.RefRows:
 					rows = [2]int{ref.From.Row, ref.To.Row}
 				case calc.RefColumns:
-					cols = [2]int{ref.From.Col, ref.To.Col}
+					cols = [2]int{ref.From.Column, ref.To.Column}
 				}
 			}
 			return true
@@ -923,17 +927,17 @@ func (w *writer) rowBody(r *rowContent, number int, active []span, extras map[sp
 	var cells []spreadsheet.Cell
 	if r != nil {
 		cells = r.cells
-		slices.SortFunc(cells, func(a, b spreadsheet.Cell) int { return a.Ref().Col - b.Ref().Col })
+		slices.SortFunc(cells, func(a, b spreadsheet.Cell) int { return a.Ref().Column - b.Ref().Column })
 	}
 	// The columns where something starts or ends.
 	var marks []int
 	for _, c := range cells {
-		marks = append(marks, c.Ref().Col, c.Ref().Col+1)
+		marks = append(marks, c.Ref().Column, c.Ref().Column+1)
 	}
 	for _, p := range active {
-		marks = append(marks, p.g.From.Col, p.g.To.Col+1)
+		marks = append(marks, p.g.From.Column, p.g.To.Column+1)
 		if p.name == "" && p.g.From.Row == number {
-			marks = append(marks, p.g.From.Col+1)
+			marks = append(marks, p.g.From.Column+1)
 		}
 	}
 	if len(marks) == 0 {
@@ -956,22 +960,22 @@ func (w *writer) rowBody(r *rowContent, number int, active []span, extras map[sp
 	at := 0
 	for i := 0; i+1 < len(marks); i++ {
 		from, to := marks[i], marks[i+1]
-		for at < len(cells) && cells[at].Ref().Col < from {
+		for at < len(cells) && cells[at].Ref().Column < from {
 			at++
 		}
 		name, attrs, inner, validation := "table:table-cell", "", "", ""
 		for _, p := range active {
-			if from < p.g.From.Col || from > p.g.To.Col {
+			if from < p.g.From.Column || from > p.g.To.Column {
 				continue
 			}
 			if p.name != "" {
 				validation = p.name
-			} else if number != p.g.From.Row || from != p.g.From.Col {
+			} else if number != p.g.From.Row || from != p.g.From.Column {
 				name = "table:covered-table-cell"
 			}
 		}
 		style := ""
-		if at < len(cells) && cells[at].Ref().Col == from {
+		if at < len(cells) && cells[at].Ref().Column == from {
 			c := cells[at]
 			x := extras[c.Ref()]
 			if x == nil {
@@ -1123,9 +1127,9 @@ func (w *writer) drawings(s *spreadsheet.Sheet, at func(spreadsheet.Ref) *extra)
 			w.filed[media.Name()] = target
 			w.files = append(w.files, file{target, media.ContentType(), pixels})
 		}
-		from := spreadsheet.Ref{Row: a.From.Row + 1, Col: a.From.Column + 1}
+		from := spreadsheet.Ref{Row: a.From.Row + 1, Column: a.From.Column + 1}
 		if a.Kind == drawing.AbsoluteAnchor || !from.Valid() {
-			from = spreadsheet.Ref{Row: 1, Col: 1}
+			from = spreadsheet.Ref{Row: 1, Column: 1}
 			w.lose("picture-positions", "a picture placed on the sheet is put at its first cell")
 		}
 		if a.Extent.CX > 0 && a.Extent.CY > 0 {
@@ -1547,7 +1551,7 @@ func (w *writer) metadata(p *odf.Package) error {
 	return p.SetMetadata(m)
 }
 
-func protectionKey(k spreadsheet.PasswordKey) string {
+func protectionKey(k bridge.PasswordKey) string {
 	algorithm := "http://www.w3.org/2000/09/xmldsig#sha1"
 	if k.Algorithm == "SHA-256" {
 		algorithm = "http://www.w3.org/2001/04/xmlenc#sha256"

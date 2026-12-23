@@ -101,13 +101,13 @@ func wordInput(key uint32) []byte {
 	return utf16le(strings.ToUpper(hex.EncodeToString(le32(key))))
 }
 
-// VerifyWord is [PasswordHash.Verify] for the older spelling of document and
+// VerifyDocument is [PasswordHash.Verify] for the older spelling of document and
 // write protection that Word writes: the attributes cryptAlgorithmSid,
 // cryptSpinCount, salt and hash, whose algorithm [HashAlgorithmName] names.
 // Only the first 15 characters of a password count.
-func (p PasswordHash) VerifyWord(password string, opts ...Option) error {
+func (p PasswordHash) VerifyDocument(password string, opts ...Option) error {
 	c := newConfig(opts)
-	for _, key := range []uint32{WordPasswordKey(password), key32(ansi(password))} {
+	for _, key := range []uint32{DocumentPasswordKey(password), key32(ansi(password))} {
 		ok, err := p.check(&c, password, wordInput(key))
 		if err != nil || ok {
 			return err
@@ -116,15 +116,15 @@ func (p PasswordHash) VerifyWord(password string, opts ...Option) error {
 	return wrongPassword(password)
 }
 
-// NewWordPasswordHash is [NewPasswordHash] for the spelling that
-// [PasswordHash.VerifyWord] checks.
-func NewWordPasswordHash(password string, opts ...Option) (PasswordHash, error) {
+// NewDocumentPasswordHash is [NewPasswordHash] for the spelling that
+// [PasswordHash.VerifyDocument] checks.
+func NewDocumentPasswordHash(password string, opts ...Option) (PasswordHash, error) {
 	p, err := NewPasswordHash(password, opts...)
 	if err != nil {
 		return p, err
 	}
 	h := hashNames[p.Algorithm]
-	p.Value, err = spin(context.Background(), h, digest(h, p.Salt, wordInput(WordPasswordKey(password))), p.SpinCount, false)
+	p.Value, err = spin(context.Background(), h, digest(h, p.Salt, wordInput(DocumentPasswordKey(password))), p.SpinCount, false)
 	return p, err
 }
 
@@ -142,7 +142,7 @@ func HashAlgorithmName(sid int) string {
 // password with the same value.
 func SpreadsheetPasswordHash(password string) uint16 { return verifier16(ansi(password)) }
 
-// WordPasswordKey is the 32-bit key of a password in binary text documents
+// DocumentPasswordKey is the 32-bit key of a password in binary text documents
 // ([MS-OFFCRYPTO] 2.3.7.4), used for their obfuscation and protection; 0 for
 // the empty password.
-func WordPasswordKey(password string) uint32 { return key32(lowBytes(password)) }
+func DocumentPasswordKey(password string) uint32 { return key32(lowBytes(password)) }

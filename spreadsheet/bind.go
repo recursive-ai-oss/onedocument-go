@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"recursiveai.org/go/onedocument/internal/atomicfile"
+
 	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/stop"
@@ -221,7 +223,7 @@ func NewRowBinder[T any](opts ...BindOption) (*RowBinder[T], error) {
 				c.number = true
 			case key == "order" && err == nil && n > 0:
 				c.order = n
-			case key == "index" && err == nil && n > 0 && n <= MaxCols:
+			case key == "index" && err == nil && n > 0 && n <= MaxColumns:
 				c.index = n
 			default:
 				return nil, bad("field " + f.Name + " has the unknown tag option " + strconv.Quote(item))
@@ -850,13 +852,30 @@ func typedSheet[T any](sw *StreamWriter, rows iter.Seq[T], opts []BindOption) er
 
 // Write writes rows as a workbook of one sheet with a header row.
 func Write[T any](w io.Writer, rows []T, opts ...BindOption) error {
-	return WriteSeq(w, slices.Values(rows), opts...)
+	return WriteContext(context.Background(), w, rows, opts...)
+}
+
+// WriteContext is [Write], abandoned with the error of ctx when ctx is
+// done. What w has been given by then is incomplete.
+func WriteContext[T any](ctx context.Context, w io.Writer, rows []T, opts ...BindOption) error {
+	return WriteSeqContext(ctx, w, slices.Values(rows), opts...)
 }
 
 // WriteSeq is [Write] of a sequence, which is written as it is produced.
 func WriteSeq[T any](w io.Writer, rows iter.Seq[T], opts ...BindOption) error {
-	sw := NewStreamWriter(w)
-	if err := typedSheet(sw, rows, opts); err != nil {
+	return WriteSeqContext(context.Background(), w, rows, opts...)
+}
+
+// WriteSeqContext is [WriteSeq], abandoned with the error of ctx when ctx is
+// done. What w has been given by then is incomplete.
+func WriteSeqContext[T any](ctx context.Context, w io.Writer, rows iter.Seq[T], opts ...BindOption) error {
+	check := stop.New(ctx)
+	sw := NewStreamWriter(atomicfile.Writer(ctx, w))
+	err := typedSheet(sw, stop.Seq(check, rows), opts)
+	if e := check.Err(); e != nil {
+		return e
+	}
+	if err != nil {
 		return err
 	}
 	return sw.Close()
@@ -865,7 +884,14 @@ func WriteSeq[T any](w io.Writer, rows iter.Seq[T], opts ...BindOption) error {
 // WriteFile is [Write] to a file, which is replaced only once the workbook is
 // complete.
 func WriteFile[T any](path string, rows []T, opts ...BindOption) error {
-	return replaceFile(path, func(w io.Writer) error { return Write(w, rows, opts...) })
+	return WriteFileContext(context.Background(), path, rows, opts...)
+}
+
+// WriteFileContext is [WriteFile], abandoned with the error of ctx when ctx is
+// done. An existing file is then left as it was, and no temporary file
+// remains.
+func WriteFileContext[T any](ctx context.Context, path string, rows []T, opts ...BindOption) error {
+	return atomicfile.Write(ctx, path, nil, func(w io.Writer) error { return WriteContext(ctx, w, rows, opts...) })
 }
 
 // AddRows adds a sheet of typed rows to a streamed workbook, as [Write] does.

@@ -90,7 +90,7 @@ func (s *Sheet) valueChanged(at Ref) {
 	if r == nil {
 		return
 	}
-	r.lookups.Invalidate(calc.Cell{Sheet: s.name, Row: at.Row, Col: at.Col})
+	r.lookups.Invalidate(calc.Cell{Sheet: s.name, Row: at.Row, Column: at.Column})
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	delete(r.extents, s)
@@ -106,7 +106,7 @@ func (r *Resolver) sheet(name string) *Sheet {
 
 func (r *Resolver) cell(c calc.Cell) (Cell, bool) {
 	s := r.sheet(c.Sheet)
-	at := Ref{c.Row, c.Col}
+	at := Ref{c.Row, c.Column}
 	if s == nil || !at.Valid() {
 		return Cell{}, false
 	}
@@ -157,13 +157,13 @@ func (r *Resolver) Cells(a calc.Area, visit func(row, col int, v calc.Value) boo
 	first, _ := s.data.find(a.Row1)
 	for k := first; k < len(s.data.rows) && int(s.data.rows[k].num) <= a.Row2; k++ {
 		row := &s.data.rows[k]
-		i, _ := row.find(a.Col1)
-		for ; i < len(row.cells) && int(row.cells[i].col) <= a.Col2; i++ {
+		i, _ := row.find(a.Column1)
+		for ; i < len(row.cells) && int(row.cells[i].col) <= a.Column2; i++ {
 			if row.cells[i].kind == kEmpty {
 				continue
 			}
 			at := Ref{int(row.num), int(row.cells[i].col)}
-			if !visit(at.Row, at.Col, calcValue(Cell{s, at}.Value())) {
+			if !visit(at.Row, at.Column, calcValue(Cell{s, at}.Value())) {
 				return
 			}
 		}
@@ -190,7 +190,7 @@ func (r *Resolver) Extent(sheet string) (rows, cols int) {
 		}
 		r.extents[s] = last
 	}
-	return last.Row, last.Col
+	return last.Row, last.Column
 }
 
 // definition returns the text of the name with exactly this scope.
@@ -262,7 +262,7 @@ func (r *Resolver) allTables() []calc.Table {
 func (r *Resolver) Table(at calc.Cell, name string) (calc.Table, bool) {
 	for _, t := range r.allTables() {
 		if name != "" && strings.EqualFold(t.Name, name) ||
-			name == "" && strings.EqualFold(t.Range.Sheet, at.Sheet) && t.Range.Contains(at.Row, at.Col) {
+			name == "" && strings.EqualFold(t.Range.Sheet, at.Sheet) && t.Range.Contains(at.Row, at.Column) {
 			return t, true
 		}
 	}
@@ -280,7 +280,7 @@ func (r *Resolver) Spill(c calc.Cell) (calc.Area, bool) {
 		return calc.Area{}, false
 	}
 	g := f.Range
-	return calc.Area{Sheet: at.s.name, Row1: g.From.Row, Col1: g.From.Col, Row2: g.To.Row, Col2: g.To.Col}, true
+	return calc.Area{Sheet: at.s.name, Row1: g.From.Row, Column1: g.From.Column, Row2: g.To.Row, Column2: g.To.Column}, true
 }
 
 // Formula implements [calc.FormulaResolver]. Every cell of an array formula
@@ -324,7 +324,7 @@ func (r *Resolver) CellStyle(c calc.Cell) calc.CellStyle {
 	}
 	st := r.w.Styles().Style(index)
 	out := calc.CellStyle{NumberFormat: st.NumberFormat, Unlocked: st.Unlocked}
-	col := at.s.columnInfo(c.Col)
+	col := at.s.columnInfo(c.Column)
 	width, has := col.width, col.hasWidth
 	if !has {
 		width = attrFloat(at.s.root().Child(nsMain, "sheetFormatPr"), "defaultColWidth", 0)

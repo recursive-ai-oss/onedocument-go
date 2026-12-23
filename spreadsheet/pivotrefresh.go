@@ -207,7 +207,7 @@ func pageArea(body Ref, rows, cols int) (Range, bool) {
 	if rows == 0 {
 		return Range{}, false
 	}
-	return Range{Ref{body.Row - rows - 1, body.Col}, Ref{body.Row - 2, body.Col + 3*cols - 2}}, true
+	return Range{Ref{body.Row - rows - 1, body.Column}, Ref{body.Row - 2, body.Column + 3*cols - 2}}, true
 }
 
 func oldAreas(t *pvTable) []Range {
@@ -235,7 +235,7 @@ func (p *pvPlan) place() error {
 	if v.pageRows > 0 && top.Row < v.pageRows+2 {
 		top.Row = v.pageRows + 2
 	}
-	p.body = Range{top, Ref{top.Row + v.height - 1, top.Col + v.width - 1}}
+	p.body = Range{top, Ref{top.Row + v.height - 1, top.Column + v.width - 1}}
 	p.areas = []Range{p.body}
 	if g, ok := pageArea(top, v.pageRows, v.pageCols); ok {
 		p.areas = append(p.areas, g)
@@ -274,8 +274,8 @@ func (w *Workbook) checkRoom(jobs []*pvJob) error {
 		fail := func() error {
 			g := p.body
 			for _, a := range p.areas[1:] {
-				g = Cells(Ref{min(g.From.Row, a.From.Row), min(g.From.Col, a.From.Col)},
-					Ref{max(g.To.Row, a.To.Row), max(g.To.Col, a.To.Col)})
+				g = Cells(Ref{min(g.From.Row, a.From.Row), min(g.From.Column, a.From.Column)},
+					Ref{max(g.To.Row, a.To.Row), max(g.To.Column, a.To.Column)})
 			}
 			return &PivotOverlapError{Sheet: s.name, Table: p.model.name, Range: g}
 		}
@@ -284,16 +284,16 @@ func (w *Workbook) checkRoom(jobs []*pvJob) error {
 			if !g.Overlaps(h) {
 				return false
 			}
-			both := Range{Ref{max(g.From.Row, h.From.Row), max(g.From.Col, h.From.Col)},
-				Ref{min(g.To.Row, h.To.Row), min(g.To.Col, h.To.Col)}}
+			both := Range{Ref{max(g.From.Row, h.From.Row), max(g.From.Column, h.From.Column)},
+				Ref{min(g.To.Row, h.To.Row), min(g.To.Column, h.To.Column)}}
 			return !slices.ContainsFunc(p.old, func(o Range) bool { return o.Contains(both.From) && o.Contains(both.To) })
 		}
 		for _, g := range p.areas {
 			first, _ := s.data.find(g.From.Row)
 			for k := first; k < len(s.data.rows) && int(s.data.rows[k].num) <= g.To.Row; k++ {
 				row := &s.data.rows[k]
-				n, _ := row.find(g.From.Col)
-				for ; n < len(row.cells) && int(row.cells[n].col) <= g.To.Col; n++ {
+				n, _ := row.find(g.From.Column)
+				for ; n < len(row.cells) && int(row.cells[n].col) <= g.To.Column; n++ {
 					at := Ref{int(row.num), int(row.cells[n].col)}
 					if (row.cells[n].kind != kEmpty || row.formulaAt(n) != 0) && !inAreas(p.old, at) {
 						return fail()
@@ -335,18 +335,18 @@ func (p *pvPlan) writeCells() error {
 	s, v := p.table.s, p.view
 	written := map[Ref]pvCell{}
 	for at, c := range v.cells {
-		written[Ref{p.body.From.Row + at[0], p.body.From.Col + at[1]}] = c
+		written[Ref{p.body.From.Row + at[0], p.body.From.Column + at[1]}] = c
 	}
 	for at, c := range v.pageCells {
-		written[Ref{p.body.From.Row - v.pageRows - 1 + at[0], p.body.From.Col + at[1]}] = c
+		written[Ref{p.body.From.Row - v.pageRows - 1 + at[0], p.body.From.Column + at[1]}] = c
 	}
 	for _, g := range p.old {
 		var clear []Ref
 		first, _ := s.data.find(g.From.Row)
 		for k := first; k < len(s.data.rows) && int(s.data.rows[k].num) <= g.To.Row; k++ {
 			row := &s.data.rows[k]
-			n, _ := row.find(g.From.Col)
-			for ; n < len(row.cells) && int(row.cells[n].col) <= g.To.Col; n++ {
+			n, _ := row.find(g.From.Column)
+			for ; n < len(row.cells) && int(row.cells[n].col) <= g.To.Column; n++ {
 				at := Ref{int(row.num), int(row.cells[n].col)}
 				if _, ok := written[at]; !ok {
 					clear = append(clear, at)
@@ -367,7 +367,7 @@ func (p *pvPlan) writeCells() error {
 		if a.Row != b.Row {
 			return a.Row - b.Row
 		}
-		return a.Col - b.Col
+		return a.Column - b.Column
 	})
 	type look struct {
 		style, indent, format int

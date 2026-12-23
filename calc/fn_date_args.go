@@ -123,7 +123,7 @@ func toolPak(name string, minArgs, maxArgs int, fn func(r *argReader) float64) {
 // more than one cell is #VALUE!: the ToolPak functions do not spread over one.
 func (c *Call) liftStrict(args []Value, fn func(r *argReader) Value) Value {
 	for _, a := range args {
-		if areas := a.Areas(); len(areas) > 1 || len(areas) == 1 && (areas[0].Rows() > 1 || areas[0].Cols() > 1) {
+		if areas := a.Areas(); len(areas) > 1 || len(areas) == 1 && (areas[0].Rows() > 1 || areas[0].Columns() > 1) {
 			return ErrorValue(ErrorValueError)
 		}
 	}

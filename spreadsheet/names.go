@@ -210,11 +210,11 @@ func absolute(g Range) string {
 	row := func(n int) string { return "$" + strconv.Itoa(n) }
 	switch {
 	case g.From.Row == 1 && g.To.Row == MaxRows:
-		return col(g.From.Col) + ":" + col(g.To.Col)
-	case g.From.Col == 1 && g.To.Col == MaxCols:
+		return col(g.From.Column) + ":" + col(g.To.Column)
+	case g.From.Column == 1 && g.To.Column == MaxColumns:
 		return row(g.From.Row) + ":" + row(g.To.Row)
 	case g.From == g.To:
-		return col(g.From.Col) + row(g.From.Row)
+		return col(g.From.Column) + row(g.From.Row)
 	}
-	return col(g.From.Col) + row(g.From.Row) + ":" + col(g.To.Col) + row(g.To.Row)
+	return col(g.From.Column) + row(g.From.Row) + ":" + col(g.To.Column) + row(g.To.Row)
 }

@@ -164,7 +164,7 @@ func Rules() []RuleInfo {
 	for i, r := range catalog {
 		d := described[r.rule]
 		out[i] = RuleInfo{Rule: r.rule, Severity: r.severity, Name: d.name, Description: d.description, OfficeRule: d.office}
-		for j, k := range []format.Kind{format.Word, format.Spreadsheet, format.Presentation} {
+		for j, k := range []format.Kind{format.Document, format.Spreadsheet, format.Presentation} {
 			if r.kinds&(1<<j) != 0 {
 				out[i].Kinds = append(out[i].Kinds, k)
 			}

@@ -249,7 +249,7 @@ func (r *run) all(full bool) error {
 		var cells []nodeKey
 		for c := range st.changed {
 			if i, ok := r.index[c.s]; ok {
-				cells = append(cells, nodeKey{i, int32(c.at.Row), uint16(c.at.Col)})
+				cells = append(cells, nodeKey{i, int32(c.at.Row), uint16(c.at.Column)})
 			}
 		}
 		for i := range st.nodes {

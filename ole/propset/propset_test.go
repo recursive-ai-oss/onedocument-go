@@ -40,7 +40,7 @@ func ExampleReadDocumentProperties() {
 	_ = set.Set(4, propset.TypeLPSTR, "Ada")
 	stream, _ := (&propset.Stream{Sets: []*propset.Set{set}}).Marshal()
 
-	props, err := docprops.Open(opc.New())
+	props, err := docprops.FromPackage(opc.New())
 	if err != nil {
 		panic(err)
 	}
@@ -205,7 +205,7 @@ func TestSetRefusesWrongValues(t *testing.T) {
 }
 
 func TestDocumentPropertiesBothWays(t *testing.T) {
-	props, _ := docprops.Open(opc.New())
+	props, _ := docprops.FromPackage(opc.New())
 	when := time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC)
 	for f, v := range map[docprops.Field]string{docprops.Title: "T <&>", docprops.AppVersion: "16.0300",
 		docprops.TotalTime: "90", docprops.Slides: "4", docprops.HyperlinkBase: "http://example.com/"} {
@@ -227,7 +227,7 @@ func TestDocumentPropertiesBothWays(t *testing.T) {
 		t.Fatal(err)
 	}
 	pkg := opc.New()
-	again, _ := docprops.Open(pkg)
+	again, _ := docprops.FromPackage(pkg)
 	var losses diag.LossReport
 	if err := propset.ReadDocumentProperties(again, summary, document, &losses); err != nil || !losses.Lossless() {
 		t.Fatal(err, losses.Losses())
@@ -237,7 +237,7 @@ func TestDocumentPropertiesBothWays(t *testing.T) {
 		t.Fatal(err)
 	}
 	read, _ := opc.OpenBytes(out.Bytes())
-	got, _ := docprops.Open(read)
+	got, _ := docprops.FromPackage(read)
 	for f := docprops.Title; f <= docprops.HiddenSlides; f++ {
 		a, _ := props.Get(f)
 		b, _ := got.Get(f)
@@ -280,7 +280,7 @@ func FuzzReadPropertyStream(f *testing.F) {
 				t.Fatal(err)
 			}
 		}
-		props, _ := docprops.Open(opc.New())
+		props, _ := docprops.FromPackage(opc.New())
 		_ = propset.ReadDocumentProperties(props, b, b, nil)
 	})
 }

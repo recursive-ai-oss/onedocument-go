@@ -224,10 +224,10 @@ const maxFrame = 100_000 * layout.Point
 func (d *Diagram) frameSize(width, height layout.Length) (layout.Length, layout.Length, error) {
 	if d.frame != nil {
 		if width <= 0 {
-			width = layout.Length(min(d.frame.Width, int64(maxFrame)/10)) * 10
+			width = layout.Length(min(int64(d.frame.Width), int64(maxFrame)/10)) * 10
 		}
 		if height <= 0 {
-			height = layout.Length(min(d.frame.Height, int64(maxFrame)/10)) * 10
+			height = layout.Length(min(int64(d.frame.Height), int64(maxFrame)/10)) * 10
 		}
 	}
 	if width <= 0 || height <= 0 || width > maxFrame || height > maxFrame {

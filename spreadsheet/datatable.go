@@ -11,10 +11,10 @@ package spreadsheet
 // computed by [Workbook.Recalculate], and by Excel when it opens the file.
 func (c Cell) SetDataTableFormula(fill Range, rowInput, columnInput Ref) error {
 	bad := func(msg string) error { return invalid("xlsx.data-table", msg) }
-	if !fill.Valid() || fill.From != c.ref || fill.From.Row < 2 || fill.From.Col < 2 {
+	if !fill.Valid() || fill.From != c.ref || fill.From.Row < 2 || fill.From.Column < 2 {
 		return bad("the table must start at the cell, below the first row and right of the first column")
 	}
-	if (fill.To.Row-fill.From.Row+1)*(fill.To.Col-fill.From.Col+1) > maxTableCells {
+	if (fill.To.Row-fill.From.Row+1)*(fill.To.Column-fill.From.Column+1) > maxTableCells {
 		return bad("the table has too many cells")
 	}
 	var inputs [2]Ref

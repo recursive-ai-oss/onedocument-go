@@ -197,7 +197,7 @@ func TestSaveKeepsWhatWasOpened(t *testing.T) {
 			t.Fatal(err)
 		}
 		// Writing another format leaves the file in its own.
-		if f.Kind() == format.Word {
+		if f.Kind() == format.Document {
 			if _, err := f.Write(&bytes.Buffer{}, format.DOTX); err != nil || f.Document().Format() != format.DOCX {
 				t.Error(err, f.Document().Format())
 			}

@@ -66,8 +66,8 @@ func (b *builder) draw(p *plan, t tile, first bool, pageNumber, pages int) (*lay
 	}
 	m, g := &p.setup, &p.grid
 	page := &layout.Canvas{Width: m.width, Height: m.height, Source: &Page{Sheet: p.s, Number: pageNumber,
-		Cells: spreadsheet.Range{From: spreadsheet.Ref{Row: t.rows.from, Col: t.cols.from},
-			To: spreadsheet.Ref{Row: t.rows.to, Col: t.cols.to}}}}
+		Cells: spreadsheet.Range{From: spreadsheet.Ref{Row: t.rows.from, Column: t.cols.from},
+			To: spreadsheet.Ref{Row: t.rows.to, Column: t.cols.to}}}}
 
 	cols, rows := []span{t.cols}, []span{t.rows}
 	if p.titleCols.from > 0 && t.cols.from > p.titleCols.to {
@@ -168,13 +168,13 @@ func (b *builder) quadrant(out *canvas, f frame) error {
 			if col >= len(g.x) || p.merged(row, col) >= 0 {
 				continue
 			}
-			if err := b.cell(out, f, spreadsheet.Ref{Row: row, Col: col}, clip, hidden); err != nil {
+			if err := b.cell(out, f, spreadsheet.Ref{Row: row, Column: col}, clip, hidden); err != nil {
 				return err
 			}
 		}
 		for _, i := range p.merging[row] {
 			m := p.merges[i]
-			if merged[i] || m.To.Col < f.q.cols.from || m.From.Col > f.q.cols.to {
+			if merged[i] || m.To.Column < f.q.cols.from || m.From.Column > f.q.cols.to {
 				continue
 			}
 			merged[i] = true
@@ -200,7 +200,7 @@ func (b *builder) quadrant(out *canvas, f frame) error {
 		}
 		for _, col := range places {
 			if g.width(col) > 0 {
-				b.borders(out, f, spreadsheet.Ref{Row: row, Col: col})
+				b.borders(out, f, spreadsheet.Ref{Row: row, Column: col})
 			}
 		}
 	}
@@ -232,22 +232,22 @@ func (b *builder) quadrant(out *canvas, f frame) error {
 func (b *builder) cell(out *canvas, f frame, ref spreadsheet.Ref, clip layout.Rect, hidden map[edge]bool) error {
 	p, g := f.p, &f.p.grid
 	last := ref
-	if i := p.merged(ref.Row, ref.Col); i >= 0 {
+	if i := p.merged(ref.Row, ref.Column); i >= 0 {
 		m := p.merges[i]
 		if m.From != ref {
 			return nil
 		}
-		last = spreadsheet.Ref{Row: min(m.To.Row, len(g.y)-1), Col: min(m.To.Col, len(g.x)-1)}
+		last = spreadsheet.Ref{Row: min(m.To.Row, len(g.y)-1), Column: min(m.To.Column, len(g.x)-1)}
 		// Merged ranges of a damaged file may lie over each other, so each one's
 		// area counts.
 		down := max(0, min(last.Row, f.q.rows.to)-max(m.From.Row, f.q.rows.from)+1)
-		across := max(0, min(last.Col, f.q.cols.to)-max(m.From.Col, f.q.cols.from)+1)
+		across := max(0, min(last.Column, f.q.cols.to)-max(m.From.Column, f.q.cols.from)+1)
 		if err := b.spend(down * across); err != nil {
 			return err
 		}
 		for r := max(m.From.Row, f.q.rows.from); r <= min(last.Row, f.q.rows.to); r++ {
-			for c := max(m.From.Col, f.q.cols.from); c <= min(last.Col, f.q.cols.to); c++ {
-				if c < last.Col {
+			for c := max(m.From.Column, f.q.cols.from); c <= min(last.Column, f.q.cols.to); c++ {
+				if c < last.Column {
 					hidden[edge{r, c, true}] = true
 				}
 				if r < last.Row {
@@ -256,8 +256,8 @@ func (b *builder) cell(out *canvas, f frame, ref spreadsheet.Ref, clip layout.Re
 			}
 		}
 	}
-	x, y := g.x[ref.Col-1], g.y[ref.Row-1]
-	box := f.rect(x, y, g.x[last.Col], g.y[last.Row])
+	x, y := g.x[ref.Column-1], g.y[ref.Row-1]
+	box := f.rect(x, y, g.x[last.Column], g.y[last.Row])
 	source := &Cell{Sheet: p.s, Ref: ref}
 	st := b.look(p, ref)
 	if st.fill != "" && !p.setup.blackAndWhite {
@@ -269,7 +269,7 @@ func (b *builder) cell(out *canvas, f frame, ref spreadsheet.Ref, clip layout.Re
 			out.fills = append(out.fills, block)
 		}
 	}
-	if g.x[last.Col] == x || g.y[last.Row] == y {
+	if g.x[last.Column] == x || g.y[last.Row] == y {
 		return nil
 	}
 	b.graphics(out, f, st, source, box, clip)
@@ -423,12 +423,12 @@ func (b *builder) borders(out *canvas, f frame, ref spreadsheet.Ref) {
 	d := st.Border
 	// The sides inside a merged range are not drawn.
 	area := spreadsheet.Range{From: ref, To: ref}
-	if i := p.merged(ref.Row, ref.Col); i >= 0 {
+	if i := p.merged(ref.Row, ref.Column); i >= 0 {
 		area = p.merges[i]
 	}
 	block := &layout.Block{Source: &Cell{Sheet: p.s, Ref: ref}}
-	x1, y1 := f.x(g.x[ref.Col-1]), f.y(g.y[ref.Row-1])
-	x2, y2 := f.x(g.x[ref.Col]), f.y(g.y[ref.Row])
+	x1, y1 := f.x(g.x[ref.Column-1]), f.y(g.y[ref.Row-1])
+	x2, y2 := f.x(g.x[ref.Column]), f.y(g.y[ref.Row])
 	line := func(l spreadsheet.BorderLine, ax, ay, bx, by layout.Length, diagonal bool) {
 		kind, ok := borderStyles[l.Style]
 		if !ok {
@@ -465,10 +465,10 @@ func (b *builder) borders(out *canvas, f frame, ref spreadsheet.Ref) {
 		}
 		draw(0)
 	}
-	if ref.Col == area.From.Col {
+	if ref.Column == area.From.Column {
 		line(d.Left, x1, y1, x1, y2, false)
 	}
-	if ref.Col == area.To.Col {
+	if ref.Column == area.To.Column {
 		line(d.Right, x2, y1, x2, y2, false)
 	}
 	if ref.Row == area.From.Row {

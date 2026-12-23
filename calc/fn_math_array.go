@@ -295,7 +295,7 @@ func minverse(c *Call, args []Value) Value {
 
 func (c *Call) identity(x float64) Value {
 	n := math.Trunc(x)
-	if n < 1 || n > MaxCols {
+	if n < 1 || n > MaxColumns {
 		return ErrorValue(ErrorValueError)
 	}
 	out := c.NewArray(int(n), int(n))

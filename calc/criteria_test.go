@@ -79,7 +79,7 @@ func TestConditionalFunctions(t *testing.T) {
 		`COUNTIF({1,2},1)`:                       "#VALUE!",
 		`COUNTIF(5,1)`:                           "#VALUE!",
 	} {
-		if got := evalText(t, b, calc.Cell{Sheet: "Sheet1", Row: 20, Col: 6}, formula); got != want {
+		if got := evalText(t, b, calc.Cell{Sheet: "Sheet1", Row: 20, Column: 6}, formula); got != want {
 			t.Errorf("%s = %s, want %s", formula, got, want)
 		}
 	}

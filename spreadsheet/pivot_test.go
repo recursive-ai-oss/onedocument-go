@@ -20,7 +20,7 @@ func wantCells(t *testing.T, s *spreadsheet.Sheet, block string, want ...string)
 	var got []string
 	for row := g.From.Row; row <= g.To.Row; row++ {
 		var line []string
-		for col := g.From.Col; col <= g.To.Col; col++ {
+		for col := g.From.Column; col <= g.To.Column; col++ {
 			line = append(line, s.CellAt(row, col).DisplayText())
 		}
 		got = append(got, strings.Join(line, "|"))
@@ -100,7 +100,7 @@ func TestPivotGrowingOverCellsChangesNothing(t *testing.T) {
 	}
 	// The anchor of a new table must be free too.
 	summary.Cell("H1").SetString("taken")
-	_, err = summary.AddPivotTable(spreadsheet.Ref{Row: 1, Col: 8}, spreadsheet.PivotOptions{
+	_, err = summary.AddPivotTable(spreadsheet.Ref{Row: 1, Column: 8}, spreadsheet.PivotOptions{
 		Source:      spreadsheet.PivotSource{Sheet: "Data", Range: "A1:C5"},
 		PivotLayout: spreadsheet.PivotLayout{Data: []spreadsheet.PivotData{{Field: "Sales"}}},
 	})
@@ -311,7 +311,7 @@ func TestPivotLimits(t *testing.T) {
 			s.CellAt(2, c).SetNumber(1)
 			rows = append(rows, spreadsheet.PivotField{Name: name})
 		}
-		_, err := s.AddPivotTable(spreadsheet.Ref{Row: 5, Col: 1}, spreadsheet.PivotOptions{
+		_, err := s.AddPivotTable(spreadsheet.Ref{Row: 5, Column: 1}, spreadsheet.PivotOptions{
 			Source:      spreadsheet.PivotSource{Range: "A1:DZ2"},
 			PivotLayout: spreadsheet.PivotLayout{Rows: rows},
 		})
@@ -327,7 +327,7 @@ func TestPivotLimits(t *testing.T) {
 			s.CellAt(r, 2).SetNumber(float64(r))
 		}
 		summary, _ := wb.AddSheet("Summary")
-		_, err := summary.AddPivotTable(spreadsheet.Ref{Row: 1, Col: 1}, spreadsheet.PivotOptions{
+		_, err := summary.AddPivotTable(spreadsheet.Ref{Row: 1, Column: 1}, spreadsheet.PivotOptions{
 			Source: spreadsheet.PivotSource{Sheet: s.Name(), Range: "A1:B2200"},
 			PivotLayout: spreadsheet.PivotLayout{Rows: []spreadsheet.PivotField{{Name: "A"}},
 				Columns: []spreadsheet.PivotField{{Name: "B"}}, Data: []spreadsheet.PivotData{{Field: "A"}}},

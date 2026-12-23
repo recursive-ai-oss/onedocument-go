@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/officecrypt"
 	"slices"
 	"strconv"
@@ -98,6 +99,7 @@ type MergeReport struct {
 }
 
 type merger struct {
+	stop     *stop.Check
 	dst, src *Document
 	opts     MergeOptions
 	report   *MergeReport
@@ -149,7 +151,15 @@ func blocksOf(body markup.Node) []markup.Node {
 
 // Append adds the content of src after that of d; see [Document.Insert].
 func (d *Document) Append(src *Document, opts MergeOptions) (MergeReport, error) {
-	return d.Insert(src, -1, opts)
+	return d.AppendContext(context.Background(), src, opts)
+}
+
+// AppendContext is [Document.Append], abandoned with the error of ctx when
+// ctx is done. Cancelled before anything is copied, d is unchanged; cancelled
+// later, it may hold parts of src whose references do not all resolve, and
+// should be discarded.
+func (d *Document) AppendContext(ctx context.Context, src *Document, opts MergeOptions) (MergeReport, error) {
+	return d.InsertContext(ctx, src, -1, opts)
 }
 
 // Insert copies the body of src before the body block at (a negative at
@@ -158,20 +168,35 @@ func (d *Document) Append(src *Document, opts MergeOptions) (MergeReport, error)
 // destination's theme, fonts, settings and document defaults stay. src is not
 // changed.
 func (d *Document) Insert(src *Document, at int, opts MergeOptions) (MergeReport, error) {
+	return d.InsertContext(context.Background(), src, at, opts)
+}
+
+// InsertContext is [Document.Insert], abandoned with the error of ctx when
+// ctx is done. Cancelled before anything is copied, d is unchanged; cancelled
+// later, it may hold parts of src whose references do not all resolve, and
+// should be discarded.
+func (d *Document) InsertContext(ctx context.Context, src *Document, at int, opts MergeOptions) (MergeReport, error) {
 	var report MergeReport
 	if d.pkg.Strict() != src.pkg.Strict() {
 		return report, diag.NewError(diag.ErrUnsupported, "merge.conformance-mismatch", diag.Location{},
 			"Strict and Transitional documents cannot be merged")
 	}
+	check := stop.New(ctx)
+	if err := check.Err(); err != nil {
+		return report, err
+	}
 	source, err := src.clone()
 	if err != nil {
 		return report, err
 	}
-	m := &merger{dst: d, src: source, opts: opts, report: &report, seen: map[string]bool{},
+	m := &merger{stop: check, dst: d, src: source, opts: opts, report: &report, seen: map[string]bool{},
 		styles: map[string]string{}, nums: map[string]string{}, parts: map[*opc.Part]*opc.Part{},
 		nextID: map[string]int{}, ids: map[[2]string]string{}, names: map[string]bool{}, rename: map[string]string{},
 		authors: map[string]bool{}}
 	err = m.run(at)
+	if err == nil {
+		err = check.Err()
+	}
 	report.Losses = m.losses.Losses()
 	return report, err
 }
@@ -212,6 +237,10 @@ func (m *merger) run(at int) error {
 		return err
 	}
 
+	if err := m.stop.Err(); err != nil {
+		return err
+	}
+
 	// Gather everything that is copied: the blocks and what they refer to.
 	var roots []mergeRoot
 	for _, b := range blocks {
@@ -248,6 +277,9 @@ func (m *merger) run(at int) error {
 	if err != nil {
 		return err
 	}
+	if err := m.stop.Err(); err != nil {
+		return err
+	}
 	if err := m.measureLosses(roots); err != nil {
 		return err
 	}
@@ -259,6 +291,9 @@ func (m *merger) run(at int) error {
 	}
 	m.renameBookmarks(roots)
 	for _, r := range roots {
+		if err := m.stop.Step(); err != nil {
+			return err
+		}
 		if err := m.rewrite(r.node); err != nil {
 			return err
 		}
@@ -309,6 +344,9 @@ func (m *merger) run(at int) error {
 	for _, r := range roots[:len(blocks)] {
 		if r.node.Document() == nil || r.node.IsZero() {
 			continue
+		}
+		if err := m.stop.Step(); err != nil {
+			return err
 		}
 		if err := insert(m.fragment(r.node, dstRoot)); err != nil {
 			return err

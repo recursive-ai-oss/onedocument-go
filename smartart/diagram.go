@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
 )
@@ -84,7 +85,7 @@ type Frame struct {
 	DataPart, LayoutPart, StylePart, ColorsPart string
 	// Width and Height are the size of the frame in EMUs, zero when the file
 	// does not state one.
-	Width, Height int64
+	Width, Height drawing.EMU
 
 	pkg *opc.Package
 }
@@ -190,7 +191,7 @@ func target(rels *opc.Relationships, id string) string {
 
 // frameSize finds the size stated around a dgm:relIds: the transform of a
 // graphic frame, or the extent of a Word drawing or sheet anchor.
-func frameSize(n markup.Node) (int64, int64) {
+func frameSize(n markup.Node) (drawing.EMU, drawing.EMU) {
 	size := func(ext markup.Node) (int64, int64, bool) {
 		if ext.IsZero() {
 			return 0, 0, false
@@ -212,13 +213,13 @@ func frameSize(n markup.Node) (int64, int64) {
 				for e := range c.Elements() {
 					if e.LocalName() == "ext" {
 						if cx, cy, ok := size(e); ok {
-							return cx, cy
+							return drawing.EMU(cx), drawing.EMU(cy)
 						}
 					}
 				}
 			case "extent", "ext":
 				if cx, cy, ok := size(c); ok {
-					return cx, cy
+					return drawing.EMU(cx), drawing.EMU(cy)
 				}
 			}
 		}

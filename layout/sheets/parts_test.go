@@ -62,7 +62,7 @@ func TestRightToLeft(t *testing.T) {
 func TestComments(t *testing.T) {
 	w, s := book(t)
 	s.Cell("A1").SetString("a")
-	if err := s.SetComment(spreadsheet.Ref{Row: 2, Col: 2}, "An", "look here"); err != nil {
+	if err := s.SetComment(spreadsheet.Ref{Row: 2, Column: 2}, "An", "look here"); err != nil {
 		t.Fatal(err)
 	}
 	if r := render(t, w); len(r.Pages) != 1 || slices.ContainsFunc(texts(r.Pages[0]), func(s string) bool { return strings.Contains(s, "look") }) {

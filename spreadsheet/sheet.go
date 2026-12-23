@@ -43,7 +43,7 @@ type Sheet struct {
 	kind  SheetKind
 	relID string
 	part  *opc.Part
-	key   *PasswordKey // see SetPasswordKey
+	key   *passwordKey // the password as another format stored it
 
 	once      sync.Once
 	loaded    atomic.Bool // the sheet part has been read

@@ -55,7 +55,7 @@ func ExampleWorkbook_Resolver() {
 	sheet.Cell("A1").SetNumber(2)
 	sheet.Cell("A2").SetNumber(3)
 	formula, _ := calc.Parse("SUM(A:A)*10")
-	value, err := calc.NewEvaluator(wb.Resolver()).Eval(context.Background(), formula, calc.Cell{Sheet: "Sheet1", Row: 1, Col: 2})
+	value, err := calc.NewEvaluator(wb.Resolver()).Eval(context.Background(), formula, calc.Cell{Sheet: "Sheet1", Row: 1, Column: 2})
 	if err != nil {
 		panic(err)
 	}
@@ -83,7 +83,7 @@ func ExampleWorkbook_WriteZipTo() {
 
 func ExampleWorkbook_Protection() {
 	wb := spreadsheet.New()
-	wb.Protect("secret")
+	wb.Protect("secret", spreadsheet.WorkbookProtection{LockStructure: true})
 	p, ok := wb.Protection()
 	fmt.Println(ok, p.LockStructure, p.HasPassword)
 	// Output: true true true

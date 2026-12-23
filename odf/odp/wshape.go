@@ -229,6 +229,9 @@ func (w *writer) shape(out *strings.Builder, at place, sh *presentation.Shape, d
 	if depth > maxDepth {
 		return tooDeep()
 	}
+	if err := w.c.stop.Step(); err != nil {
+		return err
+	}
 	if w.chars += 256; w.chars > maxChars {
 		return limits.Exceeded("MaxParts", maxChars/256, diag.Location{})
 	}

@@ -30,7 +30,7 @@ func book(t *testing.T) *spreadsheet.Workbook {
 	if err := s.SetPageSetup(spreadsheet.PageSetup{Header: "&L&D &T&R&F"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.AddPicture(spreadsheet.Ref{Row: 3, Col: 2}, spreadsheet.Picture{Data: data.Bytes(), Width: 127000, Height: 127000, ContentType: "image/png", Extension: "png"}); err != nil {
+	if err := s.AddPicture(spreadsheet.Ref{Row: 3, Column: 2}, spreadsheet.Picture{Data: data.Bytes(), Width: 127000, Height: 127000, ContentType: "image/png", Extension: "png"}); err != nil {
 		t.Fatal(err)
 	}
 	second, err := w.AddSheet("Second")

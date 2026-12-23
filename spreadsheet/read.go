@@ -292,10 +292,10 @@ func (rd *sheetReader) row(last int) (row, error) {
 		return out, r.Skip()
 	}
 	if unnumbered {
-		s.defect("xlsx.row-index", diag.Repaired, "a row has no usable number and follows the one before it", Ref{Row: int(out.num), Col: 1})
+		s.defect("xlsx.row-index", diag.Repaired, "a row has no usable number and follows the one before it", Ref{Row: int(out.num), Column: 1})
 	}
 	if badValue {
-		s.defect("xlsx.attribute-value", diag.Repaired, "a row setting that is not a number is ignored", Ref{Row: int(out.num), Col: 1})
+		s.defect("xlsx.attribute-value", diag.Repaired, "a row setting that is not a number is ignored", Ref{Row: int(out.num), Column: 1})
 	}
 	ext.attrs = string(extra)
 	used = used || len(extra) > 0
@@ -454,8 +454,8 @@ func (rd *sheetReader) cell(rowNum, col int) (c cell, fid uint32, x cellExtra, e
 			attrs = append(attrs, whole...)
 		}
 	})
-	if bad || col > MaxCols {
-		s.defect("xlsx.cell-outside-sheet", diag.Dropped, "a cell is outside the sheet", Ref{Row: rowNum, Col: 1})
+	if bad || col > MaxColumns {
+		s.defect("xlsx.cell-outside-sheet", diag.Dropped, "a cell is outside the sheet", Ref{Row: rowNum, Column: 1})
 		return cell{}, 0, x, r.Skip()
 	}
 	c.col = uint16(col)
@@ -652,7 +652,7 @@ func (rd *sheetReader) lostFormulas() {
 			lost = append(lost, at)
 		}
 	}
-	slices.SortFunc(lost, func(a, b Ref) int { return cmp.Or(cmp.Compare(a.Row, b.Row), cmp.Compare(a.Col, b.Col)) })
+	slices.SortFunc(lost, func(a, b Ref) int { return cmp.Or(cmp.Compare(a.Row, b.Row), cmp.Compare(a.Column, b.Column)) })
 	for _, at := range lost {
 		rd.s.defect("xlsx.shared-formula", diag.Dropped, "no cell holds the text of a shared formula", at)
 	}

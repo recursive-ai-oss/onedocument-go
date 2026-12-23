@@ -26,7 +26,7 @@ func parseArea(s string) (area, bool) {
 	if err != nil {
 		return area{}, false
 	}
-	return area{g.From.Row - 1, g.To.Row - 1, g.From.Col - 1, g.To.Col - 1}, true
+	return area{g.From.Row - 1, g.To.Row - 1, g.From.Column - 1, g.To.Column - 1}, true
 }
 
 // clip cuts a range to the grid of the format, and reports whether any of it
@@ -138,13 +138,16 @@ func (w *sheetWriter) rows() ([]xmlRow, error) {
 			at := col + 1
 			if v := attr(c, "r"); v != "" {
 				if ref, err := spreadsheet.ParseRef(v); err == nil {
-					at = ref.Col - 1
+					at = ref.Column - 1
 				}
 			}
 			if at <= col {
 				return nil, diag.NewError(diag.ErrInvalid, "xls.cell-column-invalid", diag.Location{Sheet: w.name}, "cells are out of order")
 			}
 			col = at
+			if err := w.e.stop.Step(); err != nil {
+				return nil, err
+			}
 			if at > maxCol || x.num > maxRow {
 				outside = true
 				continue
@@ -299,6 +302,9 @@ func (w *sheetWriter) sheetData(rows []xmlRow) (bounds area, used bool, err erro
 		}
 		for _, x := range block {
 			for _, c := range x.cells {
+				if err := w.e.stop.Step(); err != nil {
+					return area{}, false, err
+				}
 				if err := w.cell(x.num, c); err != nil {
 					return bounds, used, err
 				}

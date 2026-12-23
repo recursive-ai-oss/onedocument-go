@@ -96,7 +96,7 @@ func (b *builder) readNotes(p *plan) error {
 		}
 		at := strings.Split(data.Child(nsVMLExcel, "Anchor").Text(), ",")
 		ref := spreadsheet.Ref{Row: number(data.Child(nsVMLExcel, "Row").Text()) + 1,
-			Col: min(number(data.Child(nsVMLExcel, "Column").Text()), spreadsheet.MaxCols-1) + 1}
+			Column: min(number(data.Child(nsVMLExcel, "Column").Text()), spreadsheet.MaxColumns-1) + 1}
 		text, ok := texts[ref]
 		if !ok || len(at) != 8 {
 			continue
@@ -106,7 +106,7 @@ func (b *builder) readNotes(p *plan) error {
 		}
 		// 9,525 EMU make a pixel.
 		marker := func(i int) drawing.CellMarker {
-			return drawing.CellMarker{Column: min(number(at[i]), spreadsheet.MaxCols-1), ColumnOffset: drawing.EMU(number(at[i+1])) * 9525,
+			return drawing.CellMarker{Column: min(number(at[i]), spreadsheet.MaxColumns-1), ColumnOffset: drawing.EMU(number(at[i+1])) * 9525,
 				Row: number(at[i+2]), RowOffset: drawing.EMU(number(at[i+3])) * 9525}
 		}
 		p.objects = append(p.objects, &object{remark: &remark{ref, clipped(text)},

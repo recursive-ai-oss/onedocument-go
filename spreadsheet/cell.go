@@ -35,6 +35,11 @@ func (t ValueType) String() string {
 }
 
 // Value is the value of a cell. Only the field that goes with Type is set.
+//
+// It is what a file stores in one cell, so it is a small struct that is read
+// and written without allocating. [calc.Value] is what formulas compute with and
+// what [Cell.Evaluate] returns: it can also be an array or a function, which no
+// cell holds.
 type Value struct {
 	Type   ValueType
 	Number float64
@@ -199,7 +204,7 @@ func (c Cell) Formula() (Formula, bool) {
 	}
 	if f.kind == SharedFormula && f.text == "" {
 		if a, ok := c.s.anchors[f.si]; ok {
-			out.Text, _ = shiftFormula(a.text, c.ref.Row-a.ref.Row, c.ref.Col-a.ref.Col)
+			out.Text, _ = shiftFormula(a.text, c.ref.Row-a.ref.Row, c.ref.Column-a.ref.Column)
 		}
 	}
 	out.Text = shownText(out.Text)
@@ -209,7 +214,7 @@ func (c Cell) Formula() (Formula, bool) {
 	if f.kind == ArrayFormula {
 		r := c.s.data.row(c.ref.Row)
 		if r != nil && r.ext != nil {
-			rawAttrs([]byte("<c"+r.ext.cells[uint16(c.ref.Col)].attrs+">"), func(name, _, _ []byte) {
+			rawAttrs([]byte("<c"+r.ext.cells[uint16(c.ref.Column)].attrs+">"), func(name, _, _ []byte) {
 				out.Spill = out.Spill || string(name) == "cm"
 			})
 		}
@@ -297,7 +302,7 @@ func (c Cell) inheritedStyle() uint32 {
 	if r := c.s.data.row(c.ref.Row); r != nil && r.ext != nil && r.ext.customFormat {
 		return r.ext.style
 	}
-	return uint32(c.s.columnInfo(c.ref.Col).style)
+	return uint32(c.s.columnInfo(c.ref.Column).style)
 }
 
 // dropFormula removes the formula of the cell at index i of r, keeping the
@@ -357,7 +362,7 @@ func (s *Sheet) split(groups map[int32]bool) ([]ownFormula, error) {
 			text := f.text
 			if text == "" {
 				at := Ref{int(r.num), int(r.cells[j].col)}
-				if text, ok = shiftFormula(a.text, at.Row-a.ref.Row, at.Col-a.ref.Col); !ok {
+				if text, ok = shiftFormula(a.text, at.Row-a.ref.Row, at.Column-a.ref.Column); !ok {
 					return nil, diag.NewError(diag.ErrUnsupported, "xlsx.shared-formula-unreadable",
 						diag.Location{Sheet: s.name, Cell: a.ref.String()},
 						"the shared formula cannot be read, so its cells cannot be given their own")
@@ -410,12 +415,12 @@ func (c Cell) setValue(r *row, i int, kind uint8, bits uint64) {
 	c.s.valueChanged(c.ref)
 	// Cell and value metadata describe the value that was replaced.
 	if r.ext != nil {
-		if x, ok := r.ext.cells[uint16(c.ref.Col)]; ok {
+		if x, ok := r.ext.cells[uint16(c.ref.Column)]; ok {
 			x.attrs, x.children = dropAttrs(x.attrs, "cm", "vm"), ""
 			if x == (cellExtra{}) {
-				delete(r.ext.cells, uint16(c.ref.Col))
+				delete(r.ext.cells, uint16(c.ref.Column))
 			} else {
-				r.ext.cells[uint16(c.ref.Col)] = x
+				r.ext.cells[uint16(c.ref.Column)] = x
 			}
 		}
 	}
@@ -687,7 +692,7 @@ func (c Cell) setFormula(f formula, anchor Ref) error {
 		c.s.data.arrays = append(c.s.data.arrays, fill)
 		// The other cells of the range hold results only.
 		for row := fill.From.Row; row <= fill.To.Row; row++ {
-			for col := fill.From.Col; col <= fill.To.Col; col++ {
+			for col := fill.From.Column; col <= fill.To.Column; col++ {
 				other := Cell{c.s, Ref{row, col}}
 				if x, id := other.get(); other.ref != c.ref && x != nil {
 					ro, j := c.s.data.make(other.ref, 0)
@@ -723,9 +728,9 @@ func (c Cell) SetSpillFormula(fill Range, text string) error {
 	if e.cells == nil {
 		e.cells = map[uint16]cellExtra{}
 	}
-	x := e.cells[uint16(c.ref.Col)]
+	x := e.cells[uint16(c.ref.Column)]
 	x.attrs += ` cm="` + itoa(index) + `"`
-	e.cells[uint16(c.ref.Col)] = x
+	e.cells[uint16(c.ref.Column)] = x
 	return nil
 }
 
@@ -756,7 +761,7 @@ func (c Cell) Clear() error {
 		return err
 	}
 	c.setValue(r, i, kEmpty, 0)
-	if r.cells[i].style == c.inheritedStyle() && (r.ext == nil || r.ext.cells[uint16(c.ref.Col)] == cellExtra{}) {
+	if r.cells[i].style == c.inheritedStyle() && (r.ext == nil || r.ext.cells[uint16(c.ref.Column)] == cellExtra{}) {
 		c.s.data.remove(c.ref)
 	}
 	return nil
@@ -789,7 +794,7 @@ func (w *Workbook) formulasChanged() {
 // keep, and gives the formula its own cell alone.
 func (s *Sheet) unspill(g Range, keep Ref) {
 	for row := g.From.Row; row <= g.To.Row; row++ {
-		for col := g.From.Col; col <= g.To.Col; col++ {
+		for col := g.From.Column; col <= g.To.Column; col++ {
 			at := Ref{row, col}
 			if at == g.From || at == keep {
 				continue

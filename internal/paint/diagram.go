@@ -29,13 +29,13 @@ func (p *Painter) Diagram(s *smartart.Shape, r *drawing.Resolver) {
 		line.Fill = drawing.Solid(s.Line.Color).Resolve(out.Colors)
 	}
 	if s.LineWidth > 0 {
-		line.Width = drawing.Some(drawing.EMU(s.LineWidth / 10))
+		line.Width = drawing.Set(drawing.EMU(s.LineWidth / 10))
 	}
 	if s.HeadArrow {
-		line.Head.Type = drawing.Some("triangle")
+		line.Head.Type = drawing.Set("triangle")
 	}
 	if s.TailArrow {
-		line.Tail.Type = drawing.Some("triangle")
+		line.Tail.Type = drawing.Set("triangle")
 	}
 	out.Line = line
 	switch g, ok := drawing.LookupPreset(s.Geometry); {

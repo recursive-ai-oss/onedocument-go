@@ -15,15 +15,15 @@ type prices struct {
 }
 
 func (p *prices) Cell(c calc.Cell) calc.Value {
-	if c.Col == 1 && c.Row <= len(p.codes) {
+	if c.Column == 1 && c.Row <= len(p.codes) {
 		return calc.TextValue(p.codes[c.Row-1])
 	}
 	return calc.Value{}
 }
 
 func (p *prices) Cells(a calc.Area, visit func(int, int, calc.Value) bool) {
-	for row := a.Row1; row <= min(a.Row2, len(p.codes)) && a.Col1 == 1; row++ {
-		if !visit(row, 1, p.Cell(calc.Cell{Row: row, Col: 1})) {
+	for row := a.Row1; row <= min(a.Row2, len(p.codes)) && a.Column1 == 1; row++ {
+		if !visit(row, 1, p.Cell(calc.Cell{Row: row, Column: 1})) {
 			return
 		}
 	}
@@ -47,7 +47,7 @@ func Example_workbookServices() {
 			fmt.Println(err)
 			return
 		}
-		v, err := e.Eval(context.Background(), f, calc.Cell{Row: 1, Col: 2})
+		v, err := e.Eval(context.Background(), f, calc.Cell{Row: 1, Column: 2})
 		if err != nil {
 			fmt.Println(err)
 			return
@@ -60,7 +60,7 @@ func Example_workbookServices() {
 
 	// Tell the cache when a cell changes.
 	book.codes[1] = "blueberry"
-	book.lookups.Invalidate(calc.Cell{Row: 2, Col: 1})
+	book.lookups.Invalidate(calc.Cell{Row: 2, Column: 1})
 	show(`MATCH("blueberry",A:A,0)`)
 	// Output:
 	// 2
@@ -74,7 +74,7 @@ func Example_workbookServices() {
 type report struct{ *prices }
 
 func (report) Formula(c calc.Cell) (string, bool) {
-	return "=UPPER(\"apple\")", c.Row == 1 && c.Col == 1
+	return "=UPPER(\"apple\")", c.Row == 1 && c.Column == 1
 }
 
 func (report) CellStyle(calc.Cell) calc.CellStyle { return calc.CellStyle{NumberFormat: "0.00%"} }
@@ -106,7 +106,7 @@ func Example_workbookFacts() {
 			fmt.Println(err)
 			return
 		}
-		v, err := e.Eval(context.Background(), f, calc.Cell{Row: 1, Col: 2})
+		v, err := e.Eval(context.Background(), f, calc.Cell{Row: 1, Column: 2})
 		if err != nil {
 			fmt.Println(err)
 			return

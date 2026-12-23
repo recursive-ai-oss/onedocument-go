@@ -64,7 +64,7 @@ func TestTokensRoundTrip(t *testing.T) {
 					continue // BIFF8 has no token for structured references
 				}
 				book := &tokenBook{}
-				cx := tokens.Context{Format: format, Use: use, Origin: calc.Cell{Row: 5, Col: 4}, Names: book, Index: book}
+				cx := tokens.Context{Format: format, Use: use, Origin: calc.Cell{Row: 5, Column: 4}, Names: book, Index: book}
 				f, err := calc.Parse(text)
 				if err != nil {
 					t.Fatalf("%s: %v", text, err)

@@ -27,7 +27,7 @@ func show(t *testing.T, r calc.Resolver, formula string, opts ...calc.EvalOption
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, err := calc.NewEvaluator(r, opts...).Eval(context.Background(), f, calc.Cell{Row: 1, Col: 20})
+	v, err := calc.NewEvaluator(r, opts...).Eval(context.Background(), f, calc.Cell{Row: 1, Column: 20})
 	if err != nil {
 		t.Fatal(formula, err)
 	}
@@ -64,7 +64,7 @@ func TestFinanceDateDatabaseArguments(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := evaluator.Eval(context.Background(), f, calc.Cell{Row: 5, Col: 5}); err != nil && !errors.Is(err, calc.ErrLimit) {
+			if _, err := evaluator.Eval(context.Background(), f, calc.Cell{Row: 5, Column: 5}); err != nil && !errors.Is(err, calc.ErrLimit) {
 				t.Fatal(formula, err)
 			}
 		}
@@ -111,7 +111,7 @@ type formulas struct {
 }
 
 func (f formulas) Formula(c calc.Cell) (string, bool) {
-	s, ok := f.text[calc.Cell{Row: c.Row, Col: c.Col}]
+	s, ok := f.text[calc.Cell{Row: c.Row, Column: c.Column}]
 	return s, ok
 }
 
@@ -124,7 +124,7 @@ func TestDatabaseComputedCriteria(t *testing.T) {
 	} {
 		g.put(address, v)
 	}
-	book := formulas{g, map[calc.Cell]string{{Row: 2, Col: 4}: "=B2>E$1"}}
+	book := formulas{g, map[calc.Cell]string{{Row: 2, Column: 4}: "=B2>E$1"}}
 	for _, test := range []struct{ formula, want string }{
 		{"DSUM(A1:B4,\"price\",D1:D2)", "13"},
 		{"DCOUNT(A1:B4,,D1:D2)", "2"},

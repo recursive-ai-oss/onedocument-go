@@ -46,14 +46,14 @@ func (c *Call) spill(x Value) Value {
 		return x
 	}
 	areas := x.Areas()
-	if len(areas) != 1 || areas[0].Row1 != areas[0].Row2 || areas[0].Col1 != areas[0].Col2 || c.e.spills == nil || areas[0].Book != "" {
+	if len(areas) != 1 || areas[0].Row1 != areas[0].Row2 || areas[0].Column1 != areas[0].Column2 || c.e.spills == nil || areas[0].Book != "" {
 		return ErrorValue(ErrorRef)
 	}
 	at := areas[0]
 	if c.e.observer != nil {
 		c.e.observer.Read(c.at, at)
 	}
-	a, ok := c.e.spills.Spill(Cell{Sheet: at.Sheet, Row: at.Row1, Col: at.Col1})
+	a, ok := c.e.spills.Spill(Cell{Sheet: at.Sheet, Row: at.Row1, Column: at.Column1})
 	if !ok {
 		return ErrorValue(ErrorRef)
 	}
@@ -108,8 +108,8 @@ func (c *Call) referenceOp(op Op, x, y Value) Value {
 				if r.Sheet != out.Sheet || r.Book != out.Book {
 					return ErrorValue(ErrorValueError)
 				}
-				out.Row1, out.Col1 = min(out.Row1, r.Row1), min(out.Col1, r.Col1)
-				out.Row2, out.Col2 = max(out.Row2, r.Row2), max(out.Col2, r.Col2)
+				out.Row1, out.Column1 = min(out.Row1, r.Row1), min(out.Column1, r.Column1)
+				out.Row2, out.Column2 = max(out.Row2, r.Row2), max(out.Column2, r.Column2)
 			}
 		}
 		return ReferenceValue(out)
@@ -122,9 +122,9 @@ func (c *Call) referenceOp(op Op, x, y Value) Value {
 				return ErrorValue(ErrorValueError)
 			}
 			r2 := r
-			r2.Row1, r2.Col1 = max(r.Row1, s.Row1), max(r.Col1, s.Col1)
-			r2.Row2, r2.Col2 = min(r.Row2, s.Row2), min(r.Col2, s.Col2)
-			if r2.Row1 <= r2.Row2 && r2.Col1 <= r2.Col2 {
+			r2.Row1, r2.Column1 = max(r.Row1, s.Row1), max(r.Column1, s.Column1)
+			r2.Row2, r2.Column2 = min(r.Row2, s.Row2), min(r.Column2, s.Column2)
+			if r2.Row1 <= r2.Row2 && r2.Column1 <= r2.Column2 {
 				out = append(out, r2)
 			}
 		}
@@ -345,7 +345,7 @@ func (c *Call) table(n *TableNode) Value {
 		column := func(name string) int {
 			for i, col := range t.Columns {
 				if strings.EqualFold(col, name) {
-					return a.Col1 + i
+					return a.Column1 + i
 				}
 			}
 			return 0
@@ -358,7 +358,7 @@ func (c *Call) table(n *TableNode) Value {
 		if c1 == 0 || c2 == 0 {
 			return ErrorValue(ErrorRef)
 		}
-		a.Col1, a.Col2 = min(c1, c2), max(c1, c2)
+		a.Column1, a.Column2 = min(c1, c2), max(c1, c2)
 	}
 	a.Row1, a.Row2 = first, last
 	return ReferenceValue(a)

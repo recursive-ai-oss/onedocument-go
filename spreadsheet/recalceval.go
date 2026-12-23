@@ -100,7 +100,7 @@ func (h *host) Read(_ calc.Cell, a calc.Area) {
 	if !ok {
 		return
 	}
-	rect := depgraph.Rect{Sheet: sheet, Row1: int32(a.Row1), Row2: int32(a.Row2), Col1: uint16(a.Col1), Col2: uint16(a.Col2)}
+	rect := depgraph.Rect{Sheet: sheet, Row1: int32(a.Row1), Row2: int32(a.Row2), Col1: uint16(a.Column1), Col2: uint16(a.Column2)}
 	if !h.all {
 		for _, c := range h.covered {
 			if c.Contains(rect) {
@@ -181,7 +181,7 @@ func (h *host) Cell(c calc.Cell) calc.Value {
 	if !ok {
 		return v
 	}
-	return h.adjust(sheet, c.Row, c.Col, v)
+	return h.adjust(sheet, c.Row, c.Column, v)
 }
 
 // Cells implements calc.Resolver.
@@ -306,8 +306,8 @@ func (w *worker) eval(n int32) evaluation {
 	r := w.r
 	nd := &r.st.nodes[n]
 	t := r.st.tmpls[nd.tmpl]
-	f := t.formula.Shift(int(nd.row)-t.origin.Row, int(nd.col)-t.origin.Col)
-	at := calc.Cell{Sheet: r.sheets[nd.sheet].name, Row: int(nd.row), Col: int(nd.col)}
+	f := t.formula.Shift(int(nd.row)-t.origin.Row, int(nd.col)-t.origin.Column)
+	at := calc.Cell{Sheet: r.sheets[nd.sheet].name, Row: int(nd.row), Column: int(nd.col)}
 	h := w.host
 	h.reads, h.volatile, h.covered = nil, false, h.covered[:0]
 	if !h.all {
@@ -474,10 +474,10 @@ func element(v calc.Value, i, j int) calc.Value {
 	if a.Rows() == 1 {
 		i = 0
 	}
-	if a.Cols() == 1 {
+	if a.Columns() == 1 {
 		j = 0
 	}
-	if i >= a.Rows() || j >= a.Cols() {
+	if i >= a.Rows() || j >= a.Columns() {
 		return calc.ErrorValue(calc.ErrorNA)
 	}
 	return a.At(i, j)
@@ -488,13 +488,13 @@ func element(v calc.Value, i, j int) calc.Value {
 func (r *run) spill(n int32, s *Sheet, v calc.Value) (moved []nodeKey) {
 	nd := &r.st.nodes[n]
 	at := Ref{int(nd.row), int(nd.col)}
-	old := Range{at, Ref{at.Row + int(nd.rows) - 1, at.Col + int(nd.cols) - 1}}
+	old := Range{at, Ref{at.Row + int(nd.rows) - 1, at.Column + int(nd.cols) - 1}}
 	rows, cols := 1, 1
 	a := v.Array()
 	if a != nil {
-		rows, cols = a.Rows(), a.Cols()
+		rows, cols = a.Rows(), a.Columns()
 	}
-	fill := Range{at, Ref{at.Row + rows - 1, at.Col + cols - 1}}
+	fill := Range{at, Ref{at.Row + rows - 1, at.Column + cols - 1}}
 	blocked := rows*cols > 1 && (!s.free(fill, old) || !r.room(rows*cols))
 	setFlag(&r.st.blocked, nd.key(), blocked)
 	if blocked {
@@ -506,10 +506,10 @@ func (r *run) spill(n int32, s *Sheet, v calc.Value) (moved []nodeKey) {
 			if a != nil {
 				x = a.At(i, j)
 			}
-			to := Ref{at.Row + i, at.Col + j}
+			to := Ref{at.Row + i, at.Column + j}
 			r.write(s, to, x)
 			if !old.Contains(to) {
-				moved = append(moved, nodeKey{nd.sheet, int32(to.Row), uint16(to.Col)})
+				moved = append(moved, nodeKey{nd.sheet, int32(to.Row), uint16(to.Column)})
 			}
 		}
 	}
@@ -517,7 +517,7 @@ func (r *run) spill(n int32, s *Sheet, v calc.Value) (moved []nodeKey) {
 		return moved
 	}
 	for row := old.From.Row; row <= old.To.Row; row++ {
-		for col := old.From.Col; col <= old.To.Col; col++ {
+		for col := old.From.Column; col <= old.To.Column; col++ {
 			if to := (Ref{row, col}); !fill.Contains(to) {
 				r.write(s, to, calc.Value{})
 			}
@@ -532,7 +532,7 @@ func (r *run) spill(n int32, s *Sheet, v calc.Value) (moved []nodeKey) {
 // free reports whether a result can spill over fill from the formula that now
 // fills old.
 func (s *Sheet) free(fill, old Range) bool {
-	if fill.To.Row > MaxRows || fill.To.Col > MaxCols {
+	if fill.To.Row > MaxRows || fill.To.Column > MaxColumns {
 		return false
 	}
 	for _, m := range s.MergedCells() {
@@ -553,8 +553,8 @@ func (s *Sheet) free(fill, old Range) bool {
 	first, _ := s.data.find(fill.From.Row)
 	for k := first; k < len(s.data.rows) && int(s.data.rows[k].num) <= fill.To.Row; k++ {
 		row := &s.data.rows[k]
-		i, _ := row.find(fill.From.Col)
-		for ; i < len(row.cells) && int(row.cells[i].col) <= fill.To.Col; i++ {
+		i, _ := row.find(fill.From.Column)
+		for ; i < len(row.cells) && int(row.cells[i].col) <= fill.To.Column; i++ {
 			at := Ref{int(row.num), int(row.cells[i].col)}
 			if !old.Contains(at) && (row.cells[i].kind != kEmpty || row.formulaAt(i) != 0) {
 				return false
@@ -567,7 +567,7 @@ func (s *Sheet) free(fill, old Range) bool {
 // setArrayRange changes the range of the array formula in the cell at.
 func (s *Sheet) setArrayRange(at Ref, fill Range) {
 	row := s.data.row(at.Row)
-	i, ok := row.find(at.Col)
+	i, ok := row.find(at.Column)
 	if !ok || row.formulaAt(i) == 0 {
 		return
 	}
@@ -640,7 +640,7 @@ func (r *run) write(s *Sheet, at Ref, v calc.Value) bool {
 	// Value metadata describes the value that was replaced; the cell metadata
 	// that marks a dynamic array stays with its formula.
 	if row.ext != nil {
-		if e, ok := row.ext.cells[uint16(at.Col)]; ok {
+		if e, ok := row.ext.cells[uint16(at.Column)]; ok {
 			if fid == 0 {
 				e.attrs = dropAttrs(e.attrs, "cm", "vm")
 			} else {
@@ -648,21 +648,21 @@ func (r *run) write(s *Sheet, at Ref, v calc.Value) bool {
 			}
 			e.children = ""
 			if e == (cellExtra{}) {
-				delete(row.ext.cells, uint16(at.Col))
+				delete(row.ext.cells, uint16(at.Column))
 			} else {
-				row.ext.cells[uint16(at.Col)] = e
+				row.ext.cells[uint16(at.Column)] = e
 			}
 		}
 	}
 	remove := kind == kEmpty && fid == 0 && row.cells[i].style == c.inheritedStyle() &&
-		(row.ext == nil || row.ext.cells[uint16(at.Col)] == cellExtra{})
+		(row.ext == nil || row.ext.cells[uint16(at.Column)] == cellExtra{})
 	if remove {
 		s.data.remove(at)
 	}
 	if x == nil || remove {
 		s.valueChanged(at)
 	} else if res := s.wb.resolver; res != nil {
-		res.lookups.Invalidate(calc.Cell{Sheet: s.name, Row: at.Row, Col: at.Col})
+		res.lookups.Invalidate(calc.Cell{Sheet: s.name, Row: at.Row, Column: at.Column})
 	}
 	s.changed()
 	return true

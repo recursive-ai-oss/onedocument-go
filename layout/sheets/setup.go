@@ -160,10 +160,10 @@ func titles(s *spreadsheet.Sheet) (rows, columns [2]int) {
 			continue
 		}
 		switch {
-		case g.From.Col == 1 && g.To.Col == spreadsheet.MaxCols:
+		case g.From.Column == 1 && g.To.Column == spreadsheet.MaxColumns:
 			rows = [2]int{g.From.Row, g.To.Row}
 		case g.From.Row == 1 && g.To.Row == spreadsheet.MaxRows:
-			columns = [2]int{g.From.Col, g.To.Col}
+			columns = [2]int{g.From.Column, g.To.Column}
 		}
 	}
 	return

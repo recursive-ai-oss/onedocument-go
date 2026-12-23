@@ -58,8 +58,8 @@ func (s *Shape) SetBounds(box Rect) error {
 		return s.surface.p.invalid("pptx.bounds", "a width or height is negative")
 	}
 	t, _ := s.Transform()
-	t.Offset = drawing.Some(drawing.Point{X: box.X, Y: box.Y})
-	t.Extent = drawing.Some(drawing.Size{CX: box.Width, CY: box.Height})
+	t.Offset = drawing.Set(drawing.Point{X: box.X, Y: box.Y})
+	t.Extent = drawing.Set(drawing.Size{CX: box.Width, CY: box.Height})
 	return s.SetTransform(t)
 }
 

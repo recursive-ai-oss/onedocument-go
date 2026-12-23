@@ -579,9 +579,9 @@ func fromFormula(v calc.Value) value {
 		return text(code.String())
 	case calc.KindArray:
 		a := v.Array()
-		list := make([]value, 0, a.Rows()*a.Cols())
+		list := make([]value, 0, a.Rows()*a.Columns())
 		for r := range a.Rows() {
-			for c := range a.Cols() {
+			for c := range a.Columns() {
 				list = append(list, fromFormula(a.At(r, c)))
 			}
 		}

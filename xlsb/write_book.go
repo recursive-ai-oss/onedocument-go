@@ -417,7 +417,7 @@ func (e *exporter) tokens(text string, use tokens.Use, row, col int) (rgce, extr
 		return nil, nil, err
 	}
 	e.at = [2]int{row, col}
-	return tokens.Encode(f.Root, tokens.Context{Use: use, Origin: calc.Cell{Row: row + 1, Col: col + 1}, Index: e})
+	return tokens.Encode(f.Root, tokens.Context{Use: use, Origin: calc.Cell{Row: row + 1, Column: col + 1}, Index: e})
 }
 
 // parsed appends a formula as the records hold it: the tokens and what follows

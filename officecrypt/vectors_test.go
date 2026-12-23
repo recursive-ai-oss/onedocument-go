@@ -39,10 +39,10 @@ func TestPasswordVerifiers(t *testing.T) {
 	if got := SpreadsheetPasswordHash("password"); got != 0x83AF {
 		t.Errorf("16-bit verifier %04X", got)
 	}
-	if got := WordPasswordKey("Example"); got != 0x64CEED7E {
+	if got := DocumentPasswordKey("Example"); got != 0x64CEED7E {
 		t.Errorf("32-bit key %08X", got)
 	}
-	if got := WordPasswordKey(""); got != 0 {
+	if got := DocumentPasswordKey(""); got != 0 {
 		t.Errorf("32-bit key of nothing %08X", got)
 	}
 	if got := string(ansi("a€éΩ sixteen letters")); got != "a\x80\xe9? sixteen le" {

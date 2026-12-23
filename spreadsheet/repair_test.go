@@ -8,6 +8,7 @@ import (
 	"slices"
 	"testing"
 
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/numfmt"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
@@ -135,13 +136,13 @@ func TestModified(t *testing.T) {
 func TestMergeEmptiesCoveredCells(t *testing.T) {
 	w := spreadsheet.New()
 	s := w.SheetAt(0)
-	if err := s.SetValues(spreadsheet.Ref{Row: 1, Col: 1}, [][]any{{"a", 2}, {true, float32(0.1)}}); err != nil {
+	if err := s.SetValues(spreadsheet.Ref{Row: 1, Column: 1}, [][]any{{"a", 2}, {true, float32(0.1)}}); err != nil {
 		t.Fatal(err)
 	}
 	if got := s.Cell("B2").Value().Number; got != 0.1 {
 		t.Errorf("float32 = %v", got)
 	}
-	s.RestyleRange(spreadsheet.Range{From: spreadsheet.Ref{Row: 1, Col: 1}, To: spreadsheet.Ref{Row: 2, Col: 2}},
+	s.RestyleRange(spreadsheet.Range{From: spreadsheet.Ref{Row: 1, Column: 1}, To: spreadsheet.Ref{Row: 2, Column: 2}},
 		func(st *spreadsheet.Style) { st.Font.Bold = true })
 	g, _ := spreadsheet.ParseRange("A1:B2")
 	if err := s.Merge(g); err != nil {
@@ -153,7 +154,7 @@ func TestMergeEmptiesCoveredCells(t *testing.T) {
 	if err := s.ClearRange(g); err != nil || s.NumCells() != 0 || len(s.MergedCells()) != 0 {
 		t.Errorf("ClearRange: %v, %d cells", err, s.NumCells())
 	}
-	if err := s.SetValues(spreadsheet.Ref{Row: 1, Col: 1}, [][]any{{1, struct{}{}}}); err == nil || s.NumCells() != 0 {
+	if err := s.SetValues(spreadsheet.Ref{Row: 1, Column: 1}, [][]any{{1, struct{}{}}}); err == nil || s.NumCells() != 0 {
 		t.Error("a value of another type is written in part")
 	}
 }
@@ -179,8 +180,8 @@ func TestPictureNaturalSize(t *testing.T) {
 	var img bytes.Buffer
 	png.Encode(&img, image.NewGray(image.Rect(0, 0, 4, 2)))
 	s := spreadsheet.New().SheetAt(0)
-	for _, size := range [][2]int64{{0, 0}, {0, 19050}, {38100, 0}} {
-		if err := s.AddPicture(spreadsheet.Ref{Row: 1, Col: 1}, spreadsheet.Picture{Data: img.Bytes(), ContentType: "image/png",
+	for _, size := range [][2]drawing.EMU{{0, 0}, {0, 19050}, {38100, 0}} {
+		if err := s.AddPicture(spreadsheet.Ref{Row: 1, Column: 1}, spreadsheet.Picture{Data: img.Bytes(), ContentType: "image/png",
 			Extension: "png", Width: size[0], Height: size[1]}); err != nil {
 			t.Errorf("%v: %v", size, err)
 		}

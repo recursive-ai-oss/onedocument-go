@@ -129,7 +129,7 @@ func TestConditionalExamples(t *testing.T) {
 		}},
 	} {
 		for formula, want := range example.want {
-			if got := evalText(t, example.b, calc.Cell{Sheet: "Sheet1", Row: 20, Col: 10}, formula); got != want {
+			if got := evalText(t, example.b, calc.Cell{Sheet: "Sheet1", Row: 20, Column: 10}, formula); got != want {
 				t.Errorf("%s: %s = %s, want %s", name, formula, got, want)
 			}
 		}

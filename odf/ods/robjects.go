@@ -11,6 +11,8 @@ import (
 
 	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/docprops"
+	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/odf"
 	"recursiveai.org/go/onedocument/spreadsheet"
@@ -110,7 +112,7 @@ func (r *reader) features(wb *spreadsheet.Workbook, body markup.Node, sheets []*
 			if err := s.out.Protect("", tableProtection(s.node)); err != nil {
 				r.lose("protection", "the protection of a sheet cannot be stored")
 			}
-			r.password(s.node, "protection-key", s.out.SetPasswordKey, s.out.SetLegacyPassword)
+			r.password(s.node, "protection-key", s.out)
 		}
 		if attr(properties, odf.NSTable, "display") == "false" && visible > 1 {
 			if err := s.out.SetVisibility(spreadsheet.Hidden); err != nil {
@@ -121,10 +123,10 @@ func (r *reader) features(wb *spreadsheet.Workbook, body markup.Node, sheets []*
 		}
 	}
 	if attr(body, odf.NSTable, "structure-protected") == "true" {
-		if err := wb.Protect(""); err != nil {
+		if err := wb.Protect("", spreadsheet.WorkbookProtection{LockStructure: true}); err != nil {
 			r.lose("protection", "the protection of the workbook cannot be stored")
 		}
-		r.password(body, "protection-key", wb.SetPasswordKey, wb.SetLegacyPassword)
+		r.password(body, "protection-key", wb)
 	}
 	if err := r.localNames(wb, body, ""); err != nil {
 		return err
@@ -247,7 +249,7 @@ func (r *reader) viewSettings() (map[string]spreadsheet.View, error) {
 				}
 				// Split mode 2 freezes; the position is then a count of cells.
 				if items["HorizontalSplitMode"] == "2" {
-					v.FrozenCols = min(number("HorizontalSplitPosition"), spreadsheet.MaxCols-1)
+					v.FrozenColumns = min(number("HorizontalSplitPosition"), spreadsheet.MaxColumns-1)
 				}
 				if items["VerticalSplitMode"] == "2" {
 					v.FrozenRows = min(number("VerticalSplitPosition"), spreadsheet.MaxRows-1)
@@ -364,7 +366,7 @@ func (r *reader) operand(text string, base, anchor spreadsheet.Ref) (string, boo
 		return "", false
 	}
 	if base.Valid() && base != anchor {
-		f = f.Shift(anchor.Row-base.Row, anchor.Col-base.Col)
+		f = f.Shift(anchor.Row-base.Row, anchor.Column-base.Column)
 	}
 	return f.Format(calc.Stored()), true
 }
@@ -708,7 +710,7 @@ func (r *reader) picture(s *sheetState, frame markup.Node, at spreadsheet.Ref) {
 		return
 	}
 	p := spreadsheet.Picture{Data: data, ContentType: contentType, Extension: ext,
-		Width: emu(attr(frame, odf.NSSVG, "width")), Height: emu(attr(frame, odf.NSSVG, "height"))}
+		Width: drawing.EMU(emu(attr(frame, odf.NSSVG, "width"))), Height: drawing.EMU(emu(attr(frame, odf.NSSVG, "height")))}
 	p.Description = frame.Child(odf.NSSVG, "desc").Text()
 	if p.Description == "" {
 		p.Description = frame.Child(odf.NSSVG, "title").Text()
@@ -729,7 +731,7 @@ func (r *reader) floating(s *sheetState) {
 		x, _ := odf.ParseLength(attr(n, odf.NSSVG, "x"))
 		y, _ := odf.ParseLength(attr(n, odf.NSSVG, "y"))
 		at := spreadsheet.Ref{Row: 1 + int(min(max(y, 0)/15, spreadsheet.MaxRows-1)),
-			Col: 1 + int(min(max(x, 0)/48, spreadsheet.MaxCols-1))}
+			Column: 1 + int(min(max(x, 0)/48, spreadsheet.MaxColumns-1))}
 		if x > 0 || y > 0 {
 			r.approximate("picture-positions", "a picture placed on the sheet starts at a cell")
 		}
@@ -998,7 +1000,7 @@ const legacyKey = "http://docs.oasis-open.org/office/ns/table/legacy-hash-excel"
 // password moves the key of a protected table or workbook over (Part 3,
 // 19.702). Excel cannot use a digest of UTF-8, so only its own old verifier
 // survives saving as Excel.
-func (r *reader) password(n markup.Node, name string, set func(spreadsheet.PasswordKey), legacy func(string) error) {
+func (r *reader) password(n markup.Node, name string, target any) {
 	text := attr(n, odf.NSTable, name)
 	if text == "" {
 		return
@@ -1009,14 +1011,14 @@ func (r *reader) password(n markup.Node, name string, set func(spreadsheet.Passw
 	case err != nil || attr(n, nsLOExt, name+"-digest-algorithm-2") != "":
 	case algorithm == "" || algorithm == "http://www.w3.org/2000/09/xmldsig#sha1":
 		r.lose("passwords", "the password of a protection cannot be stored in an Excel file")
-		set(spreadsheet.PasswordKey{Algorithm: "SHA-1", Digest: digest})
+		bridge.SetPasswordKey(target, bridge.PasswordKey{Algorithm: "SHA-1", Digest: digest})
 		return
 	case algorithm == "http://www.w3.org/2001/04/xmlenc#sha256":
 		r.lose("passwords", "the password of a protection cannot be stored in an Excel file")
-		set(spreadsheet.PasswordKey{Algorithm: "SHA-256", Digest: digest})
+		bridge.SetPasswordKey(target, bridge.PasswordKey{Algorithm: "SHA-256", Digest: digest})
 		return
 	case algorithm == legacyKey && len(digest) == 2:
-		if legacy(strings.ToUpper(hex.EncodeToString(digest))) == nil {
+		if bridge.SetLegacyPassword(target, strings.ToUpper(hex.EncodeToString(digest))) == nil {
 			return
 		}
 	}

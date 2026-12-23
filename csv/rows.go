@@ -1,12 +1,16 @@
 package csv
 
 import (
+	"context"
 	"io"
 	"iter"
 	"os"
 	"slices"
 	"strconv"
 	"time"
+
+	"recursiveai.org/go/onedocument/internal/atomicfile"
+	"recursiveai.org/go/onedocument/internal/stop"
 
 	"recursiveai.org/go/onedocument/numfmt"
 	"recursiveai.org/go/onedocument/spreadsheet"
@@ -34,7 +38,7 @@ func RowsOf[T any](in *Reader, opts ...spreadsheet.BindOption) iter.Seq2[T, erro
 				v := spreadsheet.Value{}
 				if s != "" {
 					v, filled = spreadsheet.Value{Type: spreadsheet.String, Text: s}, true
-				} else if i >= spreadsheet.MaxCols {
+				} else if i >= spreadsheet.MaxColumns {
 					break
 				}
 				cells = append(cells, v)
@@ -168,5 +172,19 @@ func WriteRowSeq[T any](out *Writer, rows iter.Seq[T], opts ...spreadsheet.BindO
 // WriteRowsFile is [WriteRows] to a file, which is replaced only once all is written. A
 // path ending in ".tsv" separates fields with tabs.
 func WriteRowsFile[T any](path string, rows []T, opts ...spreadsheet.BindOption) error {
-	return replace(path, func(w io.Writer) error { return WriteRows(NewWriter(w, forPath(path)...), rows, opts...) })
+	return WriteRowsFileContext(context.Background(), path, rows, opts...)
+}
+
+// WriteRowsFileContext is [WriteRowsFile], abandoned with the error of ctx when ctx is
+// done. An existing file is then left as it was, and no temporary file
+// remains.
+func WriteRowsFileContext[T any](ctx context.Context, path string, rows []T, opts ...spreadsheet.BindOption) error {
+	return atomicfile.Write(ctx, path, nil, func(w io.Writer) error {
+		check := stop.New(ctx)
+		err := WriteRowSeq(NewWriter(w, forPath(path)...), stop.Seq(check, slices.Values(rows)), opts...)
+		if e := check.Err(); e != nil {
+			return e
+		}
+		return err
+	})
 }

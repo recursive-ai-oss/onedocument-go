@@ -143,7 +143,7 @@ func TestValuesRoundTrip(t *testing.T) {
 	must(t, s.Cell("E1").SetFormula("=A1*2"))
 	must(t, s.Cell("A2").SetDate(time.Date(2024, 3, 1, 0, 0, 0, 0, time.UTC)))
 	must(t, s.Cell("B2").SetRichText([]spreadsheet.TextRun{{Text: "plain "}, {Text: "bold", Font: &spreadsheet.Font{Bold: true}}}))
-	must(t, s.Cell("A3").SetArrayFormula(spreadsheet.Range{From: spreadsheet.Ref{Row: 3, Col: 1}, To: spreadsheet.Ref{Row: 4, Col: 2}}, "A1:B2"))
+	must(t, s.Cell("A3").SetArrayFormula(spreadsheet.Range{From: spreadsheet.Ref{Row: 3, Column: 1}, To: spreadsheet.Ref{Row: 4, Column: 2}}, "A1:B2"))
 	must(t, s.Cell("XFD1048576").SetNumber(1e300))
 
 	if err := s.Cell("B4").SetNumber(1); !errors.Is(err, diag.ErrInvalid) {
@@ -219,8 +219,8 @@ func TestSameCallsSameBytes(t *testing.T) {
 		w := spreadsheet.New()
 		s := w.SheetAt(0)
 		must(t, s.Cell("A1").SetString("x"))
-		must(t, s.SetComment(spreadsheet.Ref{Row: 1, Col: 1}, "a", "note"))
-		must(t, s.AddThreadEntry(spreadsheet.Ref{Row: 2, Col: 1}, spreadsheet.ThreadEntry{Author: "a", Text: "t"}))
+		must(t, s.SetComment(spreadsheet.Ref{Row: 1, Column: 1}, "a", "note"))
+		must(t, s.AddThreadEntry(spreadsheet.Ref{Row: 2, Column: 1}, spreadsheet.ThreadEntry{Author: "a", Text: "t"}))
 		must(t, s.Protect("secret", spreadsheet.Protection{}))
 		return save(t, w)
 	}
@@ -449,7 +449,7 @@ func TestInsertAndDeleteColumns(t *testing.T) {
 	w := book(t)
 	s := w.SheetAt(0)
 	must(t, s.Column(2).SetWidthChars(20))
-	must(t, s.InsertCols(2, 1))
+	must(t, s.InsertColumns(2, 1))
 	r := reopen(t, w)
 	s = r.SheetAt(0)
 	check(t, "C6", formula(s, "C6"), "SUM(C2:C4)+$C$3")
@@ -460,7 +460,7 @@ func TestInsertAndDeleteColumns(t *testing.T) {
 	check(t, "columns", table.Columns(), "[{Item   } {Column1   } {Price   }]")
 	check(t, "new header", s.Cell("B1").Text(), "Column1")
 
-	must(t, s.DeleteCols(1, 2))
+	must(t, s.DeleteColumns(1, 2))
 	r = reopen(t, r)
 	s = r.SheetAt(0)
 	check(t, "A6", formula(s, "A6"), "SUM(A2:A4)+$A$3")
@@ -561,7 +561,7 @@ func TestFeaturesRoundTrip(t *testing.T) {
 	when := time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)
 	must(t, s.AddThreadEntry(ref("A2"), spreadsheet.ThreadEntry{Author: "Ann", Text: "first", Time: when}))
 	must(t, s.AddThreadEntry(ref("A2"), spreadsheet.ThreadEntry{Author: "Bo", Text: "reply"}))
-	view := spreadsheet.View{FrozenRows: 1, FrozenCols: 2, HideGridLines: true, ZoomPercent: 150}
+	view := spreadsheet.View{FrozenRows: 1, FrozenColumns: 2, HideGridLines: true, ZoomPercent: 150}
 	must(t, s.SetView(view))
 	setup := spreadsheet.PageSetup{Orientation: "landscape", PaperSize: 9, FitToPage: true, FitToWidth: 1,
 		Margins: &spreadsheet.PageMargins{Left: 1, Right: 1, Top: 1, Bottom: 1}, Footer: "&CPage &P", PrintGridLines: true}
@@ -569,7 +569,7 @@ func TestFeaturesRoundTrip(t *testing.T) {
 	must(t, s.SetPrintTitles(1, 1, 0, 0))
 	protection := spreadsheet.Protection{Sort: true, NoSelectLocked: true}
 	must(t, s.Protect("pw", protection))
-	must(t, w.Protect("pw"))
+	must(t, w.Protect("pw", spreadsheet.WorkbookProtection{LockStructure: true}))
 	must(t, s.Row(2).SetHidden(true))
 	must(t, s.Row(3).SetHeightPoints(30))
 	must(t, s.Row(4).SetOutlineLevel(2))
@@ -594,12 +594,12 @@ func TestFeaturesRoundTrip(t *testing.T) {
 	p, on := s.Protection()
 	check(t, "protection", fmt.Sprint(p == protection, on), "true true")
 	for password, want := range map[string]bool{"pw": true, "no": false} {
-		ok, err := s.CheckPassword(password)
-		must(t, err)
-		check(t, "sheet password "+password, ok, want)
-		ok, err = r.CheckPassword(password)
-		must(t, err)
-		check(t, "workbook password "+password, ok, want)
+		for what, err := range map[string]error{"sheet": s.CheckPassword(password), "workbook": r.CheckPassword(password)} {
+			if !errors.Is(err, diag.ErrPassword) {
+				must(t, err)
+			}
+			check(t, what+" password "+password, err == nil, want)
+		}
 	}
 	h, _ := s.Row(3).HeightPoints()
 	check(t, "row", fmt.Sprint(s.Row(2).Hidden(), h, s.Row(4).OutlineLevel()), "true 30 2")
@@ -615,7 +615,10 @@ func TestFeaturesRoundTrip(t *testing.T) {
 	check(t, "links removed", s.RemoveHyperlinks(rng("A1:A9")), 2)
 	check(t, "comment removed", s.RemoveComment(ref("A2")), true)
 	s.RemoveAutoFilter()
-	s.Unprotect()
+	must(t, s.Unprotect())
+	must(t, r.Unprotect())
+	must(t, r.CheckPassword("any"))
+	must(t, s.CheckPassword("any"))
 	must(t, s.Tables()[0].Remove())
 	r = reopen(t, r)
 	s = r.SheetAt(0)
@@ -764,7 +767,7 @@ func TestLimits(t *testing.T) {
 	}
 	must(t, s.Protect("pw", spreadsheet.Protection{}))
 	s.Node().FirstElement().NextElement().SetAttr("", "spinCount", "4000000000")
-	if _, err := s.CheckPassword("pw"); !errors.Is(err, diag.ErrLimit) {
+	if err := s.CheckPassword("pw"); !errors.Is(err, diag.ErrLimit) {
 		t.Errorf("spin count: %v", err)
 	}
 }
@@ -936,7 +939,7 @@ func FuzzOpen(f *testing.F) {
 		if s := w.SheetAt(0); s.Err() == nil && s.Kind() == spreadsheet.Worksheet {
 			_ = s.Cell("A1").SetString("edited")
 			_ = s.InsertRows(2, 1)
-			_ = s.DeleteCols(1, 1)
+			_ = s.DeleteColumns(1, 1)
 		}
 		_, _ = w.WriteTo(io.Discard)
 	})

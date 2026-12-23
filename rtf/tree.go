@@ -2,8 +2,11 @@ package rtf
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"iter"
+
+	"recursiveai.org/go/onedocument/internal/atomicfile"
 
 	"recursiveai.org/go/onedocument/diag"
 )
@@ -142,6 +145,20 @@ func (f *File) Bytes() []byte {
 
 // WriteTo writes [File.Bytes] to w.
 func (f *File) WriteTo(w io.Writer) (int64, error) {
+	return f.writeTo(w)
+}
+
+// WriteToContext is [File.WriteTo], abandoned with the error of ctx when ctx is
+// done. What w has been given by then is incomplete.
+func (f *File) WriteToContext(ctx context.Context, w io.Writer) (int64, error) {
+	n, err := f.writeTo(atomicfile.Writer(ctx, w))
+	if e := ctx.Err(); e != nil {
+		err = e
+	}
+	return n, err
+}
+
+func (f *File) writeTo(w io.Writer) (int64, error) {
 	n, err := w.Write(f.Bytes())
 	return int64(n), err
 }

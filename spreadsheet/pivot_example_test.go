@@ -37,7 +37,7 @@ func printCells(s *spreadsheet.Sheet, block string) {
 	g, _ := spreadsheet.ParseRange(block)
 	for row := g.From.Row; row <= g.To.Row; row++ {
 		var line []string
-		for col := g.From.Col; col <= g.To.Col; col++ {
+		for col := g.From.Column; col <= g.To.Column; col++ {
 			line = append(line, s.CellAt(row, col).DisplayText())
 		}
 		fmt.Println(strings.TrimRight(strings.Join(line, " | "), " "))
@@ -45,7 +45,7 @@ func printCells(s *spreadsheet.Sheet, block string) {
 }
 
 func addSales(s *spreadsheet.Sheet) (*spreadsheet.PivotTable, error) {
-	return s.AddPivotTable(spreadsheet.Ref{Row: 1, Col: 1}, spreadsheet.PivotOptions{
+	return s.AddPivotTable(spreadsheet.Ref{Row: 1, Column: 1}, spreadsheet.PivotOptions{
 		Source: spreadsheet.PivotSource{Sheet: "Data", Range: "A1:C5"},
 		PivotLayout: spreadsheet.PivotLayout{
 			Rows: []spreadsheet.PivotField{{Name: "Region"}},

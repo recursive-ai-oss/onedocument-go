@@ -96,7 +96,7 @@ func ParseEffects(n markup.Node) Effects {
 		case "prstShdw":
 			e.PresetShadow = shadow(c)
 		case "softEdge":
-			e.SoftEdge = Some(emuAttr(c, "rad").Value)
+			e.SoftEdge = Set(emuAttr(c, "rad").Value)
 		case "reflection":
 			e.Reflection = &Reflection{
 				Blur:       emuAttr(c, "blurRad").Value,

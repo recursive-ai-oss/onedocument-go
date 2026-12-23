@@ -105,17 +105,17 @@ func TestSharedFormulaEdits(t *testing.T) {
 		edit{"rows inside", func(s sheet) error { return s.InsertRows(3, 2) }, map[string]string{
 			"B2": "A2+$A$1", "C2": "B2+$A$1", "D2": "C2+$A$1", "B5": "A5+$A$1", "C5": "B5+$A$1", "D5": "C5+$A$1",
 			"B6": "A6+$A$1", "C6": "B6+$A$1", "D6": "C6+$A$1"}},
-		edit{"columns before", func(s sheet) error { return s.InsertCols(1, 1) }, map[string]string{
+		edit{"columns before", func(s sheet) error { return s.InsertColumns(1, 1) }, map[string]string{
 			"C2": "B2+$B$1", "D2": "C2+$B$1", "E2": "D2+$B$1", "C3": "B3+$B$1", "D3": "C3+$B$1", "E3": "D3+$B$1",
 			"C4": "B4+$B$1", "D4": "C4+$B$1", "E4": "D4+$B$1"}},
-		edit{"columns inside", func(s sheet) error { return s.InsertCols(3, 1) }, map[string]string{
+		edit{"columns inside", func(s sheet) error { return s.InsertColumns(3, 1) }, map[string]string{
 			"B2": "A2+$A$1", "D2": "B2+$A$1", "E2": "D2+$A$1", "B3": "A3+$A$1", "D3": "B3+$A$1", "E3": "D3+$A$1",
 			"B4": "A4+$A$1", "D4": "B4+$A$1", "E4": "D4+$A$1"}},
 		edit{"the master's row deleted", func(s sheet) error { return s.DeleteRows(2, 1) }, map[string]string{
 			"B2": "A2+$A$1", "C2": "B2+$A$1", "D2": "C2+$A$1", "B3": "A3+$A$1", "C3": "B3+$A$1", "D3": "C3+$A$1"}},
 		edit{"a row inside deleted", func(s sheet) error { return s.DeleteRows(3, 1) }, map[string]string{
 			"B2": "A2+$A$1", "C2": "B2+$A$1", "D2": "C2+$A$1", "B3": "A3+$A$1", "C3": "B3+$A$1", "D3": "C3+$A$1"}},
-		edit{"the master's column deleted", func(s sheet) error { return s.DeleteCols(2, 1) }, map[string]string{
+		edit{"the master's column deleted", func(s sheet) error { return s.DeleteColumns(2, 1) }, map[string]string{
 			"B2": "#REF!+$A$1", "C2": "B2+$A$1", "B3": "#REF!+$A$1", "C3": "B3+$A$1", "B4": "#REF!+$A$1",
 			"C4": "B4+$A$1"}},
 		edit{"a row before deleted", func(s sheet) error { return s.DeleteRows(1, 1) }, map[string]string{

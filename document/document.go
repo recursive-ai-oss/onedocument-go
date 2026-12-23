@@ -419,7 +419,7 @@ func (d *Document) Properties() (*docprops.Properties, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.properties == nil {
-		p, err := docprops.Open(d.pkg, docprops.WithLimits(d.lim))
+		p, err := docprops.FromPackage(d.pkg, docprops.WithLimits(d.lim))
 		if err != nil {
 			return nil, err
 		}

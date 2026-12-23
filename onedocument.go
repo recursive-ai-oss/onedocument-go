@@ -301,7 +301,7 @@ func (f *File) Format() format.Format { return f.format }
 func (f *File) Kind() format.Kind {
 	if f.format == format.HTML || f.format == format.Markdown {
 		if _, ok := f.model.(*document.Document); ok {
-			return format.Word
+			return format.Document
 		}
 	}
 	return f.format.Kind()

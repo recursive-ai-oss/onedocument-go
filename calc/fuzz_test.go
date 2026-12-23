@@ -30,7 +30,7 @@ func FuzzParse(f *testing.F) {
 	} {
 		f.Add(s)
 	}
-	origin := calc.R1C1(calc.Cell{Row: 3, Col: 3})
+	origin := calc.R1C1(calc.Cell{Row: 3, Column: 3})
 	limits := []calc.ParseOption{calc.WithMaxLength(4096), calc.WithMaxDepth(64)}
 	modes := []struct {
 		parse  []calc.ParseOption
@@ -115,13 +115,13 @@ func FuzzEval(f *testing.F) {
 		}
 		b.read = b.read[:0]
 		e := calc.NewEvaluator(b, calc.WithMaxSteps(20_000), calc.WithMaxArrayCells(1000), calc.WithMaxRecursion(32))
-		v, err := e.Eval(context.Background(), formula, calc.Cell{Sheet: "Sheet1", Row: 2, Col: 3})
+		v, err := e.Eval(context.Background(), formula, calc.Cell{Sheet: "Sheet1", Row: 2, Column: 3})
 		if err != nil && !errors.Is(err, calc.ErrLimit) {
 			t.Fatal(err)
 		}
-		if a := v.Array(); a != nil && a.Rows()*a.Cols() > 1000 && err == nil {
+		if a := v.Array(); a != nil && a.Rows()*a.Columns() > 1000 && err == nil {
 			// Arrays handed through from the resolver are within its size.
-			t.Fatalf("%q: array of %d cells", text, a.Rows()*a.Cols())
+			t.Fatalf("%q: array of %d cells", text, a.Rows()*a.Columns())
 		}
 	})
 }
@@ -151,14 +151,14 @@ func BenchmarkScalarFormula(b *testing.B) {
 type column []float64
 
 func (c column) Cell(at calc.Cell) calc.Value {
-	if at.Col == 1 && at.Row <= len(c) {
+	if at.Column == 1 && at.Row <= len(c) {
 		return calc.NumberValue(c[at.Row-1])
 	}
 	return calc.Value{}
 }
 
 func (c column) Cells(a calc.Area, visit func(int, int, calc.Value) bool) {
-	if a.Col1 > 1 {
+	if a.Column1 > 1 {
 		return
 	}
 	for row := a.Row1; row <= min(a.Row2, len(c)); row++ {
@@ -178,7 +178,7 @@ func BenchmarkSumRange(b *testing.B) {
 	ctx := context.Background()
 	b.ReportAllocs()
 	for b.Loop() {
-		if v, err := e.Eval(ctx, f, calc.Cell{Col: 2}); err != nil || v.Num() != 4999950000 {
+		if v, err := e.Eval(ctx, f, calc.Cell{Column: 2}); err != nil || v.Num() != 4999950000 {
 			b.Fatal(v, err)
 		}
 	}

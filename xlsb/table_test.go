@@ -21,7 +21,7 @@ func TestTotalsRowNeverShown(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	top, bottom := spreadsheet.Ref{Row: 1, Col: 1}, spreadsheet.Ref{Row: 3, Col: 1}
+	top, bottom := spreadsheet.Ref{Row: 1, Column: 1}, spreadsheet.Ref{Row: 3, Column: 1}
 	if _, err := s.AddTable("T", spreadsheet.Range{From: top, To: bottom}, spreadsheet.TableOptions{}); err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestStructuredReferenceNamesTheTableSheet(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	top, bottom := spreadsheet.Ref{Row: 1, Col: 1}, spreadsheet.Ref{Row: 2, Col: 1}
+	top, bottom := spreadsheet.Ref{Row: 1, Column: 1}, spreadsheet.Ref{Row: 2, Column: 1}
 	if _, err := tables.AddTable("T", spreadsheet.Range{From: top, To: bottom}, spreadsheet.TableOptions{}); err != nil {
 		t.Fatal(err)
 	}

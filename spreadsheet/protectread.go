@@ -81,6 +81,10 @@ func (s *Sheet) CheckRangePassword(name, password string) error {
 	return verifyPassword(n, "", password, attr(n, "hashValue") != "" || attr(n, "password") != "")
 }
 
+func wrongPassword() error {
+	return diag.NewError(diag.ErrPassword, "xlsx.wrong-password", diag.Location{}, "the password is not the right one")
+}
+
 // verifyPassword checks password against the verifier on n, if it has one.
 func verifyPassword(n markup.Node, prefix, password string, protected bool) error {
 	if !protected {
@@ -88,7 +92,7 @@ func verifyPassword(n markup.Node, prefix, password string, protected bool) erro
 	}
 	ok, err := checkPassword(n, prefix, password)
 	if err == nil && !ok {
-		err = diag.NewError(diag.ErrPassword, "xlsx.wrong-password", diag.Location{}, "the password is not the right one")
+		err = wrongPassword()
 	}
 	return err
 }

@@ -161,7 +161,7 @@ func (e *exporter) TableReference(n *calc.TableNode) (*calc.RefNode, bool) {
 		return nil, false
 	}
 	corner := func(row, col int) calc.CellRef {
-		return calc.CellRef{Row: row + 1, Col: col + 1, AbsRow: !thisRow, AbsCol: true}
+		return calc.CellRef{Row: row + 1, Column: col + 1, AbsRow: !thisRow, AbsColumn: true}
 	}
 	ref := &calc.RefNode{Shape: calc.RefArea, From: corner(top, first), To: corner(bottom, last)}
 	if top == bottom && first == last {

@@ -152,7 +152,7 @@ func (s *store) lookup(ref Ref) (*cell, uint32) {
 	if r == nil {
 		return nil, 0
 	}
-	i, ok := r.find(ref.Col)
+	i, ok := r.find(ref.Column)
 	if !ok {
 		return nil, 0
 	}
@@ -166,9 +166,9 @@ func (s *store) lookup(ref Ref) (*cell, uint32) {
 // it is not there.
 func (s *store) make(ref Ref, style uint32) (*row, int) {
 	r := s.makeRow(ref.Row)
-	i, ok := r.find(ref.Col)
+	i, ok := r.find(ref.Column)
 	if !ok {
-		r.cells = slices.Insert(r.cells, i, cell{col: uint16(ref.Col), style: style})
+		r.cells = slices.Insert(r.cells, i, cell{col: uint16(ref.Column), style: style})
 		if r.formulas != nil {
 			r.formulas = slices.Insert(r.formulas, i, 0)
 		}
@@ -199,7 +199,7 @@ func (s *store) remove(ref Ref) {
 	if r == nil {
 		return
 	}
-	i, ok := r.find(ref.Col)
+	i, ok := r.find(ref.Column)
 	if !ok {
 		return
 	}
@@ -208,7 +208,7 @@ func (s *store) remove(ref Ref) {
 		r.formulas = slices.Delete(r.formulas, i, i+1)
 	}
 	if r.ext != nil {
-		delete(r.ext.cells, uint16(ref.Col))
+		delete(r.ext.cells, uint16(ref.Column))
 	}
 	s.count--
 }
@@ -247,7 +247,7 @@ func (s *store) bounds() (Range, bool) {
 			continue
 		}
 		g.To.Row = int(r.num)
-		g.From.Col, g.To.Col = min(g.From.Col, first), max(g.To.Col, last)
+		g.From.Column, g.To.Column = min(g.From.Column, first), max(g.To.Column, last)
 	}
 	return g, found
 }

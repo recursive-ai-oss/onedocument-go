@@ -103,7 +103,7 @@ func relativeRect(n markup.Node) Opt[RelativeRect] {
 	if n.IsZero() {
 		return Opt[RelativeRect]{}
 	}
-	return Some(RelativeRect{pctAttr(n, "l").Value, pctAttr(n, "t").Value, pctAttr(n, "r").Value, pctAttr(n, "b").Value})
+	return Set(RelativeRect{pctAttr(n, "l").Value, pctAttr(n, "t").Value, pctAttr(n, "r").Value, pctAttr(n, "b").Value})
 }
 
 func (w *xw) relativeRect(name string, r Opt[RelativeRect]) {

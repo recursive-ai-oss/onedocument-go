@@ -508,6 +508,20 @@ func (f *File) Remove(path string) bool {
 // WriteTo writes the file. One that has not been changed is copied as it is.
 // The same content always gives the same bytes.
 func (f *File) WriteTo(w io.Writer) (int64, error) {
+	return f.writeTo(w)
+}
+
+// WriteToContext is [File.WriteTo], abandoned with the error of ctx when ctx is
+// done. What w has been given by then is incomplete.
+func (f *File) WriteToContext(ctx context.Context, w io.Writer) (int64, error) {
+	n, err := f.writeTo(atomicfile.Writer(ctx, w))
+	if e := ctx.Err(); e != nil {
+		err = e
+	}
+	return n, err
+}
+
+func (f *File) writeTo(w io.Writer) (int64, error) {
 	c := &counter{w: w}
 	if !f.changed {
 		_, err := io.Copy(c, io.NewSectionReader(f.src, 0, f.size))

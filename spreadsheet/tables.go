@@ -158,8 +158,8 @@ func (w *Workbook) checkTableName(name string, except *xpart) error {
 func (s *Sheet) headers(g Range, write bool, keep []string) ([]string, error) {
 	var names []string
 	used := map[string]bool{}
-	for i := range g.To.Col - g.From.Col + 1 {
-		c := Cell{s, Ref{g.From.Row, g.From.Col + i}}
+	for i := range g.To.Column - g.From.Column + 1 {
+		c := Cell{s, Ref{g.From.Row, g.From.Column + i}}
 		name := ""
 		if write {
 			name = c.DisplayText()
@@ -368,7 +368,7 @@ func (s *Sheet) dropColumnRefs(sheets []*Sheet, e shift) {
 		}
 		var gone []string
 		for i, name := range t.columnNames() {
-			if _, ok := e.position(g.From.Col + i); !ok {
+			if _, ok := e.position(g.From.Column + i); !ok {
 				gone = append(gone, name)
 			}
 		}
@@ -378,8 +378,8 @@ func (s *Sheet) dropColumnRefs(sheets []*Sheet, e shift) {
 
 func (t *Table) calcTable() calc.Table {
 	g := t.Range()
-	return calc.Table{Name: t.Name(), Range: calc.Area{Sheet: t.s.name, Row1: g.From.Row, Col1: g.From.Col,
-		Row2: g.To.Row, Col2: g.To.Col}, HeaderRows: min(t.HeaderRows(), 1), TotalsRows: min(t.TotalsRows(), 1),
+	return calc.Table{Name: t.Name(), Range: calc.Area{Sheet: t.s.name, Row1: g.From.Row, Column1: g.From.Column,
+		Row2: g.To.Row, Column2: g.To.Column}, HeaderRows: min(t.HeaderRows(), 1), TotalsRows: min(t.TotalsRows(), 1),
 		Columns: t.columnNames()}
 }
 
@@ -401,8 +401,8 @@ func (s *Sheet) headerAt(at Ref) (*Table, int) {
 	}
 	for _, t := range s.tables {
 		g := t.Range()
-		if t.HeaderRows() > 0 && at.Row == g.From.Row && at.Col >= g.From.Col && at.Col <= g.To.Col {
-			return t, at.Col - g.From.Col
+		if t.HeaderRows() > 0 && at.Row == g.From.Row && at.Column >= g.From.Column && at.Column <= g.To.Column {
+			return t, at.Column - g.From.Column
 		}
 	}
 	return nil, 0
@@ -420,7 +420,7 @@ func (s *Sheet) repairTableHeaders() error {
 		}
 		g := t.Range()
 		for i, name := range t.columnNames() {
-			c := Cell{s, Ref{g.From.Row, g.From.Col + i}}
+			c := Cell{s, Ref{g.From.Row, g.From.Column + i}}
 			if name == "" || !g.Contains(c.ref) || !c.ref.Valid() {
 				continue
 			}
@@ -506,11 +506,11 @@ func (t *Table) Resize(g Range) error {
 	for _, c := range t.Columns() {
 		keep = append(keep, c.Name)
 	}
-	width := g.To.Col - g.From.Col + 1
+	width := g.To.Column - g.From.Column + 1
 	for i := len(keep); i < width; i++ {
 		name := ""
 		if t.HeaderRows() > 0 {
-			name = (Cell{t.s, Ref{g.From.Row, g.From.Col + i}}).DisplayText()
+			name = (Cell{t.s, Ref{g.From.Row, g.From.Column + i}}).DisplayText()
 		}
 		keep = append(keep, name)
 	}
@@ -520,7 +520,7 @@ func (t *Table) Resize(g Range) error {
 	}
 	if t.HeaderRows() > 0 {
 		for i, name := range names {
-			c := Cell{t.s, Ref{g.From.Row, g.From.Col + i}}
+			c := Cell{t.s, Ref{g.From.Row, g.From.Column + i}}
 			if v := c.Value(); v.Type != String || v.Text != name {
 				if err := c.SetString(name); err != nil {
 					return err

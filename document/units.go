@@ -4,6 +4,8 @@ import (
 	"math"
 	"strconv"
 	"strings"
+
+	"recursiveai.org/go/onedocument/drawing"
 )
 
 // Twips is a length in twentieths of a point, 1440 to the inch.
@@ -33,14 +35,12 @@ type EighthPoints int32
 // Points returns the length in points.
 func (e EighthPoints) Points() float64 { return float64(e) / 8 }
 
-// EMU is a length in English Metric Units, 914400 to the inch.
-type EMU int64
-
-// Points returns the length in points.
-func (e EMU) Points() float64 { return float64(e) / 12700 }
+// EMU is a length in English Metric Units, 914400 to the inch. It is the same
+// type in every package of this module.
+type EMU = drawing.EMU
 
 // EMUFromPoints returns the length nearest to p points.
-func EMUFromPoints(p float64) EMU { return EMU(math.Round(float64(p * 12700))) }
+func EMUFromPoints(p float64) EMU { return drawing.EMUFromPoints(p) }
 
 func clampRound(f float64) int32 {
 	switch {
@@ -98,31 +98,14 @@ func onOff(s string) bool {
 }
 
 // Opt is a property that is either set or left to be inherited. The zero Opt is
-// unset.
-type Opt[T any] struct {
-	v   T
-	set bool
-}
+// unset. It is [drawing.Opt], the type of every optional property in this module.
+type Opt[T any] = drawing.Opt[T]
 
 // Set returns an Opt holding v.
-func Set[T any](v T) Opt[T] { return Opt[T]{v, true} }
-
-// Get returns the value and whether it is set.
-func (o Opt[T]) Get() (T, bool) { return o.v, o.set }
-
-// IsSet reports whether a value is set.
-func (o Opt[T]) IsSet() bool { return o.set }
-
-// Or returns the value, or def when unset.
-func (o Opt[T]) Or(def T) T {
-	if o.set {
-		return o.v
-	}
-	return def
-}
+func Set[T any](v T) Opt[T] { return drawing.Set(v) }
 
 func over[T any](dst *Opt[T], src Opt[T]) {
-	if src.set {
+	if src.Set {
 		*dst = src
 	}
 }

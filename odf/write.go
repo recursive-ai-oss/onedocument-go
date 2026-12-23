@@ -1,11 +1,12 @@
 package odf
 
 import (
+	"context"
 	"io"
-	"os"
 	"path"
-	"path/filepath"
 	"strings"
+
+	"recursiveai.org/go/onedocument/internal/atomicfile"
 
 	"recursiveai.org/go/onedocument/internal/zipio"
 	"recursiveai.org/go/onedocument/markup"
@@ -21,6 +22,20 @@ import (
 // LibreOffice does it now: the whole package as one entry, with AES-256-GCM
 // and a key from Argon2id.
 func (p *Package) WriteTo(w io.Writer) (int64, error) {
+	return p.writeTo(w)
+}
+
+// WriteToContext is [Package.WriteTo], abandoned with the error of ctx when ctx is
+// done. What w has been given by then is incomplete.
+func (p *Package) WriteToContext(ctx context.Context, w io.Writer) (int64, error) {
+	n, err := p.writeTo(atomicfile.Writer(ctx, w))
+	if e := ctx.Err(); e != nil {
+		err = e
+	}
+	return n, err
+}
+
+func (p *Package) writeTo(w io.Writer) (int64, error) {
 	c := &counter{w: w}
 	if p.flat != nil {
 		_, err := p.flat.WriteTo(c)
@@ -169,20 +184,15 @@ func guessType(name string) string {
 // SaveFile writes the document to a file through a temporary file beside it,
 // which then takes its place.
 func (p *Package) SaveFile(name string) error {
-	f, err := os.CreateTemp(filepath.Dir(name), ".odf-*")
-	if err != nil {
+	return p.SaveFileContext(context.Background(), name)
+}
+
+// SaveFileContext is [Package.SaveFile], abandoned with the error of ctx when ctx is
+// done. An existing file is then left as it was, and no temporary file
+// remains.
+func (p *Package) SaveFileContext(ctx context.Context, name string) error {
+	return atomicfile.Write(ctx, name, nil, func(w io.Writer) error {
+		_, err := p.writeTo(w)
 		return err
-	}
-	defer os.Remove(f.Name())
-	_, err = p.WriteTo(f)
-	if e := f.Chmod(0o644); err == nil {
-		err = e
-	}
-	if e := f.Close(); err == nil {
-		err = e
-	}
-	if err != nil {
-		return err
-	}
-	return os.Rename(f.Name(), name)
+	})
 }

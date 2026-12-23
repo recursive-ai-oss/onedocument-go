@@ -45,7 +45,7 @@ func (c Cell) EvaluateContext(ctx context.Context, formula string, opts ...CalcO
 	r := c.s.wb.newRun(ctx, st, newCalcConfig(opts))
 	w := r.worker()
 	w.host.all = true
-	v, err := w.arrayed.Eval(ctx, f, calc.Cell{Sheet: c.s.name, Row: c.ref.Row, Col: c.ref.Col})
+	v, err := w.arrayed.Eval(ctx, f, calc.Cell{Sheet: c.s.name, Row: c.ref.Row, Column: c.ref.Column})
 	return v, err
 }
 
@@ -112,13 +112,13 @@ func (s *scenario) value(at nodeKey, values ...calc.Value) calc.Value {
 				break
 			}
 			for i := range a.Rows() {
-				for j := range a.Cols() {
+				for j := range a.Columns() {
 					put(i, j, a.At(i, j))
 				}
 			}
 		}
 	}
-	return h.Cell(calc.Cell{Sheet: r.sheets[at.sheet].name, Row: int(at.row), Col: int(at.col)})
+	return h.Cell(calc.Cell{Sheet: r.sheets[at.sheet].name, Row: int(at.row), Column: int(at.col)})
 }
 
 // fillDataTables computes the data tables (ECMA-376 Part 1, 18.3.1.40) and
@@ -128,15 +128,15 @@ func (r *run) fillDataTables() (changed []nodeKey, err error) {
 	for _, t := range r.st.dataTables {
 		s := r.sheets[t.sheet]
 		key := func(row, col int) nodeKey { return nodeKey{t.sheet, int32(row), uint16(col)} }
-		inputs := []nodeKey{key(t.r1.Row, t.r1.Col)}
+		inputs := []nodeKey{key(t.r1.Row, t.r1.Column)}
 		if t.twoD {
-			inputs = append(inputs, key(t.r2.Row, t.r2.Col))
+			inputs = append(inputs, key(t.r2.Row, t.r2.Column))
 		}
 		sc := r.scenario(inputs...)
-		top, left := t.ref.From.Row-1, t.ref.From.Col-1
+		top, left := t.ref.From.Row-1, t.ref.From.Column-1
 		held := func(row, col int) calc.Value { return calcValue(Cell{s, Ref{row, col}}.Value()) }
 		for row := t.ref.From.Row; row <= t.ref.To.Row; row++ {
-			for col := t.ref.From.Col; col <= t.ref.To.Col; col++ {
+			for col := t.ref.From.Column; col <= t.ref.To.Column; col++ {
 				if err := r.ctx.Err(); err != nil {
 					return nil, err
 				}
@@ -240,7 +240,7 @@ func (w *Workbook) GoalSeekContext(ctx context.Context, target Cell, value float
 		return none, goalError(ErrGoalNotNumber, target)
 	}
 	r := w.newRun(ctx, w.calc, newCalcConfig(opts))
-	key := func(c Cell) nodeKey { return nodeKey{r.index[c.s], int32(c.ref.Row), uint16(c.ref.Col)} }
+	key := func(c Cell) nodeKey { return nodeKey{r.index[c.s], int32(c.ref.Row), uint16(c.ref.Column)} }
 	sc := r.scenario(key(by))
 	at := key(target)
 	var result float64

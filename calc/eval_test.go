@@ -20,7 +20,7 @@ func (g *grid) set(sheet string, row, col int, v calc.Value) {
 	if g.cells == nil {
 		g.cells = map[calc.Cell]calc.Value{}
 	}
-	k := calc.Cell{Sheet: sheet, Row: row, Col: col}
+	k := calc.Cell{Sheet: sheet, Row: row, Column: col}
 	if _, ok := g.cells[k]; !ok {
 		g.sorted = nil
 	}
@@ -43,7 +43,7 @@ func (g *grid) put(address string, v any) {
 	case calc.ErrorCode:
 		x = calc.ErrorValue(v)
 	}
-	g.set(at.Sheet, at.Row, at.Col, x)
+	g.set(at.Sheet, at.Row, at.Column, x)
 }
 
 func cellAt(address string) calc.Cell {
@@ -52,7 +52,7 @@ func cellAt(address string) calc.Cell {
 		panic(err)
 	}
 	r := f.Root.(*calc.RefNode)
-	return calc.Cell{Sheet: r.Sheet.First, Row: r.From.Row, Col: r.From.Col}
+	return calc.Cell{Sheet: r.Sheet.First, Row: r.From.Row, Column: r.From.Column}
 }
 
 func (g *grid) Cell(c calc.Cell) calc.Value { return g.cells[c] }
@@ -63,7 +63,7 @@ func (g *grid) Cells(a calc.Area, visit func(int, int, calc.Value) bool) {
 			g.sorted = append(g.sorted, k)
 		}
 		slices.SortFunc(g.sorted, func(x, y calc.Cell) int {
-			return cmp.Or(cmp.Compare(x.Sheet, y.Sheet), cmp.Compare(x.Row, y.Row), cmp.Compare(x.Col, y.Col))
+			return cmp.Or(cmp.Compare(x.Sheet, y.Sheet), cmp.Compare(x.Row, y.Row), cmp.Compare(x.Column, y.Column))
 		})
 	}
 	i, _ := slices.BinarySearchFunc(g.sorted, a, func(x calc.Cell, a calc.Area) int {
@@ -74,7 +74,7 @@ func (g *grid) Cells(a calc.Area, visit func(int, int, calc.Value) bool) {
 		if k.Sheet != a.Sheet || k.Row > a.Row2 {
 			return
 		}
-		if k.Col >= a.Col1 && k.Col <= a.Col2 && !g.cells[k].IsBlank() && !visit(k.Row, k.Col, g.cells[k]) {
+		if k.Column >= a.Column1 && k.Column <= a.Column2 && !g.cells[k].IsBlank() && !visit(k.Row, k.Column, g.cells[k]) {
 			return
 		}
 	}
@@ -98,7 +98,7 @@ func (b *book) Sheets() []string { return b.sheets }
 func (b *book) Extent(sheet string) (rows, cols int) {
 	for k := range b.cells {
 		if k.Sheet == sheet {
-			rows, cols = max(rows, k.Row), max(cols, k.Col)
+			rows, cols = max(rows, k.Row), max(cols, k.Column)
 		}
 	}
 	return rows, cols
@@ -118,7 +118,7 @@ func (b *book) Name(_ calc.Cell, _, name string) (calc.Definition, bool) {
 
 func (b *book) Table(at calc.Cell, name string) (calc.Table, bool) {
 	for _, t := range b.tables {
-		if strings.EqualFold(t.Name, name) || name == "" && t.Range.Contains(at.Row, at.Col) {
+		if strings.EqualFold(t.Name, name) || name == "" && t.Range.Contains(at.Row, at.Column) {
 			return t, true
 		}
 	}
@@ -174,7 +174,7 @@ func testBook() *book {
 	b.put("Sheet1!D1", "Item")
 	b.put("Sheet1!E1", "Price")
 	b.put("Sheet1!C1", "text")
-	b.tables = []calc.Table{{Name: "Sales", Range: calc.Area{Sheet: "Sheet1", Row1: 1, Col1: 4, Row2: 4, Col2: 5}, HeaderRows: 1, Columns: []string{"Item", "Price"}}}
+	b.tables = []calc.Table{{Name: "Sales", Range: calc.Area{Sheet: "Sheet1", Row1: 1, Column1: 4, Row2: 4, Column2: 5}, HeaderRows: 1, Columns: []string{"Item", "Price"}}}
 	b.names = map[string]string{
 		"rate":   "Sheet1!$A$2",
 		"data":   "Sheet1!$A$1:$A$3",
@@ -184,7 +184,7 @@ func testBook() *book {
 		"loop":   "LAMBDA(n,loop(n+1))",
 		"circle": "circle+1",
 	}
-	b.spills = map[calc.Cell]calc.Area{{Sheet: "Sheet1", Row: 1, Col: 1}: {Sheet: "Sheet1", Row1: 1, Col1: 1, Row2: 3, Col2: 1}}
+	b.spills = map[calc.Cell]calc.Area{{Sheet: "Sheet1", Row: 1, Column: 1}: {Sheet: "Sheet1", Row1: 1, Column1: 1, Row2: 3, Column2: 1}}
 	items := calc.ArrayValue(calc.ArrayOf(1, calc.NumberValue(2), calc.NumberValue(3)))
 	qty := calc.ArrayValue(calc.ArrayOf(1, calc.NumberValue(4), calc.NumberValue(5)))
 	b.paths = map[string]calc.Value{"items.price": items, "items.qty": qty, "order.customer.name": calc.TextValue("Ada")}
@@ -195,7 +195,7 @@ func testBook() *book {
 }
 
 func TestEvaluateOverResolver(t *testing.T) {
-	at := calc.Cell{Sheet: "Sheet1", Row: 2, Col: 3}
+	at := calc.Cell{Sheet: "Sheet1", Row: 2, Column: 3}
 	for _, tc := range []struct{ formula, want string }{
 		{"A1+B1", "11"},
 		{"SUM(A1:B3)", "66"},
@@ -277,11 +277,11 @@ func TestEvaluateOverResolver(t *testing.T) {
 
 func TestImplicitIntersectionMode(t *testing.T) {
 	b := testBook()
-	at := calc.Cell{Sheet: "Sheet1", Row: 3, Col: 3}
+	at := calc.Cell{Sheet: "Sheet1", Row: 3, Column: 3}
 	if got := evalText(t, b, at, "A1:A3*2", calc.WithImplicitIntersection()); got != "6" {
 		t.Errorf("legacy formula: %s, want 6", got)
 	}
-	if got := evalText(t, b, calc.Cell{Sheet: "Sheet1", Row: 2, Col: 4}, "A1:A3", calc.WithImplicitIntersection()); got != "2" {
+	if got := evalText(t, b, calc.Cell{Sheet: "Sheet1", Row: 2, Column: 4}, "A1:A3", calc.WithImplicitIntersection()); got != "2" {
 		t.Errorf("legacy range: %s, want 2", got)
 	}
 	if got := evalText(t, b, at, "{=A1:A3*2}", calc.WithImplicitIntersection()); got != "{2;4;6}" {
@@ -291,7 +291,7 @@ func TestImplicitIntersectionMode(t *testing.T) {
 
 func TestObserver(t *testing.T) {
 	b := testBook()
-	evalText(t, b, calc.Cell{Sheet: "Sheet1", Row: 9, Col: 9}, "SUM(A1:A3)+B1")
+	evalText(t, b, calc.Cell{Sheet: "Sheet1", Row: 9, Column: 9}, "SUM(A1:A3)+B1")
 	want := []string{"Sheet1!A1:A3", "Sheet1!B1"}
 	if !slices.Equal(b.read, want) {
 		t.Errorf("read %v, want %v", b.read, want)
@@ -386,7 +386,7 @@ func TestTextLongerThanACell(t *testing.T) {
 		`REPLACE(REPT("a",32767),1,0,"b")`:                 "#VALUE!",
 		`SUBSTITUTE(REPT("a",32767),"a","bb",1)`:           "#VALUE!",
 	} {
-		if got := evalText(t, testBook(), calc.Cell{Row: 9, Col: 9}, formula); got != want {
+		if got := evalText(t, testBook(), calc.Cell{Row: 9, Column: 9}, formula); got != want {
 			t.Errorf("%s = %.20s, want %s", formula, got, want)
 		}
 	}

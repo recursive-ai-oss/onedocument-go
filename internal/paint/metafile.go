@@ -358,19 +358,19 @@ func (m *player) stroke(c metafile.StrokePath) {
 		width = scaleOf(m.base)
 	}
 	width = min(max(width, 0.1), 3000)
-	line := drawing.Line{Cap: drawing.Some("flat")}
+	line := drawing.Line{Cap: drawing.Set("flat")}
 	switch pen.Cap {
 	case metafile.CapRound:
-		line.Cap = drawing.Some("rnd")
+		line.Cap = drawing.Set("rnd")
 	case metafile.CapSquare:
-		line.Cap = drawing.Some("sq")
+		line.Cap = drawing.Set("sq")
 	}
 	switch pen.Join {
 	case metafile.JoinBevel:
-		line.Join = drawing.Some("bevel")
+		line.Join = drawing.Set("bevel")
 	case metafile.JoinMiter:
-		line.Join = drawing.Some("miter")
-		line.MiterLimit = drawing.Some(drawing.Percentage(max(1, min(pen.MiterLimit, 100)) * float64(drawing.Percent100)))
+		line.Join = drawing.Set("miter")
+		line.MiterLimit = drawing.Set(drawing.Percentage(max(1, min(pen.MiterLimit, 100)) * float64(drawing.Percent100)))
 	}
 	var dashes []float64
 	for _, d := range pen.Dashes[:min(len(pen.Dashes), 32)] {

@@ -199,8 +199,8 @@ func (s *linkSet) note(areas []calc.Area) {
 			cells = map[Ref]bool{}
 			l.read[name] = cells
 		}
-		if a.Row1 == a.Row2 && a.Col1 == a.Col2 {
-			cells[Ref{a.Row1, a.Col1}] = true
+		if a.Row1 == a.Row2 && a.Column1 == a.Column2 {
+			cells[Ref{a.Row1, a.Column1}] = true
 			continue
 		}
 		liveBook{l.live.Resolver()}.Cells(a, func(row, col int, _ calc.Value) bool {
@@ -223,16 +223,16 @@ func (b liveBook) Cells(a calc.Area, visit func(row, col int, v calc.Value) bool
 type cachedBook struct{ l *link }
 
 func (b cachedBook) Cell(c calc.Cell) calc.Value {
-	return b.l.cache[strings.ToLower(c.Sheet)][Ref{c.Row, c.Col}]
+	return b.l.cache[strings.ToLower(c.Sheet)][Ref{c.Row, c.Column}]
 }
 
 func (b cachedBook) Cells(a calc.Area, visit func(row, col int, v calc.Value) bool) {
 	cells := b.l.cache[strings.ToLower(a.Sheet)]
 	refs := slices.DeleteFunc(sortedRefs(cells), func(r Ref) bool {
-		return r.Row < a.Row1 || r.Row > a.Row2 || r.Col < a.Col1 || r.Col > a.Col2
+		return r.Row < a.Row1 || r.Row > a.Row2 || r.Column < a.Column1 || r.Column > a.Column2
 	})
 	for _, at := range refs {
-		if !visit(at.Row, at.Col, cells[at]) {
+		if !visit(at.Row, at.Column, cells[at]) {
 			return
 		}
 	}
@@ -242,7 +242,7 @@ func (b cachedBook) Sheets() []string { return b.l.Sheets }
 
 func sortedRefs[V any](m map[Ref]V) []Ref {
 	return slices.SortedFunc(maps.Keys(m), func(a, b Ref) int {
-		return cmp.Or(cmp.Compare(a.Row, b.Row), cmp.Compare(a.Col, b.Col))
+		return cmp.Or(cmp.Compare(a.Row, b.Row), cmp.Compare(a.Column, b.Column))
 	})
 }
 
@@ -266,7 +266,7 @@ func (r *run) writeLinkCaches() {
 			}
 			differs := false
 			for at := range read {
-				v := l.live.Resolver().Cell(calc.Cell{Sheet: name, Row: at.Row, Col: at.Col})
+				v := l.live.Resolver().Cell(calc.Cell{Sheet: name, Row: at.Row, Column: at.Column})
 				if sameValue(v, cells[at]) {
 					continue
 				}

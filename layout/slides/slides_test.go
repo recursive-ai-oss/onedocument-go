@@ -90,7 +90,7 @@ func TestTextBody(t *testing.T) {
 			t.Fatal(err)
 		}
 		body := shape.TextBody()
-		zero := drawing.Some(drawing.EMU(0))
+		zero := drawing.Set(drawing.EMU(0))
 		props := drawing.BodyProperties{InsetLeft: zero, InsetTop: zero, InsetRight: zero, InsetBottom: zero}
 		if set != nil {
 			set(&props)
@@ -101,13 +101,13 @@ func TestTextBody(t *testing.T) {
 		return shape
 	}
 	// 18 pt text: 9 pt a character, a line 21.6 pt tall.
-	add(box(20, 20, 200, 100), "ab", func(b *drawing.BodyProperties) { b.Anchor = drawing.Some("b") })
-	add(box(20, 20, 200, 100), "ab", func(b *drawing.BodyProperties) { b.Vertical = drawing.Some("vert") })
+	add(box(20, 20, 200, 100), "ab", func(b *drawing.BodyProperties) { b.Anchor = drawing.Set("b") })
+	add(box(20, 20, 200, 100), "ab", func(b *drawing.BodyProperties) { b.Vertical = drawing.Set("vert") })
 	numbered := add(box(300, 0, 200, 100), "one\ntwo", nil)
 	for para := range numbered.TextBody().Paragraphs() {
 		props := para.Properties()
-		props.Bullet = drawing.Some(drawing.Bullet{Kind: drawing.BulletNumber, Numbers: "romanUcPeriod", StartAt: drawing.Some(4)})
-		props.MarginLeft, props.Indent = drawing.Some(drawing.EMU(457200)), drawing.Some(drawing.EMU(-457200))
+		props.Bullet = drawing.Set(drawing.Bullet{Kind: drawing.BulletNumber, Numbers: "romanUcPeriod", StartAt: drawing.Set(4)})
+		props.MarginLeft, props.Indent = drawing.Set(drawing.EMU(457200)), drawing.Set(drawing.EMU(-457200))
 		if err := para.SetProperties(props); err != nil {
 			t.Fatal(err)
 		}

@@ -26,7 +26,7 @@ func ExampleWithRandomSeed() {
 type numbers struct{}
 
 func (numbers) Cell(c calc.Cell) calc.Value {
-	if c.Col == 1 && c.Row <= 3 {
+	if c.Column == 1 && c.Row <= 3 {
 		return calc.NumberValue(float64(c.Row))
 	}
 	return calc.Value{}
@@ -34,7 +34,7 @@ func (numbers) Cell(c calc.Cell) calc.Value {
 
 func (n numbers) Cells(a calc.Area, visit func(int, int, calc.Value) bool) {
 	for row := a.Row1; row <= min(a.Row2, 3); row++ {
-		if a.Col1 == 1 && !visit(row, 1, n.Cell(calc.Cell{Row: row, Col: 1})) {
+		if a.Column1 == 1 && !visit(row, 1, n.Cell(calc.Cell{Row: row, Column: 1})) {
 			return
 		}
 	}
@@ -49,7 +49,7 @@ func ExampleSubtotalResolver() {
 		fmt.Println(err)
 		return
 	}
-	v, _ := calc.NewEvaluator(numbers{}).Eval(context.Background(), f, calc.Cell{Row: 5, Col: 1})
+	v, _ := calc.NewEvaluator(numbers{}).Eval(context.Background(), f, calc.Cell{Row: 5, Column: 1})
 	fmt.Println(v.Str())
 	// Output: 6 4
 }

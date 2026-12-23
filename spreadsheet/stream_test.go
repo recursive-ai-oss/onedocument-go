@@ -66,7 +66,7 @@ func TestStreamRoundTrip(t *testing.T) {
 		if err := sh.EndTable(); err != nil {
 			return err
 		}
-		if err := sh.Merge(spreadsheet.Cells(spreadsheet.Ref{Row: 8, Col: 1}, spreadsheet.Ref{Row: 9, Col: 2})); err != nil {
+		if err := sh.Merge(spreadsheet.Cells(spreadsheet.Ref{Row: 8, Column: 1}, spreadsheet.Ref{Row: 9, Column: 2})); err != nil {
 			return err
 		}
 		sh, err = sw.NewSheet("Empty", spreadsheet.SheetOptions{})

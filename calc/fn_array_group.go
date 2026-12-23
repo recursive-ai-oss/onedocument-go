@@ -451,7 +451,7 @@ type groupSheet struct{ *Array }
 func (s groupSheet) set(r, k int, v Value) { s.data[r*s.cols+k] = v }
 
 func (c *Call) newSheet(rows, cols int) (groupSheet, ErrorCode) {
-	if rows > MaxRows || cols > MaxCols {
+	if rows > MaxRows || cols > MaxColumns {
 		return groupSheet{}, ErrorValueError
 	}
 	s := groupSheet{c.NewArray(rows, cols)}
@@ -568,7 +568,7 @@ func pivotBy(c *Call, args []Value) Value {
 		head += 2
 	}
 	wide := in.wide()
-	if len(cols.lines) > MaxCols/wide {
+	if len(cols.lines) > MaxColumns/wide {
 		return ErrorValue(ErrorValueError)
 	}
 	out, code := c.newSheet(head+len(rows.lines)*in.deep(), labels+len(cols.lines)*wide)

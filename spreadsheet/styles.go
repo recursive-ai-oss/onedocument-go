@@ -1050,14 +1050,14 @@ func (c Cell) SetStyleIndex(i int) error {
 	r := c.s.data.row(c.ref.Row)
 	found := false
 	if r != nil {
-		_, found = r.find(c.ref.Col)
+		_, found = r.find(c.ref.Column)
 	}
 	if !found {
 		// Formatting does not break an array formula apart.
 		c.s.data.make(c.ref, uint32(i))
 	}
 	r = c.s.data.row(c.ref.Row)
-	j, _ := r.find(c.ref.Col)
+	j, _ := r.find(c.ref.Column)
 	r.cells[j].style = uint32(i)
 	c.s.changed()
 	return nil

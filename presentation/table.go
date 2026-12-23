@@ -111,7 +111,7 @@ func (t *Table) fit() error {
 	if !ok {
 		return nil
 	}
-	x.Extent = drawing.Some(size)
+	x.Extent = drawing.Set(size)
 	return t.shape.SetTransform(x)
 }
 
@@ -177,17 +177,17 @@ func (c *Cell) bodyProperties() drawing.BodyProperties {
 	inset := func(name string) drawing.Opt[drawing.EMU] {
 		if v, ok := n.Attr("", name); ok {
 			if i, err := strconv.ParseInt(v, 10, 32); err == nil {
-				return drawing.Some(drawing.EMU(i))
+				return drawing.Set(drawing.EMU(i))
 			}
 		}
 		return drawing.Opt[drawing.EMU]{}
 	}
 	out.InsetLeft, out.InsetRight, out.InsetTop, out.InsetBottom = inset("marL"), inset("marR"), inset("marT"), inset("marB")
 	if v := attr(n, "anchor"); v != "" {
-		out.Anchor = drawing.Some(v)
+		out.Anchor = drawing.Set(v)
 	}
 	if v := attr(n, "vert"); v != "" {
-		out.Vertical = drawing.Some(v)
+		out.Vertical = drawing.Set(v)
 	}
 	return out
 }
@@ -459,9 +459,9 @@ func moveText(from, to markup.Node) error {
 	return err
 }
 
-// RemoveRow removes a row. A merged cell that covers it shrinks. The last row
+// DeleteRow removes a row. A merged cell that covers it shrinks. The last row
 // cannot be removed; remove the shape instead.
-func (t *Table) RemoveRow(index int) error {
+func (t *Table) DeleteRow(index int) error {
 	if err := t.writable(); err != nil {
 		return err
 	}
@@ -544,9 +544,9 @@ func (t *Table) InsertColumn(index int) error {
 	return t.fit()
 }
 
-// RemoveColumn removes a column. A merged cell that covers it shrinks. The last
+// DeleteColumn removes a column. A merged cell that covers it shrinks. The last
 // column cannot be removed.
-func (t *Table) RemoveColumn(index int) error {
+func (t *Table) DeleteColumn(index int) error {
 	if err := t.writable(); err != nil {
 		return err
 	}

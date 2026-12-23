@@ -92,12 +92,12 @@ func (s *Sheet) rangeValues(n *calc.RefNode, budget *int) ([][]any, bool) {
 	case calc.RefCell:
 		to = from
 	case calc.RefRows:
-		from.Col, to.Col = 1, max(1, used.To.Col)
+		from.Column, to.Column = 1, max(1, used.To.Column)
 	case calc.RefColumns:
 		from.Row, to.Row = 1, max(1, used.To.Row)
 	}
 	r1, r2 := min(from.Row, to.Row), max(from.Row, to.Row)
-	c1, c2 := min(from.Col, to.Col), max(from.Col, to.Col)
+	c1, c2 := min(from.Column, to.Column), max(from.Column, to.Column)
 	if !(Ref{r1, c1}).Valid() || !(Ref{r2, c2}).Valid() {
 		return nil, false
 	}

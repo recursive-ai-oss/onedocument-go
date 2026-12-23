@@ -18,7 +18,7 @@ type Font struct {
 func (f *Font) over(src Font) {
 	// A name and a theme font written at one level replace whatever was
 	// inherited of either.
-	if src.Name.set || src.Theme.set {
+	if src.Name.Set || src.Theme.Set {
 		*f = src
 	}
 }
@@ -192,7 +192,7 @@ func parseRunProperties(rPr markup.Node) RunProperties {
 		case "bdr":
 			r.Border = Set(parseBorder(c))
 		case "vertAlign":
-			if i := slices.Index(vertAlignNames[:], v.v); i >= 0 {
+			if i := slices.Index(vertAlignNames[:], v.Value); i >= 0 {
 				r.VerticalAlign = Set(VertAlign(i))
 			}
 		case "position":
@@ -295,12 +295,12 @@ func writeRunProperties(rPr markup.Node, p RunProperties) error {
 		}
 	}
 	str := func(local string, v Opt[string]) {
-		if v.set {
-			if v.v == "" {
+		if v.Set {
+			if v.Value == "" {
 				set(local, "")
 				return
 			}
-			set(local, t.el(local, "", "val", v.v))
+			set(local, t.el(local, "", "val", v.Value))
 		}
 	}
 	num := func(local string, v int, ok bool) {
@@ -328,17 +328,17 @@ func writeRunProperties(rPr markup.Node, p RunProperties) error {
 		return err
 	}
 	for i, v := range p.toggles() {
-		if v.set {
-			set(toggleNames[i], t.onOff(toggleNames[i], v.v))
+		if v.Set {
+			set(toggleNames[i], t.onOff(toggleNames[i], v.Value))
 		}
 	}
 	for i, v := range p.flags() {
-		if v.set {
-			set(flagNames[i], t.onOff(flagNames[i], v.v))
+		if v.Set {
+			set(flagNames[i], t.onOff(flagNames[i], v.Value))
 		}
 	}
-	num("sz", int(p.Size.v), p.Size.set)
-	num("szCs", int(p.SizeComplex.v), p.SizeComplex.set)
+	num("sz", int(p.Size.Value), p.Size.Set)
+	num("szCs", int(p.SizeComplex.Value), p.SizeComplex.Set)
 	if v, ok := p.Color.Get(); ok {
 		set("color", t.el("color", "", colorAttrs(v, "val", "themeColor", "themeTint", "themeShade")...))
 	}
@@ -359,18 +359,18 @@ func writeRunProperties(rPr markup.Node, p RunProperties) error {
 	if v, ok := p.VerticalAlign.Get(); ok && int(v) < len(vertAlignNames) {
 		set("vertAlign", t.el("vertAlign", "", "val", vertAlignNames[v]))
 	}
-	num("position", int(p.Position.v), p.Position.set)
-	num("spacing", int(p.Spacing.v), p.Spacing.set)
-	num("w", p.Scale.v, p.Scale.set)
-	num("kern", int(p.Kern.v), p.Kern.set)
+	num("position", int(p.Position.Value), p.Position.Set)
+	num("spacing", int(p.Spacing.Value), p.Spacing.Set)
+	num("w", p.Scale.Value, p.Scale.Set)
+	num("kern", int(p.Kern.Value), p.Kern.Set)
 	str("em", p.Emphasis)
 	var lang []string
 	for _, l := range []struct {
 		name string
 		v    Opt[string]
 	}{{"val", p.Language}, {"eastAsia", p.LanguageEastAsia}, {"bidi", p.LanguageBidi}} {
-		if l.v.set {
-			lang = append(lang, l.name, l.v.v)
+		if l.v.Set {
+			lang = append(lang, l.name, l.v.Value)
 		}
 	}
 	if err == nil {
@@ -439,7 +439,7 @@ func (p *ParagraphProperties) overlay(src *ParagraphProperties) {
 	over(&p.Alignment, src.Alignment)
 	over(&p.IndentStart, src.IndentStart)
 	over(&p.IndentEnd, src.IndentEnd)
-	if src.FirstLine.set || src.Hanging.set {
+	if src.FirstLine.Set || src.Hanging.Set {
 		p.FirstLine, p.Hanging = src.FirstLine, src.Hanging
 	}
 	over(&p.SpaceBefore, src.SpaceBefore)
@@ -506,14 +506,14 @@ func parseParagraphProperties(pPr markup.Node) ParagraphProperties {
 			}
 		case "ind":
 			first := func(a, b string) Opt[Twips] {
-				if v := twipsAttr(c, a); v.set {
+				if v := twipsAttr(c, a); v.Set {
 					return v
 				}
 				return twipsAttr(c, b)
 			}
 			p.IndentStart, p.IndentEnd = first("start", "left"), first("end", "right")
 			p.FirstLine, p.Hanging = twipsAttr(c, "firstLine"), twipsAttr(c, "hanging")
-			if p.Hanging.set {
+			if p.Hanging.Set {
 				p.FirstLine = Opt[Twips]{}
 			}
 		case "spacing":
@@ -600,11 +600,11 @@ func writeParagraphProperties(pPr markup.Node, p ParagraphProperties) error {
 		}
 	}
 	for i, v := range p.flags() {
-		if v.set {
-			set(paraFlagNames[i], t.onOff(paraFlagNames[i], v.v))
+		if v.Set {
+			set(paraFlagNames[i], t.onOff(paraFlagNames[i], v.Value))
 		}
 	}
-	if p.NumID.set || p.Level.set {
+	if p.NumID.Set || p.Level.Set {
 		old := parseParagraphProperties(pPr)
 		inner := ""
 		level, id := old.Level, old.NumID
@@ -627,21 +627,21 @@ func writeParagraphProperties(pPr markup.Node, p ParagraphProperties) error {
 
 	var ind, drop []string
 	twips := func(list *[]string, name string, v Opt[Twips]) {
-		if v.set {
-			*list = append(*list, name, itoa(int(v.v)))
+		if v.Set {
+			*list = append(*list, name, itoa(int(v.Value)))
 		}
 	}
 	// An attribute already there under the newer name is replaced too.
-	if p.IndentStart.set {
+	if p.IndentStart.Set {
 		drop = append(drop, "start", "startChars", "leftChars")
 	}
-	if p.IndentEnd.set {
+	if p.IndentEnd.Set {
 		drop = append(drop, "end", "endChars", "rightChars")
 	}
-	if p.FirstLine.set {
+	if p.FirstLine.Set {
 		drop = append(drop, "hanging", "hangingChars", "firstLineChars")
 	}
-	if p.Hanging.set {
+	if p.Hanging.Set {
 		drop = append(drop, "firstLine", "firstLineChars", "hangingChars")
 	}
 	twips(&ind, "left", p.IndentStart)
@@ -690,14 +690,14 @@ func writeParagraphProperties(pPr markup.Node, p ParagraphProperties) error {
 		set("tabs", t.el("tabs", b.String()))
 	}
 	sides := p.Borders.sides()
-	if slices.ContainsFunc(sides[:], func(o *Opt[Border]) bool { return o.set }) {
+	if slices.ContainsFunc(sides[:], func(o *Opt[Border]) bool { return o.Set }) {
 		old := parseParagraphProperties(pPr).Borders
 		dst := old.sides()
 		var b strings.Builder
 		for i := range dst {
 			over(dst[i], *sides[i])
-			if dst[i].set {
-				b.WriteString(t.border(paraBorderNames[i], dst[i].v))
+			if dst[i].Set {
+				b.WriteString(t.border(paraBorderNames[i], dst[i].Value))
 			}
 		}
 		// The schema puts left before bottom.

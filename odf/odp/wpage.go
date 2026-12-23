@@ -238,7 +238,7 @@ func (w *writer) master(l *presentation.Layout) error {
 			styles := res.TextStyles(sh)
 			var levels [9]string
 			for i := range levels {
-				props := styles.Paragraph(drawing.ParagraphProperties{Level: drawing.Some(i)})
+				props := styles.Paragraph(drawing.ParagraphProperties{Level: drawing.Set(i)})
 				d := res.Drawing()
 				props = d.Paragraph(props)
 				levels[i] = w.paragraphProps(props, false) + w.textProps(d.Run(props.DefaultRun), at.colors())

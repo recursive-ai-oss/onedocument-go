@@ -120,7 +120,7 @@ func reference(text string, origin calc.Cell, maxRows, maxCols int) (r1, c1, r2,
 	if !isRef || n.Sheet.Book != "" || n.Sheet.Last != "" {
 		return 0, 0, 0, 0, "", false
 	}
-	r1, c1, r2, c2 = n.From.Row, n.From.Col, n.To.Row, n.To.Col
+	r1, c1, r2, c2 = n.From.Row, n.From.Column, n.To.Row, n.To.Column
 	switch n.Shape {
 	case calc.RefCell:
 		r2, c2 = r1, c1

@@ -2,9 +2,11 @@ package spreadsheet
 
 import (
 	"bytes"
+	"context"
 	"maps"
 	"path"
 	"path/filepath"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"slices"
 	"strconv"
 	"strings"
@@ -55,6 +57,7 @@ type ImportReport struct {
 
 // sheetImport is one sheet on its way from a workbook to another.
 type sheetImport struct {
+	stop     *stop.Check // nil when the import cannot be cancelled
 	dst, src *Workbook
 	from     *Sheet
 	to       *Sheet
@@ -107,6 +110,10 @@ func (m *sheetImport) lose(code string, kind diag.LossKind, msg string) {
 // is not a worksheet, and workbooks of different conformance classes, give
 // [diag.ErrUnsupported].
 func (w *Workbook) ImportSheet(src *Sheet, opts ImportOptions) (*Sheet, ImportReport, error) {
+	return w.importSheet(src, opts, nil)
+}
+
+func (w *Workbook) importSheet(src *Sheet, opts ImportOptions, check *stop.Check) (*Sheet, ImportReport, error) {
 	if src == nil {
 		return nil, ImportReport{}, invalid("xlsx.no-sheet", "there is no such sheet")
 	}
@@ -133,7 +140,7 @@ func (w *Workbook) ImportSheet(src *Sheet, opts ImportOptions) (*Sheet, ImportRe
 	}
 	m := &sheetImport{dst: w, src: src.wb, from: src, name: name, seen: map[string]bool{}, nameSeen: map[string]bool{},
 		styles: map[uint32]uint32{}, dxfs: map[int]int{}, strings: map[uint64]uint64{}, parts: map[*opc.Part]*opc.Part{},
-		remembered: map[string]map[Ref]bool{}}
+		remembered: map[string]map[Ref]bool{}, stop: check}
 	m.plain = sameParts(w.relatedPart(relStyles), src.wb.relatedPart(relStyles))
 	err := m.run(opts)
 	m.report.Losses = m.losses.Losses()
@@ -190,9 +197,19 @@ func (s *Sheet) referencesToSheet() int {
 // [Workbook.ImportSheet] with the styles, theme and date system of this one,
 // and a report for each. Chart and macro sheets are left out. w is not changed.
 func (w *Workbook) Split() ([]*Workbook, []ImportReport, error) {
+	return w.SplitContext(context.Background())
+}
+
+// SplitContext is [Workbook.Split], abandoned with the error of ctx when ctx
+// is done, without any pieces. w is not changed.
+func (w *Workbook) SplitContext(ctx context.Context) ([]*Workbook, []ImportReport, error) {
 	var pieces []*Workbook
 	var reports []ImportReport
+	check := stop.New(ctx)
 	for s := range w.Sheets() {
+		if err := check.Err(); err != nil {
+			return nil, nil, err
+		}
 		if s.kind != Worksheet {
 			continue
 		}
@@ -208,7 +225,7 @@ func (w *Workbook) Split() ([]*Workbook, []ImportReport, error) {
 		if err := hold.SetName(temporary); err != nil {
 			return nil, nil, err
 		}
-		copied, report, err := p.ImportSheet(s, ImportOptions{Name: s.name})
+		copied, report, err := p.importSheet(s, ImportOptions{Name: s.name}, check)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -219,6 +236,9 @@ func (w *Workbook) Split() ([]*Workbook, []ImportReport, error) {
 			return nil, nil, err
 		}
 		pieces, reports = append(pieces, p), append(reports, report)
+	}
+	if err := check.Err(); err != nil {
+		return nil, nil, err
 	}
 	return pieces, reports, nil
 }
@@ -588,6 +608,9 @@ func (m *sheetImport) restyle() error {
 	for i := range s.data.rows {
 		r := &s.data.rows[i]
 		for j := range r.cells {
+			if err := m.stop.Step(); err != nil {
+				return err
+			}
 			to, err := m.cellStyle(int(r.cells[j].style))
 			if err != nil {
 				return err
@@ -677,6 +700,9 @@ func (m *sheetImport) cellValues() error {
 	for i := range s.data.rows {
 		r := &s.data.rows[i]
 		for j := range r.cells {
+			if m.stop.Stopped() {
+				return m.stop.Err()
+			}
 			c := &r.cells[j]
 			switch {
 			case c.kind == kShared:
@@ -895,21 +921,21 @@ func (m *sheetImport) rememberArea(s *Sheet, r *calc.RefNode) {
 	if !ok {
 		return
 	}
-	from, to := Ref{r.From.Row, r.From.Col}, Ref{r.To.Row, r.To.Col}
+	from, to := Ref{r.From.Row, r.From.Column}, Ref{r.To.Row, r.To.Column}
 	switch r.Shape {
 	case calc.RefCell:
 		to = from
 	case calc.RefRows:
-		from.Col, to.Col = used.From.Col, used.To.Col
+		from.Column, to.Column = used.From.Column, used.To.Column
 	case calc.RefColumns:
 		from.Row, to.Row = used.From.Row, used.To.Row
 	}
-	if max(from.Col, used.From.Col) > min(to.Col, used.To.Col) {
+	if max(from.Column, used.From.Column) > min(to.Column, used.To.Column) {
 		return
 	}
 	area := 0
 	for row := max(from.Row, used.From.Row); row <= min(to.Row, used.To.Row); row++ {
-		for col := max(from.Col, used.From.Col); col <= min(to.Col, used.To.Col); col++ {
+		for col := max(from.Column, used.From.Column); col <= min(to.Column, used.To.Column); col++ {
 			if area++; area > maxCachedArea || m.cached >= maxCachedCells {
 				return
 			}
@@ -943,7 +969,7 @@ func (m *sheetImport) writeLink(old *link, target string) error {
 		}
 		s := m.src.Sheet(name)
 		for at := range m.remembered[name] {
-			cached[key][at] = calcValue(s.CellAt(at.Row, at.Col).Value())
+			cached[key][at] = calcValue(s.CellAt(at.Row, at.Column).Value())
 		}
 	}
 
@@ -955,7 +981,7 @@ func (m *sheetImport) writeLink(old *link, target string) error {
 			if a.Row != b.Row {
 				return a.Row - b.Row
 			}
-			return a.Col - b.Col
+			return a.Column - b.Column
 		})
 		sheet := el("sheetData").num("sheetId", i)
 		var row *elem

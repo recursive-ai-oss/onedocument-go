@@ -192,7 +192,7 @@ func TestMergedRowLimit(t *testing.T) {
 	w, s := book(t)
 	for c := 1; c <= 3; c++ {
 		s.CellAt(1, c).SetString("x")
-		g := spreadsheet.Cells(spreadsheet.Ref{Row: 1, Col: c}, spreadsheet.Ref{Row: spreadsheet.MaxRows, Col: c})
+		g := spreadsheet.Cells(spreadsheet.Ref{Row: 1, Column: c}, spreadsheet.Ref{Row: spreadsheet.MaxRows, Column: c})
 		if err := s.Merge(g); err != nil {
 			t.Fatal(err)
 		}
@@ -207,7 +207,7 @@ func TestSheetLimits(t *testing.T) {
 	s.Cell("A1").SetString("a")
 	areas := make([]spreadsheet.Range, 300)
 	for i := range areas {
-		areas[i] = spreadsheet.Cells(spreadsheet.Ref{Row: i + 1, Col: 1}, spreadsheet.Ref{Row: i + 1, Col: 1})
+		areas[i] = spreadsheet.Cells(spreadsheet.Ref{Row: i + 1, Column: 1}, spreadsheet.Ref{Row: i + 1, Column: 1})
 	}
 	if err := s.SetPrintArea(areas...); err != nil {
 		t.Fatal(err)
@@ -351,17 +351,17 @@ func TestConditionalFormatsAndTables(t *testing.T) {
 	s.Cell("A1").SetString("Head")
 	s.Cell("A2").SetNumber(5)
 	s.Cell("A3").SetNumber(10)
-	if _, err := s.AddTable("T", spreadsheet.Range{From: spreadsheet.Ref{Row: 1, Col: 1}, To: spreadsheet.Ref{Row: 4, Col: 1}},
+	if _, err := s.AddTable("T", spreadsheet.Range{From: spreadsheet.Ref{Row: 1, Column: 1}, To: spreadsheet.Ref{Row: 4, Column: 1}},
 		spreadsheet.TableOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	err := s.AddConditionalFormat([]spreadsheet.Range{{From: spreadsheet.Ref{Row: 2, Col: 2}, To: spreadsheet.Ref{Row: 3, Col: 2}}},
+	err := s.AddConditionalFormat([]spreadsheet.Range{{From: spreadsheet.Ref{Row: 2, Column: 2}, To: spreadsheet.Ref{Row: 3, Column: 2}}},
 		spreadsheet.ConditionalRule{Type: "containsBlanks", Style: &spreadsheet.DifferentialStyle{
 			Fill: &spreadsheet.Fill{Pattern: "solid", Foreground: spreadsheet.RGB(0xFF0000)}}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = s.AddConditionalFormat([]spreadsheet.Range{{From: spreadsheet.Ref{Row: 2, Col: 1}, To: spreadsheet.Ref{Row: 3, Col: 1}}},
+	err = s.AddConditionalFormat([]spreadsheet.Range{{From: spreadsheet.Ref{Row: 2, Column: 1}, To: spreadsheet.Ref{Row: 3, Column: 1}}},
 		spreadsheet.ConditionalRule{Type: "dataBar", DataBar: &spreadsheet.DataBar{Min: spreadsheet.Threshold{Type: "min"},
 			Max: spreadsheet.Threshold{Type: "max"}, Color: spreadsheet.RGB(0x123456), HideValue: true}},
 		spreadsheet.ConditionalRule{Type: "iconSet", IconSet: &spreadsheet.IconSet{Name: "3Arrows", Points: []spreadsheet.Threshold{

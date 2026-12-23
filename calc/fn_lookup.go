@@ -43,7 +43,7 @@ func dimension(columns bool) func(*Call, []Value) Value {
 			}
 			n = areas[0].Rows()
 			if columns {
-				n = areas[0].Cols()
+				n = areas[0].Columns()
 			}
 		}
 		return NumberValue(float64(n))
@@ -81,7 +81,7 @@ func index(c *Call, args []Value) Value {
 			return ErrorValue(ErrorRef)
 		}
 		area = areas[int(which)-1]
-		rows, cols = area.Rows(), area.Cols()
+		rows, cols = area.Rows(), area.Columns()
 	case KindArray:
 		rows, cols = src.Array().rows, src.Array().cols
 	default:
@@ -109,8 +109,8 @@ func index(c *Call, args []Value) Value {
 			area.Row2 = area.Row1
 		}
 		if k > 0 {
-			area.Col1 += k - 1
-			area.Col2 = area.Col1
+			area.Column1 += k - 1
+			area.Column2 = area.Column1
 		}
 		return ReferenceValue(area)
 	case KindArray:
@@ -269,11 +269,11 @@ func lookup(c *Call, args []Value) Value {
 		// A short result range is read on past its end, as far as the sheet
 		// goes.
 		a := r.area
-		a.Row1, a.Col1 = a.Row1+row, a.Col1+col
-		if a.Row1 > MaxRows || a.Col1 > MaxCols {
+		a.Row1, a.Column1 = a.Row1+row, a.Column1+col
+		if a.Row1 > MaxRows || a.Column1 > MaxColumns {
 			return ErrorValue(ErrorNA)
 		}
-		a.Row2, a.Col2 = a.Row1, a.Col1
+		a.Row2, a.Column2 = a.Row1, a.Column1
 		return c.cell(a)
 	}
 	if row >= r.rows || col >= r.cols {
@@ -392,8 +392,8 @@ func xlookup(c *Call, args []Value) Value {
 			a.Row1 += found
 			a.Row2 = a.Row1
 		} else {
-			a.Col1 += found
-			a.Col2 = a.Col1
+			a.Column1 += found
+			a.Column2 = a.Column1
 		}
 		return ReferenceValue(a)
 	}

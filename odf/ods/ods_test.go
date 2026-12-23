@@ -60,7 +60,7 @@ func TestRoundTrip(t *testing.T) {
 	}
 	g, _ := spreadsheet.ParseRange("B3:C4")
 	s.Merge(g)
-	s.SetComment(spreadsheet.Ref{Row: 3, Col: 1}, "Ada", "one\ntwo")
+	s.SetComment(spreadsheet.Ref{Row: 3, Column: 1}, "Ada", "one\ntwo")
 	list, _ := spreadsheet.ParseRange("A6:A8")
 	if err := s.AddValidation(spreadsheet.Validation{Ranges: []spreadsheet.Range{list}, Type: "list", Formula1: `"a,b c"`, AllowBlank: true}); err != nil {
 		t.Fatal(err)
@@ -72,7 +72,7 @@ func TestRoundTrip(t *testing.T) {
 	if err := wb.DefineName(spreadsheet.DefinedName{Name: "Total", Formula: "'My Sheet'!$A$2"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SetView(spreadsheet.View{FrozenRows: 1, FrozenCols: 2}); err != nil {
+	if err := s.SetView(spreadsheet.View{FrozenRows: 1, FrozenColumns: 2}); err != nil {
 		t.Fatal(err)
 	}
 	for _, f := range []format.Format{format.ODS, format.FODS} {
@@ -116,7 +116,7 @@ func TestRoundTrip(t *testing.T) {
 		if n := back.Names(); len(n) != 1 || n[0].Formula != "'My Sheet'!$A$2" {
 			t.Error(f, "names", n)
 		}
-		if v := b.View(); v.FrozenRows != 1 || v.FrozenCols != 2 {
+		if v := b.View(); v.FrozenRows != 1 || v.FrozenColumns != 2 {
 			t.Error(f, "view", v)
 		}
 	}
@@ -146,7 +146,7 @@ func TestRepeats(t *testing.T) {
 func TestScriptLink(t *testing.T) {
 	wb := spreadsheet.New()
 	wb.SheetAt(0).Cell("A1").SetString("x")
-	wb.SheetAt(0).SetHyperlink(spreadsheet.Hyperlink{Range: spreadsheet.Range{From: spreadsheet.Ref{Row: 1, Col: 1}, To: spreadsheet.Ref{Row: 1, Col: 1}},
+	wb.SheetAt(0).SetHyperlink(spreadsheet.Hyperlink{Range: spreadsheet.Range{From: spreadsheet.Ref{Row: 1, Column: 1}, To: spreadsheet.Ref{Row: 1, Column: 1}},
 		URL: "javascript:alert(1)"})
 	var file bytes.Buffer
 	loss, err := ods.Write(&file, wb, ods.WithFormat(format.FODS))

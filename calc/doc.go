@@ -10,7 +10,7 @@
 //	if err != nil {
 //		return err
 //	}
-//	v, err := calc.NewEvaluator(grid).Eval(ctx, f, calc.Cell{Row: 5, Col: 1})
+//	v, err := calc.NewEvaluator(grid).Eval(ctx, f, calc.Cell{Row: 5, Column: 1})
 //
 // # Formula text
 //

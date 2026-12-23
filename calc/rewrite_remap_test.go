@@ -20,9 +20,9 @@ func ExampleRemapRows() {
 	// A2+SUM(A2:A4)
 }
 
-func ExampleRemapCols() {
+func ExampleRemapColumns() {
 	f, _ := calc.Parse("B1")
-	g, _ := f.Adjust("Sheet1", calc.RemapCols{Sheet: "Sheet1", Map: func(int, int, bool) (int, int, bool) {
+	g, _ := f.Adjust("Sheet1", calc.RemapColumns{Sheet: "Sheet1", Map: func(int, int, bool) (int, int, bool) {
 		return 0, 0, false
 	}})
 	fmt.Println(g.Format(calc.Stored()))

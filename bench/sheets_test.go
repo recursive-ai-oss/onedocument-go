@@ -149,7 +149,7 @@ const edited = 1234.5 // the new value of B2, which held 0.25
 func fromXLS(wb *spreadsheet.Workbook) (digest, error) {
 	var d digest
 	for c := range wb.Sheet("Data").Cells() {
-		v, col := c.Value(), c.Ref().Col-1
+		v, col := c.Value(), c.Ref().Column-1
 		switch {
 		case col == 6:
 			d.cells++

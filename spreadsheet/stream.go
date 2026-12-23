@@ -43,10 +43,10 @@ type StreamCell struct {
 	// Date is the date and time a number shown as one stands for; it is zero
 	// for every other cell.
 	Date time.Time
-	// String is the text of a shared or inline string, and Bytes that of any
+	// Shared is the text of a shared or inline string, and Bytes that of any
 	// other string or error cell; one of them is set. Use [StreamCell.Text] to
 	// read either.
-	String string
+	Shared string
 	Bytes  []byte
 	// Formula is set when HasFormula is. The value of a formula cell is the
 	// one stored with it.
@@ -73,8 +73,8 @@ func (c *StreamCell) Text() string {
 	if c.Type != String && c.Type != Error {
 		return ""
 	}
-	if c.String != "" {
-		return c.String
+	if c.Shared != "" {
+		return c.Shared
 	}
 	return string(c.Bytes)
 }
@@ -84,7 +84,7 @@ func (c *StreamCell) AppendText(dst []byte) []byte {
 	if c.Type != String && c.Type != Error {
 		return dst
 	}
-	return append(append(dst, c.String...), c.Bytes...)
+	return append(append(dst, c.Shared...), c.Bytes...)
 }
 
 // Ref returns where the cell is.
@@ -227,7 +227,7 @@ func (rs *SheetReader) head() error {
 					c.OutlineLevel, _ = parseUint(value)
 				}
 			})
-			if c.Min >= 1 && c.Max >= c.Min && c.Max <= MaxCols && len(rs.cols) < MaxCols {
+			if c.Min >= 1 && c.Max >= c.Min && c.Max <= MaxColumns && len(rs.cols) < MaxColumns {
 				rs.cols = append(rs.cols, c)
 			}
 		}
@@ -379,13 +379,13 @@ func (rs *SheetReader) readRow() (bool, error) {
 		return false, r.Skip()
 	}
 	if bad {
-		s.defect("xlsx.row-index", diag.Repaired, "a row has no usable number and follows the one before it", Ref{Row: row.Number, Col: 1})
+		s.defect("xlsx.row-index", diag.Repaired, "a row has no usable number and follows the one before it", Ref{Row: row.Number, Column: 1})
 	}
 	if custom {
 		row.Style = style
 	}
 	if row.Number <= rs.last {
-		s.defect("xlsx.stream-row-order", diag.Repaired, "rows are not in ascending order", Ref{Row: row.Number, Col: 1})
+		s.defect("xlsx.stream-row-order", diag.Repaired, "rows are not in ascending order", Ref{Row: row.Number, Column: 1})
 	}
 	rs.last = row.Number
 	col, ordered := 0, true
@@ -499,8 +499,8 @@ func (rs *SheetReader) readCell(col int) (int, error) {
 			}
 		}
 	})
-	if bad || col > MaxCols {
-		s.defect("xlsx.cell-outside-sheet", diag.Dropped, "a cell is outside the sheet", Ref{Row: rs.row.Number, Col: 1})
+	if bad || col > MaxColumns {
+		s.defect("xlsx.cell-outside-sheet", diag.Dropped, "a cell is outside the sheet", Ref{Row: rs.row.Number, Column: 1})
 		return 0, r.Skip()
 	}
 	if otherRow {
@@ -512,8 +512,8 @@ func (rs *SheetReader) readCell(col int) (int, error) {
 	if rs.cfg.columns != nil && !slices.Contains(rs.cfg.columns, col) {
 		return col, r.Skip()
 	}
-	if len(rs.row.Cells) >= MaxCols {
-		return 0, limits.Exceeded("MaxCells", MaxCols, diag.Location{Part: s.part.Name(), Sheet: s.name})
+	if len(rs.row.Cells) >= MaxColumns {
+		return 0, limits.Exceeded("MaxCells", MaxColumns, diag.Location{Part: s.part.Name(), Sheet: s.name})
 	}
 	rs.row.Cells = append(rs.row.Cells, StreamCell{Row: rs.row.Number, Column: col, Style: style})
 	c := &rs.row.Cells[len(rs.row.Cells)-1]
@@ -553,7 +553,7 @@ func (rs *SheetReader) readCell(col int) (int, error) {
 		}
 	}
 	if typ == tInline && hasInline {
-		c.Type, c.String = String, inline.text
+		c.Type, c.Shared = String, inline.text
 		return col, nil
 	}
 	if !hasValue {
@@ -572,7 +572,7 @@ func (rs *SheetReader) readCell(col int) (int, error) {
 				s.defect("xlsx.shared-string-missing", diag.Dropped, "a cell names a shared string that is not there", c.Ref())
 			})
 		}
-		c.Type, c.String = String, ss.get(uint64(n)).text
+		c.Type, c.Shared = String, ss.get(uint64(n)).text
 	case tBool:
 		v := string(bytes.TrimSpace(value))
 		c.Type, c.Bool = Bool, isTrue(v)

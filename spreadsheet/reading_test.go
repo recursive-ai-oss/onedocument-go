@@ -129,7 +129,7 @@ func TestRevisionsAndReservationPasswords(t *testing.T) {
 			t.Error(err)
 		}
 		// Locking the structure leaves the revisions password alone.
-		if err := w.Protect("other"); err != nil {
+		if err := w.Protect("other", spreadsheet.WorkbookProtection{LockStructure: true, LockRevision: true}); err != nil {
 			t.Fatal(err)
 		}
 	}
