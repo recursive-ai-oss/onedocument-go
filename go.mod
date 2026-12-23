@@ -3,7 +3,7 @@ module recursiveai.org/go/onedocument
 go 1.24
 
 require (
-	recursiveai.org/go/onearchive v0.0.0-20261223150819-daf9f48e7177
+	recursiveai.org/go/onearchive v0.0.0-20261223190709-1274cacbb83d
 	recursiveai.org/go/onefont v1.2.0
 	recursiveai.org/go/onehtml v1.6.1
 	recursiveai.org/go/oneimage v1.1.0
@@ -12,7 +12,7 @@ require (
 )
 
 // Not yet published under its own path.
-replace recursiveai.org/go/onearchive => github.com/recursive-ai-oss/onearchive-go v0.0.0-20261223150819-daf9f48e7177
+replace recursiveai.org/go/onearchive => github.com/recursive-ai-oss/onearchive-go v0.0.0-20261223190709-1274cacbb83d
 
 require recursiveai.org/go/onecrypto v0.0.0-20261223171405-a85ead442b6a
 
