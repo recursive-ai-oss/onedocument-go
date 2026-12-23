@@ -15,6 +15,7 @@ The first release: a pure-Go library for Word, Excel and PowerPoint documents.
   spreadsheets and presentations.
 - Templates for all three kinds of document, and mail merge, with address
   blocks, greeting lines, `COMPARE` and database tables from rows you supply.
+  A chart in a Word template is filled through the workbook it plots.
 - Layout and rendering to PDF (tagged), SVG and pictures, including charts,
   SmartArt, equations, cell patterns and gradients. Render results and loss
   reports name every font that was replaced by another.

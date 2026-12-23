@@ -481,7 +481,14 @@ func (f *Fonts) shapeWhole(p Paragraph, cache *fontCache) (*Shaped, error) {
 
 	mark := styleOr(p.Mark)
 	mf := mark.face(slotASCII)
-	e := sh.resolve(mf)
+	var e *fontEntry
+	if p.Mark == nil && len(p.Spans) > 0 {
+		// No mark was asked for, so the default font that stands for it is
+		// not one to report as replaced.
+		e, _ = sh.fonts.match(mf.family, mf.bold, mf.italic)
+	} else {
+		e = sh.resolve(mf)
+	}
 	if e == nil {
 		return nil, diag.NewError(diag.ErrUnsupported, "layout.no-font", diag.Location{}, "layout has no font to draw with")
 	}

@@ -59,11 +59,41 @@ func (p *Painter) Fills(fills []layout.Fill, over bool) {
 	if p.list == nil {
 		return
 	}
-	for _, f := range fills {
-		if f.Over == over && f.Color != "" {
-			p.FillRect(f.Rect, f.Color)
+	// Rectangles of one colour that share an edge, as the shaded cells of a
+	// table row do, are painted as one: two edges smoothed apart would let the
+	// paper show between them as a hairline.
+	var run layout.Fill
+	flush := func() {
+		if run.Color != "" {
+			p.FillRect(run.Rect, run.Color)
 		}
 	}
+	for _, f := range fills {
+		if f.Over != over || f.Color == "" {
+			continue
+		}
+		if joined, ok := join(run.Rect, f.Rect); ok && f.Color == run.Color {
+			run.Rect = joined
+			continue
+		}
+		flush()
+		run = f
+	}
+	flush()
+}
+
+// join returns the rectangle that two make when the second continues the first
+// to the right or downwards along a whole edge.
+func join(a, b layout.Rect) (layout.Rect, bool) {
+	switch {
+	case a.Y == b.Y && a.Height == b.Height && a.X+a.Width == b.X:
+		a.Width = b.X + b.Width - a.X
+	case a.X == b.X && a.Width == b.Width && a.Y+a.Height == b.Y:
+		a.Height = b.Y + b.Height - a.Y
+	default:
+		return layout.Rect{}, false
+	}
+	return a, true
 }
 
 // Line paints the text of a line. The fills that belong to it, such as

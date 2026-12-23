@@ -90,6 +90,12 @@ func (t *Template) binderFor(document []byte) (binder, error) {
 // stretch). Charts are left as they are, and html and markdown values are
 // inserted as plain text.
 //
+// In a word-processing document a chart is filled through the workbook it
+// plots: tags typed into that workbook are filled as those of a workbook, and
+// the series grow with the rows. Such a chart reads the data as a whole, not
+// the variables of a loop around it, and a chart without tags is left as it
+// is.
+//
 // In a workbook a tag stands in the text of a cell, a sheet name, a comment, a
 // header or footer, or a text box. A block whose tags are in different cells
 // repeats or drops whole rows; with scope=column it, and every other block of
@@ -148,6 +154,13 @@ func (t *Template) Fields() []string {
 		var env *binding
 		var open []*binding
 		f.walk(s, &env, &open)
+	}
+	if w, ok := t.bind.(*wordBinder); ok {
+		for _, c := range w.charts {
+			for _, name := range c.fill.Fields() {
+				f.seen[name] = true
+			}
+		}
 	}
 	return slices.Sorted(maps.Keys(f.seen))
 }

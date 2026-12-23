@@ -1,6 +1,7 @@
 package template
 
 import (
+	"cmp"
 	"io"
 	"slices"
 	"strings"
@@ -44,12 +45,13 @@ var noteKinds = map[string]wordKind{
 
 // wordBinder binds a word-processing document. It is read-only once built.
 type wordBinder struct {
-	t     *Template
-	data  []byte
-	parts []*wordPart // the body first, then headers, footers and notes
-	notes map[noteKey]*wordNote
-	boxes map[markup.Node]*node // the trees of text boxes
-	ids   idSeeds
+	charts []*wordChart
+	t      *Template
+	data   []byte
+	parts  []*wordPart // the body first, then headers, footers and notes
+	notes  map[noteKey]*wordNote
+	boxes  map[markup.Node]*node // the trees of text boxes
+	ids    idSeeds
 }
 
 type noteKey struct {
@@ -133,6 +135,11 @@ func newWordBinder(t *Template, data []byte) (*wordBinder, error) {
 			}
 		}
 	}
+	for _, p := range b.parts {
+		if err := b.bindCharts(pkg.Part(p.name), seen); err != nil {
+			return nil, err
+		}
+	}
 	// Notes are built first, so that references can take their trees.
 	for _, p := range b.parts {
 		if p.kind < footnotesPart {
@@ -163,6 +170,29 @@ func newWordBinder(t *Template, data []byte) (*wordBinder, error) {
 		}
 	}
 	return b, nil
+}
+
+// bindCharts finds the charts of a story whose data holds tags.
+func (b *wordBinder) bindCharts(story *opc.Part, seen map[*opc.Part]bool) error {
+	rels, err := story.Relationships()
+	if err != nil {
+		return err
+	}
+	for rel := range rels.ByType(relDoc + "chart") {
+		p := rels.Part(rel)
+		if p == nil || seen[p] {
+			continue
+		}
+		seen[p] = true
+		c, err := b.t.newWordChart(p)
+		if err != nil {
+			return err
+		}
+		if c != nil {
+			b.charts = append(b.charts, c)
+		}
+	}
+	return nil
 }
 
 func isW(n markup.Node, local string) bool { return n.Is(nsW, local) }
@@ -565,6 +595,11 @@ func (b *wordBinder) render(r *run, out io.Writer) error {
 	}
 	if err := c.err; err != nil {
 		return err
+	}
+	for _, chart := range b.charts {
+		if err := chart.render(r, d.Package()); err != nil || r.stopped() {
+			return cmp.Or(err, r.err)
+		}
 	}
 	for _, w := range rewritten {
 		w.part.SetData(w.doc.Bytes())

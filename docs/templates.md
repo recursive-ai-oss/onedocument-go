@@ -80,6 +80,11 @@ row, in different sections the sections. `scope=` overrides it
 holds only block tags leaves nothing behind. Every story is filled, headers and
 text boxes included.
 
+A chart in a Word document is filled through the workbook it plots, the one
+"Edit data" opens: tags typed into its cells are filled as in any workbook, and
+the series grow with the rows. The chart reads the data as a whole, not the
+variables of a loop around it. A chart without tags is left as it is.
+
 In a workbook, tags stand in the text of cells, sheet names, comments, headers,
 footers and text boxes. A block across cells repeats rows (`scope=column` or
 `scope=sheet` change that), a cell holding one expression gets a typed value,
