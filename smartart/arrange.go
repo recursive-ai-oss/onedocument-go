@@ -20,12 +20,21 @@ func (it *item) connector() bool { return it.alg == "conn" }
 // spacer reports a node that only takes up room.
 func (it *item) spacer() bool { return it.alg == "sp" || it.alg == "conn" }
 
+// drawn reports a node whose definition gives it a shape that is seen.
+func (it *item) drawn() bool {
+	s := it.shape
+	return !it.connector() && s != nil && s.geometry != "" && s.geometry != "conn" && !s.hide
+}
+
 func hierarchical(alg string) bool { return alg == "hierRoot" || alg == "hierChild" }
 
 // place gives a node its box and arranges what is under it.
 func (x *expander) place(it *item, box rect) error {
 	if err := x.spend(1); err != nil {
 		return err
+	}
+	if !hierarchical(it.alg) {
+		box = it.customise(box)
 	}
 	var sx, sy float64 = 1, 1
 	if w, ok := it.prop("w"); ok && w > 0 {
@@ -88,29 +97,38 @@ func (x *expander) place(it *item, box rect) error {
 	return x.composite(it)
 }
 
+// boxIn is the box a child of a composite takes by its own constraints.
+func (it *item) boxIn(width, height float64) rect {
+	off := it.offset
+	l, w := it.edges("l", "r", "ctrX", "w", width, off("wOff"))
+	t, h := it.edges("t", "b", "ctrY", "h", height, off("hOff"))
+	l += off("lOff") + off("ctrXOff")
+	t += off("tOff") + off("ctrYOff")
+	return rect{l, t, w, h}
+}
+
 // composite places every child by its own constraints (21.4.7.1).
 func (x *expander) composite(it *item) error {
 	boxes := make([]rect, len(it.kids))
-	var x0, y0, x1, y1 float64
+	x0, y0, x1, y1 := math.Inf(1), math.Inf(1), math.Inf(-1), math.Inf(-1)
 	for i, k := range it.kids {
-		l, w := k.edges("l", "r", "ctrX", "w", it.box.w)
-		t, h := k.edges("t", "b", "ctrY", "h", it.box.h)
-		off := func(name string) float64 { v, _ := k.prop(name); return v }
-		l += off("lOff") + off("ctrXOff")
-		t += off("tOff") + off("ctrYOff")
-		w += off("wOff")
-		h += off("hOff")
-		boxes[i] = rect{l, t, max(0, w), max(0, h)}
-		if !k.spacer() {
+		boxes[i] = k.boxIn(it.box.w, it.box.h)
+		l, t := boxes[i].x, boxes[i].y
+		if !k.spacer() || k.drawn() {
 			x0, y0, x1, y1 = min(x0, l), min(y0, t), max(x1, l+boxes[i].w), max(y1, t+boxes[i].h)
 		}
 	}
 	// Children that stick out of the composite are centred in it together.
+	// So is, across it, a picture drawn to the composite's height, such as a
+	// pyramid with a list beside it: its width is its own, as Office lays it.
+	picture := slices.ContainsFunc(it.constraints, func(c *constraint) bool {
+		return c.typ == "w" && c.refTyp == "h" && c.target.for_ == "ch" && c.ref.forName == ""
+	})
 	var dx, dy float64
-	if x0 < -0.5 || x1 > it.box.w+0.5 {
+	if x1 > x0 && (picture || x0 < -0.5 || x1 > it.box.w+0.5) {
 		dx = float64((it.box.w - x0 - x1) / 2)
 	}
-	if y0 < -0.5 || y1 > it.box.h+0.5 {
+	if y1 > y0 && (y0 < -0.5 || y1 > it.box.h+0.5) {
 		dy = float64((it.box.h - y0 - y1) / 2)
 	}
 	// A constraint may measure a descendant, whose size is known only once it
@@ -146,10 +164,9 @@ func (x *expander) linear(it *item) error {
 	sp, _ := it.prop("sp")
 	sizes := make([]float64, len(it.kids))
 	crosses := make([]float64, len(it.kids))
-	// A space that is a share of the whole keeps its size, and a negative one
-	// moves back; the nodes and what is measured by them shrink.
-	scaled := make([]bool, len(it.kids))
-	total, kept := 0.0, 0.0
+	// Nodes and spaces shrink together; a negative space moves back.
+	total, limit := 0.0, 1.0
+	var rows []*item // those whose nodes shrink with everything here
 	for i, k := range it.kids {
 		if v, ok := k.prop(mainName); ok {
 			sizes[i] = v
@@ -159,38 +176,74 @@ func (x *expander) linear(it *item) error {
 		} else if !k.spacer() {
 			sizes[i] = main
 		}
+		stacked := 0.0
+		// A row or column across this one that says no size of its own takes
+		// that of its widest node, and what shrinks it to fit its length
+		// shrinks everything here alike.
+		// One that says no size across this one is as long as its nodes.
+		_, broad := k.prop(mainName)
+		_, deep := k.prop(crossName)
+		if k.alg == "lin" && down != k.vertical() && !(broad && deep) {
+			wide, long, err := x.stack(k, mainName, crossName)
+			if err != nil {
+				return err
+			}
+			if wide > 0 && !broad {
+				sizes[i] = wide
+				rows = append(rows, k)
+				if long > cross && long > 0 {
+					limit = min(limit, cross/long)
+				}
+			}
+			if long > 0 && !deep {
+				stacked = min(long, cross)
+			}
+		}
+		// A composite that only holds room, and says no length, is as long
+		// as what it holds.
+		if _, ok := k.prop(mainName); !ok && k.alg == "composite" && len(k.kids) > 0 &&
+			!slices.ContainsFunc(k.kids, func(g *item) bool { return !g.spacer() }) {
+			room, err := x.room(k, it.box)
+			if err != nil {
+				return err
+			}
+			sizes[i] = room.w
+			if down {
+				sizes[i] = room.h
+			}
+		}
 		if v, ok := k.prop(crossName); ok {
 			crosses[i] = max(0, v)
+		} else if stacked > 0 {
+			crosses[i] = stacked
 		} else if !k.spacer() {
 			crosses[i] = cross
 		}
-		scaled[i] = !k.spacer() || k.props[mainName].tied != 0
-		if scaled[i] {
-			total += sizes[i]
-		} else {
-			kept += sizes[i]
+		mainScale, crossScale := k.scales()
+		if down {
+			mainScale, crossScale = crossScale, mainScale
 		}
+		sizes[i], crosses[i] = float64(sizes[i]*mainScale), float64(crosses[i]*crossScale)
+		k.sized = true
+		total += sizes[i]
 		if i > 0 {
 			total += sp
 		}
 	}
-	s := 1.0
-	if total+kept > main && total+kept > 0 {
-		s = 0
-		if total > 0 {
-			s = max(0, main-kept) / total
-		}
-		if s == 0 {
-			// The spaces alone do not fit: everything shrinks alike.
-			s = main / (total + kept)
-			for i := range scaled {
-				scaled[i] = true
-			}
+	if total > main {
+		var err error
+		if total, err = x.yield(it, mainName, main, total, sizes); err != nil {
+			return err
 		}
 	}
+	s := 1.0
+	if total > main+1e-6 && total > 0 {
+		s = max(0, main) / total
+	}
+	s = min(s, max(0, limit))
 	widest := 0.0
 	for i, k := range it.kids {
-		if scaled[i] && k.props[crossName].tied == mainTie {
+		if k.props[crossName].tied == mainTie {
 			crosses[i] = float64(crosses[i] * s)
 		}
 		if !k.connector() {
@@ -215,11 +268,16 @@ func (x *expander) linear(it *item) error {
 		}
 		return float64(free / 2)
 	}
-	used := float64(total*s) + kept
-	for i := range sizes {
-		if scaled[i] {
-			sizes[i] = float64(sizes[i] * s)
+	if s < 1 {
+		for _, k := range rows {
+			if err := x.rescale(k, s, s); err != nil {
+				return err
+			}
 		}
+	}
+	used := float64(total * s)
+	for i := range sizes {
+		sizes[i] = float64(sizes[i] * s)
 	}
 	groupAlign, crossAlign, nodeAlign := "horzAlign", "vertAlign", "nodeVertAlign"
 	if down {
@@ -250,6 +308,94 @@ func (x *expander) linear(it *item) error {
 		}
 	}
 	return nil
+}
+
+// vertical reports a row or column that runs downwards.
+func (it *item) vertical() bool {
+	dir := it.param("linDir", "fromL")
+	return dir == "fromT" || dir == "fromB"
+}
+
+// stack is the breadth and the length that the nodes of a row or column ask
+// for, where across and along name the dimensions.
+func (x *expander) stack(it *item, across, along string) (breadth, length float64, err error) {
+	sp, _ := it.prop("sp")
+	for i, k := range it.kids {
+		if err := x.presize(k); err != nil {
+			return 0, 0, err
+		}
+		if v, ok := k.prop(across); ok && !k.spacer() {
+			breadth = max(breadth, v)
+		}
+		if v, ok := k.prop(along); ok {
+			length += v
+		}
+		if i > 0 {
+			length += sp
+		}
+	}
+	return breadth, length, x.spend(len(it.kids))
+}
+
+// yield shrinks what the rules of a row or column name, down to the value
+// each gives, before the rest has to shrink (21.4.2.24). What a constraint
+// sizes by one of them goes with it. It returns the new total.
+func (x *expander) yield(it *item, dimension string, room, total float64, sizes []float64) (float64, error) {
+	var named []string
+	floor := 0.0
+	for _, r := range it.rules {
+		if r.typ == dimension && r.target.forName != "" && r.val >= 0 && !math.IsInf(r.val, 1) {
+			named = append(named, r.target.forName)
+			floor = float64(r.val*72) / 25.4
+		}
+	}
+	if len(named) == 0 {
+		return total, nil
+	}
+	if err := x.spend(len(named) * (len(it.constraints) + len(it.kids))); err != nil {
+		return 0, err
+	}
+	follows := map[string]bool{}
+	for _, c := range it.constraints {
+		if c.typ == dimension && c.refTyp == dimension && slices.Contains(named, c.ref.forName) {
+			follows[c.target.forName] = true
+		}
+	}
+	flexible, least := 0.0, 0.0
+	var these []int
+	for i, k := range it.kids {
+		if sizes[i] > 0 && (follows[k.name] || slices.Contains(named, k.name)) {
+			these = append(these, i)
+			flexible += sizes[i]
+			if !k.spacer() {
+				least += min(floor, sizes[i])
+			}
+		}
+	}
+	if flexible <= 0 {
+		return total, nil
+	}
+	share := max(least, room-(total-flexible)) / flexible
+	if share >= 1 {
+		return total, nil
+	}
+	for _, i := range these {
+		sizes[i] = float64(sizes[i] * share)
+	}
+	return total - float64(flexible*(1-share)), nil
+}
+
+// room is what the children of a composite take, were it given a box.
+func (x *expander) room(it *item, box rect) (rect, error) {
+	it.box, it.placed = box, true
+	err := x.apply(it)
+	it.placed = false
+	var out rect
+	for _, k := range it.kids {
+		b := k.boxIn(box.w, box.h)
+		out.w, out.h = max(out.w, b.w), max(out.h, b.h)
+	}
+	return out, err
 }
 
 // split separates the nodes an algorithm arranges from the spaces and
@@ -412,10 +558,32 @@ func (x *expander) snake(it *item) error {
 
 func radians(degrees float64) float64 { return float64(degrees*math.Pi) / 180 }
 
+// apart is the distance between the centres of two nodes, along a direction,
+// at which their outlines just meet.
+func apart(a, b *item, as, bs [2]float64, ux, uy float64) float64 {
+	w, h := float64((as[0]+bs[0])/2), float64((as[1]+bs[1])/2)
+	d := math.Inf(1)
+	if c := math.Abs(ux); c > 1e-9 {
+		d = w / c
+	}
+	if c := math.Abs(uy); c > 1e-9 {
+		d = min(d, h/c)
+	}
+	return d
+}
+
 // cycle places the nodes at equal angles on a circle or an arc, clockwise from
 // the top (21.4.7.49: stAng, spanAng, ctrShpMap, rotPath).
 func (x *expander) cycle(it *item) error {
-	nodes, between := split(it.kids)
+	// Spaces take places on the ring like nodes; connectors run between.
+	var nodes, between []*item
+	for _, k := range it.kids {
+		if k.connector() {
+			between = append(between, k)
+		} else {
+			nodes = append(nodes, k)
+		}
+	}
 	var centre *item
 	if it.param("ctrShpMap", "none") == "fNode" && len(nodes) > 0 {
 		centre, nodes = nodes[0], nodes[1:]
@@ -437,46 +605,72 @@ func (x *expander) cycle(it *item) error {
 		step = span / float64(n-1)
 	}
 	w, h := it.sizeOf(all)
+	sizes := make([][2]float64, n)
+	for i, k := range nodes {
+		sizes[i][0], sizes[i][1] = it.sizeOf([]*item{k})
+	}
 	sib, ok := it.prop("sibSp")
 	if !ok {
 		sib = float64(0.3 * min(w, h))
 	}
 	// The least radius that keeps neighbours, and the centre, apart.
-	need := math.Sqrt(float64(w*w)+float64(h*h)) + sib
 	radius := 0.0
 	if chord := math.Abs(math.Sin(radians(step) / 2)); n > 1 && chord > 1e-6 {
-		radius = need / float64(2*chord)
+		for i := range n {
+			j := (i + 1) % n
+			if j == 0 && math.Abs(span) < 360 {
+				break
+			}
+			// The chord runs at a right angle to the middle of the two.
+			a := radians(start + float64((float64(i)+0.5)*step))
+			d := apart(nodes[i], nodes[j], sizes[i], sizes[j], math.Cos(a), math.Sin(a))
+			radius = max(radius, (d+sib)/float64(2*chord))
+		}
 	}
 	if centre != nil {
-		radius = max(radius, need)
+		var at [2]float64
+		at[0], at[1] = it.sizeOf([]*item{centre})
+		for i := range n {
+			a := radians(start + float64(float64(i)*step))
+			radius = max(radius, apart(centre, nodes[i], at, sizes[i], math.Sin(a), -math.Cos(a))+sib)
+		}
 	}
-	s := 1.0
-	if tw := float64(2*radius) + w; tw > it.box.w && tw > 0 {
-		s = it.box.w / tw
-	}
-	if th := float64(2*radius) + h; th > it.box.h && th > 0 {
-		s = min(s, it.box.h/th)
-	}
-	w, h, radius = float64(w*s), float64(h*s), float64(radius*s)
-	cx, cy := it.box.cx(), it.box.cy()
 	arcs := false
 	for _, k := range between {
 		if r := k.param("connRout", ""); k.connector() && k.param("dim", "2D") != "1D" && (r == "curve" || r == "longCurve") {
 			arcs = true
 		}
 	}
-	if arcs && n > 1 {
+	arcs = arcs && n > 1
+	// With a ring drawn, what is fitted is measured from the places
+	// themselves, below.
+	s := 1.0
+	if tw := float64(2*radius) + w; !arcs && tw > it.box.w && tw > 0 {
+		s = it.box.w / tw
+	}
+	if th := float64(2*radius) + h; !arcs && th > it.box.h && th > 0 {
+		s = min(s, it.box.h/th)
+	}
+	w, h, radius = float64(w*s), float64(h*s), float64(radius*s)
+	for i := range sizes {
+		sizes[i][0], sizes[i][1] = float64(sizes[i][0]*s), float64(sizes[i][1]*s)
+	}
+	cx, cy := it.box.cx(), it.box.cy()
+	if arcs {
 		// The ring is part of the picture: nodes and ring are centred together.
 		outer := radius + float64(0.1*w)
 		x0, y0, x1, y1 := -outer, -outer, outer, outer
 		for i := range n {
 			a := radians(start + float64(float64(i)*step))
 			kx, ky := float64(radius*math.Sin(a)), -float64(radius*math.Cos(a))
-			x0, y0 = min(x0, kx-float64(w/2)), min(y0, ky-float64(h/2))
-			x1, y1 = max(x1, kx+float64(w/2)), max(y1, ky+float64(h/2))
+			x0, y0 = min(x0, kx-float64(sizes[i][0]/2)), min(y0, ky-float64(sizes[i][1]/2))
+			x1, y1 = max(x1, kx+float64(sizes[i][0]/2)), max(y1, ky+float64(sizes[i][1]/2))
 		}
 		fit := min(1, it.box.w/(x1-x0), it.box.h/(y1-y0))
 		w, h, radius = float64(w*fit), float64(h*fit), float64(radius*fit)
+		for i := range sizes {
+			sizes[i][0], sizes[i][1] = float64(sizes[i][0]*fit), float64(sizes[i][1]*fit)
+		}
 		cx -= float64((x0 + x1) * fit / 2)
 		cy -= float64((y0 + y1) * fit / 2)
 		for _, k := range between {
@@ -490,12 +684,18 @@ func (x *expander) cycle(it *item) error {
 	}
 	for i, k := range nodes {
 		a := start + float64(float64(i)*step)
-		kx := cx + float64(radius*math.Sin(radians(a)))
-		ky := cy - float64(radius*math.Cos(radians(a)))
+		from := radius
+		if c := k.cust; c != nil {
+			a += float64(c.turn * step)
+			from = float64(radius * c.radius)
+		}
+		kx := cx + float64(from*math.Sin(radians(a)))
+		ky := cy - float64(from*math.Cos(radians(a)))
 		if it.param("rotPath", "") == "alongPath" {
 			k.rot = math.Mod(a, 360)
 		}
-		if err := x.place(k, rect{kx - float64(w/2), ky - float64(h/2), w, h}); err != nil {
+		kw, kh := sizes[i][0], sizes[i][1]
+		if err := x.place(k, rect{kx - float64(kw/2), ky - float64(kh/2), kw, kh}); err != nil {
 			return err
 		}
 	}
@@ -650,6 +850,9 @@ func (x *expander) hierarchy(it *item, box rect) error {
 	it.box, it.placed = box, true
 	for _, p := range t.parts {
 		r := rect{dx + float64(p.r.x*s), dy + float64(p.r.y*s), float64(p.r.w * s), float64(p.r.h * s)}
+		if in := p.it.inner; in != nil {
+			r = rect{r.x + float64(in.x*s), r.y + float64(in.y*s), float64(in.w * s), float64(in.h * s)}
+		}
 		if p.it.connector() || hierarchical(p.it.alg) {
 			p.it.box, p.it.placed = r, true
 			continue
@@ -674,8 +877,11 @@ func (x *expander) measure(it *item, W, H float64) (tree, error) {
 		if !ok {
 			h = H
 		}
-		r := rect{w: max(0, w), h: max(0, h)}
-		return tree{w: r.w, h: r.h, root: r, parts: []part{{it, r}}}, nil
+		sx, sy := it.scales()
+		it.sized = true
+		r := rect{w: max(0, float64(w*sx)), h: max(0, float64(h*sy))}
+		t := tree{w: r.w, h: r.h, root: r, parts: []part{{it, r}}}
+		return t, x.widen(it, &t)
 	}
 	// The constraints see the whole frame.
 	it.box, it.placed = rect{w: W, h: H}, true
@@ -706,7 +912,10 @@ func (x *expander) measure(it *item, W, H float64) (tree, error) {
 	}
 	var out tree
 	if it.alg == "hierChild" {
-		out = it.spread(blocks, W, H)
+		var err error
+		if out, err = x.spread(it, blocks); err != nil {
+			return tree{}, err
+		}
 	} else {
 		out = it.under(tops, blocks, W, H)
 	}
@@ -714,8 +923,35 @@ func (x *expander) measure(it *item, W, H float64) (tree, error) {
 	return out, x.spend(len(out.parts))
 }
 
+// widen makes room in a hierarchy for the parts of a composite that the user
+// made larger than it.
+func (x *expander) widen(it *item, t *tree) error {
+	if it.alg != "composite" || !slices.ContainsFunc(it.kids, func(k *item) bool { return k.cust != nil }) {
+		return nil
+	}
+	it.box, it.placed = t.root, true
+	err := x.apply(it)
+	it.placed = false
+	if err != nil {
+		return err
+	}
+	x0, y0, x1, y1 := 0.0, 0.0, t.w, t.h
+	for _, k := range it.kids {
+		if !k.spacer() || k.drawn() {
+			b := k.customise(k.boxIn(t.root.w, t.root.h))
+			x0, y0 = min(x0, b.x), min(y0, b.y)
+			x1, y1 = max(x1, b.x+b.w), max(y1, b.y+b.h)
+		}
+	}
+	it.inner = &rect{-x0, -y0, t.w, t.h}
+	t.w, t.h = x1-x0, y1-y0
+	t.root = rect{w: t.w, h: t.h}
+	t.parts[0].r = t.root
+	return x.spend(len(it.kids))
+}
+
 // spread puts the sub-trees of a hierChild side by side, or one below another.
-func (it *item) spread(blocks []tree, W, H float64) tree {
+func (x *expander) spread(it *item, blocks []tree) (tree, error) {
 	dir := it.param("linDir", "fromL")
 	down := dir == "fromT" || dir == "fromB"
 	if dir == "fromR" || dir == "fromB" {
@@ -723,7 +959,7 @@ func (it *item) spread(blocks []tree, W, H float64) tree {
 	}
 	var out tree
 	if len(blocks) == 0 {
-		return out
+		return out, nil
 	}
 	gap := it.gap("sibSp", float64(0.2*min(blocks[0].root.w, blocks[0].root.h*2)))
 	for _, b := range blocks {
@@ -733,26 +969,34 @@ func (it *item) spread(blocks []tree, W, H float64) tree {
 			out.h = max(out.h, b.h)
 		}
 	}
-	at := 0.0
+	// A sub-tree comes as near to those before it as the boxes beside each
+	// other allow, so that one may reach under a neighbour.
+	placed := profile{}
+	low, high := math.Inf(1), math.Inf(-1)
 	for i, b := range blocks {
+		if down {
+			if it.param("chAlign", "l") == "r" {
+				b.shift(out.w-b.w, 0)
+			}
+		} else if it.param("chAlign", "t") == "b" {
+			b.shift(0, out.h-b.h)
+		}
+		at := 0.0
 		if i > 0 {
+			var met bool
+			if at, met = placed.clear(b.parts, down); !met {
+				at = high
+			}
 			at += gap
 		}
 		if down {
-			if it.param("chAlign", "l") == "r" {
-				b.shift(out.w-b.w, at)
-			} else {
-				b.shift(0, at)
-			}
-			at += b.h
+			b.shift(0, at)
+			low, high = min(low, at), max(high, at+b.h)
 		} else {
-			if it.param("chAlign", "t") == "b" {
-				b.shift(at, out.h-b.h)
-			} else {
-				b.shift(at, 0)
-			}
-			at += b.w
+			b.shift(at, 0)
+			low, high = min(low, at), max(high, at+b.w)
 		}
+		placed.add(b.parts, down)
 		out.parts = append(out.parts, b.parts...)
 		if i == 0 {
 			out.root = b.root
@@ -763,11 +1007,66 @@ func (it *item) spread(blocks []tree, W, H float64) tree {
 		out.root = rect{x0, y0, max(out.root.x+out.root.w, r.x+r.w) - x0, max(out.root.y+out.root.h, r.y+r.h) - y0}
 	}
 	if down {
-		out.h = at
+		out.shift(0, -low)
+		out.h = high - low
 	} else {
-		out.w = at
+		out.shift(-low, 0)
+		out.w = high - low
 	}
-	return out
+	return out, x.spend(len(out.parts) + placed.work)
+}
+
+// profile is how far the boxes placed so far reach, for every band across the
+// direction of packing that one of them covers.
+type profile struct {
+	bands map[[2]float64]float64
+	work  int
+}
+
+// band is what a box covers across the direction of packing, and where it
+// starts and ends along it.
+func (p part) band(down bool) (band [2]float64, from, to float64, ok bool) {
+	if p.it.connector() || hierarchical(p.it.alg) || !(p.r.w > 0 && p.r.h > 0) {
+		return band, 0, 0, false
+	}
+	if down {
+		return [2]float64{p.r.x, p.r.x + p.r.w}, p.r.y, p.r.y + p.r.h, true
+	}
+	return [2]float64{p.r.y, p.r.y + p.r.h}, p.r.x, p.r.x + p.r.w, true
+}
+
+func (f *profile) add(parts []part, down bool) {
+	if f.bands == nil {
+		f.bands = map[[2]float64]float64{}
+	}
+	for _, p := range parts {
+		if band, _, to, ok := p.band(down); ok {
+			if old, had := f.bands[band]; !had || to > old {
+				f.bands[band] = to
+			}
+		}
+	}
+}
+
+// clear is the least offset at which the parts are past every box beside them;
+// met is false when none is beside another.
+func (f *profile) clear(parts []part, down bool) (at float64, met bool) {
+	at = math.Inf(-1)
+	for _, p := range parts {
+		band, from, _, ok := p.band(down)
+		if !ok {
+			continue
+		}
+		if f.work += len(f.bands); f.work > maxSteps {
+			break // spend reports it
+		}
+		for other, to := range f.bands {
+			if min(band[1], other[1])-max(band[0], other[0]) > 0.01 {
+				at, met = max(at, to-from), true
+			}
+		}
+	}
+	return at, met
 }
 
 // under puts the sub-trees of a hierRoot below, above or beside its own box,

@@ -27,7 +27,9 @@ const (
 type element struct {
 	kind           defKind
 	name, styleLbl string
-	body           []*element // layout node, forEach, branch; branches of a choose
+	// moveWith names the sibling a layout node follows when it is moved.
+	moveWith string
+	body     []*element // layout node, forEach, branch; branches of a choose
 
 	iter iterator // forEach, if, presOf
 	ref  string   // forEach
@@ -165,6 +167,7 @@ func (p *definitionParser) element(n markup.Node, depth int) (*element, error) {
 	switch n.LocalName() {
 	case "layoutNode":
 		e.kind, e.styleLbl = defLayoutNode, attr(n, "styleLbl")
+		e.moveWith = attr(n, "moveWith")
 	case "forEach":
 		e.kind, e.iter, e.ref = defForEach, readIterator(n), attr(n, "ref")
 		if e.name != "" && e.ref == "" {

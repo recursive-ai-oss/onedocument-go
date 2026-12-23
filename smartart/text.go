@@ -109,6 +109,11 @@ func (s *setting) style(p *Paragraph, size float64, color string) *layout.Style 
 		Language: pr.Language.Value}
 }
 
+// calibri reports a paragraph set in the face [advances] has the widths of.
+func (s *setting) calibri(p *Paragraph) bool {
+	return s.style(p, 1, "").Font == "Calibri"
+}
+
 // sizeAt is the size of a paragraph when the shape's text is size points.
 func sizeAt(p *Paragraph, size float64, levels bool) float64 {
 	if p.Properties.Size.Set {
@@ -170,7 +175,7 @@ func (s *setting) set(sh *Shape, size, width float64, centred, keep bool) (lines
 			shaped, _ = s.setter.Shape(in)
 		}
 		if shaped == nil {
-			count, ok := estimate(p.Text, sz, room)
+			count, ok := estimate(p.Text, sz, room, s.calibri(p))
 			fits = fits && ok
 			height += float64(float64(count) * sz * 1.2 * lineSpacing)
 			continue
@@ -194,23 +199,57 @@ func (s *setting) set(sh *Shape, size, width float64, centred, keep bool) (lines
 	return lines, height, fits
 }
 
-// estimate counts the lines of a text in a face of typical proportions.
-func estimate(text string, size, width float64) (lines int, fits bool) {
+// Advance widths of the printable ASCII characters in a face with the
+// proportions of Calibri, the default of Office themes, in units of 2048 to
+// the em.
+var advances = [95]uint16{
+	463, 667, 821, 1020, 1038, 1464, 1397, 452, 621, 621, 1020, 1020, 511, 627, 517, 791,
+	1038, 1038, 1038, 1038, 1038, 1038, 1038, 1038, 1038, 1038, 548, 548, 1020, 1020, 1020, 949,
+	1831, 1185, 1114, 1092, 1260, 1000, 941, 1292, 1276, 516, 653, 1064, 861, 1751, 1322, 1356,
+	1058, 1378, 1112, 941, 998, 1314, 1162, 1822, 1063, 998, 959, 628, 791, 628, 1020, 1020,
+	596, 981, 1076, 866, 1076, 1019, 625, 964, 1076, 470, 490, 931, 470, 1636, 1076, 1080,
+	1076, 1076, 714, 801, 686, 1076, 925, 1464, 887, 927, 809, 714, 941, 714, 1020,
+}
+
+// measure is the width of a text in the face of [advances]; any other
+// character is taken for half an em.
+func measure(text string, size float64) float64 {
+	units := 0
+	for _, r := range text {
+		if r >= ' ' && r <= '~' {
+			units += int(advances[r-' '])
+		} else {
+			units += 1024
+		}
+	}
+	return float64(float64(units)*size) / 2048
+}
+
+// estimate counts the lines of a text set in the face of [advances], or in
+// one of which only the size is known.
+func estimate(text string, size, width float64, proportional bool) (lines int, fits bool) {
 	fits = true
-	advance := float64(size * 0.5)
+	width1 := measure
+	if !proportional {
+		// A face of unknown proportions: half an em for every character.
+		width1 = func(text string, size float64) float64 {
+			return float64(utf8.RuneCountInString(text)) * float64(size*0.5)
+		}
+	}
+	space := width1(" ", size)
 	for part := range strings.SplitSeq(text, "\n") {
 		lines++
 		x := 0.0
 		for i, word := range strings.Split(part, " ") {
-			w := float64(float64(utf8.RuneCountInString(word)) * advance)
+			w := width1(word, size)
 			if w > width {
 				fits = false
 			}
 			switch {
 			case i == 0:
 				x = w
-			case x+advance/2+w <= width:
-				x += float64(advance/2) + w
+			case x+space+w <= width:
+				x += float64(space + w)
 			default:
 				lines++
 				x = w
@@ -230,6 +269,7 @@ func (x *expander) typeset(all []drawn, c *config) error {
 	areas := make([]textArea, len(all))
 	sizes := map[*item]float64{}
 	shared := map[*constraint]float64{}
+	groups := map[*item]*constraint{}
 	for i, d := range all {
 		sh := d.shape
 		if len(sh.Paragraphs) == 0 {
@@ -256,7 +296,11 @@ func (x *expander) typeset(all []drawn, c *config) error {
 			sh.FontSize = own
 			continue
 		}
-		largest, ok := it.inherited("primFontSz")
+		size, group := "primFontSz", it.fontGroup
+		if it.secondary {
+			size, group = "secFontSz", it.secondGroup
+		}
+		largest, ok := it.inherited(size)
 		if !ok {
 			largest = defaultFontSize
 		}
@@ -277,14 +321,15 @@ func (x *expander) typeset(all []drawn, c *config) error {
 			}
 		}
 		sizes[it] = float64(lo)
-		if g := it.fontGroup; g != nil {
+		if g := group; g != nil {
+			groups[it] = g
 			if v, ok := shared[g]; !ok || float64(lo) < v {
 				shared[g] = float64(lo)
 			}
 		}
 	}
 	for it := range sizes {
-		if g := it.fontGroup; g != nil {
+		if g := groups[it]; g != nil {
 			sizes[it] = shared[g]
 		}
 	}

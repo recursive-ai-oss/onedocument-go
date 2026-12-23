@@ -18,10 +18,11 @@ type Shape struct {
 	ModelID string
 	// Name is the name of the layout node, "" for a stored shape.
 	Name string
-	// Geometry is a preset shape name, "custom", or "" for text alone.
+	// Geometry is a preset shape name, "custom", or "" for text alone. Text
+	// whose geometry the definition hides is in a "rect" without fill or line.
 	Geometry string
 	Adjust   []drawing.Guide
-	// Path is the course of a bent connector.
+	// Path is the course of a bent or slanted connector, before Rotation.
 	Path []Point
 	// HeadArrow and TailArrow are arrowheads at the start and end of a line.
 	HeadArrow, TailArrow bool
@@ -284,6 +285,11 @@ func (x *expander) shapes(root *item, style styling, c *config) ([]*Shape, error
 			order := len(all)
 			if it.shape != nil {
 				order += it.shape.zOrder
+				// Lines sent far to the back lie there the last one first, as
+				// Office stores a tree's.
+				if it.connector() && it.shape.zOrder <= -999 {
+					order = it.shape.zOrder - len(all)
+				}
 			}
 			all = append(all, drawn{it, s, order, it})
 		}
@@ -360,6 +366,9 @@ func (x *expander) shape(it *item) *Shape {
 	if it.shape != nil {
 		geometry, hidden = it.shape.geometry, it.shape.hide
 		rot += it.shape.rot
+	}
+	if it.cust != nil {
+		rot += it.cust.angle
 	}
 	if geometry == "conn" {
 		geometry = ""
@@ -512,6 +521,12 @@ func (x *expander) colour(all []drawn, style styling, c *config) {
 		}
 		if p, ok := user[formatted{d.it.pt.id, d.it.name}]; ok {
 			s.properties(dgm(p.node, "spPr"))
+		}
+		// Text whose geometry is hidden, and that no other shape took, is in
+		// a rectangle that is not painted, as Office stores it.
+		if d.it.shape != nil && d.it.shape.hide && s.Geometry == "" && len(s.Paragraphs) > 0 {
+			s.Geometry, s.Fill, s.Line = "rect", Color{}, Color{}
+			s.Style = drawing.ShapeStyle{Font: s.Style.Font}
 		}
 	}
 }

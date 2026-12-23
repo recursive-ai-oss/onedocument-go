@@ -10,6 +10,7 @@ import (
 // definition and the data give.
 type item struct {
 	name, styleLbl string
+	moveWith       string
 	pt             *dnode
 	alg            string
 	params         map[string]string
@@ -19,8 +20,15 @@ type item struct {
 	constraints []*constraint
 	rules       []rule
 	vars        map[string]string
-	parent      *item
-	kids        []*item
+	// cust is what the user changed on this node; sized that its box already
+	// has the user's scale.
+	cust *custom
+	// inner is where a composite lies in the room a hierarchy gives it, when
+	// parts of it stick out.
+	inner  *rect
+	sized  bool
+	parent *item
+	kids   []*item
 
 	layoutState
 }
@@ -40,6 +48,8 @@ type expander struct {
 	data  *model
 	count int
 	steps int
+	// What the user changed, by presentation point.
+	custom map[presentation][]*custom
 	// The variables the data model stores for a point.
 	stored map[string]map[string]string
 }
@@ -75,10 +85,26 @@ func (x *expander) run() (*item, error) {
 			merge(p.id, readVariables(vars))
 		}
 	}
+	x.custom = x.data.readCustom()
 	root := x.def.root
 	it := &item{name: root.name, styleLbl: root.styleLbl, pt: x.data.root}
 	x.count = 1
-	return it, x.body(it, root.body, scope{pt: x.data.root, pos: 1, cnt: 1})
+	x.adopt(it)
+	if err := x.body(it, root.body, scope{pt: x.data.root, pos: 1, cnt: 1}); err != nil {
+		return nil, err
+	}
+	return it, x.follow(it)
+}
+
+// adopt gives a new node the next adjustment of its name and point.
+func (x *expander) adopt(it *item) {
+	key := presentation{it.pt.id, it.name}
+	if all := x.custom[key]; len(all) > 0 {
+		it.cust = all[0]
+		if len(all) > 1 {
+			x.custom[key] = all[1:]
+		}
+	}
 }
 
 // body applies the elements of a layout node, forEach or branch to it.
@@ -121,8 +147,9 @@ func (x *expander) body(it *item, body []*element, s scope) error {
 			if x.count > maxItems || depth >= maxDepth {
 				return limitError("the layout makes too many nodes")
 			}
-			k := &item{name: e.name, styleLbl: e.styleLbl, pt: s.pt, parent: it}
+			k := &item{name: e.name, styleLbl: e.styleLbl, moveWith: e.moveWith, pt: s.pt, parent: it}
 			it.kids = append(it.kids, k)
+			x.adopt(k)
 			inner := s
 			inner.depth++
 			if err := x.body(k, e.body, inner); err != nil {
@@ -216,6 +243,20 @@ func (x *expander) test(e *element, it *item, s scope) (bool, error) {
 		got = s.pt.depth
 	case "maxDepth":
 		set := []*dnode{s.pt}
+		// Depths count from the point the last step starts at: with "par des"
+		// that is the parent.
+		base := s.pt
+		if n := len(e.iter.axis); n > 1 {
+			before := e.iter
+			before.axis = before.axis[:n-1]
+			from, err := x.eval(before, s.pt)
+			if err != nil {
+				return false, err
+			}
+			if len(from) > 0 {
+				base = from[0]
+			}
+		}
 		if len(e.iter.axis) > 0 {
 			var err error
 			if set, err = x.eval(e.iter, s.pt); err != nil {
@@ -228,7 +269,7 @@ func (x *expander) test(e *element, it *item, s scope) (bool, error) {
 			if err := x.spend(1); err != nil {
 				return false, err
 			}
-			got = max(got, k.depth-s.pt.depth)
+			got = max(got, k.depth-base.depth)
 			set = append(set, k.kids...)
 		}
 	default:

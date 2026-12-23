@@ -157,7 +157,28 @@ func (x *expander) connector(l *links, c *item) error {
 	if err := x.apply(c); err != nil {
 		return err
 	}
+	if diam, ok := c.prop("diam"); ok && diam > 0 && c.ring == nil && c.param("connRout", "") == "curve" && c.param("dim", "2D") != "1D" {
+		a, err := x.sibling(c, c.param("srcNode", ""))
+		if err != nil {
+			return err
+		}
+		b, err := x.sibling(c, c.param("dstNode", ""))
+		if err != nil {
+			return err
+		}
+		if a != nil && b != nil {
+			c.arcThrough(a, b, diam/2)
+			return nil
+		}
+	}
 	if c.param("dim", "2D") == "1D" {
+		// A line may join a part of the node rather than what is seen of it.
+		if from, err = x.part(from, c.param("srcNode", "")); err != nil {
+			return err
+		}
+		if to, err = x.part(to, c.param("dstNode", "")); err != nil {
+			return err
+		}
 		c.lineBetween(from, to)
 	} else if c.ring != nil && from != nil && to != nil {
 		c.arcBetween(from, to)
@@ -177,6 +198,95 @@ func (it *item) share(name string, or float64) float64 {
 		return max(0, min(v, 0.5))
 	}
 	return or
+}
+
+// part is the layout node a connector's srcNode or dstNode names among those
+// beside and under a node, or the node itself when there is none (21.4.7.49).
+func (x *expander) part(it *item, name string) (*item, error) {
+	if it == nil || name == "" || it.name == name {
+		return it, nil
+	}
+	around := it.kids
+	if it.parent != nil {
+		around = it.parent.kids
+	}
+	for _, k := range around {
+		if err := x.spend(1); err != nil {
+			return nil, err
+		}
+		if k.name == name && k.pt == it.pt && k.placed {
+			return k, nil
+		}
+	}
+	return it, nil
+}
+
+// sibling is the node of a name beside a connector, nil when there is none.
+func (x *expander) sibling(c *item, name string) (*item, error) {
+	if c.parent == nil || name == "" {
+		return nil, nil
+	}
+	for _, k := range c.parent.kids {
+		if err := x.spend(1); err != nil {
+			return nil, err
+		}
+		if k.name == name && k.placed {
+			return k, nil
+		}
+	}
+	return nil, nil
+}
+
+// arcThrough bends a block arrow along the circle of a radius that runs
+// through the top left corners of two nodes, the shorter way round. Its
+// thickness, head and box are shares of the connector's height, measured on
+// the drawings Office stores.
+func (c *item) arcThrough(a, b *item, radius float64) {
+	h, ok := c.prop("h")
+	if !ok || h <= 0 || h > radius {
+		h = float64(0.2 * radius)
+	}
+	// The arrow points at the end the definition gives it.
+	reversed := c.param("begSty", "noArr") == "arr" && c.param("endSty", "noArr") != "arr"
+	if reversed {
+		a, b = b, a
+	}
+	// The centre lies off the middle of the chord; turning clockwise from a
+	// to b, it is to the right of the way there.
+	dx, dy := b.box.x-a.box.x, b.box.y-a.box.y
+	chord := math.Sqrt(float64(dx*dx) + float64(dy*dy))
+	var cx, cy, from, to float64
+	if chord < 0.5 {
+		// One point: the circle hangs from it.
+		cx, cy, from, to = a.box.x, a.box.y+radius, -90, 270
+	} else {
+		radius = max(radius, chord/2)
+		off := math.Sqrt(max(0, float64(radius*radius)-float64(float64(chord*chord)/4)))
+		if reversed {
+			off = -off
+		}
+		cx = float64((a.box.x+b.box.x)/2) - float64(off*dy/chord)
+		cy = float64((a.box.y+b.box.y)/2) + float64(off*dx/chord)
+		from = float64(math.Atan2(a.box.y-cy, a.box.x-cx)*180) / math.Pi
+		to = float64(math.Atan2(b.box.y-cy, b.box.x-cx)*180) / math.Pi
+	}
+	head := float64(h/2/radius) * 180 / math.Pi
+	side := float64(2*radius) + float64(1.3*h)
+	c.box = rect{cx - float64(side/2), cy - float64(side/2), side, side}
+	c.geometry, c.rot = "circularArrow", 0
+	start, end := from, to-head
+	if reversed {
+		c.geometry = "leftCircularArrow"
+		start, end = to, from+head
+		head = -head
+	}
+	share := func(f float64) string { return "val " + formatInt(math.Round(float64(f*h/side*100000))) }
+	turn := func(a float64) string { return "val " + formatInt(math.Round(float64(math.Mod(a+720, 360)*60000))) }
+	c.adjust = []drawing.Guide{
+		{Name: "adj1", Formula: share(0.6)}, {Name: "adj2", Formula: "val " + formatInt(math.Round(float64(head*60000)))},
+		{Name: "adj3", Formula: turn(end)}, {Name: "adj4", Formula: turn(start)},
+		{Name: "adj5", Formula: share(0.7)},
+	}
 }
 
 // arrowBetween sizes a block arrow: the distance between the two edges less
@@ -253,13 +363,20 @@ func (c *item) arcBetween(from, to *item) {
 	if math.Mod(b-a+720, 360) > 180 && c.parent != nil && number(c.parent.param("spanAng", ""), 360) < 0 {
 		a, b = b, a
 	}
-	side := float64(2*g.radius) + thick
+	side := float64(2*g.radius) + float64(1.3*thick)
+	// The head does not leave the cycle's own box.
+	if p := c.parent; p != nil {
+		room := 2 * min(g.x-p.box.x, p.box.x+p.box.w-g.x, g.y-p.box.y, p.box.y+p.box.h-g.y)
+		if room >= 2*g.radius {
+			side = min(side, room)
+		}
+	}
 	c.box = rect{g.x - float64(side/2), g.y - float64(side/2), side, side}
 	c.geometry, c.rot = "circularArrow", 0
-	share := formatInt(math.Round(float64(thick / side * 100000)))
+	share := func(f float64) string { return formatInt(math.Round(float64(f * thick / side * 100000))) }
 	c.adjust = []drawing.Guide{
-		{Name: "adj1", Formula: "val " + share}, {Name: "adj3", Formula: "val " + turn(b-gap)},
-		{Name: "adj4", Formula: "val " + turn(a+gap)}, {Name: "adj5", Formula: "val " + share},
+		{Name: "adj1", Formula: "val " + share(0.6)}, {Name: "adj3", Formula: "val " + turn(b-gap)},
+		{Name: "adj4", Formula: "val " + turn(a+gap)}, {Name: "adj5", Formula: "val " + share(0.7)},
 	}
 }
 
@@ -331,6 +448,18 @@ func (c *item) lineBetween(from, to *item) {
 			mid := float64((sx + ex) / 2)
 			path = [][2]float64{{sx, sy}, {mid, sy}, {mid, ey}, {ex, ey}}
 		}
+	}
+	// A straight line at a slant is a level one, turned.
+	if c.param("connRout", "stra") == "stra" && math.Abs(sx-ex) > 0.5 && math.Abs(sy-ey) > 0.5 {
+		dx, dy := ex-sx, ey-sy
+		length := math.Sqrt(float64(dx*dx) + float64(dy*dy))
+		mx, my := float64((sx+ex)/2), float64((sy+ey)/2)
+		c.box = rect{mx - float64(length/2), my, length, 0}
+		c.rot = float64(math.Atan2(dy, dx)*180) / math.Pi
+		c.path = [][2]float64{{c.box.x, my}, {c.box.x + length, my}}
+		c.geometry = "custom"
+		c.head, c.tail = c.param("begSty", "noArr") == "arr", c.param("endSty", "noArr") == "arr"
+		return
 	}
 	x0, y0, x1, y1 := sx, sy, sx, sy
 	for _, p := range path {

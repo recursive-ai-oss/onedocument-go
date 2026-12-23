@@ -2,6 +2,7 @@ package smartart
 
 import (
 	"math"
+	"slices"
 	"strings"
 
 	"recursiveai.org/go/onedocument/drawing"
@@ -44,9 +45,12 @@ type layoutState struct {
 	// ring is the circle a curved connector of a cycle runs along.
 	ring *ring
 
-	fontMin    float64
-	fontGroup  *constraint
-	fontBounds []fontBound
+	fontMin   float64
+	fontGroup *constraint
+	// A node whose rule bounds secFontSz takes its text size from that.
+	secondGroup *constraint
+	secondary   bool
+	fontBounds  []fontBound
 }
 
 type ring struct{ x, y, radius float64 }
@@ -116,7 +120,8 @@ func (it *item) height() float64 {
 
 // edges derives the near edge and the size of a node along one axis from the
 // constraints that are set (l, r, ctrX and w, or their vertical forms).
-func (it *item) edges(near, far, centre, size string, whole float64) (float64, float64) {
+// add is what the size is changed by before the near edge is found from it.
+func (it *item) edges(near, far, centre, size string, whole, add float64) (float64, float64) {
 	n, hasNear := it.prop(near)
 	f, hasFar := it.prop(far)
 	c, hasCentre := it.prop(centre)
@@ -136,6 +141,7 @@ func (it *item) edges(near, far, centre, size string, whole float64) (float64, f
 			s = whole
 		}
 	}
+	s += add
 	switch {
 	case hasNear:
 	case hasCentre:
@@ -146,6 +152,24 @@ func (it *item) edges(near, far, centre, size string, whole float64) (float64, f
 		n = 0
 	}
 	return n, max(0, s)
+}
+
+// offset is a property that is zero unless a constraint sets it.
+func (it *item) offset(name string) float64 {
+	v, _ := it.prop(name)
+	return v
+}
+
+// between reports that two of the positions along an axis are set, which
+// give the size.
+func (it *item) between(near, far, centre string) bool {
+	n := 0
+	for _, name := range [3]string{near, far, centre} {
+		if _, ok := it.prop(name); ok {
+			n++
+		}
+	}
+	return n > 1
 }
 
 func (it *item) lookup(name string) float64 {
@@ -179,11 +203,19 @@ func (it *item) lookup(name string) float64 {
 	}
 	switch name {
 	case "w":
+		if it.between("l", "r", "ctrX") {
+			_, s := it.edges("l", "r", "ctrX", "w", w, it.offset("wOff"))
+			return s
+		}
 		return it.width()
 	case "h":
+		if it.between("t", "b", "ctrY") {
+			_, s := it.edges("t", "b", "ctrY", "h", h, it.offset("hOff"))
+			return s
+		}
 		return it.height()
 	case "l", "r", "ctrX":
-		n, s := it.edges("l", "r", "ctrX", "w", w)
+		n, s := it.edges("l", "r", "ctrX", "w", w, it.offset("wOff"))
 		switch name {
 		case "r":
 			return n + s
@@ -192,7 +224,7 @@ func (it *item) lookup(name string) float64 {
 		}
 		return n
 	case "t", "b", "ctrY":
-		n, s := it.edges("t", "b", "ctrY", "h", h)
+		n, s := it.edges("t", "b", "ctrY", "h", h, it.offset("hOff"))
 		switch name {
 		case "b":
 			return n + s
@@ -208,12 +240,17 @@ func (it *item) lookup(name string) float64 {
 	return 0
 }
 
+// presents reports a node made for, or showing, a point of a type.
+func (it *item) presents(typ string) bool {
+	return matches(it.ptype(), typ) || slices.ContainsFunc(it.of, func(p *dnode) bool { return matches(p.typ, typ) })
+}
+
 // chosen are the nodes a constraint or rule names: the node itself, its
 // children or its descendants, by layout node name and point type (21.4.2.8).
 func (x *expander) chosen(it *item, s selector) ([]*item, error) {
 	var out []*item
 	match := func(k *item) bool {
-		return (s.forName == "" || k.name == s.forName) && (s.ptType == "" || matches(k.ptype(), s.ptType))
+		return (s.forName == "" || k.name == s.forName) && (s.ptType == "" || k.presents(s.ptType))
 	}
 	switch s.for_ {
 	case "ch":
@@ -250,6 +287,11 @@ func dimension(name string) uint8 {
 	return 0
 }
 
+// margin reports the name of a margin of a text box.
+func margin(name string) bool {
+	return name == "lMarg" || name == "rMarg" || name == "tMarg" || name == "bMarg"
+}
+
 // apply sets what the constraints of a placed node say about it and the nodes
 // under it (21.4.2.8). Two passes let a constraint use what a later one sets.
 func (x *expander) apply(it *item) error {
@@ -266,15 +308,45 @@ func (x *expander) apply(it *item) error {
 				continue
 			}
 			font := c.typ == "primFontSz" || c.typ == "secFontSz"
-			if c.typ == "primFontSz" && c.op == "equ" && (c.target.for_ == "ch" || c.target.for_ == "des") {
+			if font && c.op == "equ" && (c.target.for_ == "ch" || c.target.for_ == "des") {
 				for _, t := range targets {
-					t.fontGroup = c
+					if c.typ == "primFontSz" {
+						t.fontGroup = c
+					} else {
+						t.secondGroup = c
+					}
 				}
 			}
 			var v float64
 			var tied uint8
+			var refs []*item
 			switch {
-			case c.refTyp == "connDist" || c.refTyp == "primFontSz" && !font && c.typ != "w" && c.typ != "h":
+			case margin(c.typ) && margin(c.refTyp):
+				// One margin as large as another is the same share of the
+				// text size.
+				refs, err = x.chosen(it, c.ref)
+				if err != nil {
+					return err
+				}
+				if len(refs) == 0 {
+					continue
+				}
+				for _, t := range targets {
+					from := refs[0]
+					if c.ref.for_ == "" || c.ref.for_ == "self" {
+						from = t
+					}
+					if f, ok := from.shares[c.refTyp]; ok {
+						if t.shares == nil {
+							t.shares = map[string]float64{}
+						}
+						t.shares[c.typ] = float64(f * c.fact)
+					} else if v, ok := from.prop(c.refTyp); ok {
+						t.set(c.typ, float64(v*c.fact), 0)
+					}
+				}
+				continue
+			case c.refTyp == "connDist" || (c.refTyp == "primFontSz" || c.refTyp == "secFontSz") && !font && c.typ != "w" && c.typ != "h":
 				for _, t := range targets {
 					if t.shares == nil {
 						t.shares = map[string]float64{}
@@ -283,7 +355,7 @@ func (x *expander) apply(it *item) error {
 				}
 				continue
 			case c.refTyp != "":
-				refs, err := x.chosen(it, c.ref)
+				refs, err = x.chosen(it, c.ref)
 				if err != nil {
 					return err
 				}
@@ -335,11 +407,19 @@ func (x *expander) apply(it *item) error {
 					continue
 				}
 				t.set(c.typ, v, tied)
+				if c.typ == "h" && c.refTyp == "w" && c.op == "equ" && len(refs) == 1 && refs[0] == t && t.parent == it {
+					// A height bound to the width cannot pass the room there
+					// is: the width follows it down.
+					if it.placed && it.box.h > 0 && v > it.box.h && c.fact > 0 {
+						t.set("h", it.box.h, tied)
+						t.set("w", it.box.h/c.fact, t.props["w"].tied)
+					}
+				}
 			}
 		}
 	}
 	for _, r := range it.rules {
-		if r.typ != "primFontSz" || !(r.val > 0) {
+		if r.typ != "primFontSz" && r.typ != "secFontSz" || !(r.val > 0) {
 			continue
 		}
 		targets, err := x.chosen(it, r.target)
@@ -348,6 +428,7 @@ func (x *expander) apply(it *item) error {
 		}
 		for _, t := range targets {
 			t.fontMin = r.val
+			t.secondary = r.typ == "secFontSz"
 		}
 	}
 	return nil
