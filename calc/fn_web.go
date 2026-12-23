@@ -9,7 +9,9 @@ import (
 // Functions that Excel answers with help from outside the workbook: a web
 // request, a data feed, an online service or a connected database. Nothing is
 // ever fetched here. A resolver that is a ServiceResolver may answer them;
-// otherwise each gives what Excel gives when it cannot reach the source.
+// otherwise each gives what Excel gives when it cannot reach the source. A
+// host that holds earlier results may keep those instead, as package
+// spreadsheet does.
 
 // ServiceResolver answers the functions that depend on something outside the
 // workbook: WEBSERVICE, RTD, TRANSLATE, DETECTLANGUAGE,

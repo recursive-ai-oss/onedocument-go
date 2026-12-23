@@ -59,6 +59,12 @@ func (f *Formula) inputs(attrs string) {
 			r2, _ = ParseRef(v)
 		}
 	})
+	if hasTrue(attrs, "del1") {
+		r1 = Ref{}
+	}
+	if hasTrue(attrs, "del2") {
+		r2 = Ref{}
+	}
 	switch {
 	case twoD:
 		f.RowInput, f.ColumnInput = r1, r2

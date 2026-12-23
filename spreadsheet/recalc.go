@@ -42,6 +42,21 @@ type Recalculation struct {
 	// [WithExternalWorkbooks] supplied, and ExternalMissing those for which
 	// the values stored in the file were used.
 	ExternalResolved, ExternalMissing int
+	// Kept lists, in the order of sheets, rows and columns, the cells computed
+	// this time that kept the values they held, because their formulas call a
+	// function whose service was not provided; see [WithServices].
+	Kept []KeptResult
+}
+
+// KeptResult is one cell of [Recalculation.Kept].
+type KeptResult struct {
+	// Cell is the sheet and address, such as "Sheet1!A1". An array or dynamic
+	// array formula is listed once, by its first cell, and keeps its whole
+	// range.
+	Cell string
+	// Function is the first function met that nothing answered, such as
+	// "WEBSERVICE".
+	Function string
 }
 
 type calcConfig struct {
@@ -78,8 +93,16 @@ func WithFunctions(r *calc.Registry) CalcOption {
 }
 
 // WithServices answers the functions that need a service, such as WEBSERVICE
-// and RTD. Without it they give error values: nothing is ever fetched by this
-// package. It is called from several goroutines unless [WithWorkers] is 1.
+// and RTD; nothing is ever fetched by this package. The functions are those of
+// [calc.ServiceResolver]. It is called from several goroutines unless
+// [WithWorkers] is 1.
+//
+// Where a service is not provided, because this option is not given or s
+// declines, a formula that calls for it keeps the value its cell holds, from
+// the file or from an earlier calculation, so that saving does not lose it.
+// Formulas that read the cell compute from that value, and the cell is listed
+// in [Recalculation.Kept]. A cell without a value gets the function's offline
+// result, an error value.
 func WithServices(s calc.ServiceResolver) CalcOption {
 	return calcOption(func(c *calcConfig) { c.services = s })
 }
@@ -231,6 +254,7 @@ func (w *Workbook) RecalculateContext(ctx context.Context, opts ...CalcOption) (
 		}
 	}
 	r.writeLinkCaches()
+	r.report.Kept = r.keptResults()
 	w.clearRecalculationMark()
 	return r.report, nil
 }

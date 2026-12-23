@@ -375,7 +375,7 @@ func delimitedCodec(delimiter rune) codec {
 			if delimiter == ',' && f.format == format.CSV && f.delimiter != 0 {
 				use = f.delimiter
 			}
-			return csv.WriteContext(ctx, w, wb, csv.WithDelimiter(use))
+			return csv.WriteContext(ctx, w, wb, csv.WithDelimiter(use), csv.WithLimits(f.lim))
 		},
 	}
 }

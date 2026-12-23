@@ -3,10 +3,11 @@
 // one more spelling of the syntax tree of package calc: [Decode] gives the
 // [calc.Node] that [calc.Parse] would, and [Encode] is its reverse.
 //
-// Decoding the tokens of 2+3. Tokens refer to sheets and names by number, so
-// the caller gives the Names they stand for:
+// Decoding the tokens of 2+3. Tokens refer to sheets, names and tables by
+// number, so a formula that has any needs the Names they stand for in the
+// Context:
 //
-//	node, err := tokens.Decode([]byte{0x1E, 2, 0, 0x1E, 3, 0, 0x03}, nil, tokens.Context{Names: names})
+//	node, err := tokens.Decode([]byte{0x1E, 2, 0, 0x1E, 3, 0, 0x03}, nil, tokens.Context{})
 //	if err != nil {
 //		return err
 //	}
@@ -110,7 +111,7 @@ type Context struct {
 	Use    Use
 	// Origin is the cell that holds the formula, A1 when zero.
 	Origin calc.Cell
-	Names  Names // needed by Decode
+	Names  Names // needed by Decode for formulas that use sheets, names or tables
 	Index  Index // needed by Encode
 	// MaxDepth bounds how deep the tree Decode builds may be; zero
 	// means 4,096, and more than 65,536 counts as 65,536.
@@ -333,12 +334,39 @@ type tokenDecoder struct {
 	depth       []int
 }
 
+// noNames stands in for a Context without Names and remembers what was
+// asked of it.
+type noNames struct{ asked string }
+
+func (n *noNames) TokenSheet(int) (calc.SheetSpec, bool) {
+	n.asked = "a sheet"
+	return calc.SheetSpec{}, false
+}
+
+func (n *noNames) TokenName(int) (calc.SheetSpec, string, bool) {
+	n.asked = "a defined name"
+	return calc.SheetSpec{}, "", false
+}
+
+func (n *noNames) TokenExternName(int, int) (calc.SheetSpec, string, bool) {
+	n.asked = "an external name"
+	return calc.SheetSpec{}, "", false
+}
+
+func (n *noNames) TokenTable(int) (string, []string, bool) {
+	n.asked = "a table"
+	return "", nil, false
+}
+
 // Decode reads the tokens of a formula (rgce) and the data that follows
 // them (rgcb). Tokens that only point at a shared or array formula are an
-// error: see [ParseExp].
+// error: see [ParseExp]. So is a formula that uses a sheet, a name or a
+// table when cx.Names is nil.
 func Decode(rgce, extra []byte, cx Context) (calc.Node, error) {
+	var none *noNames
 	if cx.Names == nil {
-		return nil, tokenError("no names to resolve them with")
+		none = &noNames{}
+		cx.Names = none
 	}
 	d := &tokenDecoder{cx: cx, code: tokenReader{b: rgce}, extra: tokenReader{b: extra}}
 	d.rows, d.cols = 1<<20, 1<<14
@@ -348,6 +376,9 @@ func Decode(rgce, extra []byte, cx Context) (calc.Node, error) {
 	d.cx.Origin.Row, d.cx.Origin.Column = max(cx.Origin.Row, 1), max(cx.Origin.Column, 1)
 	for len(d.code.b) > 0 {
 		if err := d.token(); err != nil {
+			if none != nil && none.asked != "" {
+				err = tokenError("the formula uses %s, and Context.Names is nil", none.asked)
+			}
 			return nil, err
 		}
 		if d.code.bad || d.extra.bad {

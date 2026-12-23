@@ -92,7 +92,7 @@ lists name the main losses; the report of a conversion names those of that file.
 | writing HTML | a document loses comments, headers, footers and shapes, and tracked changes are written as accepted; a workbook loses formulas (their results are shown), comments and drawings; a presentation loses layouts and positions |
 | writing Markdown | formatting other than bold, italic, strikethrough and code; merged cells, comments, headers, footers, equations and shapes |
 | reading CSV and TSV | nothing but what does not fit the grid; fields are typed as Excel types them |
-| writing CSV and TSV | everything but the values of one worksheet, the first visible one |
+| writing CSV and TSV | everything but the values of one worksheet, the first visible one; as in Excel, every row is written to the width of the used range |
 | plain text | all formatting |
 
 Hidden text, sheets and slides are left out of HTML and Markdown unless asked

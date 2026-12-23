@@ -134,3 +134,20 @@ func TestTokensOfAMacroCommandAreRefused(t *testing.T) {
 		t.Errorf("%v, want tokens.ErrTokens", err)
 	}
 }
+
+func TestDecodeWithoutNames(t *testing.T) {
+	for _, f := range []tokens.Format{tokens.XLSB, tokens.BIFF8} {
+		node, err := tokens.Decode([]byte{0x1E, 2, 0, 0x1E, 3, 0, 0x03}, nil, tokens.Context{Format: f})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := (&calc.Formula{Root: node}).String(); got != "2+3" {
+			t.Errorf("got %q", got)
+		}
+	}
+	// PtgName, the first defined name.
+	_, err := tokens.Decode([]byte{0x23, 1, 0, 0, 0}, nil, tokens.Context{})
+	if !errors.Is(err, tokens.ErrTokens) || !strings.Contains(err.Error(), "a defined name") {
+		t.Errorf("a name without Names: %v", err)
+	}
+}

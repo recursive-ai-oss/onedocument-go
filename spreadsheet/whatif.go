@@ -76,19 +76,45 @@ func (r *run) scenario(inputs ...nodeKey) *scenario {
 }
 
 // value returns what the cell at holds when the inputs hold the values.
-func (s *scenario) value(at nodeKey, values ...calc.Value) calc.Value {
+// unserved names the function for want of whose service that cannot be told,
+// and is empty otherwise.
+func (s *scenario) value(at nodeKey, values ...calc.Value) (result calc.Value, unserved string) {
 	r := s.r
 	h := s.w.host
 	h.overlay, h.inputs = map[nodeKey]calc.Value{}, s.inputs
 	for i, k := range s.inputs {
 		h.overlay[k] = values[i]
 	}
+	// The outputs of the formulas that could not be computed, for want of a
+	// service or because they read one of those.
+	type missed struct {
+		out      depgraph.Rect
+		function string
+	}
+	var misses []missed
 	for _, n := range s.order {
 		res := s.w.eval(n)
 		if res.err != nil {
 			continue
 		}
 		nd := &r.st.nodes[n]
+		function := res.unserved
+		if len(misses) > 0 && function == "" {
+			r.reads(n, func(read depgraph.Rect) {
+				for _, m := range misses {
+					if function == "" && read.Sheet == m.out.Sheet && read.Row1 <= m.out.Row2 && m.out.Row1 <= read.Row2 && read.Col1 <= m.out.Col2 && m.out.Col1 <= read.Col2 {
+						function = m.function
+					}
+				}
+			})
+		}
+		if function != "" {
+			misses = append(misses, missed{nd.output(), function})
+		}
+		// As in a calculation, the value a cell holds stands in.
+		if res.unserved != "" && r.holds(n) {
+			continue
+		}
 		v := res.value
 		put := func(i, j int, v calc.Value) {
 			h.overlay[nodeKey{nd.sheet, nd.row + int32(i), nd.col + uint16(j)}] = v
@@ -118,7 +144,12 @@ func (s *scenario) value(at nodeKey, values ...calc.Value) calc.Value {
 			}
 		}
 	}
-	return h.Cell(calc.Cell{Sheet: r.sheets[at.sheet].name, Row: int(at.row), Column: int(at.col)})
+	for _, m := range misses {
+		if m.out.Sheet == at.sheet && at.row >= m.out.Row1 && at.row <= m.out.Row2 && at.col >= m.out.Col1 && at.col <= m.out.Col2 {
+			unserved = m.function
+		}
+	}
+	return h.Cell(calc.Cell{Sheet: r.sheets[at.sheet].name, Row: int(at.row), Column: int(at.col)}), unserved
 }
 
 // fillDataTables computes the data tables (ECMA-376 Part 1, 18.3.1.40) and
@@ -132,6 +163,9 @@ func (r *run) fillDataTables() (changed []nodeKey, err error) {
 		if t.twoD {
 			inputs = append(inputs, key(t.r2.Row, t.r2.Column))
 		}
+		if t.deleted {
+			inputs = nil
+		}
 		sc := r.scenario(inputs...)
 		top, left := t.ref.From.Row-1, t.ref.From.Column-1
 		held := func(row, col int) calc.Value { return calcValue(Cell{s, Ref{row, col}}.Value()) }
@@ -141,17 +175,25 @@ func (r *run) fillDataTables() (changed []nodeKey, err error) {
 					return nil, err
 				}
 				var v calc.Value
+				var unserved string
 				switch {
+				case t.deleted:
+					v, unserved = calc.ErrorValue(calc.ErrorRef), ""
 				case t.twoD:
-					v = sc.value(key(top, left), held(top, col), held(row, left))
+					v, unserved = sc.value(key(top, left), held(top, col), held(row, left))
 				case t.byRow:
-					v = sc.value(key(row, left), held(top, col))
+					v, unserved = sc.value(key(row, left), held(top, col))
 				default:
-					v = sc.value(key(top, col), held(row, left))
+					v, unserved = sc.value(key(top, col), held(row, left))
 				}
 				if v.IsBlank() {
 					v = calc.NumberValue(0)
 				}
+				if unserved != "" && held(row, col).Kind() != calc.KindBlank {
+					r.keep(key(row, col), unserved)
+					continue
+				}
+				delete(r.kept, key(row, col))
 				r.report.DataTableCells++
 				if r.write(s, Ref{row, col}, v) {
 					changed = append(changed, key(row, col))
@@ -245,7 +287,7 @@ func (w *Workbook) GoalSeekContext(ctx context.Context, target Cell, value float
 	at := key(target)
 	var result float64
 	miss := func(x float64) float64 {
-		v := sc.value(at, calc.NumberValue(x))
+		v, _ := sc.value(at, calc.NumberValue(x))
 		if v.Kind() != calc.KindNumber {
 			return math.NaN()
 		}

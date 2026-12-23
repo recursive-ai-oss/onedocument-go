@@ -133,7 +133,7 @@ func TestWorkbookRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "name,when,share\r\nAnn,1/2/2020,50%\r\n\r\n,,\"1,234\"\r\n"; b.String() != want {
+	if want := "name,when,share\r\nAnn,1/2/2020,50%\r\n,,\r\n,,\"1,234\"\r\n"; b.String() != want {
 		t.Errorf("wrote %q", b.String())
 	}
 	if loss.Lossless() {
@@ -211,4 +211,34 @@ func FuzzRead(f *testing.F) {
 			}
 		}
 	})
+}
+
+// Excel 16.0.20625 saves these four cells, C8 having only a fill, as eight
+// records of three fields.
+func TestWritePadsToUsedRange(t *testing.T) {
+	wb := spreadsheet.New()
+	s := wb.SheetAt(0)
+	style, err := wb.Styles().Add(spreadsheet.Style{NumberFormat: "0.00"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, err := range []error{s.Cell("A1").SetNumber(1), s.Cell("B3").SetNumber(2), s.Cell("A6").SetString(""), s.Cell("C8").SetStyleIndex(style)} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	var b strings.Builder
+	if _, err := csv.WriteSheet(&b, s); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := strings.TrimPrefix(b.String(), "\ufeff"), "1,,\r\n,,\r\n,2,\r\n,,\r\n,,\r\n,,\r\n,,\r\n,,\r\n"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+
+	b.Reset()
+	_, err = csv.WriteSheet(&b, s, csv.WithLimits(diag.Limits{MaxCells: 23}))
+	var limit *diag.LimitError
+	if !errors.As(err, &limit) || b.Len() != 0 {
+		t.Errorf("over the limit: %v, %d bytes written", err, b.Len())
+	}
 }

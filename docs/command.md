@@ -64,6 +64,9 @@ For an encrypted input, `convert`, `render`, `extract`, `inspect`, `template`,
 `-password-env NAME`, `-password-file FILE`, `-password-stdin`, or `-password`,
 which other users of the machine can see.
 
+`recalc` answers no function that needs a service: those cells keep their stored
+values, and each is named in a warning.
+
 What is saved from an encrypted file stays encrypted with the same password:
 `convert` to a document, workbook or presentation, `recalc` (in place too) and
 `template`. A format that cannot be encrypted, such as CSV, HTML or Markdown, is

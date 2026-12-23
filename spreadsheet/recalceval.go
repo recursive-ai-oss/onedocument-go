@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -34,6 +35,9 @@ type run struct {
 	iterated map[int32]bool // formulas computed by iteration
 	filled   int            // cells filled by arrays and spills
 	formats  sync.Map       // of number format codes, for precision as displayed
+	// kept holds, by cell, the service function for want of which the cell
+	// kept its value.
+	kept map[nodeKey]string
 }
 
 func (w *Workbook) newRun(ctx context.Context, st *calcState, cfg calcConfig) *run {
@@ -59,7 +63,9 @@ type evaluation struct {
 	volatile bool
 	// early is set when the formula read one not computed yet.
 	early bool
-	err   error
+	// unserved names a function called whose service was not provided.
+	unserved string
+	err      error
 }
 
 // host is the workbook as one worker's formulas see it. It notes what they
@@ -74,6 +80,7 @@ type host struct {
 	reads    []depgraph.Rect
 	volatile bool
 	external []calc.Area
+	unserved string // the first function the formula found no service for
 	// overlay holds values that stand in for stored ones, in data tables and
 	// Goal Seek.
 	overlay map[nodeKey]calc.Value
@@ -137,10 +144,15 @@ func (h *host) Volatile(calc.Cell) { h.volatile = true }
 
 // Service implements calc.ServiceResolver.
 func (h *host) Service(at calc.Cell, name string, args []calc.Value) (calc.Value, bool) {
-	if h.r.cfg.services == nil {
-		return calc.Value{}, false
+	if s := h.r.cfg.services; s != nil {
+		if v, ok := s.Service(at, name, args); ok {
+			return v, true
+		}
 	}
-	return h.r.cfg.services.Service(at, name, args)
+	if h.unserved == "" {
+		h.unserved = name
+	}
+	return calc.Value{}, false
 }
 
 // External implements calc.ExternalResolver.
@@ -310,6 +322,7 @@ func (w *worker) eval(n int32) evaluation {
 	at := calc.Cell{Sheet: r.sheets[nd.sheet].name, Row: int(nd.row), Column: int(nd.col)}
 	h := w.host
 	h.reads, h.volatile, h.covered = nil, false, h.covered[:0]
+	h.unserved = ""
 	if !h.all {
 		r.static(nd, func(rect depgraph.Rect) { h.covered = append(h.covered, rect) })
 	}
@@ -318,7 +331,7 @@ func (w *worker) eval(n int32) evaluation {
 		ev = w.plain
 	}
 	v, err := ev.Eval(r.ctx, f, at)
-	res := evaluation{value: v, reads: h.reads, volatile: h.volatile, err: err}
+	res := evaluation{value: v, reads: h.reads, volatile: h.volatile, unserved: h.unserved, err: err}
 	if h.all && len(r.st.nodes) > 0 {
 		r.static(nd, func(rect depgraph.Rect) { h.covered = append(h.covered, rect) })
 		res.every, res.reads = h.reads, nil
@@ -431,6 +444,11 @@ func (r *run) commit(n int32, res *evaluation) (moved []nodeKey) {
 	}
 	r.remember(n, res)
 	s := r.sheets[nd.sheet]
+	if res.unserved != "" && r.holds(n) {
+		r.keep(nd.key(), res.unserved)
+		return nil
+	}
+	delete(r.kept, nd.key())
 	v := res.value
 	switch r.st.tmpls[nd.tmpl].class {
 	case plainFormula:
@@ -452,6 +470,42 @@ func (r *run) commit(n int32, res *evaluation) (moved []nodeKey) {
 		return r.spill(n, s, v)
 	}
 	return nil
+}
+
+// holds reports whether the cells the formula fills have a value.
+func (r *run) holds(n int32) bool {
+	nd := &r.st.nodes[n]
+	rows, cols := 1, 1
+	// Only an array formula has its range filled whatever it gives.
+	if r.st.tmpls[nd.tmpl].class == arrayFormula {
+		rows, cols = int(nd.rows), int(nd.cols)
+	}
+	for i := range rows {
+		for j := range cols {
+			if r.value(nd.sheet, Ref{int(nd.row) + i, int(nd.col) + j}).Type != Empty {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (r *run) keep(k nodeKey, function string) {
+	if r.kept == nil {
+		r.kept = map[nodeKey]string{}
+	}
+	r.kept[k] = function
+}
+
+func (r *run) keptResults() []KeptResult {
+	keys := slices.SortedFunc(maps.Keys(r.kept), func(a, b nodeKey) int {
+		return cmp.Or(cmp.Compare(a.sheet, b.sheet), cmp.Compare(a.row, b.row), cmp.Compare(a.col, b.col))
+	})
+	var out []KeptResult
+	for _, k := range keys {
+		out = append(out, KeptResult{quoteSheet(r.sheets[k.sheet].name) + "!" + Ref{int(k.row), int(k.col)}.String(), r.kept[k]})
+	}
+	return out
 }
 
 // room takes cells from what arrays may still fill.

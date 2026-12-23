@@ -15,8 +15,9 @@ What this library does not do, or does differently from Office.
 - Formulas are in the en-US form, with English function names.
 - Functions that need a service (`WEBSERVICE`, `RTD`, `STOCKHISTORY`,
   `TRANSLATE`, `IMAGE`, `PY`, the `CUBE` functions and others) fetch nothing.
-  Recalculating gives them an error value unless `spreadsheet.WithServices`
-  answers them.
+  `spreadsheet.WithServices` can answer them. Otherwise recalculating keeps the
+  value a cell already holds and lists the cell in `Recalculation.Kept`; a cell
+  without a value gets an error value.
 - Data connections, Power Query, DAX and Solver are not executed. Their parts
   are kept.
 - External references use the values stored in the file unless

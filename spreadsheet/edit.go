@@ -522,11 +522,48 @@ func (s *Sheet) shiftCells(e shift) {
 				if id := r.formulaAt(j); id != 0 {
 					f := d.formula(id)
 					f.ref = g.stored()
+					if f.kind == DataTableFormula {
+						f.attrs = e.inputs(f.attrs)
+					}
 					r.setFormula(j, d.intern(f))
 				}
 			}
 		}
 	}
+}
+
+// inputs moves the input cells named by the attributes of a data table's
+// formula, which are on its own sheet, and marks as deleted those that were
+// (ECMA-376 Part 1, 18.3.1.40, del1 and del2).
+func (e shift) inputs(attrs string) string {
+	var out []byte
+	var deleted []string
+	rawAttrs([]byte("<f"+attrs+">"), func(name, value, whole []byte) {
+		if n := string(name); n == "r1" || n == "r2" {
+			if r, err := ParseRef(unescape(value)); err == nil && !hasTrue(attrs, "del"+n[1:]) {
+				if to, ok := e.ref(r); ok {
+					out = append(append(append(out, ' '), n+`="`...), to.String()+`"`...)
+					return
+				}
+				deleted = append(deleted, "del"+n[1:])
+			}
+		}
+		out = append(out, whole...)
+	})
+	s := string(out)
+	for _, name := range deleted {
+		s = dropAttrs(s, name) + " " + name + `="1"`
+	}
+	return s
+}
+
+// hasTrue reports whether the attributes hold name with a true value.
+func hasTrue(attrs, name string) bool {
+	found := false
+	rawAttrs([]byte("<f"+attrs+">"), func(n, value, _ []byte) {
+		found = found || string(n) == name && isTrue(unescape(value))
+	})
+	return found
 }
 
 // shiftList moves the ranges of a space-separated list.

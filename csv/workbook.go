@@ -164,9 +164,15 @@ func read(r io.Reader, check *stop.Check, opts []Option) (*spreadsheet.Workbook,
 	return wb, loss, nil
 }
 
-// WriteSheet writes the cells of a worksheet, from A1 to the last used row and
-// column, one record per row. A formula cell gives its stored value. It
-// reports what delimited text cannot hold.
+// WriteSheet writes a worksheet from A1 to the last used row and column, one
+// record per row and, as Excel does, every record with the same number of
+// fields: empty rows are written too, and a cell that has only formatting
+// counts as used. A formula cell gives its stored value. It reports what
+// delimited text cannot hold.
+//
+// A used range of more fields than the MaxCells limit of [WithLimits] is a
+// [diag.LimitError], with nothing written: two cells far apart make a large
+// file.
 func WriteSheet(w io.Writer, s *spreadsheet.Sheet, opts ...Option) (*diag.LossReport, error) {
 	return WriteSheetContext(context.Background(), w, s, opts...)
 }
@@ -191,7 +197,27 @@ func WriteSheetContext(ctx context.Context, w io.Writer, s *spreadsheet.Sheet, o
 	out := NewWriter(w, opts...)
 	o := numfmt.Options{DateSystem: wb.DateSystem(), Locale: c.values.Locale, GeneralWidth: 20}
 	formats := map[int]*numfmt.Format{}
+	lastRow, width := 0, 0
+	for cell := range s.Cells() {
+		if err := check.Step(); err != nil {
+			return nil, err
+		}
+		if at := cell.Ref(); used(cell) {
+			lastRow, width = max(lastRow, at.Row), max(width, at.Column)
+		}
+	}
+	if limit := c.lim.WithDefaults().MaxCells; width > 0 && lastRow > limit/width {
+		return nil, limits.Exceeded("MaxCells", int64(limit), diag.Location{Sheet: s.Name()})
+	}
 	row, col := 1, 1
+	// endRecord gives the record the fields that no cell gave and ends it.
+	endRecord := func() {
+		for ; col <= width; col++ {
+			out.Text("")
+		}
+		out.EndRecord()
+		row, col = row+1, 1
+	}
 	for cell := range s.Cells() {
 		if err := check.Step(); err != nil {
 			return nil, err
@@ -221,8 +247,10 @@ func WriteSheetContext(ctx context.Context, w io.Writer, s *spreadsheet.Sheet, o
 		}
 		at := cell.Ref()
 		for row < at.Row {
-			out.EndRecord()
-			row, col = row+1, 1
+			if err := check.Step(); err != nil {
+				return nil, err
+			}
+			endRecord()
 		}
 		// The fields before this one that no cell gave.
 		for col < at.Column {
@@ -258,8 +286,11 @@ func WriteSheetContext(ctx context.Context, w io.Writer, s *spreadsheet.Sheet, o
 			out.Text(v.Text)
 		}
 	}
-	if col > 1 {
-		out.EndRecord()
+	for row <= lastRow {
+		if err := check.Step(); err != nil {
+			return nil, err
+		}
+		endRecord()
 	}
 	for range len(s.MergedCells()) {
 		lose("loss.merged-cells", "merged ranges are not kept")
@@ -279,6 +310,15 @@ func WriteSheetContext(ctx context.Context, w io.Writer, s *spreadsheet.Sheet, o
 		}
 	}
 	return loss, out.Flush()
+}
+
+// used reports whether a cell is part of the sheet's used range.
+func used(c spreadsheet.Cell) bool {
+	if c.StyleIndex() != 0 || c.Value().Type != spreadsheet.Empty {
+		return true
+	}
+	_, formula := c.Formula()
+	return formula
 }
 
 // firstSheet returns the first visible worksheet, or nil.

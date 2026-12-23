@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
@@ -97,4 +98,31 @@ func ExampleWithExternalWorkbooks() {
 	did, err := wb.Recalculate(spreadsheet.WithExternalWorkbooks(open))
 	fmt.Println(did.Formulas, len(wb.ExternalLinks()), err)
 	// Output: 0 0 <nil>
+}
+
+// A function that needs a service keeps the stored result when nothing answers
+// it.
+func ExampleKeptResult() {
+	wb := spreadsheet.New()
+	sheet := wb.Sheet("Sheet1")
+	sheet.Cell("A1").SetFormula(`WEBSERVICE("https://example.com/rate")`)
+	if _, err := wb.Recalculate(spreadsheet.WithServices(fixed{})); err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	did, err := wb.Recalculate(spreadsheet.Full())
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(sheet.Cell("A1").DisplayText(), did.Kept)
+	// Output: 1.25 [{Sheet1!A1 WEBSERVICE}]
+}
+
+// fixed answers every service with the same number.
+type fixed struct{}
+
+func (fixed) Service(calc.Cell, string, []calc.Value) (calc.Value, bool) {
+	return calc.NumberValue(1.25), true
 }

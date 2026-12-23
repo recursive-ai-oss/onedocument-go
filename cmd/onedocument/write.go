@@ -613,15 +613,26 @@ func recalcCommand(c *invocation, set *flag.FlagSet) func([]string) error {
 		if result.Unsettled {
 			c.warnf("%s: the calculation did not settle", in)
 		}
+		for _, k := range result.Kept {
+			c.warnf("%s: %s kept its stored value: %s needs a service", in, k.Cell, k.Function)
+		}
 		if c.json {
 			cycles := result.Circular
 			if cycles == nil {
 				cycles = [][]string{}
 			}
-			return c.printJSON(map[string]any{
+			out := map[string]any{
 				"formulas": result.Formulas, "evaluated": result.Evaluated, "circular": len(cycles),
 				"cycles": cycles, "settled": !result.Unsettled,
-			})
+			}
+			if len(result.Kept) > 0 {
+				kept := []string{}
+				for _, k := range result.Kept {
+					kept = append(kept, k.Cell)
+				}
+				out["kept"] = kept
+			}
+			return c.printJSON(out)
 		}
 		return nil
 	}

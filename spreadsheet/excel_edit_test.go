@@ -122,8 +122,20 @@ func TestEditsAsExcel(t *testing.T) {
 	if err := d.Cell("B2").SetDataTableFormula(rng("B2:B4"), spreadsheet.Ref{}, h1); err != nil {
 		t.Fatal(err)
 	}
+	if err := d.InsertRows(1, 1); err != nil {
+		t.Fatal(err)
+	}
+	if f, _ := d.Cell("B3").Formula(); f.ColumnInput.String() != "H2" {
+		t.Errorf("the input cell did not move: %v", f.ColumnInput)
+	}
+	if err := d.DeleteRows(1, 1); err != nil {
+		t.Fatal(err)
+	}
 	if err := d.DeleteColumns(8, 1); err != nil {
 		t.Fatal(err)
+	}
+	if f, _ := reopen(t, w).Sheet("What if").Cell("B2").Formula(); f.ColumnInput != (spreadsheet.Ref{}) {
+		t.Errorf("the deleted input cell is still named: %v", f.ColumnInput)
 	}
 	if _, err := w.Recalculate(); err != nil {
 		t.Fatal(err)

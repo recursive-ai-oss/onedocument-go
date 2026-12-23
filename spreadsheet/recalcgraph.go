@@ -69,6 +69,7 @@ type dataTable struct {
 	ref         Range
 	r1, r2      Ref
 	twoD, byRow bool
+	deleted     bool // an input cell was deleted: the results are #REF!
 }
 
 type graph struct {
@@ -451,7 +452,8 @@ func (b *builder) dataTable(sheet int32, at Ref, f formula) {
 			t.r2, _ = ParseRef(v)
 		}
 	})
-	if !t.r1.Valid() || t.twoD && !t.r2.Valid() {
+	t.deleted = hasTrue(f.attrs, "del1") || t.twoD && hasTrue(f.attrs, "del2")
+	if !t.deleted && (!t.r1.Valid() || t.twoD && !t.r2.Valid()) {
 		b.w.log.Add(diag.Defect{Code: "calc.data-table", Severity: diag.Dropped,
 			Message:  "a data table without its input cell keeps its values",
 			Location: diag.Location{Sheet: b.sheets[sheet], Cell: at.String()}})
