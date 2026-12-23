@@ -45,6 +45,47 @@ func (d *Document) LayoutSettings() LayoutSettings {
 	return s
 }
 
+// FontDescription is what the font table says about a font the document names
+// (ECMA-376 Part 1, 17.8.3).
+type FontDescription struct {
+	Family string
+	// Class is the w:family value: "roman", "swiss", "modern", "script",
+	// "decorative", "auto" or "".
+	Class string
+	// Panose is the PANOSE number as stored, or "".
+	Panose string
+}
+
+// maxFontDescriptions bounds the fonts described.
+const maxFontDescriptions = 4096
+
+// FontDescriptions returns the fonts of the font table, in its order, at most
+// 4096 of them.
+func (d *Document) FontDescriptions() []FontDescription {
+	root := d.root(d.related("fontTable"), "fonts")
+	if root.IsZero() {
+		return nil
+	}
+	var out []FontDescription
+	for font := range kids(root) {
+		if !isW(font, "font") || len(out) >= maxFontDescriptions {
+			continue
+		}
+		f := FontDescription{}
+		f.Family, _ = font.Attr(font.NamespaceURI(), "name")
+		for c := range kids(font) {
+			switch wName(c) {
+			case "family":
+				f.Class, _ = c.Attr(c.NamespaceURI(), "val")
+			case "panose1":
+				f.Panose, _ = c.Attr(c.NamespaceURI(), "val")
+			}
+		}
+		out = append(out, f)
+	}
+	return out
+}
+
 // EmbeddedFont is a font stored in the document.
 type EmbeddedFont struct {
 	// Family is the name the document uses for it.

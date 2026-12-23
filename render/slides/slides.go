@@ -13,6 +13,7 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/embedfonts"
 	"recursiveai.org/go/onedocument/layout"
 	slidelayout "recursiveai.org/go/onedocument/layout/slides"
 	"recursiveai.org/go/onedocument/markup"
@@ -58,7 +59,13 @@ func PaintContext(ctx context.Context, p *presentation.Presentation, options ...
 		return nil, diag.NewError(diag.ErrInvalid, "render.option", diag.Location{},
 			"a handout page holds 1, 2, 3, 4, 6 or 9 slides")
 	}
-	settings := []slidelayout.Option{slidelayout.WithFonts(c.Fonts), slidelayout.WithMaxPages(c.MaxPages),
+	// The fonts the presentation embeds draw its charts and diagrams too.
+	refused := false
+	if !c.NoEmbeddedFonts {
+		c.Fonts, refused = embedfonts.PreferSlides(p, c.Fonts)
+		options = append(slices.Clip(options), render.WithFonts(c.Fonts))
+	}
+	settings := []slidelayout.Option{slidelayout.WithoutEmbeddedFonts(), slidelayout.WithFonts(c.Fonts), slidelayout.WithMaxPages(c.MaxPages),
 		slidelayout.WithAutofit(c.Autofit), slidelayout.WithTime(c.Time), slidelayout.WithDiagrams(c.Diagrams)}
 	if c.Hidden {
 		settings = append(settings, slidelayout.WithHiddenSlides())
@@ -69,6 +76,10 @@ func PaintContext(ctx context.Context, p *presentation.Presentation, options ...
 	}
 	b := &builder{p: render.NewPainter(ctx, options...), pres: p, charts: render.Charts(p.Package()),
 		setter: c.Fonts.Setter(), numbers: map[*presentation.Slide]int{}}
+	b.p.ReportLayout(laid.Notes, laid.Substitutions)
+	if refused {
+		b.p.Report(render.EmbeddedFontRefused)
+	}
 	title, language := "", ""
 	if props, err := p.Properties(); err == nil {
 		title, _ = props.Get(docprops.Title)

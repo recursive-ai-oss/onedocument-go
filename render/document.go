@@ -35,6 +35,10 @@ const (
 	// MetafileRasterised is a metafile that needs a raster operation and was
 	// drawn as a bitmap.
 	MetafileRasterised Condition = "metafile-rasterised"
+	// MetafileApproximated is a metafile that needs what vectors cannot
+	// express and was drawn as vectors all the same, as
+	// [MetafileOptions.NoRasterFallback] asks.
+	MetafileApproximated Condition = "metafile-approximated"
 	// MetafileFont is a font a metafile names that is not in the set.
 	MetafileFont Condition = "metafile-font"
 	// PictureDamaged is a picture that cannot be decoded and is left out.
@@ -48,6 +52,16 @@ const (
 	// keep it from being used.
 	EmbeddedFontRefused Condition = "embedded-font-refused"
 )
+
+// Dropped reports a condition under which something was left out. Under the
+// others it was drawn, but not quite as the file has it.
+func (c Condition) Dropped() bool {
+	switch c {
+	case MetafileDamaged, MetafileDiagnostic, PictureDamaged, PictureMissing, ContentSkipped:
+		return true
+	}
+	return false
+}
 
 // Page is one painted page: a page of a Word document or a slide.
 type Page struct {
@@ -72,9 +86,16 @@ type Document struct {
 	Title, Language string
 	// Report counts what was painted.
 	Report Report
-	// Diagrams says how each SmartArt diagram that was painted was made, in
+	// Diagrams says how each SmartArt diagram that was painted was made, once
+	// for each frame, in
 	// the order of painting.
 	Diagrams []DiagramReport
+	// Substitutions are the families the layout of the pages did not find,
+	// sorted by the name asked for, and Notes the codes, sorted, of what it
+	// left out or approximated, such as "layout.valign-both". Both are of all
+	// pages painted.
+	Substitutions []layout.Substitution
+	Notes         []string
 
 	images []pixels
 	// localLinks is what [WithLocalLinks] asked for.

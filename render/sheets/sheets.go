@@ -52,6 +52,7 @@ func PaintContext(ctx context.Context, w *spreadsheet.Workbook, options ...rende
 	}
 	b := &builder{p: render.NewPainter(ctx, options...), config: c, sheets: map[*spreadsheet.Sheet]*sheet{},
 		objects: render.Objects{Drawing: w.DrawingResolver(), Charts: render.Charts(w.Package()), Package: w.Package()}}
+	b.p.ReportLayout(laid.Notes, laid.Substitutions)
 	title, language := "", ""
 	if props, err := w.Properties(); err == nil {
 		title, _ = props.Get(docprops.Title)

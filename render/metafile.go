@@ -16,7 +16,11 @@ import (
 // metafile plays an EMF or WMF picture into dst as vectors ([MS-EMF],
 // [MS-WMF], [MS-EMFPLUS]).
 func (p *Painter) metafile(data []byte, dst onerender.Rect) {
-	doc, err := metafile.ParseContext(p.ctx, data)
+	var parse []metafile.Option
+	if n := p.cfg.Metafiles.MaxRecords; n > 0 {
+		parse = append(parse, metafile.WithLimits(metafile.Limits{MaxRecords: n}))
+	}
+	doc, err := metafile.ParseContext(p.ctx, data, parse...)
 	if err != nil {
 		p.Report(MetafileDamaged)
 		return
@@ -36,8 +40,11 @@ func (p *Painter) metafile(data []byte, dst onerender.Rect) {
 		}
 	}
 	if needsPixels(doc) {
-		p.rasterised(doc, dst)
-		return
+		if !p.cfg.Metafiles.NoRasterFallback {
+			p.rasterised(doc, dst)
+			return
+		}
+		p.Report(MetafileApproximated)
 	}
 	play := &player{p: p, transform: oneimage.TranslationMatrix(0, 0)}
 	// base takes device units to the page. oneimage composes from the left.
@@ -55,12 +62,17 @@ func (p *Painter) metafile(data []byte, dst onerender.Rect) {
 
 const maxMetafileItems = 500_000
 
-// needsPixels reports a metafile whose result depends on the pixels under what
-// it draws, which vectors cannot express.
+// needsPixels reports a metafile that vectors cannot express: its result
+// depends on the pixels under what it draws, or it clips to a union or an
+// exclusive or of shapes.
 func needsPixels(doc *metafile.Document) bool {
 	mixes := func(m metafile.MixMode) bool { return m != 0 && m != metafile.MixCopyPen && m != metafile.MixNop }
 	for _, c := range doc.Commands() {
 		switch c := c.(type) {
+		case metafile.Clip:
+			if c.Mode == metafile.ClipUnion || c.Mode == metafile.ClipXor {
+				return true
+			}
 		case metafile.FillPath:
 			if mixes(c.Mix) {
 				return true
@@ -94,7 +106,15 @@ func (p *Painter) rasterised(doc *metafile.Document, dst onerender.Rect) {
 	if area := float64(dst.W * dst.H); area*k*k > 16<<20 {
 		k = math.Sqrt((16 << 20) / area)
 	}
-	w, h := max(1, int(dst.W*k)), max(1, int(dst.H*k))
+	side := p.cfg.Metafiles.MaxRasterSide
+	if side <= 0 {
+		side = 4096
+	}
+	if long := float64(max(dst.W, dst.H)); long*k > float64(side) {
+		k = float64(side) / long
+	}
+	// The small addition keeps a side that is bounded at the bound.
+	w, h := max(1, int(float64(float64(dst.W)*k)+1e-6)), max(1, int(float64(float64(dst.H)*k)+1e-6))
 	if w > p.budget/h {
 		return
 	}
@@ -314,6 +334,10 @@ func (m *player) clip(c metafile.Clip) {
 		b.append(k.path)
 		k = clip{b.Path, onerender.FillEvenOdd}
 	case metafile.ClipIntersect:
+	case metafile.ClipUnion, metafile.ClipXor:
+		// Only without the raster fallback: the new shape replaces the clip.
+		m.clips = []clip{k}
+		return
 	default:
 		m.p.Report(MetafileDiagnostic)
 		return

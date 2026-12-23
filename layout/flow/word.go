@@ -82,6 +82,13 @@ func LayoutContext(ctx context.Context, d *document.Document, options ...Option)
 	if !c.noEmbedded {
 		c.fonts, refused = embedfonts.Prefer(d, c.fonts)
 	}
+	if described := d.FontDescriptions(); len(described) > 0 {
+		hints := make([]layout.FontHint, len(described))
+		for i, f := range described {
+			hints[i] = layout.FontHint{Family: f.Family, Class: f.Class, Panose: f.Panose}
+		}
+		c.fonts = c.fonts.WithHints(hints...)
+	}
 	an := &analysis{update: c.update || d.Settings().UpdateFields, fields: fieldhook.New(d, c.env)}
 	if err := an.read(d); err != nil {
 		return nil, err

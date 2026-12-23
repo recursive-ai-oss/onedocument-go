@@ -83,10 +83,7 @@ func TestAutofit(t *testing.T) {
 			t.Errorf("anchor %s: box %v, text of %v pt ending at %v", anchor, b, size.Points(), last.Points())
 		}
 	}
-	if b, _, _ := fitted(t, grow, "t", "short"); b.Height != layout.Pt(40) {
-		t.Errorf("a stored height that holds the text: %v pt", b.Height.Points())
-	}
-	if b, _, _ := fitted(t, grow, "t", "short", slides.WithAutofit(layout.AutofitComputed)); b.Height >= layout.Pt(40) {
+	if b, _, _ := fitted(t, grow, "t", "short"); b.Height >= layout.Pt(40) {
 		t.Errorf("computed: %v pt", b.Height.Points())
 	}
 	if b, _, _ := fitted(t, grow, "t", long, slides.WithAutofit(layout.AutofitStored)); b.Height != layout.Pt(40) {

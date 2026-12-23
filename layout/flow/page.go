@@ -263,6 +263,7 @@ func (f *flow) startSection(sec *section) {
 				f.y = max(f.y, f.regionMax)
 				f.regionTop, f.regionMax = f.y, f.y
 				f.left = f.marginLeft(sec, f.page.Number)
+				f.startRegion()
 				f.restartLines("newSection")
 				return
 			}
@@ -390,9 +391,8 @@ func (f *flow) startPage(printed int, first, blank bool) {
 	}
 	bodyBottom = max(bodyBottom, bodyTop)
 	p.Content = layout.Rect{X: f.left, Y: bodyTop, Width: sec.textW, Height: bodyBottom - bodyTop}
-	for _, c := range sec.cols {
-		p.Columns = append(p.Columns, Column{f.left + c.X, c.Width})
-	}
+	p.Columns = f.columns(sec)
+	p.Regions = []Region{{Top: bodyTop, Bottom: bodyBottom, Columns: p.Columns}}
 	f.fills = [layers][]layout.Fill{}
 	f.y, f.regionTop, f.regionMax, f.bottom = bodyTop, bodyTop, bodyTop, bodyBottom
 	f.col, f.atTop = 0, true
@@ -408,6 +408,33 @@ func (f *flow) story(s *document.Story, width layout.Length) *story {
 		f.err = err
 	}
 	return st
+}
+
+// columns are those of a section on the current page.
+func (f *flow) columns(sec *section) []Column {
+	var out []Column
+	for _, c := range sec.cols {
+		out = append(out, Column{f.left + c.X, c.Width})
+	}
+	return out
+}
+
+// startRegion notes that the columns of the current section begin at f.y.
+func (f *flow) startRegion() {
+	n := len(f.page.Regions)
+	if n == 0 {
+		return
+	}
+	last, cols := &f.page.Regions[n-1], f.columns(f.sec)
+	switch {
+	case slices.Equal(last.Columns, cols):
+	case last.Top == f.y:
+		last.Columns = cols
+	default:
+		bottom := last.Bottom
+		last.Bottom = f.y
+		f.page.Regions = append(f.page.Regions, Region{Top: f.y, Bottom: bottom, Columns: cols})
+	}
 }
 
 // endRegion draws what belongs to the columns that are being left.
@@ -454,6 +481,10 @@ func (f *flow) closePage() {
 		}
 		for _, t := range p.Tables {
 			moveTable(t, down)
+		}
+		for i := 1; i < len(p.Regions); i++ {
+			p.Regions[i-1].Bottom += down
+			p.Regions[i].Top += down
 		}
 		for _, o := range p.Floats {
 			if o.inText {

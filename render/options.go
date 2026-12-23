@@ -28,7 +28,8 @@ type Config struct {
 	PerPage int
 	// UpdateFields computes the fields of a Word document.
 	UpdateFields bool
-	// NoEmbeddedFonts leaves the fonts a document embeds unused.
+	// NoEmbeddedFonts leaves the fonts a document or presentation embeds
+	// unused.
 	NoEmbeddedFonts bool
 	// Autofit is how the text of slides is fitted to its shapes.
 	Autofit layout.Autofit
@@ -49,6 +50,8 @@ type Config struct {
 	ObjectPlaceholders bool
 	// ObjectPainter is called for each object of a sheet.
 	ObjectPainter func(SheetObject)
+	// Metafiles says how EMF and WMF pictures are drawn.
+	Metafiles MetafileOptions
 }
 
 // Option configures painting.
@@ -74,7 +77,8 @@ func NewConfig(options ...Option) Config {
 	return c
 }
 
-// WithoutEmbeddedFonts leaves the fonts a Word document embeds unused.
+// WithoutEmbeddedFonts leaves the fonts a Word document or a presentation
+// embeds unused.
 // Without it each serves its own family before the fonts of [WithFonts], unless
 // its embedding rights forbid that, which painting reports as
 // [EmbeddedFontRefused].
@@ -127,6 +131,25 @@ func WithObjectPlaceholders() Option { return option(func(c *Config) { c.ObjectP
 func WithObjectPainter(paint func(SheetObject)) Option {
 	return option(func(c *Config) { c.ObjectPainter = paint })
 }
+
+// MetafileOptions bound and steer the drawing of EMF and WMF pictures. The
+// zero value is the default.
+type MetafileOptions struct {
+	// MaxRecords is the most records a metafile may have; one with more is
+	// damaged. Zero or less means 4 million.
+	MaxRecords int
+	// NoRasterFallback draws as vectors also a metafile that needs what
+	// vectors cannot express, such as a raster operation or a union of clip
+	// regions, which is otherwise drawn whole as a bitmap: an operation then
+	// copies and a union replaces the clip ([MetafileApproximated]).
+	NoRasterFallback bool
+	// MaxRasterSide bounds the longer side of that bitmap, in pixels. Zero or
+	// less means 4096.
+	MaxRasterSide int
+}
+
+// WithMetafiles sets how EMF and WMF pictures are drawn.
+func WithMetafiles(o MetafileOptions) Option { return option(func(c *Config) { c.Metafiles = o }) }
 
 // WithFonts sets the fonts to draw with. Painting fails on text without one.
 func WithFonts(f *layout.Fonts) Option { return option(func(c *Config) { c.Fonts = f }) }

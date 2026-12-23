@@ -7,7 +7,7 @@ import (
 
 // DiagramReport says how one SmartArt diagram on a painted page was made.
 type DiagramReport struct {
-	// Page is the page it is on, counted from 0 among those painted, before
+	// Page is the first page it is on, counted from 0 among those painted, before
 	// [Document.Select].
 	Page int
 	// Name is the name of the frame that holds the diagram, "" when it has none.
@@ -25,11 +25,13 @@ type DiagramReport struct {
 const maxDiagramReports = 10_000
 
 // ReportDiagram records how the diagram of a frame was made, on the page added
-// last. A nil result is one that could not be read.
+// last. A frame painted again, on another page, is not recorded again. A nil
+// result is one that could not be read.
 func (p *Painter) ReportDiagram(frame markup.Node, result *smartart.Result) {
-	if len(p.doc.Diagrams) >= maxDiagramReports {
+	if len(p.doc.Diagrams) >= maxDiagramReports || p.reported[frame] {
 		return
 	}
+	p.reported[frame] = true
 	r := DiagramReport{Page: max(0, len(p.doc.Pages)-1), Name: frameName(frame)}
 	if result != nil {
 		r.Source, r.Reason, r.Shapes = result.Source, result.Reason, len(result.Shapes)

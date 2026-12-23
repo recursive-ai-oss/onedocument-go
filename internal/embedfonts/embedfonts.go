@@ -1,4 +1,4 @@
-// Package embedfonts puts the fonts a document embeds in front of a font set.
+// Package embedfonts puts the fonts a document or presentation embeds in front of a font set.
 package embedfonts
 
 import (
@@ -6,6 +6,7 @@ import (
 
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/layout"
+	"recursiveai.org/go/onedocument/presentation"
 	"recursiveai.org/go/onefont"
 )
 
@@ -19,14 +20,31 @@ const maxFaces = 256
 func Prefer(d *document.Document, f *layout.Fonts) (set *layout.Fonts, refused bool) {
 	var faces []layout.FontFace
 	for _, e := range d.EmbeddedFonts() {
+		faces = append(faces, layout.FontFace{Data: e.Data, Family: e.Family, Bold: e.Bold, Italic: e.Italic})
+	}
+	return prefer(faces, f)
+}
+
+// PreferSlides is [Prefer] for the fonts a presentation embeds.
+func PreferSlides(p *presentation.Presentation, f *layout.Fonts) (set *layout.Fonts, refused bool) {
+	var faces []layout.FontFace
+	for _, e := range p.EmbeddedFonts() {
+		faces = append(faces, layout.FontFace{Data: e.Data, Family: e.Family, Bold: e.Bold, Italic: e.Italic})
+	}
+	return prefer(faces, f)
+}
+
+func prefer(all []layout.FontFace, f *layout.Fonts) (set *layout.Fonts, refused bool) {
+	var faces []layout.FontFace
+	for _, face := range all {
 		if len(faces) == maxFaces {
 			break
 		}
-		if !permitted(e.Data) {
+		if !permitted(face.Data) {
 			refused = true
 			continue
 		}
-		faces = append(faces, layout.FontFace{Data: e.Data, Family: e.Family, Bold: e.Bold, Italic: e.Italic})
+		faces = append(faces, face)
 	}
 	if faces == nil {
 		return f, refused

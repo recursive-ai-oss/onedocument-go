@@ -101,8 +101,8 @@ func (b *builder) shrink(obj *Object, text *presentation.Text, turn bool) error 
 }
 
 // resize makes the box as tall as the text and the insets need, keeping the
-// edge or centre the text is anchored to. With the stored height first it only
-// grows, and only for an overflow of more than a point.
+// edge or centre the text is anchored to. With the stored height first it is
+// left alone where it is within a point of that.
 func (b *builder) resize(obj *Object, text presentation.Text, mode layout.Autofit) error {
 	area := b.textArea(obj)
 	inner := inset(area, text.Body)
@@ -110,7 +110,7 @@ func (b *builder) resize(obj *Object, text presentation.Text, mode layout.Autofi
 	if err != nil {
 		return err
 	}
-	if mode == layout.AutofitStoredFirst && tall <= inner.Height+layout.Point {
+	if mode == layout.AutofitStoredFirst && tall <= inner.Height+layout.Point && tall >= inner.Height-layout.Point {
 		return nil
 	}
 	// What the geometry leaves to text is a share of the box.

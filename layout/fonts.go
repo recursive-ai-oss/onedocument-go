@@ -94,6 +94,9 @@ func (e *fontEntry) get() *onefont.Face {
 type Fonts struct {
 	entries  []*fontEntry
 	fallback []*fontEntry
+	provider *provided
+	// hints maps a family, in lower case, to the kind of its design.
+	hints map[string]string
 }
 
 // NewFonts returns an empty set.
@@ -242,7 +245,7 @@ func (f *Fonts) Preferring(faces ...FontFace) *Fonts {
 			first = append(first, got[0])
 		}
 	}
-	return &Fonts{entries: append(first, f.entries...), fallback: f.fallback}
+	return &Fonts{entries: append(first, f.entries...), fallback: f.fallback, provider: f.provider, hints: f.hints}
 }
 
 // standIns iterates over the fonts in the order they stand in for a family or
@@ -261,12 +264,21 @@ func standIns(entries []*fontEntry) iter.Seq[*fontEntry] {
 
 // find returns the face of a family that is closest in weight and slant.
 func (f *Fonts) find(family string, bold, italic bool) *fontEntry {
+	var named []*fontEntry
+	for _, e := range f.entries {
+		if strings.EqualFold(e.family, family) {
+			named = append(named, e)
+		}
+	}
+	return closest(named, bold, italic)
+}
+
+// closest returns the usable face of those given that is closest in weight and
+// slant.
+func closest(faces []*fontEntry, bold, italic bool) *fontEntry {
 	var best *fontEntry
 	score := -1
-	for _, e := range f.entries {
-		if !strings.EqualFold(e.family, family) {
-			continue
-		}
+	for _, e := range faces {
 		s := 0
 		if e.bold == bold {
 			s += 2
@@ -284,7 +296,13 @@ func (f *Fonts) find(family string, bold, italic bool) *fontEntry {
 // match resolves a requested family. The entry is nil only for a set without a
 // usable font.
 func (f *Fonts) match(family string, bold, italic bool) (*fontEntry, SubstitutionKind) {
-	if e := f.find(family, bold, italic); e != nil {
+	e := f.find(family, bold, italic)
+	if f.provider != nil && (e == nil || !e.own) {
+		if p := f.provider.entry(family, bold, italic); p != nil {
+			return p, Exact
+		}
+	}
+	if e != nil {
 		return e, Exact
 	}
 	key := strings.ToLower(family)
@@ -296,6 +314,11 @@ func (f *Fonts) match(family string, bold, italic bool) (*fontEntry, Substitutio
 	if s, ok := approximate[key]; ok {
 		if e := f.find(s, bold, italic); e != nil {
 			return e, Approximate
+		}
+	}
+	for _, s := range kindStandIns[f.hints[key]] {
+		if e := f.find(s, bold, italic); e != nil {
+			return e, Generic
 		}
 	}
 	for e := range standIns(f.entries) {

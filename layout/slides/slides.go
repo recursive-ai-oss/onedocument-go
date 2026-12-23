@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/embedfonts"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/presentation"
 	"recursiveai.org/go/onedocument/smartart"
@@ -37,6 +38,7 @@ type config struct {
 	autofit  layout.Autofit
 	now      time.Time
 	diagrams smartart.Regeneration
+	noEmbed  bool
 }
 
 // Option configures [Layout].
@@ -48,6 +50,12 @@ func (o option) apply(c *config) { o(c) }
 
 // WithFonts sets the fonts to draw with. Layout fails on text without a font.
 func WithFonts(f *layout.Fonts) Option { return option(func(c *config) { c.fonts = f }) }
+
+// WithoutEmbeddedFonts leaves the fonts the presentation embeds unused.
+// Without it each serves its own family before the fonts of [WithFonts], unless
+// its embedding rights forbid that, which is noted as
+// "layout.embedded-font-restricted".
+func WithoutEmbeddedFonts() Option { return option(func(c *config) { c.noEmbed = true }) }
 
 // WithMaxPages stops after n slides and notes that it did; zero or less means
 // [DefaultMaxPages].
@@ -106,9 +114,16 @@ func LayoutContext(ctx context.Context, p *presentation.Presentation, options ..
 	if p == nil {
 		return nil, errors.New("slides: nil presentation")
 	}
+	refused := false
+	if !c.noEmbed {
+		c.fonts, refused = embedfonts.PreferSlides(p, c.fonts)
+	}
 	b := &builder{
 		ctx: ctx, p: p, fonts: c.fonts, setter: c.fonts.Setter(), config: c,
 		notes: map[string]bool{}, subs: map[string]layout.Substitution{},
+	}
+	if refused {
+		b.note("layout.embedded-font-restricted")
 	}
 	res := &Result{}
 	size := p.SlideSize()

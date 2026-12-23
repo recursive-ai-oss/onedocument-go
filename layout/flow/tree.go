@@ -46,6 +46,11 @@ type Page struct {
 	Columns []Column
 	// Section is the index of that section.
 	Section int
+	// Regions are the stretches of the body that have one column setting, top
+	// to bottom: more than one where a continuous section changes the columns
+	// on the page (ECMA-376 Part 1, 17.6.4). The last reaches the bottom of
+	// Content.
+	Regions []Region
 
 	// Header, Body and Footer are the lines of each story outside tables, in
 	// reading order.
@@ -89,6 +94,12 @@ type Float struct {
 
 	// inText reports an object placed from the text, which moves with it.
 	inText bool
+}
+
+// Region is a stretch of the body of a page with one column setting.
+type Region struct {
+	Top, Bottom layout.Length
+	Columns     []Column
 }
 
 // Column is one column of text.

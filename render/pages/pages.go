@@ -122,6 +122,7 @@ func paint(ctx context.Context, d *document.Document, options []render.Option) (
 		return nil, err
 	}
 	b.inlineText = laid.InlineText
+	b.p.ReportLayout(laid.Notes, laid.Substitutions)
 	// A streamed page has been painted, and is empty.
 	for _, page := range laid.Pages[b.painted:] {
 		if err := ctx.Err(); err != nil {

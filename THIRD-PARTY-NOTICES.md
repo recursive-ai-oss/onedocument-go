@@ -127,3 +127,9 @@ Source: <https://www.unicode.org/Public/MAPPINGS/VENDORS/>
 > not be used in advertising or otherwise to promote the sale, use or other
 > dealings in these Data Files or Software without prior written
 > authorization of the copyright holder.
+
+## Noto Sans Black (test data)
+
+`internal/eot/testdata/noto-sans-black.fntdata` is a subset of Noto Sans Black
+as a presentation embedded it, under the SIL Open Font License 1.1. See
+`internal/eot/testdata/README.md`.

@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"math"
 	"slices"
+	"strings"
 
 	"recursiveai.org/go/onefont"
 	"recursiveai.org/go/onerender"
@@ -15,6 +16,7 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/layout"
+	"recursiveai.org/go/onedocument/markup"
 )
 
 // Painter builds a [Document] page by page. Things are painted in the order of
@@ -30,7 +32,9 @@ type Painter struct {
 	budget int // pixels still to be decoded
 	id     onerender.ItemID
 	found  map[Condition]bool
-	err    error
+	// reported are the diagram frames recorded already.
+	reported map[markup.Node]bool
+	err      error
 
 	owners map[any]uint32
 	// depth counts the elements of the structure that are open.
@@ -48,7 +52,7 @@ func NewPainter(ctx context.Context, options ...Option) *Painter {
 	c := NewConfig(options...)
 	return &Painter{ctx: ctx, cfg: c, doc: &Document{localLinks: c.LocalLinks}, setter: c.Fonts.Setter(),
 		faces: map[*onefont.Face]*onerender.FontFace{}, cache: map[pictureKey]*picture{},
-		budget: maxDocumentPixels, found: map[Condition]bool{},
+		budget: maxDocumentPixels, found: map[Condition]bool{}, reported: map[markup.Node]bool{},
 		owners: map[any]uint32{}, anchored: map[string]bool{}, stream: pagesink.PDFFrom(ctx)}
 }
 
@@ -70,6 +74,13 @@ func (p *Painter) NewID() onerender.ItemID { return p.next() }
 
 // Report records a condition.
 func (p *Painter) Report(c Condition) { p.found[c] = true }
+
+// ReportLayout records what the layout of the pages noted and which fonts it
+// substituted.
+func (p *Painter) ReportLayout(notes []string, substitutions []layout.Substitution) {
+	p.doc.Notes = append(p.doc.Notes, notes...)
+	p.doc.Substitutions = append(p.doc.Substitutions, substitutions...)
+}
 
 // Finish returns the document. It fails when the context ended or a page holds
 // more than a display list takes.
@@ -93,6 +104,10 @@ func (p *Painter) Finish() (*Document, error) {
 		p.doc.Conditions = append(p.doc.Conditions, c)
 	}
 	slices.Sort(p.doc.Conditions)
+	slices.Sort(p.doc.Notes)
+	p.doc.Notes = slices.Compact(p.doc.Notes)
+	slices.SortStableFunc(p.doc.Substitutions, func(a, b layout.Substitution) int { return strings.Compare(a.Requested, b.Requested) })
+	p.doc.Substitutions = slices.CompactFunc(p.doc.Substitutions, func(a, b layout.Substitution) bool { return a.Requested == b.Requested })
 	p.doc.Report.PageCount = len(p.doc.Pages)
 	return p.doc, nil
 }
