@@ -9,11 +9,7 @@ import (
 )
 
 func ExampleWrite() {
-	p, err := presentation.New()
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
+	p := presentation.New()
 	if _, err := p.AddSlide(p.Layout("Title Slide")); err != nil {
 		fmt.Println(err)
 		return

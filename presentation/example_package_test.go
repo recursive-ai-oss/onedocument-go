@@ -8,9 +8,9 @@ import (
 )
 
 func ExamplePresentation_InsertSlides() {
-	from, _ := presentation.New()
+	from := presentation.New()
 	s, _ := from.AddSlide(from.Layout("Title Slide"))
-	to, _ := presentation.New()
+	to := presentation.New()
 	added, err := to.InsertSlides([]*presentation.Slide{s}, -1, presentation.UseDestinationFormatting)
 	if err != nil {
 		log.Fatal(err)
@@ -20,7 +20,7 @@ func ExamplePresentation_InsertSlides() {
 }
 
 func ExampleShape_References() {
-	p, _ := presentation.New()
+	p := presentation.New()
 	s, _ := p.AddSlide(p.Layout("Title Slide"))
 	box, _ := s.AddTextBox(presentation.Rect{Width: 100, Height: 100}, "no links here")
 	refs, err := box.References()
@@ -32,7 +32,7 @@ func ExampleShape_References() {
 }
 
 func ExamplePresentation_Commit() {
-	p, _ := presentation.New()
+	p := presentation.New()
 	p.AddSlide(p.Layout("Title Slide"))
 	if err := p.Commit(); err != nil {
 		log.Fatal(err)

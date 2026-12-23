@@ -37,7 +37,9 @@ func (o option) apply(c *config) { o(c) }
 // WithLimits sets the resource limits; the default is the zero [diag.Limits].
 func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
 
-// Workbook is an open workbook.
+// Workbook is an open workbook. [New] and the Open functions make usable
+// values: the zero Workbook holds nothing, and saving it or adding to it is an
+// error matching [diag.ErrInvalid].
 type Workbook struct {
 	protection *officecrypt.Protection // what saves encrypt with, or nil
 

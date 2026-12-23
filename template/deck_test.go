@@ -16,10 +16,7 @@ import (
 // slides makes a presentation with a slide for each argument, which holds a
 // text box for each of its texts.
 func slides(t testing.TB, decks ...[]string) []byte {
-	p, err := presentation.New()
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := presentation.New()
 	for _, texts := range decks {
 		s, err := p.AddSlide(p.Layout("Blank"))
 		if err != nil {
@@ -187,10 +184,7 @@ func FuzzPresentation(f *testing.F) {
 		if len(a)+len(b) > 1000 {
 			return
 		}
-		p, err := presentation.New()
-		if err != nil {
-			t.Fatal(err)
-		}
+		p := presentation.New()
 		for _, text := range []string{a, b} {
 			s, err := p.AddSlide(p.Layout("Blank"))
 			if err != nil {
@@ -217,7 +211,7 @@ func FuzzPresentation(f *testing.F) {
 }
 
 func ExampleNew_presentation() {
-	p, _ := presentation.New()
+	p := presentation.New()
 	s, _ := p.AddSlide(p.Layout("Blank"))
 	s.AddTextBox(presentation.Rect{Width: 2000000, Height: 500000}, "{% for i in items scope=slide %}{{ i.name }}{% endfor %}")
 	var file, out bytes.Buffer

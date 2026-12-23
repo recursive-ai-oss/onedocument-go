@@ -9,10 +9,7 @@ import (
 )
 
 func ExampleWrite() {
-	p, err := presentation.New()
-	if err != nil {
-		panic(err)
-	}
+	p := presentation.New()
 	s, err := p.AddSlide(p.Layout("Title Only"))
 	if err != nil {
 		panic(err)

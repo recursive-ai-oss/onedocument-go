@@ -10,10 +10,7 @@ import (
 
 // FuzzOpen opens a presentation and resolves and edits everything in it.
 func FuzzOpen(f *testing.F) {
-	p, err := New()
-	if err != nil {
-		f.Fatal(err)
-	}
+	p := New()
 	s, _ := p.AddSlide(p.Layout("Title and Content"))
 	s.SetNotesText("notes")
 	s.AddComment(Comment{Author: "a", Text: "c"})
@@ -99,9 +96,7 @@ func FuzzOpen(f *testing.F) {
 				p.MoveSlide(c, 0)
 				p.AddSection("s", c)
 			}
-			if q, err := New(); err == nil {
-				q.ImportSlide(s, nil)
-			}
+			New().ImportSlide(s, nil)
 			if l := s.Layout(); l != nil {
 				p.AddSlide(l)
 			}

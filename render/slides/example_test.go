@@ -12,10 +12,7 @@ import (
 )
 
 func deck() (*presentation.Presentation, error) {
-	p, err := presentation.New()
-	if err != nil {
-		return nil, err
-	}
+	p := presentation.New()
 	s, err := p.AddSlide(p.Layout("Blank"))
 	if err != nil {
 		return nil, err

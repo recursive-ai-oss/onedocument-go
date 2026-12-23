@@ -667,12 +667,13 @@ func (t Table) SetFormat(p TableProperties) error {
 	return err
 }
 
-// SetStyle sets the table style by id or name. It fails with [diag.ErrInvalid]
-// if the document has no such table style.
+// SetStyle sets the table style by id or name. A built-in style the document
+// lacks is added, as by [Styles.AddBuiltIn]; any other name the document has no
+// table style for is an error matching [diag.ErrInvalid].
 func (t Table) SetStyle(idOrName string) error {
-	s, ok := t.d.Styles().find(idOrName, TableStyle)
-	if !ok {
-		return invalid("docx.style-not-found", "no table style "+idOrName)
+	s, err := t.d.Styles().named(idOrName, TableStyle)
+	if err != nil {
+		return err
 	}
 	return t.SetFormat(TableProperties{Style: Set(s.ID)})
 }

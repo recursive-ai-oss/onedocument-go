@@ -10,6 +10,10 @@
 // [Workbook.Recalculate] is called. [Workbook.Resolver] lets package calc
 // evaluate formulas against a workbook.
 //
+// Rows of a sheet are read into structs and written from them with [ReadFile],
+// [WriteFile], [RowsOf] and [Write]. The "col" tag of a field names its column
+// and may fix its position and number format; [RowBinder] describes it.
+//
 // Pivot tables are read, made with [Sheet.AddPivotTable], changed with
 // [PivotTable.SetLayout] and rebuilt from their sources with
 // [Workbook.RefreshPivotTables]; their cells are ordinary cells of the sheet.

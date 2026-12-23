@@ -197,10 +197,19 @@ func instruction(n markup.Node) string {
 	return n.Text()
 }
 
+// Hit is a match found in a document. From and To are the positions before its
+// first character and after its last, as [Document.AddBookmark],
+// [Document.AddComment] and the editing of a [Tracker] take them; both are the
+// zero Position for a match in a field code.
+type Hit struct {
+	textops.Hit
+	From, To Position
+}
+
 // Find returns the matches of q in the current text, in document order. A match
 // may cross runs, links and fields' results, never paragraphs. Deleted text is
 // not searched.
-func (d *Document) Find(q textops.Query, opts ...SearchOption) ([]textops.Hit, error) {
+func (d *Document) Find(q textops.Query, opts ...SearchOption) ([]Hit, error) {
 	m, err := q.Compile()
 	if err != nil {
 		return nil, err
@@ -213,11 +222,14 @@ func (d *Document) Find(q textops.Query, opts ...SearchOption) ([]textops.Hit, e
 	if err != nil {
 		return nil, err
 	}
-	var out []textops.Hit
+	var out []Hit
 	for _, p := range paragraphs {
 		t := searchable(p)
 		for _, found := range m.Find(t.text) {
-			out = append(out, textops.Hit{Text: t.text[found.Start:found.End], Part: p.part.Name()})
+			first := utf8.RuneCountInString(t.text[:found.Start])
+			last := first + utf8.RuneCountInString(t.text[found.Start:found.End])
+			out = append(out, Hit{textops.Hit{Text: t.text[found.Start:found.End], Part: p.part.Name()},
+				Position{p, t.offsets[first]}, Position{p, t.offsets[last-1] + 1}})
 		}
 	}
 	if c.fieldCodes {
@@ -228,7 +240,7 @@ func (d *Document) Find(q textops.Query, opts ...SearchOption) ([]textops.Hit, e
 		for i, n := range nodes {
 			s := instruction(n)
 			for _, found := range m.Find(s) {
-				out = append(out, textops.Hit{Text: s[found.Start:found.End], Part: parts[i], Where: "field code"})
+				out = append(out, Hit{Hit: textops.Hit{Text: s[found.Start:found.End], Part: parts[i], Where: "field code"}})
 			}
 		}
 	}

@@ -87,15 +87,16 @@ func (p Paragraph) StyleID() string {
 }
 
 // SetStyle sets the paragraph style by its id or its name. An empty string
-// removes the reference. It fails with [diag.ErrInvalid] if the document has no
-// such paragraph style; see [Styles.AddBuiltIn].
+// removes the reference. A built-in style the document lacks is added, as by
+// [Styles.AddBuiltIn]; any other name the document has no paragraph style for
+// is an error matching [diag.ErrInvalid].
 func (p Paragraph) SetStyle(idOrName string) error {
 	if idOrName == "" {
 		return p.editProps(func(pPr markup.Node) error { return removeAll(pPr, "pStyle") })
 	}
-	s, ok := p.d.Styles().find(idOrName, ParagraphStyle)
-	if !ok {
-		return invalid("docx.style-not-found", "no paragraph style "+idOrName)
+	s, err := p.d.Styles().named(idOrName, ParagraphStyle)
+	if err != nil {
+		return err
 	}
 	return p.editProps(func(pPr markup.Node) error {
 		return replaceChild(pPr, pPrOrder, "pStyle", writer(pPr).el("pStyle", "", "val", s.ID))

@@ -16,6 +16,7 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/layout"
+	"recursiveai.org/go/onedocument/officecrypt"
 	"recursiveai.org/go/onedocument/render"
 	"recursiveai.org/go/onedocument/spreadsheet"
 	"recursiveai.org/go/onedocument/template"
@@ -385,11 +386,12 @@ func templateCommand(c *invocation, set *flag.FlagSet) func([]string) error {
 	set.BoolVar(&c.json, "json", false, "print what was found as JSON")
 	strict := set.Bool("strict", false, "fail when data is missing")
 	check := set.Bool("check", false, "read the template only and report its errors")
+	decrypt := set.Bool("decrypt", false, "write what an encrypted template makes without encryption")
 	c.passwordOptions(set)
 	return func(operands []string) error {
 		if *check {
-			if c.set["o"] || c.set["force"] || c.set["strict"] {
-				return usagef("-check writes nothing and takes no -o, -force or -strict")
+			if c.set["o"] || c.set["force"] || c.set["strict"] || c.set["decrypt"] {
+				return usagef("-check writes nothing and takes no -o, -force, -strict or -decrypt")
 			}
 			name, err := one(operands, "template to check")
 			if err != nil {
@@ -420,7 +422,7 @@ func templateCommand(c *invocation, set *flag.FlagSet) func([]string) error {
 			}
 			opts = append(opts, template.WithOutputFormat(to))
 		}
-		t, err := c.template(operands[0], opts)
+		t, sealed, err := c.template(operands[0], opts)
 		if err != nil {
 			return inFile(operands[0], err)
 		}
@@ -433,8 +435,23 @@ func templateCommand(c *invocation, set *flag.FlagSet) func([]string) error {
 		if err != nil {
 			return inFile(operands[0], err)
 		}
-		if err := c.writeBytes(*out, false, document.Bytes()); err != nil {
-			return err
+		// What an encrypted template makes stays encrypted.
+		if sealed && !*decrypt {
+			password, err := c.readPassword()
+			if err != nil {
+				return err
+			}
+			err = c.write(*out, false, func(w io.Writer) error {
+				return officecrypt.NewProtection(password).Seal(c.ctx, w, document.Bytes())
+			})
+			if err != nil {
+				return err
+			}
+		} else {
+			if err := c.writeBytes(*out, false, document.Bytes()); err != nil {
+				return err
+			}
+			c.warnDecrypted(operands[0], sealed)
 		}
 		for _, d := range report.Defects {
 			c.warnf("%s: %s", operands[0], d.Message)
@@ -449,19 +466,22 @@ func templateCommand(c *invocation, set *flag.FlagSet) func([]string) error {
 	}
 }
 
-func (c *invocation) template(name string, opts []template.Option) (*template.Template, error) {
+// template reads a template, and reports whether it was encrypted.
+func (c *invocation) template(name string, opts []template.Option) (*template.Template, bool, error) {
 	// A password given two ways is refused, whether or not one is needed.
 	if _, err := c.readPassword(); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	data, err := c.read(name)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	if data, _, err = c.decrypt(name, data); err != nil {
-		return nil, err
+	data, sealed, err := c.decrypt(name, data)
+	if err != nil {
+		return nil, false, err
 	}
-	return template.New(data, opts...)
+	t, err := template.New(data, opts...)
+	return t, sealed, err
 }
 
 // templateData reads JSON, or XML for data that starts with "<".
@@ -488,7 +508,7 @@ func (c *invocation) templateData(name string) (any, error) {
 }
 
 func (c *invocation) checkTemplate(name string) error {
-	t, err := c.template(name, nil)
+	t, _, err := c.template(name, nil)
 	var defects []diag.Defect
 	var parse *template.ParseError
 	switch {
@@ -522,6 +542,7 @@ func recalcCommand(c *invocation, set *flag.FlagSet) func([]string) error {
 	set.BoolVar(&c.force, "force", false, "replace an existing output")
 	set.BoolVar(&c.json, "json", false, "print the counts as JSON")
 	full := set.Bool("full", false, "calculate every formula, not only what changed")
+	decrypt := set.Bool("decrypt", false, "write an encrypted input without encryption")
 	threads := set.Int("threads", 0, "calculate on at most `n` threads")
 	c.passwordOptions(set)
 	return func(operands []string) error {
@@ -565,11 +586,16 @@ func recalcCommand(c *invocation, set *flag.FlagSet) func([]string) error {
 		if err != nil {
 			return inFile(in, err)
 		}
+		var save []onedocument.Option
+		if *decrypt {
+			save = append(save, onedocument.WithoutEncryption())
+		}
+		c.warnDecrypted(in, f.Encrypted() && (*decrypt || isOutput(to)))
 		o := c.outputs()
 		defer o.discard()
 		var losses *diag.LossReport
 		err = o.add(path, rewrite, func(w io.Writer) error {
-			losses, err = f.WriteContext(c.ctx, w, to)
+			losses, err = f.WriteContext(c.ctx, w, to, save...)
 			return inFile(in, err)
 		})
 		if err != nil {

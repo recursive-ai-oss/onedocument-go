@@ -166,18 +166,27 @@ func (r *run) fillDataTables() (changed []nodeKey, err error) {
 // [diag.ErrInvalid].
 var (
 	// ErrGoalTarget: the cell to bring to the value has no formula.
-	ErrGoalTarget = errors.New("the target cell of a goal seek needs a formula")
+	ErrGoalTarget = errors.New("onedocument: the target cell of a goal seek needs a formula")
 	// ErrGoalInput: the cell to change holds a formula.
-	ErrGoalInput = errors.New("the changing cell of a goal seek must not hold a formula")
+	ErrGoalInput = errors.New("onedocument: the changing cell of a goal seek must not hold a formula")
 	// ErrGoalNotNumber: the target cell's formula does not give a number.
-	ErrGoalNotNumber = errors.New("the target cell of a goal seek must give a number")
+	ErrGoalNotNumber = errors.New("onedocument: the target cell of a goal seek must give a number")
 )
 
 func goalError(reason error, c Cell) error {
-	e := diag.NewError(diag.ErrInvalid, "calc.goal-seek", c.location(), reason.Error())
-	e.Err = reason
-	return e
+	message := strings.TrimPrefix(reason.Error(), "onedocument: ")
+	return &goalFailure{diag.NewError(diag.ErrInvalid, "calc.goal-seek", c.location(), message), reason}
 }
+
+// goalFailure is the located error of a goal seek that cannot start. It matches
+// its reason without saying it twice.
+type goalFailure struct {
+	located *diag.Error
+	reason  error
+}
+
+func (e *goalFailure) Error() string   { return e.located.Error() }
+func (e *goalFailure) Unwrap() []error { return []error{e.located, e.reason} }
 
 // GoalSeekOptions say when [Workbook.GoalSeek] is content.
 type GoalSeekOptions struct {

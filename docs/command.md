@@ -62,8 +62,15 @@ as other commands do, without a message.
 For an encrypted input, `convert`, `render`, `extract`, `inspect`, `template`,
 `recalc`, `sanitize`, `redact` and `check` take the password one of four ways:
 `-password-env NAME`, `-password-file FILE`, `-password-stdin`, or `-password`,
-which other users of the machine can see. What is written is not encrypted, and
-an encrypted file is never rewritten in place.
+which other users of the machine can see.
+
+What is saved from an encrypted file stays encrypted with the same password:
+`convert` to a document, workbook or presentation, `recalc` (in place too) and
+`template`. A format that cannot be encrypted, such as CSV, HTML or Markdown, is
+refused. `-decrypt` writes without encryption. PDF files, pictures and extracted
+text are new outputs and are not encrypted. `sanitize` and `redact` write their
+result without encryption, with a warning from `sanitize`, and never rewrite an
+encrypted file in place.
 
 `sign` reads an unencrypted PEM private key from `-key FILE`, from standard
 input with `-key -`, or from the environment with `-key-env NAME`.

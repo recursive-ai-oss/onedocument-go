@@ -125,6 +125,25 @@ func builtInStyle(name string) (builtIn, bool) {
 	return builtIn{}, false
 }
 
+// named is the style of the type with that id or name, added first if the
+// document lacks it and it is one of the built-in styles.
+func (s Styles) named(idOrName string, t StyleType) (Style, error) {
+	if st, ok := s.find(idOrName, t); ok {
+		return st, nil
+	}
+	if b, ok := builtInStyle(idOrName); ok && b.typ == t {
+		return s.AddBuiltIn(idOrName)
+	}
+	kind := "paragraph"
+	switch t {
+	case CharacterStyle:
+		kind = "character"
+	case TableStyle:
+		kind = "table"
+	}
+	return Style{}, invalid("docx.style-not-found", "no "+kind+" style "+idOrName)
+}
+
 // AddBuiltIn returns the style of that name, adding one of Word's built-in
 // styles if the document lacks it: "Heading 1" to "Heading 9", "Title",
 // "Subtitle", "Caption", "List Paragraph", "Quote", "Header", "Footer",

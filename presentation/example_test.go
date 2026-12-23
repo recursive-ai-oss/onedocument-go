@@ -12,10 +12,7 @@ import (
 )
 
 func newDeck() *presentation.Presentation {
-	p, err := presentation.New()
-	if err != nil {
-		panic(err)
-	}
+	p := presentation.New()
 	if _, err := p.AddSlide(p.Layout("Title and Content")); err != nil {
 		panic(err)
 	}
@@ -23,7 +20,7 @@ func newDeck() *presentation.Presentation {
 }
 
 func ExampleNew() {
-	p, _ := presentation.New()
+	p := presentation.New()
 	for m := range p.Masters() {
 		for l := range m.Layouts() {
 			fmt.Println(l.Name())
@@ -53,7 +50,7 @@ func ExampleOpenBytes() {
 }
 
 func ExamplePresentation_AddSlide() {
-	p, _ := presentation.New()
+	p := presentation.New()
 	s, _ := p.AddSlide(p.Layout("Title Slide"))
 	for sh := range s.Shapes() {
 		ph, _ := sh.Placeholder()

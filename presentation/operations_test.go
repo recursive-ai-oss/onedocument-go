@@ -10,7 +10,7 @@ import (
 )
 
 func ExamplePresentation_SplitEvery() {
-	p, _ := presentation.New()
+	p := presentation.New()
 	for range 3 {
 		p.AddSlide(p.Layout("Blank"))
 	}
@@ -20,10 +20,7 @@ func ExamplePresentation_SplitEvery() {
 }
 
 func TestProtectAndFind(t *testing.T) {
-	p, err := presentation.New()
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := presentation.New()
 	if err := p.Protect("secret"); err != nil {
 		t.Fatal(err)
 	}
@@ -44,10 +41,7 @@ func TestProtectAndFind(t *testing.T) {
 // The notes master is one of the masters a search goes through (ECMA-376
 // Part 1, 19.3.1.27).
 func TestFindInNotesMaster(t *testing.T) {
-	p, err := presentation.New()
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := presentation.New()
 	s, err := p.AddSlide(p.Layout("Title Slide"))
 	if err != nil {
 		t.Fatal(err)
@@ -58,7 +52,7 @@ func TestFindInNotesMaster(t *testing.T) {
 	if _, err := p.NotesMaster().AddTextBox(presentation.Rect{Width: 100, Height: 100}, "Mark"); err != nil {
 		t.Fatal(err)
 	}
-	hits, err := p.Find(textops.Query{Find: "Mark"}, presentation.MasterPart)
+	hits, err := p.Find(textops.Query{Find: "Mark"}, presentation.SearchParts(presentation.MasterPart))
 	if err != nil || len(hits) != 1 || hits[0].Where != "notes master" {
 		t.Fatal(hits, err)
 	}
@@ -68,10 +62,7 @@ var onePixel = []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x
 
 func TestInsertSlidesReportsAndCommits(t *testing.T) {
 	make1 := func() (*presentation.Presentation, *presentation.Slide) {
-		p, err := presentation.New()
-		if err != nil {
-			t.Fatal(err)
-		}
+		p := presentation.New()
 		s, err := p.AddSlide(p.Layout("Title Slide"))
 		if err != nil {
 			t.Fatal(err)

@@ -45,10 +45,7 @@ func written(t testing.TB, p *presentation.Presentation) (svg, pdf string, paint
 
 func blank(t testing.TB) (*presentation.Presentation, *presentation.Slide) {
 	t.Helper()
-	p, err := presentation.New()
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := presentation.New()
 	s, err := p.AddSlide(p.Layout("Blank"))
 	if err != nil {
 		t.Fatal(err)

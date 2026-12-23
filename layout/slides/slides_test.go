@@ -26,10 +26,7 @@ func fonts(t testing.TB) *layout.Fonts {
 // deck is a presentation of one blank slide.
 func deck(t testing.TB) (*presentation.Presentation, *presentation.Slide) {
 	t.Helper()
-	p, err := presentation.New()
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := presentation.New()
 	s, err := p.AddSlide(p.Layout("Blank"))
 	if err != nil {
 		t.Fatal(err)
@@ -43,7 +40,7 @@ func box(x, y, w, h int) presentation.Rect {
 }
 
 func ExampleLayout() {
-	p, _ := presentation.New()
+	p := presentation.New()
 	slide, _ := p.AddSlide(p.Layout("Blank"))
 	slide.AddTextBox(presentation.Rect{X: 914400, Y: 914400, Width: 3657600, Height: 914400}, "Hello, slide")
 

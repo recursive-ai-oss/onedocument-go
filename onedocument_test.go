@@ -45,10 +45,7 @@ func files(dir string) error {
 	if err := wb.SaveFile(filepath.Join(dir, "a.xlsx")); err != nil {
 		return err
 	}
-	p, err := presentation.New()
-	if err != nil {
-		return err
-	}
+	p := presentation.New()
 	if err := p.SaveFile(filepath.Join(dir, "a.pptx")); err != nil {
 		return err
 	}
@@ -248,7 +245,7 @@ func TestWrongOrDamagedInput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if text, err := f.Text(); err != nil || !strings.Contains(text, "plain words") {
+	if text, err := f.ExtractText(); err != nil || !strings.Contains(text, "plain words") {
 		t.Error(text, err)
 	}
 	if _, err := f.Save(); !errors.Is(err, diag.ErrInvalid) {
@@ -277,7 +274,7 @@ func TestEncryptedFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	if text, err := f.Text(); f.Format() != format.DOCX || !strings.Contains(text, "hello") || err != nil {
+	if text, err := f.ExtractText(); f.Format() != format.DOCX || !strings.Contains(text, "hello") || err != nil {
 		t.Error(f.Format(), text, err)
 	}
 	if _, err := f.Save(); err != nil {
@@ -302,7 +299,7 @@ func TestCancellation(t *testing.T) {
 	defer f.Close()
 	cancel()
 	// Cancelling after the fact does not spoil what was opened.
-	if text, err := f.Text(); err != nil || !strings.Contains(text, "hello") {
+	if text, err := f.ExtractText(); err != nil || !strings.Contains(text, "hello") {
 		t.Error(text, err)
 	}
 	before := read(t, at("a.xlsx"))

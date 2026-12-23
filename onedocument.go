@@ -350,8 +350,8 @@ func (f *File) WriteTextContext(ctx context.Context, w io.Writer, opts ...textop
 	return f.model.WriteTextContext(ctx, w, opts...)
 }
 
-// Text returns what [File.WriteText] writes.
-func (f *File) Text(opts ...textops.ExtractOption) (string, error) {
+// ExtractText returns what [File.WriteText] writes.
+func (f *File) ExtractText(opts ...textops.ExtractOption) (string, error) {
 	var b strings.Builder
 	err := f.WriteText(&b, opts...)
 	return b.String(), err

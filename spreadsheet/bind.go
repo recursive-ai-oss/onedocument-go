@@ -16,28 +16,6 @@ import (
 	"recursiveai.org/go/onedocument/numfmt"
 )
 
-// Rows are bound to struct types by their exported fields, the fields of
-// embedded structs included. A field is a column named as the field unless its
-// "col" tag says otherwise:
-//
-//	ID    int       `col:"Order ID"`
-//	Total float64   `col:",format=#,##0.00"`
-//	Kind  State     `col:",number"`
-//	Note  string    `col:",order=1"`
-//	Code  string    `col:",index=6"`
-//	cache string    // unexported fields are never columns
-//	Skip  string    `col:"-"`
-//
-// order puts a column before those without one, ascending; index fixes its
-// position, from 1, whatever the header says; format is the number format it
-// is written with, and must come last; number writes a type that marshals to
-// text as the number it is.
-//
-// A field may be a string, a bool, an integer or floating-point number, a
-// [time.Time], a [time.Duration] (a time of day), a type that implements
-// [encoding.TextUnmarshaler] (an enumeration, a UUID), or a pointer to one of
-// these, which is nil for an empty cell.
-
 // BindError is a cell, column or value that could not be bound to a field.
 type BindError struct {
 	// Code is "binding.cell-unconvertible", "binding.cell-empty",
@@ -160,6 +138,37 @@ var (
 // functions that read and write typed rows use it; use it directly to bind
 // rows from elsewhere. It holds where the columns are, so one binder serves one
 // sheet at a time.
+//
+// The columns are the exported fields of T, those of embedded structs
+// included. A field is a column named as the field unless its "col" tag says
+// otherwise; tags of other keys are not read.
+//
+//	type Order struct {
+//		ID    int       `col:"Order ID"`
+//		Total float64   `col:",format=#,##0.00"`
+//		Kind  State     `col:",number"`
+//		Note  string    `col:",order=1"`
+//		Code  string    `col:",index=6"`
+//		Skip  string    `col:"-"`
+//		cache string    // unexported fields are never columns
+//	}
+//
+// The tag is the column's header, empty to keep the field's name, followed by
+// options separated by commas:
+//
+//   - order=n puts the column before those without an order, ascending.
+//   - index=n fixes its position, from 1, whatever the header says.
+//   - number writes a type that marshals to text as the number it is.
+//   - format=code is the number format it is written with. It comes last, as
+//     the code may hold commas.
+//
+// Any other option is an error matching [diag.ErrInvalid].
+//
+// A field may be a string, a bool, an integer or floating-point number, a
+// [time.Time], a [time.Duration] (a time of day), a type that implements
+// [encoding.TextUnmarshaler] (an enumeration, a UUID), or a pointer to one of
+// these, which is nil for an empty cell. Headers are matched ignoring case and
+// surrounding space.
 type RowBinder[T any] struct {
 	cfg   bindConfig
 	cols  []boundColumn
@@ -710,8 +719,18 @@ func RowsOf[T any](w *Workbook, opts ...BindOption) iter.Seq2[T, error] {
 	}
 }
 
-// ReadFile reads the rows of a workbook file as values of T. For delimited text
-// use package csv.
+// ReadFile reads the rows of a workbook file as values of T, which must be a
+// struct. The first row that holds a value names the columns, and each exported
+// field takes the column of its name, or of the name in its tag:
+//
+//	type Order struct {
+//		ID    int     `col:"Order ID"`
+//		Total float64 `col:",format=#,##0.00"`
+//	}
+//
+// [RowBinder] describes the tag and the types a field may have. A column the
+// file lacks, and an empty cell, leave the field zero; see [Strict] and
+// [Lenient]. For delimited text use package csv.
 //
 //	orders, err := spreadsheet.ReadFile[Order]("orders.xlsx")
 func ReadFile[T any](path string, opts ...BindOption) ([]T, error) {

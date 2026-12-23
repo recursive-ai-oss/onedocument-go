@@ -72,13 +72,15 @@ func (r Run) StyleID() string {
 }
 
 // SetStyle sets the character style by its id or name; an empty string removes
-// it. It fails with [diag.ErrInvalid] if the document has no such style.
+// it. A built-in style the document lacks is added, as by [Styles.AddBuiltIn];
+// any other name the document has no character style for is an error matching
+// [diag.ErrInvalid].
 func (r Run) SetStyle(idOrName string) error {
 	id := ""
 	if idOrName != "" {
-		s, ok := r.p.d.Styles().find(idOrName, CharacterStyle)
-		if !ok {
-			return invalid("docx.style-not-found", "no character style "+idOrName)
+		s, err := r.p.d.Styles().named(idOrName, CharacterStyle)
+		if err != nil {
+			return err
 		}
 		id = s.ID
 	}

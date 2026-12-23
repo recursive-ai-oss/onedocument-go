@@ -98,14 +98,16 @@ func builtinTree(size drawing.Size, shapes []builtinShape) string {
 
 // New returns a presentation with no slides, one master and the layouts "Title
 // Slide", "Title and Content", "Section Header", "Two Content", "Title Only"
-// and "Blank".
-func New(opts ...Option) (*Presentation, error) {
+// and "Blank". [WithLimits] bounds what is later read into it, not the
+// presentation New makes.
+func New(opts ...Option) *Presentation {
 	c := newConfig(opts)
 	p := wrap(opc.New(opc.WithLimits(c.lim)), c)
+	// The parts, their names and their markup are fixed and valid.
 	if err := p.build(c.size); err != nil {
-		return nil, err
+		panic("presentation: " + err.Error())
 	}
-	return p, nil
+	return p
 }
 
 func (p *Presentation) build(size drawing.Size) error {

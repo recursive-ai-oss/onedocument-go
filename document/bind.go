@@ -707,6 +707,10 @@ func (d *Document) RefreshControls() error {
 	return nil
 }
 
+// Data is data read from an XML document by [XML]. It is the same type as the
+// XML data of template filling and mail merge, so one value serves all three.
+type Data = databind.XMLData
+
 // XML reads data for [Document.BindControls] from an XML document, which has no
 // document type definition.
-func XML(data []byte) (any, error) { return databind.XML(data) }
+func XML(data []byte) (Data, error) { return databind.XML(data) }

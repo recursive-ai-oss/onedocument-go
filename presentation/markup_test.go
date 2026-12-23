@@ -21,7 +21,7 @@ func ExampleSlide_SetShapeTree() {
 }
 
 func ExampleSlide_EmbedPicture() {
-	p, _ := presentation.New()
+	p := presentation.New()
 	s, _ := p.AddSlide(p.Layout("Blank"))
 	id, err := s.EmbedPicture([]byte("\x89PNG\r\n\x1a\n"))
 	fmt.Println(id != "", err)

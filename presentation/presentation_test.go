@@ -55,8 +55,7 @@ func parts(t *testing.T, b []byte) map[string]string {
 // deck is a presentation with a title slide and a content slide.
 func deck(t *testing.T) *Presentation {
 	t.Helper()
-	p, err := New()
-	check(t, err)
+	p := New()
 	title, err := p.AddSlide(p.Layout("Title Slide"))
 	check(t, err)
 	setText(t, title, 0, "Quarterly results")
@@ -370,8 +369,7 @@ func TestImport(t *testing.T) {
 	check(t, src.Slide(1).SetNotesText("Imported notes"))
 	check(t, src.Slide(1).AddComment(Comment{Author: "Grace", Text: "hm"}))
 	check(t, shapes(src.Slide(1))[0].SetLink(Link{Slide: src.Slide(0)}))
-	dst, err := New(WithSlideSize(9144000, 6858000))
-	check(t, err)
+	dst := New(WithSlideSize(9144000, 6858000))
 	count := func(p *Presentation) (n int) {
 		for range p.Masters() {
 			n++
@@ -380,7 +378,7 @@ func TestImport(t *testing.T) {
 	}
 	// The destination's own master differs in the positions, so the source's
 	// comes along, and only once.
-	_, err = dst.ImportSlide(src.Slide(1), nil)
+	_, err := dst.ImportSlide(src.Slide(1), nil)
 	check(t, err)
 	_, err = dst.ImportSlide(src.Slide(0), nil)
 	check(t, err)
@@ -441,8 +439,7 @@ func TestImport(t *testing.T) {
 		t.Error("masters:", count(branded))
 	}
 	// An identical master is not copied again.
-	same, err := New()
-	check(t, err)
+	same := New()
 	_, err = same.ImportSlide(src.Slide(0), nil)
 	check(t, err)
 	if count(same) != 1 {
@@ -554,8 +551,7 @@ func TestModernComments(t *testing.T) {
 	if moniker != "257" && moniker != "258" {
 		t.Error("the moniker names slide", moniker)
 	}
-	dst, err := New()
-	check(t, err)
+	dst := New()
 	s, err := dst.ImportSlide(p.Slide(0), nil)
 	check(t, err)
 	if got := s.Comments(); len(got) != 1 || got[0].Author != "Ada" || got[0].Replies[0].Author != "Bob" {
@@ -694,8 +690,7 @@ func TestQualify(t *testing.T) {
 	// A document that names the namespaces differently.
 	d, err := markup.Parse([]byte(`<x:sld xmlns:x="` + nsP + `" xmlns:p="urn:other"/>`))
 	check(t, err)
-	p, err := New()
-	check(t, err)
+	p := New()
 	n, err := p.appendTo(d.Root(), `<p:cSld><a:x r:id="1"/></p:cSld>`)
 	check(t, err)
 	if !n.Is(nsP, "cSld") || !n.FirstElement().Is(nsA, "x") {

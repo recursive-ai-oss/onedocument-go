@@ -31,8 +31,7 @@ func TestFailedImportChangesNothing(t *testing.T) {
 	// the time this fails.
 	src.Package().Part("/ppt/notesSlides/notesSlide1.xml").SetSource(broken{})
 
-	dst, err := New(WithSlideSize(9144000, 6858000))
-	check(t, err)
+	dst := New(WithSlideSize(9144000, 6858000))
 	_, err = dst.AddSlide(dst.Layout("Blank"))
 	check(t, err)
 	dst = reopen(t, dst)

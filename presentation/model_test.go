@@ -72,8 +72,7 @@ func TestTableStyleResolution(t *testing.T) {
 
 func TestImportTakesTableStyle(t *testing.T) {
 	p, _ := styledTable(t)
-	q, err := New()
-	check(t, err)
+	q := New()
 	s, err := q.ImportSlide(p.Slide(0), nil)
 	check(t, err)
 	for sh := range s.Shapes() {

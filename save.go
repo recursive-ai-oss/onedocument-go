@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
@@ -136,7 +138,9 @@ func (f *File) target(path string, c config) (format.Format, error) {
 // opened.
 //
 // A file opened with a password is encrypted with it again, as [WithPassword]
-// says, unless [WithEncryption] or [WithoutEncryption] is given.
+// says, unless [WithEncryption] or [WithoutEncryption] is given. PDF files,
+// pictures and plain text are new outputs and are not encrypted; a format that
+// cannot be encrypted is refused without [WithoutEncryption].
 func (f *File) SaveFile(path string, opts ...Option) (*diag.LossReport, error) {
 	return f.SaveFileContext(context.Background(), path, opts...)
 }
@@ -183,7 +187,9 @@ func (f *File) SaveContext(ctx context.Context) (*diag.LossReport, error) {
 //
 // What is converted from a file opened with [WithPassword] to PDF, a picture or
 // plain text is a new output and is not encrypted. Converted to another format
-// that holds the file, it is encrypted with the same password; see
+// that holds the file, it is encrypted with the same password. A format that
+// cannot be encrypted, such as CSV or Markdown, is refused with an error
+// matching [diag.ErrUnsupported] unless [WithoutEncryption] is given. See
 // [WithPassword].
 func Convert(in, out string, opts ...Option) (*diag.LossReport, error) {
 	return ConvertContext(context.Background(), in, out, opts...)
@@ -209,11 +215,23 @@ func ConvertContext(ctx context.Context, in, out string, opts ...Option) (*diag.
 	return report, nil
 }
 
-// RenderTemplate fills the template at path with data and writes the document
-// to out, in the format the name of out or [WithOutputFormat] gives, which must
-// be one of the template's family. See [template.Template.Render] for what data
-// may be. [WithTemplateOptions], [WithLimits] and [WithEncryption] apply; the report lists what
-// was missing or left out.
+// RenderTemplate fills the template at path with data and writes the result to
+// out, in the format the name of out or [WithOutputFormat] gives; without
+// either, in the template's own. Any format [Convert] writes from the
+// template's kind of file will do, such as PDF or PNG for a word-processing
+// template: the document is filled first and then converted, and a workbook
+// that is converted is calculated first. See [template.Template.Render] for
+// what data may be.
+//
+// An encrypted template is opened with [WithPassword], and what is made from it
+// follows the rule of that option: a document, workbook or presentation is
+// encrypted with the same password, PDF files, pictures and plain text are not,
+// and a format that cannot be encrypted is refused without
+// [WithoutEncryption].
+//
+// [WithTemplateOptions], [WithLimits], [WithEncryption] and the options of
+// painting, such as [WithFonts], apply too. The report lists what was missing
+// or left out, including what a conversion could not carry over.
 func RenderTemplate(path string, data any, out string, opts ...Option) (*template.Report, error) {
 	return RenderTemplateContext(context.Background(), path, data, out, opts...)
 }
@@ -225,45 +243,92 @@ func RenderTemplateContext(ctx context.Context, path string, data any, out strin
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	ext := filepath.Ext(out)
 	to := c.output
-	if to == format.Unknown && filepath.Ext(out) != "" {
+	if to == format.Unknown && ext != "" && !strings.EqualFold(ext, ".xml") {
 		if to = format.ByExtension(out); to == format.Unknown {
 			return nil, diag.NewError(diag.ErrUnsupported, "unsupported.extension", diag.Location{},
-				"no format has the extension "+filepath.Ext(out))
+				"no format has the extension "+ext)
 		}
 	}
-	topts := c.template
+	topts := slices.Clip(c.template)
 	if c.lim != (diag.Limits{}) {
 		topts = append([]template.Option{template.WithLimits(template.Limits{File: c.lim})}, topts...)
 	}
+	// What the template engine writes itself needs no conversion.
+	direct := false
 	switch to {
 	case format.Unknown:
+		direct = ext == ""
 	case format.DOCX, format.DOCM, format.DOTX, format.DOTM,
 		format.XLSX, format.XLSM, format.XLTX, format.XLTM,
 		format.PPTX, format.PPTM, format.POTX, format.POTM, format.PPSX, format.PPSM:
+		direct = true
 		topts = append(topts, template.WithOutputFormat(to))
 	default:
-		return nil, unsupported(to, "rendered from a template")
+		if !CanSave(to) {
+			return nil, unsupported(to, "written")
+		}
 	}
-	t, err := template.Open(path, topts...)
+	if !direct {
+		// A converted workbook has no application to calculate it.
+		topts = append(topts, template.Recalculate())
+	}
+	file, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	var report *template.Report
-	protection := officecrypt.Resolve(nil, c.save...)
-	err = atomicfile.Write(ctx, out, nil, func(w io.Writer) error {
-		if protection == nil {
-			report, err = t.RenderContext(ctx, w, data)
-			return err
-		}
-		var filled bytes.Buffer
-		if report, err = t.RenderContext(ctx, &filled, data); err != nil {
-			return err
-		}
-		return protection.Seal(ctx, w, filled.Bytes())
-	})
+	in, err := unseal.Open(bytes.NewReader(file), int64(len(file)), c.password, c.lim)
 	if err != nil {
 		return nil, err
+	}
+	if in.Protection != nil {
+		if file, err = io.ReadAll(io.NewSectionReader(in.R, 0, in.Size)); err != nil {
+			return nil, err
+		}
+	}
+	t, err := template.New(file, topts...)
+	if err != nil {
+		return nil, err
+	}
+	var filled bytes.Buffer
+	report, err := t.RenderContext(ctx, &filled, data)
+	if err != nil {
+		return nil, err
+	}
+	report.Defects = append(in.Defects, report.Defects...)
+	if direct {
+		protection := officecrypt.Resolve(in.Protection, c.save...)
+		err := atomicfile.Write(ctx, out, nil, func(w io.Writer) error {
+			if protection != nil {
+				return protection.Seal(ctx, w, filled.Bytes())
+			}
+			_, err := w.Write(filled.Bytes())
+			return err
+		})
+		if err != nil {
+			return nil, err
+		}
+		return report, nil
+	}
+	f, err := open(ctx, bytes.NewReader(filled.Bytes()), int64(filled.Len()), config{lim: c.lim, paint: c.paint})
+	if err != nil {
+		return nil, err
+	}
+	f.model.SetEncryption(in.Protection)
+	if to, err = f.target(out, c); err != nil {
+		return nil, err
+	}
+	losses, err := f.saveAs(ctx, out, to, c.save)
+	if err != nil {
+		return nil, err
+	}
+	for _, l := range losses.Losses() {
+		var at diag.Location
+		if len(l.Locations) > 0 {
+			at = l.Locations[0]
+		}
+		report.Defects = append(report.Defects, diag.Defect{Code: l.Code, Severity: diag.Dropped, Message: l.Message, Location: at})
 	}
 	return report, nil
 }

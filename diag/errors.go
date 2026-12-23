@@ -22,8 +22,9 @@ var (
 	// ErrEncryption reports encrypted data that cannot be decrypted or fails
 	// its integrity check. Encryption data that is malformed is ErrFormat.
 	ErrEncryption = errors.New("onedocument: encryption cannot be processed")
-	// ErrLimit reports input that exceeds one of the [Limits]. The error is a
-	// [*LimitError].
+	// ErrLimit reports input that exceeds a limit. For one of the [Limits] the
+	// error is a [*LimitError]; a package with limits of its own, such as calc
+	// and numfmt, matches this with its own errors.
 	ErrLimit = errors.New("onedocument: resource limit exceeded")
 	// ErrUnsupported reports a well-formed input that uses something this
 	// module does not handle.

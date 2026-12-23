@@ -166,6 +166,35 @@ func (s *Slide) Title() string {
 	return ""
 }
 
+// Placeholder returns the first shape of the slide that is a placeholder of the
+// type. Asking for a title also finds the centred title of a title slide, and
+// asking for a body also finds a content placeholder.
+func (s *Slide) Placeholder(t PlaceholderType) (*Shape, bool) {
+	var other *Shape
+	for sh := range s.Shapes() {
+		ph, ok := sh.Placeholder()
+		switch {
+		case !ok:
+		case ph.Type == t:
+			return sh, true
+		case other == nil && (t == PlaceholderTitle && ph.Type == PlaceholderCenterTitle ||
+			t == PlaceholderBody && ph.Type == PlaceholderObject):
+			other = sh
+		}
+	}
+	return other, other != nil
+}
+
+// SetTitle sets the text of the title placeholder, centred or not. A slide
+// without one is an error matching [diag.ErrInvalid].
+func (s *Slide) SetTitle(text string) error {
+	sh, ok := s.Placeholder(PlaceholderTitle)
+	if !ok {
+		return s.p.invalid("pptx.no-title", "the slide has no title placeholder")
+	}
+	return sh.SetText(text)
+}
+
 // Notes returns the notes page of the slide, or nil if it has none.
 func (s *Slide) Notes() *Notes {
 	part := s.p.related(s.part, relNotes)

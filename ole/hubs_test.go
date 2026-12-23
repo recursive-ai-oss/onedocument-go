@@ -85,10 +85,7 @@ func hosts(t *testing.T, e ole.Embedding) map[string][]byte {
 	}
 	out["/xl/worksheets/sheet1.xml"] = save(wb)
 
-	pres, err := presentation.New()
-	if err != nil {
-		t.Fatal(err)
-	}
+	pres := presentation.New()
 	slide, err := pres.AddSlide(pres.Layout("Blank"))
 	if err != nil {
 		t.Fatal(err)

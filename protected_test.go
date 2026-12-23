@@ -337,12 +337,7 @@ func TestZeroModels(t *testing.T) {
 
 // newDeck is a new presentation.
 func newDeck(t *testing.T) *presentation.Presentation {
-	t.Helper()
-	p, err := presentation.New()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return p
+	return presentation.New()
 }
 
 // What is made from a protected model is protected like it, and what cannot be

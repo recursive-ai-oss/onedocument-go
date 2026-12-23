@@ -29,7 +29,7 @@ func init() {
 		{
 			name: "convert", usage: "convert [options] <file> <output>",
 			summary: "write a file in another format",
-			detail:  "The extension of the output names the format; -to names it for standard\noutput or another name. What the format cannot hold is warned about. An image or SVG holds\nthe first page only; render writes others.",
+			detail:  "The extension of the output names the format; -to names it for standard\noutput or another name. What the format cannot hold is warned about. An image or SVG holds\nthe first page only; render writes others. An encrypted file stays encrypted,\nexcept as PDF, a picture or text; -decrypt writes it in the clear.",
 			example: "onedocument convert old.doc new.docx",
 			setup:   convertCommand,
 		},
@@ -43,7 +43,7 @@ func init() {
 		{
 			name: "template", usage: "template [options] -o <output> <template> <data>\n       onedocument template -check <template>",
 			summary: "fill a document template with data",
-			detail:  "Fills a DOCX, XLSX or PPTX template with JSON or XML data. Missing data\nrenders empty and is warned about. -check reads the template only and exits\nwith status 3 if it has errors.",
+			detail:  "Fills a DOCX, XLSX or PPTX template with JSON or XML data. Missing data\nrenders empty and is warned about. What an encrypted template makes is encrypted\nwith the same password unless -decrypt is given. -check reads the template only and exits\nwith status 3 if it has errors.",
 			example: "onedocument template -o invoice.docx invoice-template.docx order.json",
 			setup:   templateCommand,
 		},

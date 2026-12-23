@@ -66,7 +66,9 @@ func RowsOf[T any](in *Reader, opts ...spreadsheet.BindOption) iter.Seq2[T, erro
 }
 
 // ReadFile reads the rows of a CSV or TSV file as values of T. A path ending in
-// ".tsv" is read with tabs; otherwise the delimiter is detected.
+// ".tsv" is read with tabs; otherwise the delimiter is detected. The first
+// record names the columns; the "col" tag of a field and the types it may have
+// are those of [spreadsheet.RowBinder].
 func ReadFile[T any](path string, opts ...spreadsheet.BindOption) ([]T, error) {
 	f, err := os.Open(path)
 	if err != nil {

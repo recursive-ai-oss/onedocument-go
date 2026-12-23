@@ -88,7 +88,7 @@ func ExampleCheckWorkbook() {
 }
 
 func ExampleCheckPresentation() {
-	p, _ := presentation.New()
+	p := presentation.New()
 	for m := range p.Masters() {
 		for l := range m.Layouts() {
 			p.AddSlide(l)

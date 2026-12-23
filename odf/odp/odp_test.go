@@ -16,10 +16,7 @@ import (
 )
 
 func Example() {
-	deck, err := presentation.New()
-	if err != nil {
-		panic(err)
-	}
+	deck := presentation.New()
 	s, err := deck.AddSlide(deck.Layout("Blank"))
 	if err != nil {
 		panic(err)
@@ -51,8 +48,7 @@ func sample(t testing.TB) *presentation.Presentation {
 			t.Fatal(err)
 		}
 	}
-	deck, err := presentation.New()
-	must(err)
+	deck := presentation.New()
 	s, err := deck.AddSlide(deck.Layout("Blank"))
 	must(err)
 	at := func(x, y int) presentation.Rect {

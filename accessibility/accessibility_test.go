@@ -54,10 +54,7 @@ func sampleWorkbook(t testing.TB) []byte {
 }
 
 func sampleSlides(t testing.TB) []byte {
-	p, err := presentation.New()
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := presentation.New()
 	var layout *presentation.Layout
 	for m := range p.Masters() {
 		for l := range m.Layouts() {

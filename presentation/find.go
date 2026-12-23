@@ -118,17 +118,41 @@ func paragraphText(p markup.Node) paragraphRuns {
 	return out
 }
 
+// SearchOption configures [Presentation.Find] and [Presentation.Replace].
+type SearchOption interface{ applySearch(*searchConfig) }
+
+type searchConfig struct{ parts []Part }
+
+type searchOption func(*searchConfig)
+
+func (f searchOption) applySearch(c *searchConfig) { f(c) }
+
+// SearchParts limits a search to the given parts of the presentation; the
+// default, also when none are given, is slides and notes.
+func SearchParts(parts ...Part) SearchOption {
+	return searchOption(func(c *searchConfig) { c.parts = parts })
+}
+
+func searchedParts(opts []SearchOption) []Part {
+	var c searchConfig
+	for _, o := range opts {
+		o.applySearch(&c)
+	}
+	if len(c.parts) == 0 {
+		return []Part{SlidePart, NotesPart}
+	}
+	return c.parts
+}
+
 // Find returns the matches of q in the text of the given parts, slides and
 // notes when none are given. A match may cross runs, never paragraphs. A line
 // break reads as "\n". Charts, diagrams and comments are not searched.
-func (p *Presentation) Find(q textops.Query, parts ...Part) ([]textops.Hit, error) {
+func (p *Presentation) Find(q textops.Query, opts ...SearchOption) ([]textops.Hit, error) {
 	m, err := q.Compile()
 	if err != nil {
 		return nil, err
 	}
-	if len(parts) == 0 {
-		parts = []Part{SlidePart, NotesPart}
-	}
+	parts := searchedParts(opts)
 	var out []textops.Hit
 	for _, sp := range p.searched(parts) {
 		if sp.fallback {
@@ -142,11 +166,11 @@ func (p *Presentation) Find(q textops.Query, parts ...Part) ([]textops.Hit, erro
 	return out, nil
 }
 
-// Replace replaces the matches of q with with in the given parts, slides and
-// notes when none are given. The new text goes into the run where the match
+// Replace replaces the matches of q with with in the slides and notes, or the
+// parts [SearchParts] names. The new text goes into the run where the match
 // begins and keeps its formatting; a line feed or vertical tab in it becomes a
 // line break.
-func (p *Presentation) Replace(q textops.Query, with string, parts ...Part) (textops.Report, error) {
+func (p *Presentation) Replace(q textops.Query, with string, opts ...SearchOption) (textops.Report, error) {
 	var report textops.Report
 	m, err := q.Compile()
 	if err != nil {
@@ -155,9 +179,7 @@ func (p *Presentation) Replace(q textops.Query, with string, parts ...Part) (tex
 	if err := m.CheckReplacement(with); err != nil {
 		return report, err
 	}
-	if len(parts) == 0 {
-		parts = []Part{SlidePart, NotesPart}
-	}
+	parts := searchedParts(opts)
 	for _, sp := range p.searched(parts) {
 		t := paragraphText(sp.node)
 		matches := m.Find(t.text)
