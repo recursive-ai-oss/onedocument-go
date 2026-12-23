@@ -4,11 +4,11 @@ go 1.24
 
 require (
 	recursiveai.org/go/onearchive v0.0.0-20261223190709-1274cacbb83d
-	recursiveai.org/go/onefont v1.2.0
-	recursiveai.org/go/onehtml v1.6.1
-	recursiveai.org/go/oneimage v1.1.0
-	recursiveai.org/go/onepdf v1.0.1
-	recursiveai.org/go/onerender v1.5.1
+	recursiveai.org/go/onefont v1.2.1-0.20261223141443-c4768f60ca3d
+	recursiveai.org/go/onehtml v1.6.2-0.20261223144432-6d66116f277b
+	recursiveai.org/go/oneimage v1.1.1-0.20261214060700-04663ee6099a
+	recursiveai.org/go/onepdf v1.0.2
+	recursiveai.org/go/onerender v1.5.2-0.20261223191635-b8cf2584a64a
 )
 
 // Not yet published under its own path.
