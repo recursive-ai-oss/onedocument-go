@@ -12,6 +12,8 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"io"
+	"recursiveai.org/go/onedocument/internal/unseal"
+	"recursiveai.org/go/onedocument/officecrypt"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
@@ -72,7 +74,7 @@ func Read(data []byte, opts ...Option) (*File, error) {
 
 func digest(d *document.Document) (sum [sha256.Size]byte, err error) {
 	h := sha256.New()
-	if _, err = d.WriteZipTo(h); err != nil {
+	if _, err = d.WriteZipTo(h, officecrypt.WithoutEncryption()); err != nil {
 		return sum, err
 	}
 	h.Sum(sum[:0])
@@ -83,6 +85,9 @@ func digest(d *document.Document) (sum [sha256.Size]byte, err error) {
 // is unchanged, and otherwise what [Write] makes of the document, with its
 // loss report.
 func (f *File) Write(w io.Writer) (*diag.LossReport, error) {
+	if err := unseal.Refuse(f.Document.Encryption(), "RTF"); err != nil {
+		return nil, err
+	}
 	sum, err := digest(f.Document)
 	if err != nil {
 		return nil, err

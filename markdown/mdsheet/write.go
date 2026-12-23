@@ -3,6 +3,7 @@ package mdsheet
 
 import (
 	"io"
+	"recursiveai.org/go/onedocument/internal/unseal"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/mdwrite"
@@ -18,6 +19,9 @@ import (
 // report names what was left out. Text is escaped so that it never reads as
 // markup.
 func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...markdown.WriteOption) (*diag.LossReport, error) {
+	if err := unseal.Refuse(wb.Encryption(), "Markdown"); err != nil {
+		return nil, err
+	}
 	c := mdwrite.NewConfig(opts)
 	loss := &diag.LossReport{}
 	text, err := sheetflow.Convert(wb, "markdown", c.IncludeHidden, loss)

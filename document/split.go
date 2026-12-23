@@ -2,6 +2,8 @@ package document
 
 import (
 	"bytes"
+	"context"
+	"recursiveai.org/go/onedocument/officecrypt"
 	"slices"
 	"strings"
 
@@ -86,7 +88,7 @@ func (d *Document) SplitBefore(blocks ...int) ([]*Document, error) {
 		return nil, diag.NewError(diag.ErrLimit, "docx.too-many-pieces", diag.Location{}, "the document would split into "+itoa(n)+" pieces")
 	}
 	var whole bytes.Buffer
-	if _, err := d.WriteTo(&whole); err != nil {
+	if _, err := d.WriteToContext(context.Background(), &whole, officecrypt.WithoutEncryption()); err != nil {
 		return nil, err
 	}
 	cuts = append(cuts, len(body))
@@ -102,6 +104,7 @@ func (d *Document) SplitBefore(blocks ...int) ([]*Document, error) {
 				return nil, err
 			}
 		}
+		piece.protection = d.protection
 		out, lo = append(out, piece), hi
 	}
 	return out, nil

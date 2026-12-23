@@ -1208,6 +1208,9 @@ func (x *exporter) masterPage(s *document.Section, name, layout string, styles *
 }
 
 func export(d *document.Document, c config) (*odf.Package, *diag.LossReport, error) {
+	if err := c.protect(d.Encryption()); err != nil {
+		return nil, nil, err
+	}
 	media := odf.MediaText
 	switch c.format {
 	case format.Unknown, format.ODT:
@@ -1347,7 +1350,7 @@ func export(d *document.Document, c config) (*odf.Package, *diag.LossReport, err
 		return nil, nil, err
 	}
 	if c.password != "" {
-		if err := p.SetPassword(c.password); err != nil {
+		if err := p.SetPassword(c.password, c.encryption...); err != nil {
 			return nil, nil, err
 		}
 	}

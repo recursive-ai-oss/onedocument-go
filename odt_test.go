@@ -10,8 +10,8 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 )
 
-// A decrypted OpenDocument file is not overwritten by one in the clear.
-func TestEncryptedODTIsNotOverwritten(t *testing.T) {
+// A decrypted OpenDocument file is saved encrypted again.
+func TestEncryptedODTStaysEncrypted(t *testing.T) {
 	src, err := os.ReadFile("officecrypt/testdata/argon2.odt")
 	if err != nil {
 		t.Fatal(err)
@@ -28,7 +28,10 @@ func TestEncryptedODTIsNotOverwritten(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	if _, err := f.Save(); !errors.Is(err, diag.ErrInvalid) {
-		t.Fatalf("saved over it: %v", err)
+	if _, err := f.Save(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := onedocument.Open(name); !errors.Is(err, diag.ErrPassword) {
+		t.Fatalf("saved in the clear: %v", err)
 	}
 }

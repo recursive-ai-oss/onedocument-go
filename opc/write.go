@@ -153,7 +153,20 @@ func writeItem(zw *zipio.Writer, it *item, data []byte) error {
 func (p *Package) SaveFile(path string) error { return p.SaveFileContext(context.Background(), path) }
 
 // SaveFileContext is [Package.SaveFile], abandoned when ctx is done.
-func (p *Package) SaveFileContext(ctx context.Context, path string) (err error) {
+func (p *Package) SaveFileContext(ctx context.Context, path string) error {
+	return p.SaveFileFunc(ctx, path, func(w io.Writer) error {
+		_, err := p.WriteToContext(ctx, w)
+		return err
+	})
+}
+
+// SaveFileFunc is [Package.SaveFileContext] with what goes into the file
+// produced by write, such as the package encrypted. write may read the package.
+// ctx is not passed to it.
+func (p *Package) SaveFileFunc(ctx context.Context, path string, write func(io.Writer) error) (err error) {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
 	if err != nil {
 		return err
@@ -164,7 +177,10 @@ func (p *Package) SaveFileContext(ctx context.Context, path string) (err error) 
 			os.Remove(tmp.Name())
 		}
 	}()
-	if _, err = p.WriteToContext(ctx, tmp); err != nil {
+	if err = write(tmp); err != nil {
+		return err
+	}
+	if err = ctx.Err(); err != nil {
 		return err
 	}
 	mode := fs.FileMode(0o644)

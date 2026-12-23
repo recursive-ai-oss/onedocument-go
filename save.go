@@ -1,6 +1,7 @@
 package onedocument
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"path/filepath"
@@ -9,6 +10,8 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/internal/atomicfile"
+	"recursiveai.org/go/onedocument/internal/unseal"
+	"recursiveai.org/go/onedocument/officecrypt"
 	"recursiveai.org/go/onedocument/template"
 )
 
@@ -16,7 +19,9 @@ func invalid(msg string) error {
 	return diag.NewError(diag.ErrInvalid, "format.invalid-call", diag.Location{}, msg)
 }
 
-func (f *File) write(ctx context.Context, w io.Writer, to format.Format) (*diag.LossReport, error) {
+// write writes the file in the format to, encrypted as its model says and the
+// options change it.
+func (f *File) write(ctx context.Context, w io.Writer, to format.Format, opts []officecrypt.SaveOption) (*diag.LossReport, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -24,11 +29,47 @@ func (f *File) write(ctx context.Context, w io.Writer, to format.Format) (*diag.
 	if save == nil {
 		return nil, unsupported(to, "written")
 	}
+	was := f.model.Encryption()
+	protection := officecrypt.Resolve(was, opts...)
+	switch {
+	case isRendering(to):
+		// Pages and text are new outputs, not saved copies; only a request to
+		// encrypt one cannot be met.
+		if err := unseal.Refuse(officecrypt.Resolve(nil, opts...), "files of format "+to.String()); err != nil {
+			return nil, err
+		}
+		protection = nil
+	case !canEncrypt(to):
+		if err := unseal.Refuse(protection, "files of format "+to.String()); err != nil {
+			return nil, err
+		}
+	}
+	f.model.SetEncryption(protection)
+	defer f.model.SetEncryption(was)
 	report, err := save(ctx, f, w)
 	if report.Lossless() {
 		report = nil
 	}
 	return report, err
+}
+
+func isRendering(to format.Format) bool {
+	switch to {
+	case format.PDF, format.SVG, format.PNG, format.JPEG, format.TIFF, format.WebP, format.Text:
+		return true
+	}
+	return false
+}
+
+func canEncrypt(to format.Format) bool {
+	switch to {
+	case format.DOCX, format.DOCM, format.DOTX, format.DOTM,
+		format.XLSX, format.XLSM, format.XLTX, format.XLTM, format.XLAM, format.XLSB, format.XLS,
+		format.PPTX, format.PPTM, format.POTX, format.POTM, format.PPSX, format.PPSM, format.PPAM,
+		format.ODT, format.OTT, format.ODS, format.OTS, format.ODP, format.OTP:
+		return true
+	}
+	return false
 }
 
 // Write writes the file to w in the given format, which need not be the one it
@@ -39,20 +80,34 @@ func (f *File) write(ctx context.Context, w io.Writer, to format.Format) (*diag.
 // Delimited text is written as package csv writes it, with the delimiter it was
 // read with when it is written in its own format.
 //
+// A file opened with a password is encrypted as [WithPassword] says; of the
+// options, [WithEncryption], [WithoutEncryption] and those of painting apply.
+//
 // The report lists what the format could not carry over; it is nil when
-// nothing was lost. What is written from an encrypted file is not encrypted.
-func (f *File) Write(w io.Writer, to format.Format) (*diag.LossReport, error) {
-	return f.WriteContext(context.Background(), w, to)
+// nothing was lost.
+func (f *File) Write(w io.Writer, to format.Format, opts ...Option) (*diag.LossReport, error) {
+	return f.WriteContext(context.Background(), w, to, opts...)
 }
 
 // WriteContext is [File.Write], abandoned with the error of ctx when ctx is
 // done. What w has been given by then is incomplete.
-func (f *File) WriteContext(ctx context.Context, w io.Writer, to format.Format) (*diag.LossReport, error) {
-	report, err := f.write(ctx, atomicfile.Writer(ctx, w), to)
+func (f *File) WriteContext(ctx context.Context, w io.Writer, to format.Format, opts ...Option) (*diag.LossReport, error) {
+	c := newConfig(opts)
+	report, err := f.painted(c).write(ctx, atomicfile.Writer(ctx, w), to, c.save)
 	if e := ctx.Err(); e != nil {
 		err = e
 	}
 	return report, err
+}
+
+// painted is the file with the painting options of one call, if it has any.
+func (f *File) painted(c config) *File {
+	if !c.paint.set {
+		return f
+	}
+	this := *f
+	this.paint = c.paint
+	return &this
 }
 
 // target is the format a file of this one is saved in under a name.
@@ -78,7 +133,10 @@ func (f *File) target(path string, c config) (format.Format, error) {
 // read in. ".xml" is the Flat OPC form of an Office Open XML file. It writes
 // as [File.Write] does, to a temporary file that is renamed over path, so a
 // failure leaves an existing file as it was. path may be the file that was
-// opened, except that an encrypted file is not overwritten.
+// opened.
+//
+// A file opened with a password is encrypted with it again, as [WithPassword]
+// says, unless [WithEncryption] or [WithoutEncryption] is given.
 func (f *File) SaveFile(path string, opts ...Option) (*diag.LossReport, error) {
 	return f.SaveFileContext(context.Background(), path, opts...)
 }
@@ -91,21 +149,12 @@ func (f *File) SaveFileContext(ctx context.Context, path string, opts ...Option)
 	if err != nil {
 		return nil, err
 	}
-	if c.paint.set {
-		// The options of this call hold for this call.
-		this := *f
-		this.paint = c.paint
-		return this.saveAs(ctx, path, to)
-	}
-	return f.saveAs(ctx, path, to)
+	return f.painted(c).saveAs(ctx, path, to, c.save)
 }
 
-func (f *File) saveAs(ctx context.Context, path string, to format.Format) (report *diag.LossReport, err error) {
-	if f.encrypted && f.source.Same(path) {
-		return nil, invalid("saving over an encrypted file would leave it unencrypted")
-	}
+func (f *File) saveAs(ctx context.Context, path string, to format.Format, opts []officecrypt.SaveOption) (report *diag.LossReport, err error) {
 	err = atomicfile.Write(ctx, path, f.source, func(w io.Writer) error {
-		report, err = f.write(ctx, w, to)
+		report, err = f.write(ctx, w, to, opts)
 		return err
 	})
 	if err != nil {
@@ -115,9 +164,8 @@ func (f *File) saveAs(ctx context.Context, path string, to format.Format) (repor
 }
 
 // Save writes the file back to where [Open] read it from, in the format it was
-// read in. A file opened from memory or a reader has no such place, and an
-// encrypted one is not overwritten; both give an error matching
-// [diag.ErrInvalid].
+// read in, encrypted again if it was. A file opened from memory or a reader has
+// no such place, which is an error matching [diag.ErrInvalid].
 func (f *File) Save() (*diag.LossReport, error) { return f.SaveContext(context.Background()) }
 
 // SaveContext is [File.Save], abandoned when ctx is done.
@@ -125,13 +173,18 @@ func (f *File) SaveContext(ctx context.Context) (*diag.LossReport, error) {
 	if f.path == "" {
 		return nil, invalid("the file was not opened from a path")
 	}
-	return f.saveAs(ctx, f.path, f.format)
+	return f.saveAs(ctx, f.path, f.format, nil)
 }
 
 // Convert reads the file at in, whatever it holds, and writes it to out as
 // [File.SaveFile] does: the format of out is told from its name, or given by
 // [WithOutputFormat]. The report lists what was lost; it is nil when nothing
 // was.
+//
+// What is converted from a file opened with [WithPassword] to PDF, a picture or
+// plain text is a new output and is not encrypted. Converted to another format
+// that holds the file, it is encrypted with the same password; see
+// [WithPassword].
 func Convert(in, out string, opts ...Option) (*diag.LossReport, error) {
 	return ConvertContext(context.Background(), in, out, opts...)
 }
@@ -159,7 +212,7 @@ func ConvertContext(ctx context.Context, in, out string, opts ...Option) (*diag.
 // RenderTemplate fills the template at path with data and writes the document
 // to out, in the format the name of out or [WithOutputFormat] gives, which must
 // be one of the template's family. See [template.Template.Render] for what data
-// may be. [WithTemplateOptions] and [WithLimits] apply; the report lists what
+// may be. [WithTemplateOptions], [WithLimits] and [WithEncryption] apply; the report lists what
 // was missing or left out.
 func RenderTemplate(path string, data any, out string, opts ...Option) (*template.Report, error) {
 	return RenderTemplateContext(context.Background(), path, data, out, opts...)
@@ -197,9 +250,17 @@ func RenderTemplateContext(ctx context.Context, path string, data any, out strin
 		return nil, err
 	}
 	var report *template.Report
+	protection := officecrypt.Resolve(nil, c.save...)
 	err = atomicfile.Write(ctx, out, nil, func(w io.Writer) error {
-		report, err = t.RenderContext(ctx, w, data)
-		return err
+		if protection == nil {
+			report, err = t.RenderContext(ctx, w, data)
+			return err
+		}
+		var filled bytes.Buffer
+		if report, err = t.RenderContext(ctx, &filled, data); err != nil {
+			return err
+		}
+		return protection.Seal(ctx, w, filled.Bytes())
 	})
 	if err != nil {
 		return nil, err

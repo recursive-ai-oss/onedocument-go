@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path"
+	"recursiveai.org/go/onedocument/internal/unseal"
 	"strconv"
 	"strings"
 
@@ -18,7 +19,20 @@ import (
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
-type config struct{ lim diag.Limits }
+type config struct {
+	lim         diag.Limits
+	password    string
+	passwordSet bool
+}
+
+// WithPassword opens an encrypted workbook, which without it, or with a wrong
+// password, is an error matching [diag.ErrPassword]. A workbook opened with a
+// password keeps it: [Write] and saves in other formats encrypt with it. Given
+// to [Write], it is the password to encrypt with instead, and an empty one
+// writes the file unencrypted.
+func WithPassword(password string) Option {
+	return option(func(c *config) { c.password, c.passwordSet = password, true })
+}
 
 // Option configures reading and writing.
 type Option interface{ apply(*config) }
@@ -191,14 +205,14 @@ func (im *importer) defect(code, part, message string) {
 // tables. Damaged content is left out and recorded in the workbook's defects.
 func Read(r io.ReaderAt, size int64, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
 	c := newConfig(opts)
-	return read(func() (*opc.Package, error) { return opc.Open(r, size, opc.WithLimits(c.lim)) }, c)
+	return unsealed(r, size, c)
 }
 
 // ReadBytes is [Read] of a file held in memory, which must not be changed
 // while the workbook is in use.
 func ReadBytes(b []byte, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
 	c := newConfig(opts)
-	return read(func() (*opc.Package, error) { return opc.OpenBytes(b, opc.WithLimits(c.lim)) }, c)
+	return unsealed(bytes.NewReader(b), int64(len(b)), c)
 }
 
 // ReadFile is [ReadBytes] of a file, which is read whole.
@@ -217,6 +231,20 @@ func ReadFile(path string, opts ...Option) (*spreadsheet.Workbook, *diag.LossRep
 		return nil, nil, limits.Exceeded("MaxTotalSize", c.lim.MaxTotalSize, diag.Location{})
 	}
 	return ReadBytes(b, opts...)
+}
+
+// unsealed reads a file, decrypting it first if it is encrypted.
+func unsealed(r io.ReaderAt, size int64, c config) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	in, err := unseal.Open(r, size, c.password, c.lim)
+	if err != nil {
+		return nil, nil, err
+	}
+	wb, loss, err := read(func() (*opc.Package, error) { return opc.Open(in.R, in.Size, opc.WithLimits(c.lim)) }, c)
+	if err != nil {
+		return nil, nil, err
+	}
+	wb.SetEncryption(in.Protection)
+	return wb, loss, nil
 }
 
 func notXLSB(message string) error {

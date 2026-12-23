@@ -280,15 +280,14 @@ func TestEncryptedFiles(t *testing.T) {
 	if text, err := f.Text(); f.Format() != format.DOCX || !strings.Contains(text, "hello") || err != nil {
 		t.Error(f.Format(), text, err)
 	}
-	if _, err := f.Save(); !errors.Is(err, diag.ErrInvalid) {
-		t.Error("saved over an encrypted file:", err)
-	}
-	if _, err := f.SaveFile(path); !errors.Is(err, diag.ErrInvalid) {
-		t.Error("saved over an encrypted file:", err)
-	}
-	if _, err := f.SaveFile(filepath.Join(dir, "open.docx")); err != nil {
+	if _, err := f.Save(); err != nil {
 		t.Error(err)
 	}
+	isSealed(t, path, "secret")
+	if _, err := f.SaveFile(filepath.Join(dir, "copy.docx")); err != nil {
+		t.Error(err)
+	}
+	isSealed(t, filepath.Join(dir, "copy.docx"), "secret")
 }
 
 func TestCancellation(t *testing.T) {

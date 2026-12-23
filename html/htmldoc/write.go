@@ -4,6 +4,7 @@ package htmldoc
 
 import (
 	"io"
+	"recursiveai.org/go/onedocument/internal/unseal"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
@@ -19,6 +20,9 @@ import (
 // is given. The output depends only on d and the options. A part of d that
 // cannot be parsed is an error, as are errors of w.
 func Write(w io.Writer, d *document.Document, opts ...html.Option) (*diag.LossReport, error) {
+	if err := unseal.Refuse(d.Encryption(), "HTML"); err != nil {
+		return nil, err
+	}
 	c := htmlwrite.NewConfig(opts)
 	loss := &diag.LossReport{}
 	text, err := docflow.Convert(d, "html", c.IncludeHidden, loss)

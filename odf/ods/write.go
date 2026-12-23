@@ -187,7 +187,7 @@ func export(wb *spreadsheet.Workbook, c config) (*odf.Package, *diag.LossReport,
 		return nil, nil, err
 	}
 	if c.password != "" {
-		if err := p.SetPassword(c.password); err != nil {
+		if err := p.SetPassword(c.password, c.encryption...); err != nil {
 			return nil, nil, err
 		}
 	}

@@ -100,6 +100,7 @@ type File struct {
 	persist   map[uint32]uint32 // identifier to offset
 	document  []byte            // the data of the document container
 	encrypted bool
+	password  string            // as the caller gave it, when the file is encrypted
 	summaries map[string][]byte // decrypted property set streams
 
 	slideSize, notesSize    Size
@@ -162,7 +163,7 @@ func Open(r io.ReaderAt, size int64, opts ...Option) (*File, error) {
 		if err != nil {
 			return nil, err
 		}
-		f.encrypted, f.summaries = true, plain.Streams
+		f.encrypted, f.summaries, f.password = true, plain.Streams, c.password
 		if b, ok := plain.Streams[streamDocument]; ok {
 			f.stream = b
 		}

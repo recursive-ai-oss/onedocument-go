@@ -99,7 +99,9 @@ func wordCodec(to format.Format) codec {
 				return nil, unsupported(to, "written from a "+f.Kind().String()+" file")
 			}
 			return savePackage(ctx, w, to, d.Format(), d.Package().Flat(), d.SetFormat,
-				d.WriteToContext, d.WriteZipTo, d.WriteFlatTo)
+				func(ctx context.Context, w io.Writer) (int64, error) { return d.WriteToContext(ctx, w) },
+				func(w io.Writer) (int64, error) { return d.WriteZipTo(w) },
+				func(w io.Writer) (int64, error) { return d.WriteFlatTo(w) })
 		},
 	}
 }
@@ -195,8 +197,7 @@ func textCodec(to format.Format) codec {
 			}
 			d, losses, err := odt.Convert(p, odt.WithLimits(f.lim))
 			if err == nil {
-				// What was encrypted is not overwritten with what would not be.
-				f.model, f.losses, f.encrypted = d, losses, p.Encrypted()
+				f.model, f.losses = d, losses
 			}
 			return err
 		},
@@ -220,8 +221,7 @@ func odsCodec(to format.Format) codec {
 			}
 			wb, losses, err := ods.Convert(p, ods.WithLimits(f.lim))
 			if err == nil {
-				// What was encrypted is not overwritten with what would not be.
-				f.model, f.losses, f.encrypted = wb, losses, p.Encrypted()
+				f.model, f.losses = wb, losses
 			}
 			return err
 		},
@@ -245,8 +245,7 @@ func odpCodec(to format.Format) codec {
 			}
 			deck, losses, err := odp.Convert(p, odp.WithLimits(f.lim))
 			if err == nil {
-				// What was encrypted is not overwritten with what would not be.
-				f.model, f.losses, f.encrypted = deck, losses, p.Encrypted()
+				f.model, f.losses = deck, losses
 			}
 			return err
 		},
@@ -299,7 +298,9 @@ func sheetCodec(to format.Format) codec {
 				return nil, unsupported(to, "written from a "+f.Kind().String()+" file")
 			}
 			return savePackage(ctx, w, to, wb.Format(), wb.Package().Flat(), wb.SetFormat,
-				wb.WriteToContext, wb.WriteZipTo, wb.WriteFlatTo)
+				func(ctx context.Context, w io.Writer) (int64, error) { return wb.WriteToContext(ctx, w) },
+				func(w io.Writer) (int64, error) { return wb.WriteZipTo(w) },
+				func(w io.Writer) (int64, error) { return wb.WriteFlatTo(w) })
 		},
 	}
 }
@@ -319,7 +320,9 @@ func slideCodec(to format.Format) codec {
 				return nil, unsupported(to, "written from a "+f.Kind().String()+" file")
 			}
 			return savePackage(ctx, w, to, p.Format(), p.Package().Flat(), p.SetFormat,
-				p.WriteToContext, p.WriteZipTo, p.WriteFlatTo)
+				func(ctx context.Context, w io.Writer) (int64, error) { return p.WriteToContext(ctx, w) },
+				func(w io.Writer) (int64, error) { return p.WriteZipTo(w) },
+				func(w io.Writer) (int64, error) { return p.WriteFlatTo(w) })
 		},
 	}
 }

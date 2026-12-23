@@ -2,7 +2,9 @@ package document
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
+	"recursiveai.org/go/onedocument/officecrypt"
 	"slices"
 	"strconv"
 	"strings"
@@ -86,7 +88,7 @@ func (m *merger) problem(code, part, msg string) {
 // clone returns an independent copy of the document as it stands.
 func (d *Document) clone() (*Document, error) {
 	var b bytes.Buffer
-	if _, err := d.WriteTo(&b); err != nil {
+	if _, err := d.WriteToContext(context.Background(), &b, officecrypt.WithoutEncryption()); err != nil {
 		return nil, err
 	}
 	return OpenBytes(b.Bytes(), WithLimits(d.lim))

@@ -15,9 +15,10 @@ import (
 )
 
 type config struct {
-	lim        diag.Limits
-	password   string
-	encryption []officecrypt.Option
+	lim         diag.Limits
+	password    string
+	passwordSet bool
+	encryption  []officecrypt.Option
 }
 
 // Option configures reading and writing.
@@ -31,10 +32,12 @@ func (o option) apply(c *config) { o(c) }
 func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
 
 // WithPassword gives the password of an encrypted workbook; without one, the
-// password Excel uses by itself is tried. [Write] given a password encrypts the
-// file with it.
+// password Excel uses by itself is tried. A workbook opened with a password
+// keeps it: [Write] and saves in other formats encrypt with it. Given to
+// [Write], it is the password to encrypt with instead, and an empty one writes
+// the file unencrypted.
 func WithPassword(password string) Option {
-	return option(func(c *config) { c.password = password })
+	return option(func(c *config) { c.password, c.passwordSet = password, true })
 }
 
 func newConfig(opts []Option) config {
@@ -93,6 +96,7 @@ func formatError(code, message string) error {
 
 // source is the workbook stream of a file and what comes with it.
 type source struct {
+	sealed    bool // the stream was encrypted
 	cfg       config
 	stream    []byte
 	file      *cfbio.Reader // nil for a bare stream
@@ -206,6 +210,7 @@ func (src *source) start() error {
 			return err
 		}
 		src.cipher = cipher
+		src.sealed = true
 		src.stream = bytes.Clone(src.stream)
 		c.b = src.stream
 		for {
@@ -293,6 +298,9 @@ func (src *source) workbook() (*spreadsheet.Workbook, *diag.LossReport, error) {
 	}
 	if err := b.properties(w); err != nil {
 		return nil, nil, err
+	}
+	if src.sealed && src.cfg.password != "" {
+		w.SetEncryption(officecrypt.NewProtection(src.cfg.password))
 	}
 	return w, b.loss, nil
 }

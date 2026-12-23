@@ -32,7 +32,9 @@ package mailmerge
 
 import (
 	"bytes"
+	"context"
 	"errors"
+	"recursiveai.org/go/onedocument/officecrypt"
 
 	"recursiveai.org/go/onedocument/databind"
 	"recursiveai.org/go/onedocument/diag"
@@ -152,7 +154,7 @@ type Result struct {
 }
 
 // Merge merges data into doc, which is not changed. The documents have the
-// format of doc.
+// format of doc, and are encrypted as it is (see [document.Document.Encryption]).
 func Merge(doc *document.Document, data any, opts ...Option) (*Result, error) {
 	out := &Result{}
 	defects, err := MergeFunc(doc, data, func(b []byte) error {
@@ -178,7 +180,18 @@ func MergeFunc(doc *document.Document, data any, emit func([]byte) error, opts .
 		o.apply(&cfg)
 	}
 	var src bytes.Buffer
-	if _, err := doc.WriteTo(&src); err != nil {
+	// What is made from a protected document is protected as it is.
+	if p := doc.Encryption(); p != nil {
+		plain := emit
+		emit = func(made []byte) error {
+			var sealed bytes.Buffer
+			if err := p.Seal(context.Background(), &sealed, made); err != nil {
+				return err
+			}
+			return plain(sealed.Bytes())
+		}
+	}
+	if _, err := doc.WriteToContext(context.Background(), &src, officecrypt.WithoutEncryption()); err != nil {
 		return nil, err
 	}
 	m, err := newMerger(src.Bytes(), data, cfg)

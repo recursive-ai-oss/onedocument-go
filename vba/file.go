@@ -6,6 +6,8 @@ import (
 	"context"
 	"io"
 	"os"
+	"recursiveai.org/go/onedocument/internal/hubsave"
+	"recursiveai.org/go/onedocument/internal/unseal"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/format"
@@ -32,8 +34,8 @@ func (o option) apply(c *config) { o(c) }
 // MaxTotalSize what a project decompresses to.
 func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
 
-// WithPassword opens an encrypted OOXML file, which is written back
-// unencrypted.
+// WithPassword opens an encrypted OOXML file, which is written back encrypted
+// with it unless a save says otherwise.
 func WithPassword(password string) Option { return option(func(c *config) { c.password = password }) }
 
 func newConfig(opts []Option) config {
@@ -59,14 +61,14 @@ const (
 // Excel or PowerPoint file, or the compound file of a vbaProject.bin part.
 // Macros are never run.
 type File struct {
-	lim       diag.Limits
-	host      host
-	pkg       *opc.Package
-	cf        *ole.File
-	ppt       *presentation
-	project   *Project
-	defects   []diag.Defect
-	decrypted bool
+	lim        diag.Limits
+	host       host
+	pkg        *opc.Package
+	cf         *ole.File
+	ppt        *presentation
+	project    *Project
+	defects    []diag.Defect
+	protection *officecrypt.Protection // of an encrypted OOXML file
 }
 
 // OpenBytes is [Open] on a file held in memory. The bytes must not change
@@ -91,7 +93,7 @@ func OpenBytes(b []byte, opts ...Option) (*File, error) {
 		if err != nil {
 			return nil, err
 		}
-		f.decrypted = true
+		f.protection = officecrypt.NewProtection(c.password)
 		return f, f.openPackage(plain)
 	case has("/WordDocument"):
 		f.host = wordHost
@@ -336,9 +338,6 @@ func (f *File) Remove() (*Report, error) {
 		if err != nil {
 			return nil, err
 		}
-		if f.decrypted {
-			report.leave("vba.output-not-encrypted", "the file is written without encryption")
-		}
 		f.project, f.defects = nil, nil
 		return report, nil
 	}
@@ -381,19 +380,24 @@ func (f *File) Remove() (*Report, error) {
 }
 
 // WriteTo writes the file. One that has not been changed is written as it was
-// read, apart from decryption.
+// read, except that an encrypted file is encrypted anew, with fresh salts.
 func (f *File) WriteTo(w io.Writer) (int64, error) {
 	if f.host == packageHost {
-		return f.pkg.WriteTo(w)
+		return hubsave.Write(context.Background(), w, f.protection, f.pkg.Flat(), f.pkg.WriteTo)
 	}
 	return f.cf.WriteTo(w)
 }
 
 // SaveFile writes the file to path, through a temporary file that is renamed
-// over it.
-func (f *File) SaveFile(path string) error {
+// over it. A file opened with a password is encrypted with it, unless the
+// options say otherwise: [officecrypt.WithEncryption] or
+// [officecrypt.WithoutEncryption], which apply to OOXML files.
+func (f *File) SaveFile(path string, opts ...officecrypt.SaveOption) error {
 	if f.host == packageHost {
-		return f.pkg.SaveFile(path)
+		return hubsave.File(context.Background(), path, f.pkg, officecrypt.Resolve(f.protection, opts...), f.pkg.Flat())
+	}
+	if err := unseal.Refuse(officecrypt.Resolve(nil, opts...), "a file of this kind"); err != nil {
+		return err
 	}
 	return atomicfile.Write(context.Background(), path, nil, func(w io.Writer) error {
 		_, err := f.WriteTo(w)

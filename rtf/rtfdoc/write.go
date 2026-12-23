@@ -3,6 +3,7 @@ package rtfdoc
 import (
 	"bytes"
 	"io"
+	"recursiveai.org/go/onedocument/internal/unseal"
 	"slices"
 	"strings"
 
@@ -17,6 +18,9 @@ import (
 // that ignores style sheets shows the same. The output depends only on d. A
 // part of d that cannot be parsed is an error, as are errors of w.
 func Write(w io.Writer, d *document.Document) (*diag.LossReport, error) {
+	if err := unseal.Refuse(d.Encryption(), "RTF"); err != nil {
+		return nil, err
+	}
 	e := &exporter{d: d, loss: &diag.LossReport{}, fontIndex: map[string]int{}, colorIndex: map[document.Color]int{},
 		styleNumber: map[string]int{}, listNumber: map[int]int{}, authorIndex: map[string]int{}, authors: []string{"Unknown"},
 		marks: map[document.Paragraph][]mark{}, notes: map[[2]int]*document.Story{}, comments: map[int]*document.Comment{}}

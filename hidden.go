@@ -17,7 +17,8 @@ type converter struct{ opts []Option }
 // Converter returns a converter for [inspect.WithConverter] and
 // [redact.Plan] that reads every format [Open] reads and writes it as the
 // Office Open XML format of its kind, with macros only when the file holds
-// them. [Inspect], [Sanitize] and [Redact] use it already.
+// them. [Inspect], [Sanitize] and [Redact] use it already. What it gives is
+// not encrypted, so that it can be read.
 func Converter(opts ...Option) inspect.Converter { return converter{opts} }
 
 func (v converter) Convert(data []byte, _ format.Format, lim diag.Limits) ([]byte, *diag.LossReport, error) {
@@ -27,6 +28,8 @@ func (v converter) Convert(data []byte, _ format.Format, lim diag.Limits) ([]byt
 	if err != nil {
 		return nil, nil, err
 	}
+	// What is converted is for reading by inspection and redaction.
+	f.model.SetEncryption(nil)
 	to, macros := format.DOCX, format.DOCM
 	switch f.Kind() {
 	case format.Spreadsheet:
@@ -35,10 +38,10 @@ func (v converter) Convert(data []byte, _ format.Format, lim diag.Limits) ([]byt
 		to, macros = format.PPTX, format.PPTM
 	}
 	var out bytes.Buffer
-	saved, err := f.write(context.Background(), &out, to)
+	saved, err := f.write(context.Background(), &out, to, nil)
 	if errors.Is(err, diag.ErrUnsupported) {
 		out.Reset()
-		if s, e := f.write(context.Background(), &out, macros); e == nil {
+		if s, e := f.write(context.Background(), &out, macros, nil); e == nil {
 			saved, err = s, nil
 		}
 	}

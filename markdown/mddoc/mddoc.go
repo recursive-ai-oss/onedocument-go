@@ -4,6 +4,7 @@ package mddoc
 
 import (
 	"io"
+	"recursiveai.org/go/onedocument/internal/unseal"
 	"slices"
 	"strconv"
 	"strings"
@@ -29,6 +30,9 @@ import (
 // left out and reported unless [markdown.IncludeHidden] is given. The output
 // depends only on d and the options.
 func Write(w io.Writer, d *document.Document, opts ...markdown.WriteOption) (*diag.LossReport, error) {
+	if err := unseal.Refuse(d.Encryption(), "Markdown"); err != nil {
+		return nil, err
+	}
 	c := mdwrite.NewConfig(opts)
 	loss := &diag.LossReport{}
 	text, err := docflow.Convert(d, "markdown", c.IncludeHidden, loss)

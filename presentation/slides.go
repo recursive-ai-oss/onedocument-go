@@ -2,6 +2,8 @@ package presentation
 
 import (
 	"bytes"
+	"context"
+	"recursiveai.org/go/onedocument/officecrypt"
 	"strconv"
 
 	"recursiveai.org/go/onedocument/opc"
@@ -97,7 +99,7 @@ func (p *Presentation) ExtractSlides(start, count int) (*Presentation, error) {
 		return nil, p.invalid("pptx.slide-index", "there are no such slides")
 	}
 	var buf bytes.Buffer
-	if _, err := p.WriteTo(&buf); err != nil {
+	if _, err := p.WriteToContext(context.Background(), &buf, officecrypt.WithoutEncryption()); err != nil {
 		return nil, err
 	}
 	out, err := OpenBytes(buf.Bytes(), WithLimits(p.lim))
@@ -112,6 +114,7 @@ func (p *Presentation) ExtractSlides(start, count int) (*Presentation, error) {
 			}
 		}
 	}
+	out.protection = p.protection
 	return out, out.pruneMasters()
 }
 

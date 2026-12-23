@@ -13,6 +13,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"recursiveai.org/go/onedocument/officecrypt"
 	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
@@ -27,9 +28,11 @@ import (
 type Option interface{ apply(*config) }
 
 type config struct {
-	lim      diag.Limits
-	password string
-	format   format.Format
+	lim         diag.Limits
+	password    string
+	passwordSet bool // WithPassword was given, if only to say none
+	encryption  []officecrypt.Option
+	format      format.Format
 }
 
 type option func(*config)
@@ -42,9 +45,13 @@ func (o option) apply(c *config) { o(c) }
 func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
 
 // WithPassword gives the password of an encrypted document that is read. To
-// [Write], [WriteFile] and [Export] it gives a password to encrypt with, which
-// format.FODS cannot be.
-func WithPassword(p string) Option { return option(func(c *config) { c.password = p }) }
+// [Write], [WriteFile] and [Export] it gives the password to encrypt with, in
+// place of the one the model was read with; an empty one writes unencrypted.
+// Without this option what was read from an encrypted file is encrypted again.
+// A flat document cannot be encrypted.
+func WithPassword(p string) Option {
+	return option(func(c *config) { c.password, c.passwordSet = p, true })
+}
 
 // WithFormat chooses what [Write] writes: format.ODS, which is the default,
 // format.OTS or format.FODS.
@@ -164,6 +171,9 @@ func Export(wb *spreadsheet.Workbook, opts ...Option) (*odf.Package, *diag.LossR
 
 // save exports a workbook and lets the file it was read from have its say.
 func save(wb *spreadsheet.Workbook, c config) (*odf.Package, *diag.LossReport, error) {
+	if err := c.protect(wb.Encryption()); err != nil {
+		return nil, nil, err
+	}
 	p, rep, err := export(wb, c)
 	if err != nil {
 		return nil, nil, err
@@ -183,4 +193,16 @@ func save(wb *spreadsheet.Workbook, c config) (*odf.Package, *diag.LossReport, e
 		return nil, nil, err
 	}
 	return p, rep, nil
+}
+
+// protect takes the password of a protected model unless one was given.
+func (c *config) protect(p *officecrypt.Protection) error {
+	if c.passwordSet || p == nil {
+		return nil
+	}
+	if p.Password() == "" {
+		return diag.NewError(diag.ErrInvalid, "ods.empty-password", diag.Location{}, "the password is empty")
+	}
+	c.password, c.encryption = p.Password(), p.Options()
+	return nil
 }

@@ -76,6 +76,7 @@ type File struct {
 
 	codePage  int // of the text of a Word 6 or 95 file
 	encrypted bool
+	password  string            // as the caller gave it, when the file is encrypted
 	summaries map[string][]byte // decrypted property set streams
 }
 
@@ -119,7 +120,7 @@ func Open(r io.ReaderAt, size int64, opts ...Option) (*File, error) {
 		if err != nil {
 			return nil, err
 		}
-		f.encrypted = true
+		f.encrypted, f.password = true, c.password
 		f.summaries = plain.Streams
 		if b, ok := plain.Streams["WordDocument"]; ok && len(b) >= 34 {
 			// Most of the file information block is encrypted too.

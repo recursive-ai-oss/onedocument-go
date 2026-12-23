@@ -38,6 +38,7 @@ type config struct {
 	output   format.Format
 	password string
 	template []template.Option
+	save     []officecrypt.SaveOption // the encryption of what is written
 	paint    painting
 	fallback format.Format // of content that shows none
 }
@@ -71,8 +72,30 @@ func WithFormat(f format.Format) Option { return option(func(c *config) { c.inpu
 func WithOutputFormat(f format.Format) Option { return option(func(c *config) { c.output = f }) }
 
 // WithPassword opens an encrypted Office Open XML, binary Office or
-// OpenDocument text file.
+// OpenDocument file. An encrypted file opened without one, or with the wrong
+// one, is an error matching [diag.ErrPassword].
+//
+// A file opened with a password is encrypted with it again by everything that
+// saves it: [File.Save], [File.SaveFile], [File.Write], [Convert] and the saves
+// of its model. See [WithEncryption] and [WithoutEncryption] to change that.
+// PDF files, pictures and plain text made from it are new outputs, not saved
+// copies, and are not encrypted. Formats that cannot be encrypted, such as CSV,
+// HTML, Markdown, RTF and Flat OPC, are refused with an error matching
+// [diag.ErrUnsupported] unless [WithoutEncryption] is given.
 func WithPassword(password string) Option { return option(func(c *config) { c.password = password }) }
+
+// WithEncryption encrypts what is written with the password, whether or not the
+// input was encrypted; see [officecrypt.NewProtection] for the options. Office
+// Open XML packages, XLSB, XLS and OpenDocument packages can be encrypted, and
+// asking for any other format is an error matching [diag.ErrUnsupported].
+func WithEncryption(password string, opts ...officecrypt.Option) Option {
+	return option(func(c *config) { c.save = append(c.save, officecrypt.WithEncryption(password, opts...)) })
+}
+
+// WithoutEncryption writes an input that was encrypted as an unencrypted file.
+func WithoutEncryption() Option {
+	return option(func(c *config) { c.save = append(c.save, officecrypt.WithoutEncryption()) })
+}
 
 // WithTemplateOptions passes options to [template.Open] in [RenderTemplate].
 func WithTemplateOptions(opts ...template.Option) Option {
@@ -83,6 +106,8 @@ func WithTemplateOptions(opts ...template.Option) Option {
 type model interface {
 	WriteTextContext(context.Context, io.Writer, ...textops.ExtractOption) error
 	Defects() []diag.Defect
+	Encryption() *officecrypt.Protection
+	SetEncryption(*officecrypt.Protection)
 }
 
 // File is a document, workbook or presentation that has been opened. Like the
@@ -94,7 +119,6 @@ type File struct {
 	lim       diag.Limits
 	path      string
 	source    *atomicfile.Source
-	encrypted bool
 	delimiter rune // of delimited text
 	defects   []diag.Defect
 	losses    *diag.LossReport // of reading, or nil
@@ -187,6 +211,7 @@ func unsupported(f format.Format, verb string) error {
 
 func open(ctx context.Context, r io.ReaderAt, size int64, c config) (*File, error) {
 	g := &gate{ctx, r}
+	var sealed *officecrypt.Protection // what the input was encrypted with
 	defer func() { g.ctx = nil }()
 	f := &File{lim: c.lim, format: c.input, paint: c.paint}
 	var input io.ReaderAt = g
@@ -204,7 +229,7 @@ func open(ctx context.Context, r io.ReaderAt, size int64, c config) (*File, erro
 		if err != nil {
 			return nil, err
 		}
-		f.encrypted, f.defects = true, pkg.Defects()
+		sealed, f.defects = officecrypt.NewProtection(c.password), pkg.Defects()
 		input, size = bytes.NewReader(data), int64(len(data))
 		info, err = format.Detect(input, size, c.lim)
 		if err != nil && f.format == format.Unknown {
@@ -240,6 +265,11 @@ func open(ctx context.Context, r io.ReaderAt, size int64, c config) (*File, erro
 	}
 	if err != nil {
 		return nil, err
+	}
+	// The readers of binary and OpenDocument files decrypt for themselves and
+	// mark their models; an encrypted package was opened above.
+	if sealed != nil {
+		f.model.SetEncryption(sealed)
 	}
 	return f, nil
 }
@@ -298,6 +328,10 @@ func (f *File) Presentation() *presentation.Presentation {
 
 // Defects returns what was repaired or dropped while reading, so far.
 func (f *File) Defects() []diag.Defect { return append(slices.Clone(f.defects), f.model.Defects()...) }
+
+// Encrypted reports whether saving the file encrypts it, which it does when it
+// was opened with a password.
+func (f *File) Encrypted() bool { return f.model.Encryption() != nil }
 
 // Losses reports what the file holds that its model does not, as when a binary
 // or other older format is read. It is nil for a format whose model keeps the

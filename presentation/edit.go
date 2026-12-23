@@ -66,12 +66,18 @@ func phAttributes(s *Shape) string {
 // placeholder for each placeholder of the layout except date, footer, header
 // and slide number; see [Slide.SetFooters] for those.
 func (p *Presentation) AddSlide(layout *Layout) (*Slide, error) {
+	if err := p.usable(); err != nil {
+		return nil, err
+	}
 	return p.InsertSlide(p.SlideCount(), layout)
 }
 
 // InsertSlide is [Presentation.AddSlide] at a position, from 0 to the number of
 // slides.
 func (p *Presentation) InsertSlide(at int, layout *Layout) (*Slide, error) {
+	if err := p.usable(); err != nil {
+		return nil, err
+	}
 	if layout == nil || layout.p != p || p.pkg.Part(layout.part.Name()) != layout.part {
 		return nil, p.invalid("pptx.layout-not-found", "the layout is not one of this presentation")
 	}

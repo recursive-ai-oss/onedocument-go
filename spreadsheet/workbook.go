@@ -1,10 +1,9 @@
 package spreadsheet
 
 import (
-	"context"
+	"bytes"
 	"io"
 	"iter"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,14 +14,17 @@ import (
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/internal/unseal"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/numfmt"
+	"recursiveai.org/go/onedocument/officecrypt"
 	"recursiveai.org/go/onedocument/opc"
 )
 
 type config struct {
-	lim     diag.Limits
-	defects []diag.Defect
+	lim      diag.Limits
+	password string
+	defects  []diag.Defect
 }
 
 // Option configures [Open] and [New].
@@ -37,6 +39,8 @@ func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = 
 
 // Workbook is an open workbook.
 type Workbook struct {
+	protection *officecrypt.Protection // what saves encrypt with, or nil
+
 	linksRead atomic.Bool // external link defects have been reported
 	// written is the package\'s count of edits when it was last written.
 	written uint64
@@ -124,27 +128,48 @@ func newConfig(opts []Option) config {
 // [diag.ErrFormat] or [diag.ErrUnsupported].
 func Open(r io.ReaderAt, size int64, opts ...Option) (*Workbook, error) {
 	c := newConfig(opts)
-	p, err := opc.Open(r, size, opc.WithLimits(c.lim))
+	in, err := unseal.Open(r, size, c.password, c.lim)
 	if err != nil {
 		return nil, err
 	}
-	return open(p, c)
+	return openInput(in, c)
+}
+
+func openInput(in unseal.Input, c config) (*Workbook, error) {
+	p, err := opc.Open(in.R, in.Size, opc.WithLimits(c.lim))
+	if err != nil {
+		return nil, err
+	}
+	w, err := open(p, c)
+	if err != nil {
+		return nil, err
+	}
+	w.protection = in.Protection
+	for _, x := range in.Defects {
+		w.log.Add(x)
+	}
+	return w, nil
 }
 
 // OpenBytes is [Open] of a workbook held in memory, which must not be changed
 // while the Workbook is in use.
 func OpenBytes(b []byte, opts ...Option) (*Workbook, error) {
-	c := newConfig(opts)
-	p, err := opc.OpenBytes(b, opc.WithLimits(c.lim))
-	if err != nil {
-		return nil, err
-	}
-	return open(p, c)
+	return Open(bytes.NewReader(b), int64(len(b)), opts...)
 }
 
 // OpenFile is [Open] of a file. Close releases it.
 func OpenFile(path string, opts ...Option) (*Workbook, error) {
 	c := newConfig(opts)
+	if in, sealed, err := unseal.File(path, c.password, c.lim); err != nil {
+		return nil, err
+	} else if sealed {
+		w, err := openInput(in, c)
+		if err != nil {
+			return nil, err
+		}
+		w.path = path
+		return w, nil
+	}
 	p, err := opc.OpenFile(path, opc.WithLimits(c.lim))
 	if err != nil {
 		return nil, err
@@ -406,22 +431,6 @@ func (w *Workbook) SetDateSystem(s numfmt.DateSystem) error {
 	return nil
 }
 
-// WriteTo writes the workbook. Parts that were not changed are copied as they
-// were. out is not closed.
-func (w *Workbook) WriteTo(out io.Writer) (int64, error) {
-	return w.WriteToContext(context.Background(), out)
-}
-
-// WriteToContext is [Workbook.WriteTo], abandoned between parts when ctx is
-// done, with the context's error. What has been written by then stays in out,
-// which is not closed.
-func (w *Workbook) WriteToContext(ctx context.Context, out io.Writer) (int64, error) {
-	if err := w.prepare(); err != nil {
-		return 0, err
-	}
-	return w.noteWrite(w.pkg.WriteToContext(ctx, out))
-}
-
 // noteWrite notes a successful write and passes its result on.
 func (w *Workbook) noteWrite(n int64, err error) (int64, error) {
 	if err == nil {
@@ -432,6 +441,9 @@ func (w *Workbook) noteWrite(n int64, err error) (int64, error) {
 
 // prepare brings up to date what is only needed when writing.
 func (w *Workbook) prepare() error {
+	if err := w.usable(); err != nil {
+		return err
+	}
 	w.writing.Lock()
 	defer w.writing.Unlock()
 	for _, s := range w.sheets {
@@ -441,53 +453,6 @@ func (w *Workbook) prepare() error {
 			}
 		}
 	}
-	return nil
-}
-
-// SaveFile writes the workbook to a file, through a temporary file that is
-// renamed over it. A path ending in .xlsx, .xlsm, .xltx, .xltm or .xlam gets
-// that format, whatever [Workbook.Format] is; any other gets Format.
-func (w *Workbook) SaveFile(path string) error { return w.SaveFileContext(context.Background(), path) }
-
-// SaveFileContext is [Workbook.SaveFile], abandoned between parts when ctx is
-// done, with the context's error; an existing file is then left as it was and
-// no temporary file remains.
-func (w *Workbook) SaveFileContext(ctx context.Context, path string) (err error) {
-	// Deferred first, so that it runs once the content type is put back.
-	defer func() {
-		if err == nil {
-			w.wrote()
-		}
-	}()
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	if err := w.prepare(); err != nil {
-		return err
-	}
-	old := w.format
-	ext := strings.ToLower(filepath.Ext(path))
-	if ext == ".xlsb" || ext == ".xls" {
-		return diag.NewError(diag.ErrUnsupported, "xlsx.format", diag.Location{},
-			"a workbook is written in a binary format by the package of that format")
-	}
-	for _, f := range mainTypes {
-		if f.Extension() == ext && f != old {
-			if err := w.SetFormat(f); err != nil {
-				return err
-			}
-			defer func() {
-				w.format = old
-				if e := w.book.part.SetContentType(mainType(old)); err == nil {
-					err = e
-				}
-			}()
-		}
-	}
-	if err := w.pkg.SaveFileContext(ctx, path); err != nil {
-		return err
-	}
-	w.path = path
 	return nil
 }
 
@@ -617,22 +582,4 @@ func (w *Workbook) referenced(p *opc.Part) bool {
 		}
 	}
 	return false
-}
-
-// WriteFlatTo is [Workbook.WriteTo] in the Flat OPC form, one XML document,
-// whatever form the workbook was opened in.
-func (w *Workbook) WriteFlatTo(out io.Writer) (int64, error) {
-	if err := w.prepare(); err != nil {
-		return 0, err
-	}
-	return w.noteWrite(w.pkg.WriteFlatTo(out))
-}
-
-// WriteZipTo is [Workbook.WriteTo] in the ordinary ZIP form, whatever form the
-// workbook was opened in.
-func (w *Workbook) WriteZipTo(out io.Writer) (int64, error) {
-	if err := w.prepare(); err != nil {
-		return 0, err
-	}
-	return w.noteWrite(w.pkg.WriteZipTo(out))
 }

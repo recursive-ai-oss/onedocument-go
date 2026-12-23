@@ -223,6 +223,7 @@ func convert(p *odf.Package, c config) (*presentation.Presentation, *diag.LossRe
 		}
 	}
 	*bridge.PresentationOrigin(out) = origin.Keep(p, &r.loss, len(defects))
+	out.SetEncryption(p.Protection())
 	return out, &r.loss, nil
 }
 

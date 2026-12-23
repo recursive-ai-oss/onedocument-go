@@ -349,6 +349,7 @@ func convert(p *odf.Package, c config) (*spreadsheet.Workbook, *diag.LossReport,
 		}
 	}
 	*bridge.Origin(wb) = origin.Keep(p, &r.loss, len(defects))
+	wb.SetEncryption(p.Protection())
 	return wb, &r.loss, nil
 }
 

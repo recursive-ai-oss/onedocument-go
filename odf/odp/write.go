@@ -221,7 +221,7 @@ func export(p *presentation.Presentation, c config) (*odf.Package, *diag.LossRep
 		return nil, nil, err
 	}
 	if c.password != "" {
-		if err := out.SetPassword(c.password); err != nil {
+		if err := out.SetPassword(c.password, c.encryption...); err != nil {
 			return nil, nil, err
 		}
 	}

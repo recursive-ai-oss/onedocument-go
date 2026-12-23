@@ -1,7 +1,7 @@
 package document
 
 import (
-	"context"
+	"bytes"
 	"io"
 	"strings"
 	"sync"
@@ -9,13 +9,16 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/internal/unseal"
 	"recursiveai.org/go/onedocument/markup"
+	"recursiveai.org/go/onedocument/officecrypt"
 	"recursiveai.org/go/onedocument/opc"
 )
 
 type config struct {
-	lim     diag.Limits
-	defects []diag.Defect
+	lim      diag.Limits
+	password string
+	defects  []diag.Defect
 }
 
 // Option configures [Open] and [New].
@@ -37,8 +40,12 @@ func newConfig(opts []Option) config {
 	return c
 }
 
-// Document is an open word-processing document.
+// Document is a word-processing document. [New] and the Open functions make
+// usable values: the zero Document holds nothing, and saving it or asking for
+// its body is an error matching [diag.ErrInvalid].
 type Document struct {
+	protection *officecrypt.Protection // what saves encrypt with, or nil
+
 	pkg  *opc.Package
 	main *opc.Part
 	lim  diag.Limits
@@ -95,27 +102,43 @@ func formatOf(p *opc.Part) (format.Format, bool) {
 // [diag.ErrFormat].
 func Open(r io.ReaderAt, size int64, opts ...Option) (*Document, error) {
 	c := newConfig(opts)
-	pkg, err := opc.Open(r, size, opc.WithLimits(c.lim))
+	in, err := unseal.Open(r, size, c.password, c.lim)
 	if err != nil {
 		return nil, err
 	}
-	return fromPackage(pkg, c)
+	return openInput(in, c)
+}
+
+func openInput(in unseal.Input, c config) (*Document, error) {
+	pkg, err := opc.Open(in.R, in.Size, opc.WithLimits(c.lim))
+	if err != nil {
+		return nil, err
+	}
+	d, err := fromPackage(pkg, c)
+	if err != nil {
+		return nil, err
+	}
+	d.protection = in.Protection
+	for _, x := range in.Defects {
+		d.log.Add(x)
+	}
+	return d, nil
 }
 
 // OpenBytes reads a document held in memory, which must not be changed while the
 // Document is in use.
 func OpenBytes(b []byte, opts ...Option) (*Document, error) {
-	c := newConfig(opts)
-	pkg, err := opc.OpenBytes(b, opc.WithLimits(c.lim))
-	if err != nil {
-		return nil, err
-	}
-	return fromPackage(pkg, c)
+	return Open(bytes.NewReader(b), int64(len(b)), opts...)
 }
 
 // OpenFile opens a document file. [Document.Close] closes it.
 func OpenFile(path string, opts ...Option) (*Document, error) {
 	c := newConfig(opts)
+	if in, sealed, err := unseal.File(path, c.password, c.lim); err != nil {
+		return nil, err
+	} else if sealed {
+		return openInput(in, c)
+	}
 	pkg, err := opc.OpenFile(path, opc.WithLimits(c.lim))
 	if err != nil {
 		return nil, err
@@ -378,55 +401,6 @@ func (d *Document) flush() error {
 		}
 	}
 	return nil
-}
-
-// WriteTo writes the document in the form it was read from: a zip package, or
-// Flat OPC. Parts that were not edited are copied as they are. w is not closed.
-func (d *Document) WriteTo(w io.Writer) (int64, error) {
-	return d.WriteToContext(context.Background(), w)
-}
-
-// WriteToContext is [Document.WriteTo], abandoned between parts when ctx is
-// done, with the error of ctx. What was already written to w stays there, and w
-// is not closed.
-func (d *Document) WriteToContext(ctx context.Context, w io.Writer) (int64, error) {
-	if err := d.flush(); err != nil {
-		return 0, err
-	}
-	return d.pkg.WriteToContext(ctx, w)
-}
-
-// WriteZipTo is [Document.WriteTo] as a zip package, whatever form the document
-// was read from.
-func (d *Document) WriteZipTo(w io.Writer) (int64, error) {
-	if err := d.flush(); err != nil {
-		return 0, err
-	}
-	return d.pkg.WriteZipTo(w)
-}
-
-// WriteFlatTo is [Document.WriteTo] as a Flat OPC file, one XML document that
-// holds every part.
-func (d *Document) WriteFlatTo(w io.Writer) (int64, error) {
-	if err := d.flush(); err != nil {
-		return 0, err
-	}
-	return d.pkg.WriteFlatTo(w)
-}
-
-// SaveFile writes the document to a temporary file beside path and renames it
-// over path, so a failure leaves an existing file as it was.
-func (d *Document) SaveFile(path string) error {
-	return d.SaveFileContext(context.Background(), path)
-}
-
-// SaveFileContext is [Document.SaveFile], abandoned when ctx is done, with the
-// error of ctx; the file at path is then left as it was.
-func (d *Document) SaveFileContext(ctx context.Context, path string) error {
-	if err := d.flush(); err != nil {
-		return err
-	}
-	return d.pkg.SaveFileContext(ctx, path)
 }
 
 // generation changes whenever any parsed part is edited.

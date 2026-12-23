@@ -236,6 +236,9 @@ func (c container) Text() string {
 // Body returns the main story. It parses the main part on first use and fails
 // if that part is not well-formed WordprocessingML.
 func (d *Document) Body() (*Story, error) {
+	if err := d.usable(); err != nil {
+		return nil, err
+	}
 	root, err := d.mainRoot()
 	if err != nil {
 		return nil, err

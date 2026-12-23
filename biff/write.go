@@ -31,6 +31,12 @@ func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossRep
 	if err := cfbio.Write(&file, items); err != nil {
 		return nil, err
 	}
+	if p := wb.Encryption(); p != nil && !c.passwordSet {
+		if p.Password() == "" {
+			return nil, diag.NewError(diag.ErrInvalid, "xls.empty-password", diag.Location{}, "the password is empty")
+		}
+		c.password, c.encryption = p.Password(), append(p.Options(), c.encryption...)
+	}
 	if c.password != "" {
 		var sealed bytes.Buffer
 		o := append([]officecrypt.Option{officecrypt.WithLimits(c.lim)}, c.encryption...)

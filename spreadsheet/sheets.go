@@ -35,6 +35,9 @@ func (w *Workbook) checkSheetName(name string, s *Sheet) error {
 
 // AddSheet adds an empty worksheet after the last.
 func (w *Workbook) AddSheet(name string) (*Sheet, error) {
+	if err := w.usable(); err != nil {
+		return nil, err
+	}
 	if err := w.checkSheetName(name, nil); err != nil {
 		return nil, err
 	}

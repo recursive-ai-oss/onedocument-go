@@ -3,6 +3,7 @@ package htmlsheet
 
 import (
 	"io"
+	"recursiveai.org/go/onedocument/internal/unseal"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/html"
@@ -19,6 +20,9 @@ import (
 // not be followed or lead into the workbook. A part of wb that cannot be
 // parsed is an error, as are errors of w.
 func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...html.Option) (*diag.LossReport, error) {
+	if err := unseal.Refuse(wb.Encryption(), "HTML"); err != nil {
+		return nil, err
+	}
 	c := htmlwrite.NewConfig(opts)
 	loss := &diag.LossReport{}
 	text, err := sheetflow.Convert(wb, "html", c.IncludeHidden, loss)

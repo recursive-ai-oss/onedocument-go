@@ -3,6 +3,7 @@ package pptbin
 import (
 	"bytes"
 	"cmp"
+	"recursiveai.org/go/onedocument/officecrypt"
 	"slices"
 	"strconv"
 	"strings"
@@ -210,6 +211,9 @@ func (f *File) Presentation() (*presentation.Presentation, *diag.LossReport, err
 		presentation.WithDefects(append(f.log.Defects(), c.log.Defects()...)))
 	if err != nil {
 		return nil, nil, err
+	}
+	if f.password != "" {
+		p.SetEncryption(officecrypt.NewProtection(f.password))
 	}
 	return p, c.loss, nil
 }

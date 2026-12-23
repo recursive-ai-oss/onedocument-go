@@ -3,6 +3,7 @@ package mdslides
 
 import (
 	"io"
+	"recursiveai.org/go/onedocument/internal/unseal"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/mdwrite"
@@ -17,6 +18,9 @@ import (
 // out unless [markdown.IncludeHidden] is given. The report names what was left
 // out. Text is escaped so that it never reads as markup.
 func Write(w io.Writer, p *presentation.Presentation, opts ...markdown.WriteOption) (*diag.LossReport, error) {
+	if err := unseal.Refuse(p.Encryption(), "Markdown"); err != nil {
+		return nil, err
+	}
 	c := mdwrite.NewConfig(opts)
 	loss := &diag.LossReport{}
 	text, err := slideflow.Convert(p, "markdown", c.IncludeHidden, true, loss)

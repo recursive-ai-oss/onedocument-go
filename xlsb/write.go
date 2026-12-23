@@ -2,11 +2,14 @@ package xlsb
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"io"
 	"os"
 	"path"
 	"path/filepath"
+	"recursiveai.org/go/onedocument/internal/hubsave"
+	"recursiveai.org/go/onedocument/officecrypt"
 	"slices"
 	"strings"
 
@@ -86,7 +89,14 @@ func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossRep
 	if err != nil {
 		return nil, err
 	}
-	if _, err := pkg.WriteTo(w); err != nil {
+	p := wb.Encryption()
+	if c.passwordSet {
+		p = nil
+		if c.password != "" {
+			p = officecrypt.NewProtection(c.password)
+		}
+	}
+	if _, err := hubsave.Write(context.Background(), w, p, false, pkg.WriteTo); err != nil {
 		return nil, err
 	}
 	return loss, nil

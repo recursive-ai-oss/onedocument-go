@@ -2,6 +2,7 @@ package docbin
 
 import (
 	"io"
+	"recursiveai.org/go/onedocument/officecrypt"
 	"strconv"
 	"strings"
 	"unicode"
@@ -186,6 +187,9 @@ func (f *File) Document() (*document.Document, *diag.LossReport, error) {
 	}
 	if err := c.writeProperties(d); err != nil {
 		return nil, nil, err
+	}
+	if f.password != "" {
+		d.SetEncryption(officecrypt.NewProtection(f.password))
 	}
 	return d, c.loss, nil
 }

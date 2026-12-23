@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"recursiveai.org/go/onedocument/internal/unseal"
 	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
@@ -219,6 +220,9 @@ func firstSheet(wb *spreadsheet.Workbook) *spreadsheet.Sheet {
 
 // WriteWorkbook is [WriteSheet] of the first visible worksheet.
 func WriteWorkbook(w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossReport, error) {
+	if err := unseal.Refuse(wb.Encryption(), "delimited text"); err != nil {
+		return nil, err
+	}
 	return WriteSheet(w, firstSheet(wb), opts...)
 }
 

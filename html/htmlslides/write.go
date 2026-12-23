@@ -3,6 +3,7 @@ package htmlslides
 
 import (
 	"io"
+	"recursiveai.org/go/onedocument/internal/unseal"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/html"
@@ -18,6 +19,9 @@ import (
 // masters and positions are not written. A part of p that cannot be parsed is
 // an error, as are errors of w.
 func Write(w io.Writer, p *presentation.Presentation, opts ...html.Option) (*diag.LossReport, error) {
+	if err := unseal.Refuse(p.Encryption(), "HTML"); err != nil {
+		return nil, err
+	}
 	c := htmlwrite.NewConfig(opts)
 	loss := &diag.LossReport{}
 	text, err := slideflow.Convert(p, "html", c.IncludeHidden, false, loss)

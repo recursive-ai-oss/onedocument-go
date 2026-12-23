@@ -185,6 +185,7 @@ func convert(p *odf.Package, c config) (*document.Document, *diag.LossReport, er
 	if err := r.properties(d); err != nil {
 		return nil, nil, err
 	}
+	d.SetEncryption(p.Protection())
 	return d, &r.loss, nil
 }
 

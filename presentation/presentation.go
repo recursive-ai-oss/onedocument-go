@@ -2,7 +2,6 @@ package presentation
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"io"
 	"sync"
@@ -11,14 +10,17 @@ import (
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/internal/unseal"
 	"recursiveai.org/go/onedocument/markup"
+	"recursiveai.org/go/onedocument/officecrypt"
 	"recursiveai.org/go/onedocument/opc"
 )
 
 type config struct {
-	lim     diag.Limits
-	size    drawing.Size
-	defects []diag.Defect
+	lim      diag.Limits
+	password string
+	size     drawing.Size
+	defects  []diag.Defect
 }
 
 // Option configures [Open] and [New].
@@ -50,8 +52,12 @@ func newConfig(opts []Option) config {
 	return c
 }
 
-// Presentation is an open presentation.
+// Presentation is a presentation. [New] and the Open functions make usable
+// values: the zero Presentation holds nothing, and saving it or adding to it is
+// an error matching [diag.ErrInvalid].
 type Presentation struct {
+	protection *officecrypt.Protection // what saves encrypt with, or nil
+
 	pkg  *opc.Package
 	lim  diag.Limits
 	log  *diag.Log
@@ -82,11 +88,27 @@ type parsed struct {
 // matching [diag.ErrFormat].
 func Open(r io.ReaderAt, size int64, opts ...Option) (*Presentation, error) {
 	c := newConfig(opts)
-	pkg, err := opc.Open(r, size, opc.WithLimits(c.lim))
+	in, err := unseal.Open(r, size, c.password, c.lim)
 	if err != nil {
 		return nil, err
 	}
-	return load(pkg, c)
+	return openInput(in, c)
+}
+
+func openInput(in unseal.Input, c config) (*Presentation, error) {
+	pkg, err := opc.Open(in.R, in.Size, opc.WithLimits(c.lim))
+	if err != nil {
+		return nil, err
+	}
+	p, err := load(pkg, c)
+	if err != nil {
+		return nil, err
+	}
+	p.protection = in.Protection
+	for _, x := range in.Defects {
+		p.log.Add(x)
+	}
+	return p, nil
 }
 
 // OpenBytes is [Open] for a presentation held in memory, which must not be
@@ -99,6 +121,11 @@ func OpenBytes(b []byte, opts ...Option) (*Presentation, error) {
 // [Presentation.Close] closes it.
 func OpenFile(path string, opts ...Option) (*Presentation, error) {
 	c := newConfig(opts)
+	if in, sealed, err := unseal.File(path, c.password, c.lim); err != nil {
+		return nil, err
+	} else if sealed {
+		return openInput(in, c)
+	}
 	pkg, err := opc.OpenFile(path, opc.WithLimits(c.lim))
 	if err != nil {
 		return nil, err
@@ -235,38 +262,6 @@ func (p *Presentation) flush() {
 			part.SetData(c.doc.Bytes())
 		}
 	}
-}
-
-// WriteTo writes the presentation in the form it was read from, zip or Flat
-// OPC. Parts that were not edited are written as they were, and the same input
-// and edits always give the same bytes. w stays open.
-func (p *Presentation) WriteTo(w io.Writer) (int64, error) {
-	p.flush()
-	return p.pkg.WriteTo(w)
-}
-
-// WriteToContext is [Presentation.WriteTo], abandoned between parts when ctx is
-// done, with the error of ctx. What w has been given by then is incomplete, and
-// w stays open.
-func (p *Presentation) WriteToContext(ctx context.Context, w io.Writer) (int64, error) {
-	p.flush()
-	return p.pkg.WriteToContext(ctx, w)
-}
-
-// SaveFile writes the presentation to a file, by way of a temporary file beside
-// it, so a failure leaves an existing file as it was. path may be the file the
-// presentation was opened from. The kind of presentation is not taken from the
-// name; see [Presentation.SetFormat].
-func (p *Presentation) SaveFile(path string) error {
-	p.flush()
-	return p.pkg.SaveFile(path)
-}
-
-// SaveFileContext is [Presentation.SaveFile], abandoned when ctx is done, with
-// the error of ctx; a file that was at path is then as it was.
-func (p *Presentation) SaveFileContext(ctx context.Context, path string) error {
-	p.flush()
-	return p.pkg.SaveFileContext(ctx, path)
 }
 
 var mainTypes = []struct {

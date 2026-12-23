@@ -32,8 +32,8 @@ func formatNamed(name string) format.Format {
 }
 
 // warnDecrypted says that what is written from an encrypted file is not.
-func (c *invocation) warnDecrypted(input string) {
-	if c.secret != "" {
+func (c *invocation) warnDecrypted(input string, encrypted bool) {
+	if encrypted {
 		c.warnf("%s: the output is not encrypted", input)
 	}
 }
@@ -41,6 +41,7 @@ func (c *invocation) warnDecrypted(input string) {
 func convertCommand(c *invocation, set *flag.FlagSet) func([]string) error {
 	set.BoolVar(&c.force, "force", false, "replace an existing output")
 	to := set.String("to", "", "the `format` to write, such as docx or pdf, whatever the output's name")
+	decrypt := set.Bool("decrypt", false, "write an encrypted input without encryption")
 	c.passwordOptions(set)
 	return func(operands []string) error {
 		if len(operands) != 2 {
@@ -68,12 +69,16 @@ func convertCommand(c *invocation, set *flag.FlagSet) func([]string) error {
 		if err != nil {
 			return inFile(out, err)
 		}
-		c.warnDecrypted(in)
+		var save []onedocument.Option
+		if *decrypt {
+			save = append(save, onedocument.WithoutEncryption())
+		}
+		c.warnDecrypted(in, f.Encrypted() && (*decrypt || isOutput(target)))
 		o := c.outputs()
 		defer o.discard()
 		var losses *diag.LossReport
 		err = o.add(out, false, func(w io.Writer) error {
-			losses, err = f.WriteContext(c.ctx, w, target)
+			losses, err = f.WriteContext(c.ctx, w, target, save...)
 			return inFile(in, err)
 		})
 		if err != nil {
@@ -266,7 +271,7 @@ func (c *invocation) render(in string, to format.Format, r *renderFlags) error {
 	for _, condition := range painted.Conditions {
 		c.warnf("%s: painting reported %s", in, condition)
 	}
-	c.warnDecrypted(in)
+	c.warnDecrypted(in, f.Encrypted())
 
 	image := render.ImageOptions{DPI: r.dpi, Width: r.width, Height: r.height, Quality: r.quality, Transparent: r.transparent}
 	single := to != format.PDF && to != format.TIFF
@@ -543,9 +548,6 @@ func recalcCommand(c *invocation, set *flag.FlagSet) func([]string) error {
 		if wb == nil {
 			return inFile(in, errors.New("not a workbook"))
 		}
-		if rewrite && c.secret != "" {
-			return inFile(in, errors.New("an encrypted file is not rewritten without its encryption; write to another with -o"))
-		}
 		to := f.Format()
 		if !rewrite && path != "-" {
 			if to, err = f.FormatFor(path); err != nil {
@@ -562,9 +564,6 @@ func recalcCommand(c *invocation, set *flag.FlagSet) func([]string) error {
 		result, err := wb.RecalculateContext(c.ctx, opts...)
 		if err != nil {
 			return inFile(in, err)
-		}
-		if !rewrite {
-			c.warnDecrypted(in)
 		}
 		o := c.outputs()
 		defer o.discard()
@@ -600,4 +599,14 @@ func recalcCommand(c *invocation, set *flag.FlagSet) func([]string) error {
 		}
 		return nil
 	}
+}
+
+// isOutput reports a format that holds pages or text made from a file, which
+// is not encrypted.
+func isOutput(f format.Format) bool {
+	switch f {
+	case format.PDF, format.SVG, format.PNG, format.JPEG, format.TIFF, format.WebP, format.Text:
+		return true
+	}
+	return false
 }
