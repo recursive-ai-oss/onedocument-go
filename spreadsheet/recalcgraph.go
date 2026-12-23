@@ -96,12 +96,13 @@ type builder struct {
 	registry *calc.Registry
 	sheets   []string
 	old      []node // what was collected last time, from the node to look at next
+	key      []byte // the buffer of template keys
 }
 
 type templateKey struct {
 	sheet int32
 	class formulaClass
-	text  string // in R1C1 form, the same for copies of a formula
+	text  string // the same for copies of a formula: see appendTemplateKey
 }
 
 // buildGraph collects the formulas of every sheet.
@@ -235,6 +236,15 @@ func hasAttr(attrs, name string) bool {
 
 // template returns the template of the formula written in the cell at.
 func (b *builder) template(sheet int32, at Ref, text string, class formulaClass) (int32, bool) {
+	// A key from the text alone (marked by a first byte no R1C1 form has) finds the template of a copy without parsing
+	// it. Where it cannot tell, the R1C1 form of the parsed formula is the key.
+	buf, scanned := appendTemplateKey(append(b.key[:0], 1), text, at)
+	b.key = buf
+	if scanned {
+		if t, ok := b.g.byText[templateKey{sheet, class, string(buf)}]; ok {
+			return t, true
+		}
+	}
 	f, err := calc.Parse(text, calc.MaxDepth(b.w.lim.MaxFormulaDepth))
 	if err != nil {
 		return 0, false
@@ -242,9 +252,14 @@ func (b *builder) template(sheet int32, at Ref, text string, class formulaClass)
 	if class == arrayFormula {
 		f.Array = true
 	}
-	key := templateKey{sheet, class, f.Format(calc.R1C1(calc.Cell{Row: at.Row, Col: at.Col}), calc.Stored())}
-	if t, ok := b.g.byText[key]; ok {
-		return t, true
+	var key templateKey
+	if scanned {
+		key = templateKey{sheet, class, string(buf)}
+	} else {
+		key = templateKey{sheet, class, f.Format(calc.R1C1(calc.Cell{Row: at.Row, Col: at.Col}), calc.Stored())}
+		if t, ok := b.g.byText[key]; ok {
+			return t, true
+		}
 	}
 	t := &template{formula: f, origin: at, class: class, volatile: b.registry.IsVolatile(f)}
 	b.collect(t, calc.Cell{Sheet: b.sheets[sheet], Row: at.Row, Col: at.Col}, sheet, f.Root, false, map[string]bool{})
