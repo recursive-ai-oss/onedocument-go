@@ -37,6 +37,10 @@ func (v converter) Convert(data []byte, _ format.Format, lim diag.Limits) ([]byt
 	case format.Presentation:
 		to, macros = format.PPTX, format.PPTM
 	}
+	// Macros are what inspection and sanitising look for: they stay.
+	if f.hasMacros() {
+		to = macros
+	}
 	var out bytes.Buffer
 	saved, err := f.write(context.Background(), &out, to, nil)
 	if errors.Is(err, diag.ErrUnsupported) {

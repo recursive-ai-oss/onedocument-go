@@ -259,6 +259,13 @@ func (b *book) worksheet(s *sheet, filtered string) ([]byte, error) {
 	if len(s.notes) > 0 {
 		w.empty("legacyDrawing", "r:id", "rVml")
 	}
+	if len(s.parts) > 0 {
+		w.open("tableParts", "count", itoa(len(s.parts)))
+		for i := range s.parts {
+			w.empty("tablePart", "r:id", "rTable"+itoa(i+1))
+		}
+		w.close("tableParts")
+	}
 	w.close(root)
 	return w.b, nil
 }

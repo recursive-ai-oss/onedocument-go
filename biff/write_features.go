@@ -52,9 +52,6 @@ func (e *exporter) sheet(index int, s *outSheet) error {
 			e.lose("xls."+strings.ToLower(c.LocalName()), s.name, "", "the sheet's "+c.LocalName()+" is not written")
 		}
 	}
-	if len(children(child(root, "tableParts"), "tablePart")) > 0 {
-		e.lose("xls.table", s.name, "", "tables are written as their cells")
-	}
 
 	// The cells first: they say what range is used.
 	w := &sheetWriter{e: e, s: s, name: s.name, out: &records{}, cols: children(child(root, "cols"), "col"),
@@ -148,6 +145,7 @@ func (e *exporter) sheet(index int, s *outSheet) error {
 		}
 	}
 	e.permissions(r, s)
+	e.tableRecords(r, index)
 	r.put(recEOF, nil)
 	return nil
 }
@@ -351,8 +349,16 @@ func (e *exporter) autoFilter(r *records, s *outSheet) {
 		return
 	}
 	r.word(recAutoFilterInfo, a.c2-a.c1+1)
-	lose := func(what string) { e.lose("xls.filter", s.name, "", what+" is not written") }
-	var list []records
+	for _, b := range e.filterColumns(n, s.name) {
+		r.put(recAutoFilter, b)
+	}
+}
+
+// filterColumns gives the data of an AutoFilter record ([MS-XLS] 2.4.6) for
+// each column of a filter that the format can express.
+func (e *exporter) filterColumns(n markup.Node, sheet string) []body {
+	lose := func(what string) { e.lose("xls.filter", sheet, "", what+" is not written") }
+	var list []body
 	for c := range n.Elements() {
 		if !isSheetElement(c, "filterColumn") {
 			lose("the filter's " + c.LocalName())
@@ -458,13 +464,9 @@ func (e *exporter) autoFilter(r *records, s *outSheet) {
 		}
 		le.PutUint16(b[2:], uint16(flags))
 		b.bytes(strs)
-		var one records
-		one.put(recAutoFilter, b)
-		list = append(list, one)
+		list = append(list, b)
 	}
-	for _, one := range list {
-		*r = append(*r, one...)
-	}
+	return list
 }
 
 // windowRecord writes Window2, the zoom, the panes and the selection.

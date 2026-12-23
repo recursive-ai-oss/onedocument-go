@@ -126,11 +126,18 @@ func (b *book) build() (*opc.Package, error) {
 			}
 		}
 	}
+	tableNames, tableCount := map[string]bool{}, 0
+	for i := range b.names {
+		tableNames[strings.ToLower(b.names[i].shown())] = true
+	}
 	for i, s := range b.sheets {
 		if s.module {
 			continue
 		}
 		b.current = i
+		if s.kind == kindWorksheet {
+			s.parts = b.tableParts(s, tableNames, &tableCount)
+		}
 		s.noteTexts()
 		if s.kind != kindChart {
 			s.anchors, s.pictures = b.drawingPart(s)
@@ -181,7 +188,7 @@ func (b *book) build() (*opc.Package, error) {
 	p.pkg.Relationships().Set(opc.Relationship{ID: "rId1", Type: nsRel + "/officeDocument", Target: "xl/workbook.xml"})
 
 	pictures := map[int]string{}
-	drawings, comments := 0, 0
+	drawings, comments, tables := 0, 0, 0
 	for i, w := range sheets {
 		s := w.s
 		id, n := "rId"+itoa(i+1), itoa(i+1)
@@ -207,6 +214,16 @@ func (b *book) build() (*opc.Package, error) {
 				if err := relate(part, "rLink"+itoa(j+1), nsRel+"/hyperlink", l.target, true); err != nil {
 					return nil, err
 				}
+			}
+		}
+		for j, data := range s.parts {
+			tables++
+			name := "table" + itoa(tables) + ".xml"
+			if _, err := p.add("/xl/tables/"+name, sml+"table+xml", data); err != nil {
+				return nil, err
+			}
+			if err := relate(part, "rTable"+itoa(j+1), nsRel+"/table", "../tables/"+name, false); err != nil {
+				return nil, err
 			}
 		}
 		if s.kind == kindChart {

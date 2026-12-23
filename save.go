@@ -31,6 +31,10 @@ func (f *File) write(ctx context.Context, w io.Writer, to format.Format, opts []
 	if save == nil {
 		return nil, unsupported(to, "written")
 	}
+	f, dropped, err := f.withoutLegacyMacros(ctx, to)
+	if err != nil {
+		return nil, err
+	}
 	was := f.model.Encryption()
 	protection := officecrypt.Resolve(was, opts...)
 	switch {
@@ -49,6 +53,12 @@ func (f *File) write(ctx context.Context, w io.Writer, to format.Format, opts []
 	f.model.SetEncryption(protection)
 	defer f.model.SetEncryption(was)
 	report, err := save(ctx, f, w)
+	if err == nil && dropped != nil {
+		if report == nil {
+			report = &diag.LossReport{}
+		}
+		report.Merge(dropped)
+	}
 	if report.Lossless() {
 		report = nil
 	}
@@ -78,6 +88,10 @@ func canEncrypt(to format.Format) bool {
 // was read from. A format of another kind of file, and one that cannot be
 // written, give an error matching [diag.ErrUnsupported]. A format without
 // macros is refused while the file holds them: nothing is dropped unasked.
+//
+// The macros of a binary file (XLS, DOC, PPT) go with it into a format that
+// holds them. Written to any other, it loses its VBA project and the report
+// says so. Macros are never run.
 //
 // Delimited text is written as package csv writes it, with the delimiter it was
 // read with when it is written in its own format.
@@ -184,6 +198,12 @@ func (f *File) SaveContext(ctx context.Context) (*diag.LossReport, error) {
 // [File.SaveFile] does: the format of out is told from its name, or given by
 // [WithOutputFormat]. The report lists what was lost; it is nil when nothing
 // was.
+//
+// The VBA project of a binary file (XLS, DOC, PPT) is carried into a
+// macro-enabled format, such as XLSM, DOCM or PPTM, and into the Flat OPC
+// forms. Converted to a format that holds no macros, the file loses the project
+// and the report says so. A macro-enabled Office Open XML file is not converted
+// to its form without macros: that is refused. Macros are never run.
 //
 // What is converted from a file opened with [WithPassword] to PDF, a picture or
 // plain text is a new output and is not encrypted. Converted to another format

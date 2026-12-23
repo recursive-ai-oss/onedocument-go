@@ -1,6 +1,8 @@
 package docbin
 
 import (
+	"bytes"
+	"errors"
 	"io"
 	"recursiveai.org/go/onedocument/officecrypt"
 	"strconv"
@@ -9,6 +11,7 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/internal/cfbio"
 	"recursiveai.org/go/onedocument/internal/lcid"
 	"recursiveai.org/go/onedocument/opc"
 )
@@ -175,8 +178,8 @@ func (f *File) Document() (*document.Document, *diag.LossReport, error) {
 	if err := c.writeBody(); err != nil {
 		return nil, nil, err
 	}
-	if f.hasStorage("Macros") {
-		c.lose("doc.macros", diag.Omitted, "the VBA project is not carried over")
+	if err := c.writeMacros(); err != nil {
+		return nil, nil, err
 	}
 	if f.info.Legacy() {
 		c.lose("doc.legacy-formatting", diag.Omitted, "the formatting, styles and pictures of Word 6 and 95 files are not read")
@@ -192,6 +195,45 @@ func (f *File) Document() (*document.Document, *diag.LossReport, error) {
 		d.SetEncryption(officecrypt.NewProtection(f.password))
 	}
 	return d, c.loss, nil
+}
+
+// writeMacros carries the VBA project, which a Word file holds in its Macros
+// storage ([MS-DOC] 2.1.9), into the package.
+func (c *conversion) writeMacros() error {
+	if !c.f.hasStorage("Macros") {
+		return nil
+	}
+	limit := c.f.lim.MaxPartSize
+	items, err := c.f.storageItems("Macros", &limit)
+	if errors.Is(err, diag.ErrLimit) {
+		return err
+	}
+	var data bytes.Buffer
+	if err == nil {
+		err = cfbio.Write(&data, items)
+	}
+	if err != nil {
+		c.lose("doc.macros", diag.Omitted, "the VBA project is damaged and left out")
+		return nil
+	}
+	if err := c.grow(data.Len()); err != nil {
+		return err
+	}
+	part, err := c.pkg.Add("/word/vbaProject.bin", "application/vnd.ms-office.vbaProject", data.Bytes())
+	if err != nil {
+		return err
+	}
+	rels, err := c.main.Relationships()
+	if err != nil {
+		return err
+	}
+	rels.Add("http://schemas.microsoft.com/office/2006/relationships/vbaProject", part)
+	// A document with macros is a macro-enabled one (ECMA-376 Part 1, 15.2).
+	mainType := "application/vnd.ms-word.document.macroEnabled.main+xml"
+	if c.f.info.Template {
+		mainType = "application/vnd.ms-word.template.macroEnabledTemplate.main+xml"
+	}
+	return c.main.SetContentType(mainType)
 }
 
 // Styles.

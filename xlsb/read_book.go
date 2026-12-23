@@ -199,8 +199,10 @@ const rtSupNameStart = 577
 // names, and the values cached from its cells.
 func (im *importer) externalLink(p *opc.Part, data []byte) ([]byte, error) {
 	w := newXML("externalLink")
-	var id string
+	var id, topic string
 	var sheets, names []string
+	var kind int
+	var items []int // the properties of each item of a DDE or OLE link
 	cached := &xmlWriter{}
 	sheet, row := false, -1
 	endRow := func() {
@@ -219,11 +221,11 @@ func (im *importer) externalLink(p *opc.Part, data []byte) ([]byte, error) {
 	err := im.records(p.Name(), data, func(typ int, f *fields) error {
 		switch typ {
 		case rtBeginSupBook:
-			if f.u16() == 0 {
-				id = f.wide()
-			} else {
-				im.loss.Add("xlsb.external-link", diag.Omitted, diag.Location{Part: p.Name()},
-					"DDE and OLE links are not held")
+			// The strings are a relationship to a workbook; a DDE service and
+			// topic; or a relationship to an object and its program.
+			kind, id = f.u16(), f.wide()
+			if kind != linkWorkbook {
+				topic = f.wide()
 			}
 		case rtSupTabs:
 			for range f.u32() {
@@ -235,6 +237,14 @@ func (im *importer) externalLink(p *opc.Part, data []byte) ([]byte, error) {
 			}
 		case rtSupNameStart:
 			names = append(names, f.wide())
+			items = append(items, 0)
+		case rtSupNameBits:
+			if len(items) > 0 {
+				items[len(items)-1] = f.u8()
+			}
+		case rtSupNameValueStart:
+			im.loss.Add("xlsb.external-link", diag.Omitted, diag.Location{Part: p.Name()},
+				"the cached values of DDE and OLE items are not held")
 		case 363: // the cached cells of a sheet
 			endSheet()
 			sheet = true
@@ -275,6 +285,11 @@ func (im *importer) externalLink(p *opc.Part, data []byte) ([]byte, error) {
 		return nil, err
 	}
 	endSheet()
+	if kind != linkWorkbook {
+		dataLink(w, kind, id, topic, names, items)
+		w.close("externalLink")
+		return w.b, nil
+	}
 	w.open("externalBook", "r:id", id)
 	if len(sheets) > 0 {
 		w.open("sheetNames")
@@ -298,6 +313,43 @@ func (im *importer) externalLink(p *opc.Part, data []byte) ([]byte, error) {
 	w.close("externalBook")
 	w.close("externalLink")
 	return w.b, nil
+}
+
+// The kinds of external link ([MS-XLSB] 2.5.44).
+const (
+	linkWorkbook = 0
+	linkDDE      = 1
+)
+
+const (
+	rtSupNameValueStart = 578
+	rtSupNameBits       = 586
+)
+
+// dataLink writes a DDE or OLE link with its items (ECMA-376 Part 1, 18.14).
+func dataLink(w *xmlWriter, kind int, first, second string, names []string, items []int) {
+	element, list, item := "oleLink", "oleItems", "oleItem"
+	if kind == linkDDE {
+		element, list, item = "ddeLink", "ddeItems", "ddeItem"
+		w.open(element, "ddeService", first, "ddeTopic", second)
+	} else {
+		w.open(element, "r:id", first, "progId", second)
+	}
+	if len(names) > 0 {
+		w.open(list)
+		for i, name := range names {
+			bits := items[i]
+			attrs := []string{"name", name, "advise", flag(bits&0x02 != 0), "preferPic", flag(bits&0x04 != 0)}
+			if kind == linkDDE {
+				attrs = append(attrs, "ole", flag(bits&0x08 != 0))
+			} else {
+				attrs = append(attrs, "icon", flag(bits&0x20 != 0))
+			}
+			w.empty(item, attrs...)
+		}
+		w.close(list)
+	}
+	w.close(element)
 }
 
 // -- shared strings and rich text

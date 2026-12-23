@@ -10,7 +10,8 @@
 //
 // Files are read into memory. Damage that the text does not depend on is
 // reported as defects and the text is still read. Encrypted files open with
-// [WithPassword]. Macros are never run and are not converted.
+// [WithPassword]. Macros are never run; the VBA project is carried into the
+// document, which is then a macro-enabled one.
 package docbin
 
 import (

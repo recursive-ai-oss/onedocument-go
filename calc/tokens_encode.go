@@ -381,6 +381,11 @@ func (e *tokenEncoder) name(n *NameNode, class byte) error {
 }
 
 func (e *tokenEncoder) table(n *TableNode, class byte) error {
+	if x, ok := e.cx.Index.(tableReferences); ok && e.biff8() && n.Sheet.IsZero() {
+		if ref, ok := x.TableReference(n); ok {
+			return e.ref(ref, class, -1)
+		}
+	}
 	if e.biff8() || !n.Sheet.IsZero() {
 		return tokenError("a structured reference this format has no token for")
 	}

@@ -582,10 +582,17 @@ func (sb *sheetBuilder) tooltip(f *fields) {
 // -- the automatic filter (2.4.29)
 
 func (sb *sheetBuilder) autoFilter(f *fields) {
-	b := sb.b
 	if len(sb.s.filters) > maxCol {
 		return
 	}
+	if column := sb.b.filterColumn(f); column != "" {
+		sb.s.filters = append(sb.s.filters, column)
+	}
+}
+
+// filterColumn reads the data of an AutoFilter record ([MS-XLS] 2.4.6) as a
+// filterColumn element, "" when it holds none.
+func (b *book) filterColumn(f *fields) string {
 	column, flags := f.u16(), f.u16()
 	type doper struct {
 		kind, sign, length int
@@ -619,7 +626,7 @@ func (sb *sheetBuilder) autoFilter(f *fields) {
 	}
 	if f.bad {
 		b.defect("xls.auto-filter", "a filter is cut short")
-		return
+		return ""
 	}
 	var w xmlWriter
 	w.open("filterColumn", "colId", itoa(column))
@@ -648,7 +655,7 @@ func (sb *sheetBuilder) autoFilter(f *fields) {
 			n++
 		}
 		if n == 0 {
-			return
+			return ""
 		}
 		and := ""
 		if n == 2 && flags&3 == 0 {
@@ -659,7 +666,7 @@ func (sb *sheetBuilder) autoFilter(f *fields) {
 		w.close("customFilters")
 	}
 	w.close("filterColumn")
-	sb.s.filters = append(sb.s.filters, string(w.b))
+	return string(w.b)
 }
 
 // -- page setup

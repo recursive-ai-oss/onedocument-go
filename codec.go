@@ -1,7 +1,6 @@
 package onedocument
 
 import (
-	"bytes"
 	"context"
 	"io"
 
@@ -21,12 +20,10 @@ import (
 	"recursiveai.org/go/onedocument/odf/odp"
 	"recursiveai.org/go/onedocument/odf/ods"
 	"recursiveai.org/go/onedocument/odf/odt"
-	"recursiveai.org/go/onedocument/officecrypt"
 	"recursiveai.org/go/onedocument/pptbin"
 	"recursiveai.org/go/onedocument/presentation"
 	"recursiveai.org/go/onedocument/rtf/rtfdoc"
 	"recursiveai.org/go/onedocument/spreadsheet"
-	"recursiveai.org/go/onedocument/vba"
 	"recursiveai.org/go/onedocument/xlsb"
 	"recursiveai.org/go/onedocument/xml2003/sheetml"
 	"recursiveai.org/go/onedocument/xml2003/wordml"
@@ -300,47 +297,12 @@ func sheetCodec(to format.Format) codec {
 			if wb == nil {
 				return nil, unsupported(to, "written from a "+f.Kind().String()+" file")
 			}
-			var report *diag.LossReport
-			if f.format == format.XLS && wb.Format() == format.XLSM && (to == format.XLSX || to == format.XLTX) {
-				var err error
-				if wb, report, err = withoutMacros(ctx, wb, f.lim); err != nil {
-					return nil, err
-				}
-			}
-			_, err := savePackage(ctx, w, to, wb.Format(), wb.Package().Flat(), wb.SetFormat,
+			return savePackage(ctx, w, to, wb.Format(), wb.Package().Flat(), wb.SetFormat,
 				func(ctx context.Context, w io.Writer) (int64, error) { return wb.WriteToContext(ctx, w) },
 				func(w io.Writer) (int64, error) { return wb.WriteZipTo(w) },
 				func(w io.Writer) (int64, error) { return wb.WriteFlatTo(w) })
-			return report, err
 		},
 	}
-}
-
-// withoutMacros returns a copy of the workbook that has no VBA project.
-func withoutMacros(ctx context.Context, wb *spreadsheet.Workbook, lim diag.Limits) (*spreadsheet.Workbook, *diag.LossReport, error) {
-	var b bytes.Buffer
-	if _, err := wb.WriteToContext(ctx, &b, officecrypt.WithoutEncryption()); err != nil {
-		return nil, nil, err
-	}
-	out, err := spreadsheet.OpenBytes(b.Bytes(), spreadsheet.WithLimits(lim))
-	if err != nil {
-		return nil, nil, err
-	}
-	if _, err := vba.RemoveFromPackage(out.Package(), vba.WithLimits(lim)); err != nil {
-		return nil, nil, err
-	}
-	// Opened again, so that the workbook knows it has none.
-	b.Reset()
-	if _, err := out.Package().WriteTo(&b); err != nil {
-		return nil, nil, err
-	}
-	if out, err = spreadsheet.OpenBytes(b.Bytes(), spreadsheet.WithLimits(lim)); err != nil {
-		return nil, nil, err
-	}
-	out.SetEncryption(wb.Encryption())
-	var losses diag.LossReport
-	losses.Add("xls.macros", diag.Omitted, diag.Location{}, "the format holds no macros")
-	return out, &losses, nil
 }
 
 func slideCodec(to format.Format) codec {

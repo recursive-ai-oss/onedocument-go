@@ -123,6 +123,11 @@ const (
 	recBOF              = 0x0809
 	recSheetExt         = 0x0862
 	recFeatHdr          = 0x0867
+	recFeatHdr11        = 0x0871
+	recFeature11        = 0x0872
+	recContinueFrt11    = 0x0875
+	recList12           = 0x0877
+	recFeature12        = 0x0878
 	recCondFmt12        = 0x0879
 	recCF12             = 0x087A
 	recNameCmt          = 0x0894

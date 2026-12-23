@@ -38,6 +38,8 @@ type sheet struct {
 
 	setup   setup
 	filters []string // filterColumn elements
+	tables  []*readTable
+	parts   [][]byte // the tables written
 	filter  int      // the number of columns of the automatic filter
 
 	conditional []conditional
@@ -126,6 +128,7 @@ type sheetBuilder struct {
 	rules    int
 	priority int
 	groups   int
+	pending  []byte // the record of a table, as far as it is read
 }
 
 // readSheet reads a sheet substream after its BOF. starts holds the positions
@@ -180,6 +183,7 @@ func (b *book) readSheet(s *sheet, c *cursor, starts map[int]bool) error {
 			b.defect("xls.record-short", "a record of a sheet is shorter than it says")
 		}
 	}
+	sb.endFeature()
 	return nil
 }
 
@@ -511,6 +515,8 @@ func (sb *sheetBuilder) record(r rec, f *fields) error {
 				s.enhanced, s.allowed = true, f.u32()
 			}
 		}
+	case recFeature11, recFeature12, recContinueFrt11, recList12:
+		sb.feature(r.typ, f)
 	case recCondFmt, recCondFmt12:
 		sb.condFmt(r.typ, f)
 	case recCF:

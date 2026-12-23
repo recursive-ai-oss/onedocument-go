@@ -102,6 +102,10 @@ type exporter struct {
 	media []media
 
 	current int // the sheet whose formulas are encoded, or -1
+
+	tables []*outTable
+	at     [2]int // the cell whose formula is encoded
+	naming bool   // the formula is that of a defined name
 }
 
 func (e *exporter) lose(code, sheet, cell, message string) {
@@ -236,6 +240,9 @@ func build(wb *spreadsheet.Workbook, c config) ([]cfbio.Item, *diag.LossReport, 
 		return nil, nil, err
 	}
 	if err := e.externalBooks(rels); err != nil {
+		return nil, nil, err
+	}
+	if err := e.readTables(); err != nil {
 		return nil, nil, err
 	}
 	for p := range wb.Package().Parts() {
@@ -518,11 +525,9 @@ func (e *exporter) addIn(name string) (int, int, bool) {
 	return e.xtiIndex(xti{book, -2, -2}), i + 1, true
 }
 
-// IndexOfTable implements [calc.TokenIndex]: the format has no tables.
-func (e *exporter) IndexOfTable(string) (int, []string, bool) { return 0, nil, false }
-
 // tokens encodes the text of a formula stored at row and col, both from 0.
 func (e *exporter) tokens(text string, use calc.TokenUse, row, col int) (rgce, extra []byte, err error) {
+	e.at, e.naming = [2]int{row, col}, use == calc.NameTokens
 	f, err := calc.Parse(text, calc.MaxLength(e.lim.MaxFormulaLength), calc.MaxDepth(e.lim.MaxFormulaDepth))
 	if err != nil {
 		return nil, nil, err

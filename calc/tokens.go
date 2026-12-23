@@ -65,8 +65,18 @@ type TokenIndex interface {
 	IndexOfName(sheet SheetSpec, name string) (int, bool)
 	IndexOfExternName(sheet SheetSpec, name string) (sheetIndex, nameIndex int, ok bool)
 	// IndexOfTable returns a table by name; "" asks for the table that holds
-	// the formula's cell.
+	// the formula's cell. BIFF8 has no token for structured references: an
+	// index for it that also has the method
+	// TableReference(*TableNode) (*RefNode, bool) has the reference it returns
+	// written instead.
 	IndexOfTable(name string) (id int, columns []string, ok bool)
+}
+
+// tableReferences is what a [TokenIndex] also implements when its format has
+// no token for structured references: the reference to the cells that one
+// names, which is written instead. It reports false when there are none.
+type tableReferences interface {
+	TableReference(*TableNode) (*RefNode, bool)
 }
 
 // deletedSheets is what a [TokenIndex] also implements when its file can say

@@ -18,8 +18,9 @@ import (
 // [WithPassword] the file is encrypted.
 //
 // The report lists what the format cannot hold, such as rows past 65,536,
-// columns past IV, structured references, LET and colours beyond the 56 of the
-// palette. A formula that cannot be written as tokens leaves its cell with the
+// columns past IV, LET and colours beyond the 56 of the palette. Tables are
+// written with their style, header and totals rows; a structured reference,
+// for which the format has no token, is written as the cells it names. A formula that cannot be written as tokens leaves its cell with the
 // cached value and is reported as "xls.formula".
 func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossReport, error) {
 	c := newConfig(opts)
