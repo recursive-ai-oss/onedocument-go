@@ -289,11 +289,17 @@ func (s *Shaped) Line(at int, width Length) Line {
 	// Find where the line ends.
 	x, room := start, limit
 	lastBreak, end := -1, n
+	// past is the tab whose stop lies beyond the margin: the word after it
+	// stays on the line, as Word before 2013 keeps it.
+	past := -1
 	brk := SoftBreak
 	i := at
 scan:
 	for ; i < n; i++ {
 		c := &s.clusters[i]
+		if i > past+1 && c.brk {
+			past = -1
+		}
 		if i > at && c.brk {
 			prev := &s.clusters[i-1]
 			if prev.kind != kSoftHyphen || x+s.hyphens[prev.item].Width <= room {
@@ -307,11 +313,22 @@ scan:
 			break scan
 		case kTab:
 			stop, t, stated := s.nextStop(x, first)
+			if s.p.TabsWithinWidth && stated && stop > width {
+				if t.Kind == TabStart {
+					// Past the margin it counts as a default stop.
+					stated = false
+				} else {
+					t, stop = Tab{Kind: TabEnd, Position: width, Leader: t.Leader}, width
+				}
+			}
 			if stop > room {
 				// A stop of the paragraph's own may lie past the indent; a
 				// default one that does ends the line.
 				if stated {
 					room = stop
+					if t.Kind == TabStart && stop > width {
+						past = i
+					}
 				} else if i > at {
 					lastBreak = i
 					break scan
@@ -322,7 +339,7 @@ scan:
 			x += c.adv
 		case kSoftHyphen:
 		default:
-			if x+c.adv > room && i > at {
+			if x+c.adv > room && i > at && past < 0 {
 				break scan
 			}
 			x += c.adv
@@ -364,7 +381,10 @@ func (s *Shaped) set(at, end int, brk BreakKind, width, start, room, labelX Leng
 		a := c.adv
 		switch {
 		case c.kind == kTab:
-			_, t, _ := s.nextStop(x, first)
+			_, t, stated := s.nextStop(x, first)
+			if s.p.TabsWithinWidth && stated && t.Kind != TabStart && t.Position > width {
+				t = Tab{Kind: TabEnd, Position: width, Leader: t.Leader}
+			}
 			a = s.tabWidth(i, end, x, t, room)
 			leaders[i] = t.Leader
 			lastTab = i

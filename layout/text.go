@@ -168,7 +168,11 @@ type Paragraph struct {
 	// last of them, zero meaning half an inch.
 	Tabs        []Tab
 	TabInterval Length
-	Spacing     LineSpacing
+	// TabsWithinWidth keeps stops of the paragraph within the width the
+	// lines are set in, as Word 2013 and later do: a start stop past it ends
+	// the line, and any other past it ends its text there.
+	TabsWithinWidth bool
+	Spacing         LineSpacing
 	// GridPitch makes every line a whole number of pitches tall.
 	GridPitch Length
 	// BreakAnywhere lets a line end between any two characters.

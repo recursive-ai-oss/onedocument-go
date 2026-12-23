@@ -202,6 +202,29 @@ func (f *flow) separatorFrags(continuation bool) []frag {
 	return slices.Clone(lines)
 }
 
+// continueEndnotes puts the continuation separator above the endnotes that
+// go on at the top of a column (ECMA-376 Part 1, 17.11.1).
+func (f *flow) continueEndnotes() {
+	pb, err := f.b.separatorBlock(true, true)
+	if err != nil {
+		f.err = err
+		return
+	}
+	pb.endnote = true
+	frags, _ := paraLines(pb, 0, f.width(), everything)
+	if len(frags) == 0 {
+		return
+	}
+	last := frags[len(frags)-1]
+	// Not where it would leave no room for the notes.
+	if height := last.y + last.h; height < (f.bottom-f.y)/2 {
+		f.lines(pb, frags, f.y)
+		// The column counts as empty still, or a note that does not fit under
+		// the separator would move on for ever.
+		f.atTop, f.keep, f.emptyY = true, false, f.y
+	}
+}
+
 // reserve adds the notes of refs to an area that may be room tall (ECMA-376
 // Part 1, 17.11.1: a note that does not fit goes on over the page). It fails
 // when a reference cannot stay with at least the first line of its note;

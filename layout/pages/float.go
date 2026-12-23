@@ -52,6 +52,8 @@ type anchor struct {
 	behind  bool
 	inCell  bool
 	z       uint32
+	// apart keeps the object from lying over another (allowOverlap="0").
+	apart bool
 
 	// The text of a text box, laid out, and where it starts in the box.
 	frags        []frag
@@ -103,6 +105,9 @@ func (b *builder) drawingAnchor(g document.Drawing, pos int) (*anchor, error) {
 		distL: max(0, fromEMU(g.DistanceLeft)), atR: max(0, fromEMU(g.DistanceRight)),
 		behind: g.BehindText, inCell: g.LayoutInCell, z: g.ZOrder,
 		relW: g.RelativeWidth, relH: g.RelativeHeight,
+	}
+	if v, ok := node.Attr("", "allowOverlap"); ok {
+		a.apart = v == "0" || v == "false"
 	}
 	space := node.NamespaceURI()
 	if v, _ := node.Attr("", "simplePos"); v == "1" || v == "true" {
@@ -655,7 +660,8 @@ func (f *flow) float(a *anchor, r region, wraps bool) {
 		f.page.Decorations = append(f.page.Decorations, Decoration{Kind: Watermark, Rect: box, Line: line})
 		return
 	}
-	out := &Float{Rect: box, Behind: a.behind, ZOrder: a.z, Node: a.node, inText: a.inText()}
+	box = f.clearOfFloats(a, box)
+	out := &Float{Rect: box, Behind: a.behind, ZOrder: a.z, Node: a.node, inText: a.inText(), apart: a.apart}
 	if len(a.frags) > 0 {
 		var fills [layers][]layout.Fill
 		emit(a.frags, box.X+a.textX, box.Y+a.textY, sink{lines: &out.Lines, tables: &out.Tables, fills: &fills})
@@ -671,6 +677,38 @@ func (f *flow) float(a *anchor, r region, wraps bool) {
 		}
 		f.excl = append(f.excl, e)
 	}
+}
+
+// maxOverlapChecks bounds the earlier objects one is held clear of.
+const maxOverlapChecks = 100
+
+// clearOfFloats moves an object off the earlier ones of the page where it or
+// they may not overlap (ECMA-376 Part 1, 20.4.2.3). As Word does, it goes to
+// the right of what is in its way while the page has room there, and below it
+// otherwise.
+func (f *flow) clearOfFloats(a *anchor, box layout.Rect) layout.Rect {
+	placed := f.page.Floats[min(f.bodyFloats, len(f.page.Floats)):]
+	placed = placed[:min(len(placed), maxOverlapChecks)]
+	x := box.X
+	// Every move passes one object's right edge or foot.
+	for moves, moved := 0, true; moved && moves < 2*maxOverlapChecks; moves++ {
+		moved = false
+		for _, o := range placed {
+			r := o.Rect
+			if !a.apart && !o.apart || box.X >= r.X+r.Width || r.X >= box.X+box.Width ||
+				box.Y >= r.Y+r.Height || r.Y >= box.Y+box.Height {
+				continue
+			}
+			if right := r.X + r.Width; right+box.Width <= f.page.Width {
+				box.X = right
+			} else {
+				box.X, box.Y = x, r.Y+r.Height
+			}
+			moved = true
+			break
+		}
+	}
+	return box
 }
 
 // floatMark is what has been placed so far, to take objects back.

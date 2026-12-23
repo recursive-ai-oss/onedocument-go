@@ -222,7 +222,9 @@ func (b *builder) display(c spreadsheet.Cell, st *cellStyle, room layout.Length)
 			if size := st.Font.SizePoints; size > 0 && b.normal.SizePoints > 0 {
 				digit = layout.Length(float64(digit) * min(size, 409) / b.normal.SizePoints)
 			}
-			options.GeneralWidth = int(max(1, min(room/max(digit, 1), 11)))
+			// The room counts in digits, the minus sign of a negative number
+			// among them.
+			options.MaxWidth = int(max(1, min(room/max(digit, 1), 1000)))
 		}
 		text, res = f.FormatNumber(v.Number, options)
 	case spreadsheet.String:

@@ -25,6 +25,8 @@ type area struct {
 	ctx   drawing.ColorContext
 	// picture is the data of the picture that a picture fill names.
 	picture []byte
+	// straight is that of the shape.
+	straight bool
 }
 
 func (a *area) color(c drawing.Color) (color.NRGBA, bool) {
@@ -87,6 +89,48 @@ func (a *area) stops(g *drawing.Gradient) []onerender.GradientStop {
 		if c, ok := a.color(s.Color); ok {
 			out = append(out, onerender.GradientStop{Offset: min(max(fraction(s.Position), 0), 1), Color: rgba(c)})
 		}
+	}
+	if !a.straight && len(out) == 2 && out[0].Offset == 0 && out[1].Offset == 1 {
+		return bell(out[0].Color, out[1].Color)
+	}
+	return out
+}
+
+// bellSteps is the straight pieces a curved blend is drawn as.
+const bellSteps = 16
+
+// bell is the blend of a gradient of one colour at its start and one at its
+// end as Office draws it: mixed in linear light, the share of the second
+// colour following the bell curve of a normal distribution with a standard
+// deviation of a quarter of the way. The standard does not say how colours
+// blend; gradients of more stops are straight from stop to stop.
+func bell(from, to onerender.Color) []onerender.GradientStop {
+	linear := func(v float32) float64 {
+		c := float64(v)
+		if c <= 0.04045 {
+			return c / 12.92
+		}
+		return math.Pow((c+0.055)/1.055, 2.4)
+	}
+	encode := func(v float64) float32 {
+		if v <= 0.0031308 {
+			v *= 12.92
+		} else {
+			v = float64(1.055*math.Pow(v, 1/2.4)) - 0.055
+		}
+		return float32(math.Round(255*min(max(v, 0), 1))) / 255
+	}
+	out := make([]onerender.GradientStop, bellSteps+1)
+	for i := range out {
+		t := float64(i) / bellSteps
+		s := 0.5 + math.Erf(float64((t-0.5)*2*math.Sqrt2))/(2*math.Erf(math.Sqrt2))
+		mix := func(x, y float32) float32 {
+			lx := linear(x)
+			return encode(lx + float64((linear(y)-lx)*s))
+		}
+		alpha := from.A + float32((to.A-from.A)*float32(t))
+		c := onerender.Color{R: mix(from.R, to.R), G: mix(from.G, to.G), B: mix(from.B, to.B), A: alpha}
+		out[i] = onerender.GradientStop{Offset: t, Color: c}
 	}
 	return out
 }

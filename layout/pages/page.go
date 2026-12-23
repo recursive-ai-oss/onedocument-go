@@ -177,6 +177,11 @@ type flow struct {
 	// notes of the column.
 	excl []exclusion
 	area noteArea
+	// bodyFloats is where the objects of the body start among those of the
+	// page, after those of the header and footer.
+	bodyFloats int
+	// emptyY is where an empty column starts below a continuation separator.
+	emptyY layout.Length
 	// The page margins, which objects are placed from.
 	marginTop, marginBottom layout.Length
 }
@@ -354,7 +359,7 @@ func (f *flow) startPage(printed int, first, blank bool) {
 	// A negative margin keeps the body where it says, whatever the header
 	// needs (ECMA-376 Part 1, 17.6.11).
 	bodyTop, bodyBottom := max(top, -top), sec.height-max(bottom, -bottom)
-	f.excl, f.col = nil, 0
+	f.excl, f.col, f.bodyFloats, f.emptyY = nil, 0, 0, 0
 	f.marginTop, f.marginBottom = bodyTop, bodyBottom
 	var under [layers][]layout.Fill
 	typ := sec.s.PageType(first, printed)
@@ -386,6 +391,7 @@ func (f *flow) startPage(printed int, first, blank bool) {
 		}
 	}
 	f.b.header = nil
+	f.bodyFloats = len(p.Floats)
 	for _, l := range under {
 		p.Fills = append(p.Fills, l...)
 	}
@@ -568,7 +574,7 @@ func (f *flow) newColumn(forced bool) {
 		f.regionMax = max(f.regionMax, f.y)
 		f.flushNotes()
 		f.col++
-		f.y, f.atTop, f.keep = f.regionTop, true, forced
+		f.y, f.atTop, f.keep, f.emptyY = f.regionTop, true, forced, 0
 		f.startNotes()
 		return
 	}
@@ -663,7 +669,9 @@ func (f *flow) gap(p *paraBlock) layout.Length {
 }
 
 // canMove reports whether a new column would give more room than is left.
-func (f *flow) canMove() bool { return f.y > f.page.Content.Y || f.area.height > 0 || f.probe }
+func (f *flow) canMove() bool {
+	return f.y > f.page.Content.Y && f.y != f.emptyY || f.area.height > 0 || f.probe
+}
 
 func (f *flow) width() layout.Length { return f.sec.cols[f.col].Width }
 
@@ -710,7 +718,9 @@ func (f *flow) chain(blocks []block, width layout.Length) layout.Length {
 
 func (f *flow) paragraph(blocks []block, i int, p *paraBlock) {
 	if p.pageBreakBefore && (!f.atTop || f.col > 0 || f.y > f.page.Content.Y) {
+		// Word 2013 and later drop the space before there.
 		f.newPage(true)
+		f.keep = f.b.settings.CompatibilityMode < 15
 	}
 	if f.stopped() {
 		return
@@ -735,6 +745,9 @@ func (f *flow) paragraph(blocks []block, i int, p *paraBlock) {
 	// The objects of the paragraph that are not yet placed.
 	pending := p.anchors
 	for !done && !f.stopped() {
+		if p.endnote && p.separator == 0 && f.atTop && f.y != f.emptyY && !f.probe {
+			f.continueEndnotes()
+		}
 		gap := layout.Length(0)
 		if at == 0 || f.atTop {
 			gap = f.gap(p)
@@ -809,6 +822,8 @@ func (f *flow) paragraph(blocks []block, i int, p *paraBlock) {
 			f.lines(p, frags[:k], y)
 			f.prev = spacingOf(p)
 			f.newPage(true)
+			// The next paragraph starts the page without its space before.
+			f.keep = false
 			break
 		}
 		done = all && k == len(frags) && !forced
@@ -833,7 +848,13 @@ func (f *flow) paragraph(blocks []block, i int, p *paraBlock) {
 			at = last.Next
 			switch {
 			case forced && last.Break == layout.PageBreak:
+				// Before Word 2013, the text after a break that opens its
+				// paragraph has the space before again.
+				leading := frags[0].line.First && k == 1 && len(last.Runs) == 0
 				f.newPage(true)
+				if leading && f.b.settings.CompatibilityMode < 15 {
+					f.y += p.before
+				}
 			case forced:
 				f.newColumn(true)
 			default:

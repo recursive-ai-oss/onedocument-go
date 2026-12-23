@@ -94,6 +94,8 @@ type Float struct {
 
 	// inText reports an object placed from the text, which moves with it.
 	inText bool
+	// apart reports an object that may not lie over another.
+	apart bool
 }
 
 // Region is a stretch of the body of a page with one column setting.

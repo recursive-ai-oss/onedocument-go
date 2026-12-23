@@ -195,7 +195,8 @@ func (b *builder) headerFooter(p *plan, first bool, number, pages int) ([]*layou
 	}
 	left, right := m.left, m.width-m.right
 	if !m.alignWithMargins {
-		left, right = layout.Pt(0.7*72), m.width-layout.Pt(0.7*72)
+		// Excel puts them three quarters of an inch from the edges.
+		left, right = layout.Pt(0.75*72), m.width-layout.Pt(0.75*72)
 	}
 	var out []*layout.Block
 	for k, code := range []string{header, footer} {

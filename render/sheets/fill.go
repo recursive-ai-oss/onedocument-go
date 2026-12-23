@@ -30,7 +30,7 @@ func (b *builder) shading(block *layout.Block, src *sheetlayout.Shading) {
 		b.p.Block(block)
 		return
 	}
-	shape := paint.Shape{Box: src.Box, Fill: drawing.Fill{Kind: drawing.GradientFill, Gradient: g}}
+	shape := paint.Shape{Box: src.Box, Straight: true, Fill: drawing.Fill{Kind: drawing.GradientFill, Gradient: g}}
 	b.p.Clip(shown, func() { b.p.Shape(shape) })
 }
 

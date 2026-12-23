@@ -48,8 +48,14 @@ func newWidths(s *spreadsheet.Sheet, mdw int) *widths {
 	if w := number(format, "defaultColWidth", 0); w > 0 {
 		px = columnPixels(w, mdw)
 	} else {
-		// The base width and its padding, rounded up to eight pixels (18.3.1.81).
-		px = (integer(format, "baseColWidth", 8, 0, 255)*mdw + 5 + 7) / 8 * 8
+		// The base width, its margins and the gridline, rounded up to eight
+		// pixels (18.3.1.81). The margins grow with the digit (18.3.1.13),
+		// and Excel takes a base width of 0 for the default of 8.
+		base := integer(format, "baseColWidth", 8, 0, 255)
+		if base == 0 {
+			base = 8
+		}
+		px = (base*mdw + 2*((mdw+3)/4) + 1 + 7) / 8 * 8
 	}
 	return &widths{s: s, mdw: mdw, other: layout.Length(px) * pixel}
 }

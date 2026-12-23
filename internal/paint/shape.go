@@ -32,6 +32,9 @@ type Shape struct {
 	// geometry.
 	Picture *Picture
 	Colors  drawing.ColorContext
+	// Straight blends a gradient of two colours from the one to the other in
+	// a straight line, as fills that are not DrawingML do.
+	Straight bool
 
 	// preset, with its adjustments, or course takes the place of Geometry
 	// for shapes that are not read from markup.
@@ -119,7 +122,7 @@ func (p *Painter) Shape(s Shape) {
 		}
 		line = lineArea(stroked, l, lw)
 	}
-	base := area{rule: onerender.FillEvenOdd, w: w, h: h, rotation: s.Rotation, ctx: s.Colors}
+	base := area{rule: onerender.FillEvenOdd, w: w, h: h, rotation: s.Rotation, ctx: s.Colors, straight: s.Straight}
 
 	// body paints the fill, the picture and the line in the shape's
 	// coordinates.

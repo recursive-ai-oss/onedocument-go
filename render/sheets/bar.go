@@ -22,7 +22,7 @@ func (b *builder) gradientBar(block *layout.Block, src *sheetlayout.DataBar) {
 	if src.Bar.Negative {
 		from, to = to, from
 	}
-	shape := paint.Shape{Box: bar.Rect, Fill: drawing.Fill{Kind: drawing.GradientFill, Gradient: &drawing.Gradient{
+	shape := paint.Shape{Box: bar.Rect, Straight: true, Fill: drawing.Fill{Kind: drawing.GradientFill, Gradient: &drawing.Gradient{
 		Linear: true, Stops: []drawing.GradientStop{{Position: 0, Color: from}, {Position: drawing.Percent100, Color: to}}}}}
 	paint := func() {
 		b.p.Shape(shape)
