@@ -25,7 +25,7 @@ func TestSheetChartFollowsTheRows(t *testing.T) {
 		return slices.Clone(b)
 	}
 	// The workbook of the report's chart, with the chart put on its sheet.
-	book, err := opc.OpenBytes(data("/word/embeddings/chart1.xlsx"))
+	book, err := opc.OpenBytes(data("/word/embeddings/Microsoft_Excel_Worksheet1.xlsx"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -52,6 +52,9 @@ func (c *Chart) Part() *opc.Part { return c.part }
 // [diag.ErrUnsupported] on a sheet without cells and for the types of extended
 // charts.
 func (s *Sheet) AddChart(at Ref, spec chart.Spec) (*Chart, error) {
+	if s == nil {
+		return nil, noSheet()
+	}
 	data, err := s.wb.marshalChart(s, spec)
 	if err != nil {
 		return nil, err
@@ -147,6 +150,9 @@ func (w *Workbook) AddChartSheet(name string, spec chart.Spec) (*Chart, error) {
 // Charts returns the charts of the sheet in the order of its drawing: those
 // lying over its cells, or the one of a chart sheet.
 func (s *Sheet) Charts() ([]*Chart, error) {
+	if s == nil {
+		return nil, noSheet()
+	}
 	if s.kind == Worksheet {
 		if err := s.Load(); err != nil {
 			return nil, err

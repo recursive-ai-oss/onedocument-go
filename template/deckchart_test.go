@@ -38,7 +38,7 @@ func chartDeck(t *testing.T, title string) []byte {
 	}
 	pkg := p.Package()
 	const rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
-	book, err := pkg.Add("/ppt/embeddings/chart1.xlsx", source.Part("/word/embeddings/chart1.xlsx").ContentType(), data("/word/embeddings/chart1.xlsx"))
+	book, err := pkg.Add("/ppt/embeddings/chart1.xlsx", source.Part("/word/embeddings/Microsoft_Excel_Worksheet1.xlsx").ContentType(), data("/word/embeddings/Microsoft_Excel_Worksheet1.xlsx"))
 	if err != nil {
 		t.Fatal(err)
 	}
