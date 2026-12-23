@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/charthook"
 	"recursiveai.org/go/onedocument/markup"
 )
 
@@ -23,9 +24,9 @@ const (
 
 // Editor changes a chart part where it stands: what a method does not name,
 // extension lists and formatting among it, is left as it was. A method that
-// fails changes nothing.
+// fails changes nothing and is remembered: see [Editor.Err].
 //
-// Series are numbered from 0 in the order [Editor.Chart] has them, group by
+// Series are numbered from 0 in the order [Editor.Read] has them, group by
 // group.
 type Editor struct {
 	cfg     config
@@ -35,23 +36,41 @@ type Editor struct {
 	strict  bool
 	changed bool
 	book    *book
+	err     error
 }
 
-// WithCells makes an [Editor] pass every [Values] that has a reference, and
+// Err returns the error of the first method that failed, or nil. The Edit of a
+// chart in a workbook, document or presentation returns it and writes nothing,
+// whether or not its function passed the error on.
+func (e *Editor) Err() error { return e.err }
+
+// keep remembers the first failure of a method.
+func (e *Editor) keep(err *error) {
+	if e.err == nil {
+		e.err = *err
+	}
+}
+
+// withCells makes an [Editor] pass every [Values] that has a reference, and
 // every reference for a name or a title (with text set), to resolve, which may
-// rewrite the reference and fill in what the cells hold. The hubs give one for
-// charts in workbooks.
-func WithCells(resolve func(v *Values, text bool) error) Option {
+// rewrite the reference and fill in what the cells hold. Workbooks use it
+// through package internal/charthook.
+func withCells(resolve func(v *Values, text bool) error) Option {
 	return option(func(c *config) { c.resolve = resolve })
+}
+
+func init() {
+	charthook.Cells, charthook.Embedded = withCells, marshalEmbedded
 }
 
 // WithWorkbook gives an [Editor] the workbook embedded beside the chart of a
 // document or presentation. Values given to the editor are written into it,
-// and [Editor.Workbook] returns it as changed.
+// and [Editor.Workbook] returns it as changed. Only [Edit] uses it.
 func WithWorkbook(data []byte) Option { return option(func(c *config) { c.workbook = data }) }
 
 // Edit opens a classic chart part for changes. It fails as [Read] does, and
-// with [diag.ErrUnsupported] for an extended chart.
+// with [diag.ErrUnsupported] for an extended chart. It uses the options
+// [WithLimits] and [WithWorkbook].
 func Edit(data []byte, opts ...Option) (*Editor, error) {
 	c, err := Read(data, opts...)
 	if err != nil {
@@ -78,8 +97,8 @@ func Edit(data []byte, opts ...Option) (*Editor, error) {
 	return e, nil
 }
 
-// Chart reads the chart as it stands now.
-func (e *Editor) Chart() (*Chart, error) { return Read(e.doc.Bytes(), e.opts...) }
+// Read reads the chart as it stands now.
+func (e *Editor) Read() (*Chart, error) { return Read(e.doc.Bytes(), e.opts...) }
 
 // Bytes returns the chart part.
 func (e *Editor) Bytes() []byte { return e.doc.Bytes() }
@@ -270,7 +289,8 @@ func (e *Editor) put(parent markup.Node, order []string, name string, elements .
 
 // SetTitle sets the title; "" removes it. The formatting of a title there was
 // stays.
-func (e *Editor) SetTitle(text string) error {
+func (e *Editor) SetTitle(text string) (err error) {
+	defer e.keep(&err)
 	chart := e.chartNode()
 	title := cc(chart, "title")
 	switch {
@@ -310,7 +330,8 @@ func retitle(old markup.Node, text string) string {
 }
 
 // SetTitleRef takes the title from a cell. It needs a chart in a workbook.
-func (e *Editor) SetTitleRef(ref string) error {
+func (e *Editor) SetTitleRef(ref string) (err error) {
+	defer e.keep(&err)
 	v, err := e.text(ref)
 	if err != nil {
 		return err
@@ -330,7 +351,8 @@ func (e *Editor) SetTitleRef(ref string) error {
 
 // SetLegend moves the legend, adds it, or with [LegendNone] removes it.
 // [LegendAuto] puts it at the bottom.
-func (e *Editor) SetLegend(position LegendPosition) error {
+func (e *Editor) SetLegend(position LegendPosition) (err error) {
+	defer e.keep(&err)
 	if position == LegendAuto {
 		position = LegendBottom
 	}
@@ -353,9 +375,20 @@ func (e *Editor) SetLegend(position LegendPosition) error {
 
 // ---- axes ----
 
-// SetAxis sets what a gives of an axis and leaves the rest. It fails when the
-// chart has no such axis.
-func (e *Editor) SetAxis(role AxisRole, a AxisSpec) error {
+// SetAxis sets what a gives of an axis and leaves the rest. An [drawing.Opt]
+// that is set to 0, "" or false takes the thing away or makes it automatic
+// again:
+//
+//	e.SetAxis(chart.YAxis, chart.AxisSpec{LogBase: drawing.Set(0.0), Title: drawing.Set("")})
+//
+// The minimum, maximum and units are made automatic by
+// [Editor.ResetAxisScale]. SetAxis fails when the chart has no such axis, when
+// a gives something the axis cannot have (a scale or a log base on a category
+// axis, a label skip on a value axis, both Crosses and CrossesAt), with
+// [diag.ErrInvalid], and for Date, which only a new chart takes, with
+// [diag.ErrUnsupported].
+func (e *Editor) SetAxis(role AxisRole, a AxisSpec) (err error) {
+	defer e.keep(&err)
 	if err := checkAxis(&a); err != nil {
 		return err
 	}
@@ -364,8 +397,23 @@ func (e *Editor) SetAxis(role AxisRole, a AxisSpec) error {
 		return err
 	}
 	kind := n.LocalName()
-	if a.Date && kind != "dateAx" {
-		return unsupportedSpec("a category axis cannot be turned into a date axis")
+	scale := kind == "valAx" || kind == "dateAx"
+	_, hasMin := a.Min.Get()
+	_, hasMax := a.Max.Get()
+	_, hasMajor := a.MajorUnit.Get()
+	_, hasMinor := a.MinorUnit.Get()
+	_, hasAt := a.CrossesAt.Get()
+	switch {
+	case a.Date:
+		return unsupportedSpec("only a new chart takes AxisSpec.Date: an axis does not change between categories and dates")
+	case !scale && (hasMin || hasMax || hasMajor || hasMinor):
+		return invalidSpec("a category or series axis has no minimum, maximum or units")
+	case a.LogBase.Or(0) != 0 && kind != "valAx":
+		return invalidSpec("only a value axis can be logarithmic")
+	case a.LabelSkip.Or(0) != 0 && scale:
+		return invalidSpec("only category and series axes skip labels")
+	case a.Crosses != "" && hasAt:
+		return invalidSpec("an axis crosses at Crosses or at CrossesAt, not both")
 	}
 	scaling := cc(n, "scaling")
 	lo, hasLo := number(val(scaling, "min"))
@@ -380,8 +428,12 @@ func (e *Editor) SetAxis(role AxisRole, a AxisSpec) error {
 		return invalidSpec("an axis minimum is below its maximum")
 	}
 	order := axisOrder
-	if a.LogBase != 0 {
-		e.put(scaling, scalingOrder, "logBase", floatTag("logBase", a.LogBase))
+	if v, ok := a.LogBase.Get(); ok {
+		if v == 0 {
+			e.put(scaling, scalingOrder, "logBase")
+		} else {
+			e.put(scaling, scalingOrder, "logBase", floatTag("logBase", v))
+		}
 	}
 	if v, ok := a.Reverse.Get(); ok {
 		e.put(scaling, scalingOrder, "orientation", tag("orientation", map[bool]string{false: "minMax", true: "maxMin"}[v]))
@@ -396,7 +448,7 @@ func (e *Editor) SetAxis(role AxisRole, a AxisSpec) error {
 		e.put(n, order, "delete", boolTag("delete", v))
 	}
 	if a.Position != "" {
-		e.put(n, order, "axPos", tag("axPos", positionCodes[a.Position]))
+		e.put(n, order, "axPos", tag("axPos", positionCodes[string(a.Position)]))
 	}
 	for _, g := range []struct {
 		name string
@@ -412,17 +464,35 @@ func (e *Editor) SetAxis(role AxisRole, a AxisSpec) error {
 			e.put(n, order, g.name, gridXML(g.name, g.pct))
 		}
 	}
-	if a.Title != "" {
-		if title := cc(n, "title"); title.IsZero() {
-			e.put(n, order, "title", axisTitleXML(a.Title))
-		} else {
-			e.put(title, []string{"tx", "layout", "overlay", "spPr", "txPr", "extLst"}, "tx", retitle(cc(title, "tx"), a.Title))
+	if text, ok := a.Title.Get(); ok {
+		switch title := cc(n, "title"); {
+		case text == "":
+			e.put(n, order, "title")
+		case title.IsZero():
+			e.put(n, order, "title", axisTitleXML(text))
+		default:
+			e.put(title, []string{"tx", "layout", "overlay", "spPr", "txPr", "extLst"}, "tx", retitle(cc(title, "tx"), text))
 		}
 	}
-	if a.NumberFormat != "" {
-		e.put(n, order, "numFmt", `<c:numFmt formatCode="`+escape(a.NumberFormat)+`" sourceLinked="0"/>`)
+	if code, ok := a.FormatCode.Get(); ok {
+		switch {
+		case code != "":
+			e.put(n, order, "numFmt", `<c:numFmt formatCode="`+escape(code)+`" sourceLinked="0"/>`)
+		case kind == "serAx":
+			e.put(n, order, "numFmt")
+		default:
+			// The labels follow the data again, as those of a new chart do.
+			linked := "General"
+			if kind == "dateAx" {
+				linked = "m/d/yyyy"
+			} else if kind == "valAx" && e.percentAxis(val(n, "axId")) {
+				linked = "0%"
+			}
+			e.put(n, order, "numFmt", `<c:numFmt formatCode="`+linked+`" sourceLinked="1"/>`)
+		}
 	}
-	for _, t := range [...][2]string{{"majorTickMark", a.MajorTickMark}, {"minorTickMark", a.MinorTickMark}, {"tickLblPos", a.LabelPosition}} {
+	for _, t := range [...][2]string{{"majorTickMark", string(a.MajorTickMark)}, {"minorTickMark", string(a.MinorTickMark)},
+		{"tickLblPos", string(a.LabelPosition)}} {
 		if t[1] != "" {
 			e.put(n, order, t[0], tag(t[0], t[1]))
 		}
@@ -438,7 +508,7 @@ func (e *Editor) SetAxis(role AxisRole, a AxisSpec) error {
 		e.put(n, order, "crossesAt", floatTag("crossesAt", v))
 	} else if a.Crosses != "" {
 		e.put(n, order, "crossesAt")
-		e.put(n, order, "crosses", tag("crosses", a.Crosses))
+		e.put(n, order, "crosses", tag("crosses", string(a.Crosses)))
 	}
 	if kind == "valAx" || kind == "dateAx" {
 		if v, ok := a.MajorUnit.Get(); ok {
@@ -448,10 +518,21 @@ func (e *Editor) SetAxis(role AxisRole, a AxisSpec) error {
 			e.put(n, order, "minorUnit", floatTag("minorUnit", v))
 		}
 	}
-	if a.LabelSkip > 0 && (kind == "catAx" || kind == "serAx") {
-		e.put(n, order, "tickLblSkip", intTag("tickLblSkip", a.LabelSkip))
+	if v, ok := a.LabelSkip.Get(); ok && !scale {
+		if v == 0 {
+			e.put(n, order, "tickLblSkip")
+		} else {
+			e.put(n, order, "tickLblSkip", intTag("tickLblSkip", v))
+		}
 	}
 	return nil
+}
+
+// percentAxis reports the value axis of series stacked to 100 percent.
+func (e *Editor) percentAxis(id string) bool {
+	return slices.ContainsFunc(e.groupNodes(), func(g markup.Node) bool {
+		return val(g, "grouping") == "percentStacked" && slices.Contains(axisIDs(g), id)
+	})
 }
 
 func (e *Editor) axis(role AxisRole) (markup.Node, error) {
@@ -470,7 +551,8 @@ func (e *Editor) axis(role AxisRole) (markup.Node, error) {
 
 // ResetAxisScale makes the minimum, maximum and units of an axis automatic
 // again.
-func (e *Editor) ResetAxisScale(role AxisRole) error {
+func (e *Editor) ResetAxisScale(role AxisRole) (err error) {
+	defer e.keep(&err)
 	n, err := e.axis(role)
 	if err != nil {
 		return err
@@ -525,10 +607,10 @@ func (e *Editor) prepare(v *Values) error {
 // keepFormat returns v with the format of the cache it replaces where it has
 // none of its own.
 func keepFormat(v Values, old markup.Node) Values {
-	if v.Format == "" && v.Texts == nil {
+	if v.FormatCode == "" && v.Texts == nil {
 		for n := range old.Descendants() {
 			if n.Is(nsC, "formatCode") {
-				v.Format = n.Text()
+				v.FormatCode = n.Text()
 				break
 			}
 		}
@@ -612,7 +694,8 @@ func (e *Editor) setName(ser markup.Node, name, ref string) error {
 }
 
 // SetCategories gives every series the categories, or the x values.
-func (e *Editor) SetCategories(v Values) error {
+func (e *Editor) SetCategories(v Values) (err error) {
+	defer e.keep(&err)
 	if err := e.prepare(&v); err != nil {
 		return err
 	}
@@ -654,13 +737,20 @@ func (e *Editor) SetCategories(v Values) error {
 }
 
 // SetSeries changes the i-th series by what s gives: its name, values,
-// categories and sizes, colour and formatting, marker, labels, points, trend
-// lines and error bars. A nil or zero field leaves what there is; an empty,
-// non-nil Points, Trendlines or ErrorBars removes them, and Labels with
-// Deleted set hides the labels. Smooth, Explosion and InvertIfNegative are only
-// ever turned on. The type and axes of one series cannot be changed: remove it
-// and add it again.
-func (e *Editor) SetSeries(i int, s SeriesSpec) error {
+// categories and sizes, colour and formatting, marker, smoothing, explosion,
+// inversion, labels, points, trend lines and error bars. A field that is unset,
+// nil or zero leaves what there is. Smooth, Explosion and InvertIfNegative set
+// to false or 0 turn the thing off, an empty, non-nil Points, Trendlines or
+// ErrorBars removes them, and Labels with Deleted set hides the labels.
+// [Editor.ResetSeriesFormat] makes colour, format and marker automatic again.
+//
+// The colour, format, explosion and inversion of a series also replace those of
+// its single points, unless Points is given. SetSeries fails with
+// [diag.ErrInvalid] when s gives something a series of this type cannot have,
+// such as smoothing on columns, or a colour that would show nowhere. The type
+// and axes of one series cannot be changed: remove it and add it again.
+func (e *Editor) SetSeries(i int, s SeriesSpec) (err error) {
+	defer e.keep(&err)
 	at, err := e.at(i)
 	if err != nil {
 		return err
@@ -670,6 +760,12 @@ func (e *Editor) SetSeries(i int, s SeriesSpec) error {
 		return unsupportedSpec("the type and axes of a series cannot be changed")
 	}
 	if err := checkSeries(&s, t); err != nil {
+		return err
+	}
+	if err := applies(&s, t); err != nil {
+		return err
+	}
+	if err := e.colorShows(&s, at, t); err != nil {
 		return err
 	}
 	x := s.Categories
@@ -711,15 +807,7 @@ func (e *Editor) SetSeries(i int, s SeriesSpec) error {
 			return err
 		}
 	}
-	w := &writer{series: []SeriesSpec{s}, types: []Type{t}, first: integer(ser, "idx", i, 0, maxSeries)}
-	w.s.Style = val(at.group, "radarStyle")
-	if t == Scatter {
-		// A scatter series that shows no line stays without one.
-		w.s.Style = "lineMarker"
-		if f := spPr(ser); f != nil && f.HasLine && f.Line.Fill.Kind == drawing.NoFill {
-			w.s.Style = "marker"
-		}
-	}
+	w := e.writerFor(at, s)
 	if s.Color.IsSet() || s.Format != nil {
 		if f := w.seriesFormat(0); f != "" {
 			e.put(ser, serOrder, "spPr", f)
@@ -732,14 +820,21 @@ func (e *Editor) SetSeries(i int, s SeriesSpec) error {
 	if s.Marker != nil && (t == Line || t == Scatter || t == Radar) {
 		e.put(ser, serOrder, "marker", w.marker(0))
 	}
-	if s.Smooth && (t == Line || t == Scatter) {
-		e.put(ser, serOrder, "smooth", boolTag("smooth", true))
+	if v, ok := s.Smooth.Get(); ok && (t == Line || t == Scatter || t == Stock) {
+		e.put(ser, serOrder, "smooth", boolTag("smooth", v))
 	}
-	if s.Explosion > 0 && circularType(t) {
-		e.put(ser, serOrder, "explosion", intTag("explosion", s.Explosion))
+	if v, ok := s.Explosion.Get(); ok && circularType(t) {
+		if v == 0 {
+			e.put(ser, serOrder, "explosion")
+		} else {
+			e.put(ser, serOrder, "explosion", intTag("explosion", v))
+		}
 	}
-	if s.InvertIfNegative && (t == Column || t == Bar || t == Bubble) {
-		e.put(ser, serOrder, "invertIfNegative", boolTag("invertIfNegative", true))
+	if v, ok := s.InvertIfNegative.Get(); ok && invertible(t) {
+		e.put(ser, serOrder, "invertIfNegative", boolTag("invertIfNegative", v))
+	}
+	if s.Points == nil {
+		e.overPoints(ser, s, t)
 	}
 	if s.Points != nil && t != Surface {
 		points := slices.Clone(s.Points)
@@ -770,6 +865,204 @@ func (e *Editor) SetSeries(i int, s SeriesSpec) error {
 	return nil
 }
 
+// writerFor is a writer for one series of the chart as s describes it.
+func (e *Editor) writerFor(at editSeries, s SeriesSpec) *writer {
+	t := typeOf(at.group)
+	w := &writer{series: []SeriesSpec{s}, types: []Type{t}, first: integer(at.node, "idx", 0, 0, maxSeries)}
+	w.s.Type = t
+	w.s.ThreeD = strings.Contains(at.group.LocalName(), "3D")
+	w.s.Style = ChartStyle(val(at.group, "radarStyle"))
+	if v := cc(at.group, "varyColors"); !v.IsZero() {
+		w.s.VaryColors = drawing.Set(flag(at.group, "varyColors", true))
+	}
+	if t == Scatter {
+		// A scatter series that shows no line stays without one.
+		w.s.Style = StyleLineMarker
+		if noLineShows(at.node) {
+			w.s.Style = StyleMarker
+		}
+	}
+	return w
+}
+
+func noLineShows(ser markup.Node) bool {
+	f := spPr(ser)
+	return f != nil && f.HasLine && f.Line.Fill.Kind == drawing.NoFill
+}
+
+func markerShows(ser markup.Node) bool {
+	m := cc(ser, "marker")
+	return !m.IsZero() && val(m, "symbol") != "none"
+}
+
+// invertible reports the types whose negative values can be inverted.
+func invertible(t Type) bool { return t == Column || t == Bar || t == Bubble }
+
+// applies refuses what a series of type t cannot have, so that nothing given
+// to an editor is dropped.
+func applies(s *SeriesSpec, t Type) error {
+	points := pointsType(t)
+	switch {
+	case !points && !s.XValues.isZero():
+		return invalidSpec("only scatter and bubble series have x values")
+	case points && !s.XValues.isZero() && !s.Categories.isZero():
+		return invalidSpec("a scatter or bubble series takes XValues or Categories, not both")
+	case t != Bubble && !s.Sizes.isZero():
+		return invalidSpec("only bubble series have sizes")
+	case s.Marker != nil && t != Line && t != Scatter && t != Radar:
+		return invalidSpec("a " + string(t) + " series has no marker")
+	case is(s.Smooth) && t != Line && t != Scatter:
+		return invalidSpec("a " + string(t) + " series is not smoothed")
+	case s.Explosion.Or(0) != 0 && !circularType(t):
+		return invalidSpec("only the slices of a pie or doughnut explode")
+	case is(s.InvertIfNegative) && !invertible(t):
+		return invalidSpec("a " + string(t) + " series has no bars to invert")
+	case t == Surface && (len(s.Points) > 0 || s.Labels != nil):
+		return invalidSpec("a surface series has no points or labels of its own")
+	}
+	return nil
+}
+
+// colorShows refuses a colour that neither the line or fill nor a marker of
+// the series would take.
+func (e *Editor) colorShows(s *SeriesSpec, at editSeries, t Type) error {
+	if !s.Color.IsSet() {
+		return nil
+	}
+	drawn := s.Format == nil && t != Stock && !(t == Scatter && noLineShows(at.node))
+	marked := markerShows(at.node) && (t == Line || t == Scatter || t == Radar || t == Stock)
+	if m := s.Marker; m != nil {
+		marked = m.Symbol != "none" && m.Format == nil
+	}
+	if !drawn && !marked {
+		return invalidSpec("the colour would show nowhere: this series has its format given, or no line, and no marker")
+	}
+	return nil
+}
+
+var pointOrder = []string{"idx", "invertIfNegative", "marker", "bubble3D", "explosion", "spPr", "pictureOptions", "extLst"}
+
+// overPoints takes from the single points what would hide a change of their
+// series.
+func (e *Editor) overPoints(ser markup.Node, s SeriesSpec, t Type) {
+	for p := range children(ser) {
+		if !p.Is(nsC, "dPt") {
+			continue
+		}
+		if circularType(t) && (s.Color.IsSet() || s.Format != nil) {
+			e.put(p, pointOrder, "spPr")
+		}
+		if _, ok := s.Explosion.Get(); ok && circularType(t) {
+			e.put(p, pointOrder, "explosion")
+		}
+		if v, ok := s.InvertIfNegative.Get(); ok && invertible(t) && !cc(p, "invertIfNegative").IsZero() {
+			e.put(p, pointOrder, "invertIfNegative", boolTag("invertIfNegative", v))
+		}
+	}
+}
+
+// ResetSeriesFormat makes the colour, the line and fill and the marker of the
+// i-th series automatic again, and of its single points: those of a new chart
+// of this type. Whether lines and markers show at all follows the other series
+// of the same type, and where there are none, stays as it is.
+func (e *Editor) ResetSeriesFormat(i int) (err error) {
+	defer e.keep(&err)
+	at, err := e.at(i)
+	if err != nil {
+		return err
+	}
+	t, ser := typeOf(at.group), at.node
+	w := e.writerFor(at, SeriesSpec{})
+	var all, others []markup.Node
+	for n := range children(at.group) {
+		if n.Is(nsC, "ser") {
+			all = append(all, n)
+			if n != ser {
+				others = append(others, n)
+			}
+		}
+	}
+	if len(others) == 0 {
+		others = all
+	}
+	lines := slices.ContainsFunc(others, func(n markup.Node) bool { return !noLineShows(n) })
+	markers := slices.ContainsFunc(others, markerShows)
+	switch {
+	case t == Line:
+		w.s.Markers = markers
+	case t == Radar && w.s.Style != StyleFilled && markers:
+		w.s.Style = StyleMarker
+	case t == Radar && w.s.Style != StyleFilled:
+		w.s.Style = StyleStandard
+	case t == Scatter && !lines:
+		w.s.Style = StyleMarker
+	case t == Scatter && !markers:
+		w.s.Style = StyleLine
+	case t == Scatter:
+		w.s.Style = StyleLineMarker
+	}
+	if f := w.seriesFormat(0); f != "" {
+		e.put(ser, serOrder, "spPr", f)
+	} else {
+		e.put(ser, serOrder, "spPr")
+	}
+	switch {
+	case t == Stock && len(all) == 3 && all[2] == ser:
+		// The close of a high-low-close chart is a dot.
+		e.put(ser, serOrder, "marker", markerXML(&Marker{Symbol: "dot", Size: 7, Format: w.markerFormat(0)}))
+	case t == Line && !w.s.ThreeD, t == Scatter, t == Radar && w.s.Style != StyleFilled, t == Stock:
+		e.put(ser, serOrder, "marker", w.marker(0))
+	default:
+		e.put(ser, serOrder, "marker")
+	}
+	// A pie whose points differ in colour names each of them.
+	count := 0
+	if circularType(t) && w.vary() {
+		for n := range cc(ser, "val").Descendants() {
+			if n.Is(nsC, "ptCount") {
+				count = integer(n.Parent(), "ptCount", 0, 0, maxColoredPoints)
+				break
+			}
+		}
+	}
+	points := map[int]markup.Node{}
+	var order []int
+	for p := range children(ser) {
+		if p.Is(nsC, "dPt") {
+			e.put(p, pointOrder, "spPr")
+			e.put(p, pointOrder, "marker")
+			j := integer(p, "idx", 0, 0, maxPoints)
+			if _, ok := points[j]; !ok {
+				order = append(order, j)
+			}
+			points[j] = p
+		}
+	}
+	if count == 0 {
+		return nil
+	}
+	for j := range count {
+		if _, ok := points[j]; !ok {
+			order = append(order, j)
+		}
+	}
+	slices.Sort(order)
+	list := make([]string, len(order))
+	for k, j := range order {
+		format := pointFormat(j)
+		if p, ok := points[j]; ok {
+			if j < count {
+				e.put(p, pointOrder, "spPr", spPrXML(format))
+			}
+			list[k] = string(p.XML())
+		} else {
+			list[k] = pointXML(&DataPoint{Index: j, Format: format}, t)
+		}
+	}
+	e.put(ser, serOrder, "dPt", list...)
+	return nil
+}
+
 func combines(t Type) bool {
 	return t == Column || t == Line || t == Area || t == Scatter || t == Stock
 }
@@ -777,7 +1070,8 @@ func combines(t Type) bool {
 // AddSeries adds a series. Without categories of its own it shares those of
 // the first series. A Type or Secondary that no series has yet makes the chart
 // a combination chart, with secondary axes where asked for.
-func (e *Editor) AddSeries(s SeriesSpec) error {
+func (e *Editor) AddSeries(s SeriesSpec) (err error) {
+	defer e.keep(&err)
 	all := e.series()
 	if len(all) == 0 {
 		return unsupportedSpec("the chart has no series to add to")
@@ -823,6 +1117,9 @@ func (e *Editor) AddSeries(s SeriesSpec) error {
 	if err := checkSeries(&s, t); err != nil {
 		return err
 	}
+	if err := applies(&s, t); err != nil {
+		return err
+	}
 	if s.Values.isZero() || t == Bubble && s.Sizes.isZero() {
 		return invalidSpec("a series needs values, and a bubble series sizes")
 	}
@@ -861,14 +1158,14 @@ func (e *Editor) AddSeries(s SeriesSpec) error {
 	w := &writer{series: []SeriesSpec{made}, types: []Type{t}, first: first}
 	w.s.Type = t
 	if !host.IsZero() {
-		w.s.Style = val(host, "radarStyle")
+		w.s.Style = ChartStyle(val(host, "radarStyle"))
 		w.s.ThreeD = strings.Contains(host.LocalName(), "3D")
 		if t == Line {
 			w.s.Markers = val(cc(cc(host, "ser"), "marker"), "symbol") != "none" && !cc(cc(host, "ser"), "marker").IsZero()
 		}
 	}
 	if t == Scatter {
-		w.s.Style = "lineMarker"
+		w.s.Style = StyleLineMarker
 	}
 	// The categories of the first series, where it has none of its own.
 	shared := ""

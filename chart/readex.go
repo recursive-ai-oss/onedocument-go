@@ -63,7 +63,7 @@ func (r *reader) extended(root markup.Node) {
 		c.Title = r.extendedTitle(t)
 	}
 	if l := xc(chart, "legend"); !l.IsZero() {
-		c.Legend = &Legend{Position: "right", Overlay: truth(attr(l, "overlay")), Format: xFormat(l), Text: xText(l)}
+		c.Legend = &Legend{Position: LegendRight, Overlay: truth(attr(l, "overlay")), Format: xFormat(l), Text: xText(l)}
 		if p, ok := legendPositions[attr(l, "pos")]; ok {
 			c.Legend.Position = p
 		}
@@ -243,7 +243,7 @@ func (r *reader) dimension(n markup.Node, numeric bool) *xDim {
 				d.Numbers[j] = v
 			}
 		default:
-			d.Strings = list
+			d.Texts = list
 		}
 	}
 	return &xDim{d, n}
@@ -271,7 +271,7 @@ func (r *reader) extendedSeries(n markup.Node, data map[string]xData, position i
 			r.exceed("data points")
 			return nil
 		}
-		d.Numbers, d.Strings = slices.Clone(d.Numbers), slices.Clone(d.Strings)
+		d.Numbers, d.Texts = slices.Clone(d.Numbers), slices.Clone(d.Texts)
 		if d.Ref != "" {
 			r.c.refs = append(r.c.refs, &cacheRef{data: &d, node: dim.node, ref: d.Ref})
 		}
@@ -320,7 +320,7 @@ func (r *reader) extendedTitle(t markup.Node) *Title {
 func (r *reader) extendedAxis(n markup.Node) *Axis {
 	a := &Axis{Kind: "value", Position: "left", Crosses: "autoZero", CrossBetween: "between",
 		MajorTickMark: "none", MinorTickMark: "none", LabelPosition: "nextTo", LabelOffset: 100,
-		Deleted: truth(attr(n, "hidden")), Format: xFormat(n), Text: xText(n)}
+		Hidden: truth(attr(n, "hidden")), Format: xFormat(n), Text: xText(n)}
 	a.ID, _ = strconv.Atoi(attr(n, "id"))
 	if !xc(n, "catScaling").IsZero() {
 		a.Kind, a.Position = "category", "bottom"
@@ -341,7 +341,7 @@ func (r *reader) extendedAxis(n markup.Node) *Axis {
 		a.MinorGridlines, a.MinorGridlineFormat = true, xFormat(g)
 	}
 	if m := xc(n, "majorTickMarks"); !m.IsZero() {
-		a.MajorTickMark = attr(m, "type")
+		a.MajorTickMark = TickMark(attr(m, "type"))
 	}
 	if xc(n, "tickLabels").IsZero() {
 		a.LabelPosition = "none"

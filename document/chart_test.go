@@ -93,7 +93,7 @@ func TestChart(t *testing.T) {
 	}
 	s := c.Groups[0].Series
 	if len(s) != 3 || s[0].Values.Ref != "Sheet1!$B$2:$B$4" || s[1].Categories.Ref != "Sheet1!$A$2:$A$4" ||
-		s[2].Values.Ref != "Sheet1!$D$2:$D$4" || s[2].NameRef != "Sheet1!$D$1" || s[2].Categories.Strings[2] != "E" {
+		s[2].Values.Ref != "Sheet1!$D$2:$D$4" || s[2].NameRef != "Sheet1!$D$1" || s[2].Categories.Texts[2] != "E" {
 		t.Errorf("%+v %+v %+v", s[0].Values, s[1].Categories, s[2])
 	}
 	// Categories of one series alone leave those the others share.
@@ -192,4 +192,32 @@ func ExampleParagraph_AddChart() {
 	}
 	fmt.Println(c.Name(), read.Groups[0].Type, read.Groups[0].Series[0].Values.Numbers)
 	// Output: Chart 1 pie [60 40]
+}
+
+func TestChartParagraphAndSize(t *testing.T) {
+	d := document.New()
+	body, err := d.Body()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := body.AddParagraph("before ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := p.AddChart(chart.Spec{Series: []chart.SeriesSpec{{Values: chart.Numbers(1, 2)}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.Paragraph().Text(); got != p.Text() {
+		t.Error(got)
+	}
+	if err := c.SetSize(1000000, 2000000); err != nil {
+		t.Fatal(err)
+	}
+	if w, h := c.Size(); w != 1000000 || h != 2000000 {
+		t.Error(w, h)
+	}
+	if err := c.SetSize(-1, 1); err == nil {
+		t.Error("a negative size")
+	}
 }

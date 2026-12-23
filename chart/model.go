@@ -117,7 +117,7 @@ type Group struct {
 	// the size of bubbles, both in percent.
 	FirstSliceAngle, HoleSize, BubbleScale int
 	// Style is the scatter or radar style.
-	Style                    string
+	Style                    ChartStyle
 	UpDownBars, HighLowLines bool
 	DropLines, SeriesLines   bool
 	// Markers reports that a line chart shows markers.
@@ -183,17 +183,17 @@ type Series struct {
 }
 
 // Data is a cached list of values. A numeric list is in Numbers, with NaN for
-// a point that is missing or #N/A; a textual one is in Strings, with "" for a
+// a point that is missing or #N/A; a textual one is in Texts, with "" for a
 // missing point.
 type Data struct {
 	// Ref is the formula the values are cached from; "" for literal values.
 	Ref        string
 	Numeric    bool
 	Numbers    []float64
-	Strings    []string
+	Texts      []string
 	FormatCode string
 	// Levels are the outer levels of multi-level categories, the innermost
-	// first; Strings is the innermost level.
+	// first; Texts is the innermost level.
 	Levels [][]string
 }
 
@@ -205,7 +205,7 @@ func (d *Data) Len() int {
 	case d.Numeric:
 		return len(d.Numbers)
 	}
-	return len(d.Strings)
+	return len(d.Texts)
 }
 
 // Format is the fill and line of a part of a chart.
@@ -300,8 +300,9 @@ type Title struct {
 
 // Legend is the legend of a chart.
 type Legend struct {
-	// Position is "right", "left", "top", "bottom" or "topRight".
-	Position       string
+	// Position is where the legend stands: [LegendRight], [LegendLeft],
+	// [LegendTop], [LegendBottom] or [LegendTopRight].
+	Position       LegendPosition
 	Overlay        bool
 	DeletedEntries []int
 	Layout         *ManualLayout
@@ -338,31 +339,32 @@ type Axis struct {
 	ID int
 	// Kind is "category", "value", "date" or "series".
 	Kind string
-	// Position is "bottom", "left", "top" or "right".
-	Position    string
+	// Position is the side the axis stands on.
+	Position    AxisPosition
 	CrossAxisID int
-	// Crosses is "autoZero", "min" or "max"; CrossesAt, when set, overrides it.
-	Crosses   string
+	// Crosses is where the axis crosses the other one; CrossesAt, when set,
+	// overrides it.
+	Crosses   Crossing
 	CrossesAt drawing.Opt[float64]
 	// CrossBetween is "between" or "midCat".
 	CrossBetween                        string
 	Reverse                             bool
 	Min, Max, MajorUnit, MinorUnit      drawing.Opt[float64]
 	LogBase                             drawing.Opt[float64]
-	Deleted                             bool
+	Hidden                              bool
 	MajorGridlines, MinorGridlines      bool
 	GridlineFormat, MinorGridlineFormat *Format
-	// MajorTickMark and MinorTickMark are "cross", "in", "out" or "none".
-	MajorTickMark, MinorTickMark string
-	// LabelPosition is "nextTo", "low", "high" or "none".
-	LabelPosition               string
-	TickLabelSkip, TickMarkSkip drawing.Opt[int]
-	FormatCode                  string
-	SourceLinked                bool
-	Title                       *Title
-	Text                        *TextFormat
-	Format                      *Format
-	BaseTimeUnit, DisplayUnit   string
+	// MajorTickMark and MinorTickMark are the tick marks, and LabelPosition
+	// where the tick labels stand.
+	MajorTickMark, MinorTickMark TickMark
+	LabelPosition                TickLabelPosition
+	TickLabelSkip, TickMarkSkip  drawing.Opt[int]
+	FormatCode                   string
+	SourceLinked                 bool
+	Title                        *Title
+	Text                         *TextFormat
+	Format                       *Format
+	BaseTimeUnit, DisplayUnit    string
 	// MajorTimeUnit and MinorTimeUnit are the units of MajorUnit and MinorUnit
 	// on a date axis: "days", "months" or "years", "" for the base unit.
 	MajorTimeUnit, MinorTimeUnit string

@@ -42,7 +42,8 @@ func unsupportedSpec(msg string) error {
 // code that builds packages itself. [Read] reads the result.
 //
 // It fails with [diag.ErrInvalid] for a Spec that describes no chart, and with
-// [diag.ErrUnsupported] for the types of extended charts.
+// [diag.ErrUnsupported] for the types of extended charts. It uses the option
+// [AsStrict].
 func Marshal(s Spec, opts ...Option) ([]byte, error) {
 	w, err := newWriter(s, opts...)
 	if err != nil {
@@ -161,8 +162,8 @@ func newWriter(s Spec, opts ...Option) (*writer, error) {
 		return nil, invalidSpec("unknown legend position")
 	case !oneOf(string(s.Blanks), "gap", "zero", "span"):
 		return nil, invalidSpec("unknown way of plotting blanks")
-	case w.types[0] == Scatter && !oneOf(s.Style, "marker", "line", "lineMarker", "smooth", "smoothMarker"),
-		w.types[0] == Radar && !oneOf(s.Style, "standard", "marker", "filled"):
+	case w.types[0] == Scatter && !oneOf(string(s.Style), "marker", "line", "lineMarker", "smooth", "smoothMarker"),
+		w.types[0] == Radar && !oneOf(string(s.Style), "standard", "marker", "filled"):
 		return nil, invalidSpec("unknown style")
 	case s.FirstSliceAngle < 0 || s.FirstSliceAngle > 360:
 		return nil, invalidSpec("a first slice angle is 0 to 360")
@@ -192,7 +193,7 @@ func checkSeries(s *SeriesSpec, t Type) error {
 	if s.Values.Texts != nil || s.Sizes.Texts != nil {
 		return invalidSpec("values and sizes are numbers")
 	}
-	if s.Explosion < 0 || s.Explosion > 400 {
+	if v := s.Explosion.Or(0); v < 0 || v > 400 {
 		return invalidSpec("an explosion is 0 to 400 percent")
 	}
 	if err := checkMarker(s.Marker); err != nil {
@@ -291,17 +292,17 @@ func checkAxis(a *AxisSpec) error {
 	switch {
 	case okLo && okHi && lo >= hi:
 		return invalidSpec("an axis minimum is below its maximum")
-	case a.LogBase != 0 && !(a.LogBase >= 2 && a.LogBase <= 1000):
+	case a.LogBase.Or(0) != 0 && !(a.LogBase.Value >= 2 && a.LogBase.Value <= 1000):
 		return invalidSpec("a log base is 2 to 1000")
-	case !oneOf(a.Position, "left", "right", "top", "bottom"):
+	case !oneOf(string(a.Position), "left", "right", "top", "bottom"):
 		return invalidSpec("unknown axis position")
-	case !oneOf(a.Crosses, "autoZero", "min", "max"):
+	case !oneOf(string(a.Crosses), "autoZero", "min", "max"):
 		return invalidSpec("unknown axis crossing")
-	case !oneOf(a.MajorTickMark, "none", "in", "out", "cross") || !oneOf(a.MinorTickMark, "none", "in", "out", "cross"):
+	case !oneOf(string(a.MajorTickMark), "none", "in", "out", "cross") || !oneOf(string(a.MinorTickMark), "none", "in", "out", "cross"):
 		return invalidSpec("unknown tick mark")
-	case !oneOf(a.LabelPosition, "nextTo", "low", "high", "none"):
+	case !oneOf(string(a.LabelPosition), "nextTo", "low", "high", "none"):
 		return invalidSpec("unknown label position")
-	case a.LabelSkip < 0:
+	case a.LabelSkip.Or(0) < 0:
 		return invalidSpec("a label skip is not negative")
 	}
 	return nil
@@ -464,7 +465,7 @@ func dataXML(v Values, numeric bool) string {
 	}
 	name, body := "str", ""
 	if numeric {
-		name, body = "num", wrap("formatCode", escape(or(v.Format, "General")))
+		name, body = "num", wrap("formatCode", escape(or(v.FormatCode, "General")))
 	}
 	body += intTag("ptCount", v.len())
 	if numeric {
@@ -530,7 +531,7 @@ func (w *writer) seriesFormat(i int) string {
 		colour = seriesColor(w.first + i)
 	}
 	switch {
-	case t == Stock, t == Scatter && or(w.s.Style, "marker") == "marker":
+	case t == Stock, t == Scatter && or(string(w.s.Style), "marker") == "marker":
 		return spPrXML(&Format{Line: drawing.Line{Width: drawing.Set(drawing.EMU(19050)), Fill: drawing.Fill{Kind: drawing.NoFill}}, HasLine: true})
 	case circularType(t):
 		f := &Format{Line: drawing.Line{Width: drawing.Set(drawing.EMU(19050)), Fill: drawing.Solid(drawing.ThemeColorRef("lt1"))}, HasLine: true}
@@ -577,7 +578,7 @@ func (w *writer) marker(i int) string {
 	case Line:
 		shown = w.s.Markers
 	case Scatter:
-		style := or(w.s.Style, "marker")
+		style := or(string(w.s.Style), "marker")
 		shown = style == "marker" || style == "lineMarker" || style == "smoothMarker"
 	case Radar:
 		shown = w.s.Style == "marker"
@@ -637,6 +638,12 @@ func pointXML(p *DataPoint, t Type) string {
 	return wrap("dPt", inner+spPrXML(p.Format))
 }
 
+// pointFormat is the automatic look of the j-th point of a pie or doughnut.
+func pointFormat(j int) *Format {
+	return &Format{Fill: drawing.Solid(seriesColor(j)),
+		Line: drawing.Line{Width: drawing.Set(drawing.EMU(19050)), Fill: drawing.Solid(drawing.ThemeColorRef("lt1"))}, HasLine: true}
+}
+
 // pointsXML is the c:dPt elements of the i-th series: those given and, where
 // every point has its own colour, one for each point known.
 func (w *writer) pointsXML(i int) string {
@@ -652,8 +659,7 @@ func (w *writer) pointsXML(i int) string {
 				p = *old
 			}
 			if p.Format == nil {
-				p.Format = &Format{Fill: drawing.Solid(seriesColor(j)),
-					Line: drawing.Line{Width: drawing.Set(drawing.EMU(19050)), Fill: drawing.Solid(drawing.ThemeColorRef("lt1"))}, HasLine: true}
+				p.Format = pointFormat(j)
 			}
 			points[j] = &p
 		}
@@ -804,15 +810,15 @@ func (w *writer) seriesXML(i int) string {
 	}
 	switch t {
 	case Column, Bar:
-		b += boolTag("invertIfNegative", s.InvertIfNegative)
+		b += boolTag("invertIfNegative", is(s.InvertIfNegative))
 	case Line, Scatter, Radar, Stock:
 		if !(t == Line && w.s.ThreeD) && !(t == Radar && w.s.Style == "filled") {
 			b += w.marker(i)
 		}
 	case Pie, Doughnut, OfPie:
-		b += intTag("explosion", s.Explosion)
+		b += intTag("explosion", s.Explosion.Or(0))
 	case Bubble:
-		b += boolTag("invertIfNegative", s.InvertIfNegative)
+		b += boolTag("invertIfNegative", is(s.InvertIfNegative))
 	}
 	if t != Surface {
 		b += w.pointsXML(i) + labelsXML(labels)
@@ -834,9 +840,9 @@ func (w *writer) seriesXML(i int) string {
 	b += wrap(yName, dataXML(s.Values, true))
 	switch t {
 	case Line, Stock:
-		b += boolTag("smooth", s.Smooth)
+		b += boolTag("smooth", is(s.Smooth))
 	case Scatter:
-		b += boolTag("smooth", s.Smooth || w.s.Style == "smooth" || w.s.Style == "smoothMarker")
+		b += boolTag("smooth", is(s.Smooth) || w.s.Style == "smooth" || w.s.Style == "smoothMarker")
 	case Bubble:
 		b += wrap("bubbleSize", dataXML(s.Sizes, true)) + boolTag("bubble3D", false)
 	}
@@ -1081,8 +1087,8 @@ func gridXML(name string, pct int32) string {
 // scalingXML is the c:scaling of an axis.
 func scalingXML(a *AxisSpec) string {
 	out := ""
-	if a.LogBase != 0 {
-		out += floatTag("logBase", a.LogBase)
+	if v := a.LogBase.Or(0); v != 0 {
+		out += floatTag("logBase", v)
 	}
 	if v, _ := a.Reverse.Get(); v {
 		out += tag("orientation", "maxMin")
@@ -1102,7 +1108,7 @@ var positionCodes = map[string]string{"left": "l", "right": "r", "top": "t", "bo
 
 func (w *writer) axisXML(d axisDef) string {
 	a := &d.spec
-	out := intTag("axId", d.id) + scalingXML(a) + boolTag("delete", is(a.Hidden)) + tag("axPos", positionCodes[or(a.Position, d.position)])
+	out := intTag("axId", d.id) + scalingXML(a) + boolTag("delete", is(a.Hidden)) + tag("axPos", positionCodes[or(string(a.Position), d.position)])
 	grid := d.grid
 	if v, ok := a.MajorGridlines.Get(); ok {
 		grid = v
@@ -1113,12 +1119,12 @@ func (w *writer) axisXML(d axisDef) string {
 	if is(a.MinorGridlines) {
 		out += gridXML("minorGridlines", 5000)
 	}
-	if a.Title != "" {
-		out += axisTitleXML(a.Title)
+	if v := a.Title.Or(""); v != "" {
+		out += axisTitleXML(v)
 	}
 	switch {
-	case a.NumberFormat != "":
-		out += `<c:numFmt formatCode="` + escape(a.NumberFormat) + `" sourceLinked="0"/>`
+	case a.FormatCode.Or("") != "":
+		out += `<c:numFmt formatCode="` + escape(a.FormatCode.Value) + `" sourceLinked="0"/>`
 	case d.kind != "serAx":
 		code := "General"
 		if d.kind == "dateAx" {
@@ -1128,8 +1134,8 @@ func (w *writer) axisXML(d axisDef) string {
 		}
 		out += `<c:numFmt formatCode="` + code + `" sourceLinked="1"/>`
 	}
-	out += tag("majorTickMark", or(a.MajorTickMark, "none")) + tag("minorTickMark", or(a.MinorTickMark, "none")) +
-		tag("tickLblPos", or(a.LabelPosition, "nextTo"))
+	out += tag("majorTickMark", or(string(a.MajorTickMark), "none")) + tag("minorTickMark", or(string(a.MinorTickMark), "none")) +
+		tag("tickLblPos", or(string(a.LabelPosition), "nextTo"))
 	switch {
 	case a.Format != nil:
 		out += spPrXML(a.Format)
@@ -1145,7 +1151,7 @@ func (w *writer) axisXML(d axisDef) string {
 	if v, ok := a.CrossesAt.Get(); ok {
 		out += floatTag("crossesAt", v)
 	} else {
-		out += tag("crosses", or(a.Crosses, "autoZero"))
+		out += tag("crosses", or(string(a.Crosses), "autoZero"))
 	}
 	units := func() {
 		if v, ok := a.MajorUnit.Get(); ok {
@@ -1158,8 +1164,8 @@ func (w *writer) axisXML(d axisDef) string {
 	switch d.kind {
 	case "catAx":
 		out += boolTag("auto", true) + tag("lblAlgn", "ctr") + intTag("lblOffset", 100)
-		if a.LabelSkip > 0 {
-			out += intTag("tickLblSkip", a.LabelSkip)
+		if v := a.LabelSkip.Or(0); v > 0 {
+			out += intTag("tickLblSkip", v)
 		}
 		out += boolTag("noMultiLvlLbl", false)
 	case "dateAx":
@@ -1169,8 +1175,8 @@ func (w *writer) axisXML(d axisDef) string {
 		out += tag("crossBetween", d.between)
 		units()
 	case "serAx":
-		if a.LabelSkip > 0 {
-			out += intTag("tickLblSkip", a.LabelSkip)
+		if v := a.LabelSkip.Or(0); v > 0 {
+			out += intTag("tickLblSkip", v)
 		}
 	}
 	return wrap(d.kind, out)

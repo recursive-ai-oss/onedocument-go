@@ -361,6 +361,15 @@ func (t Table) gridCols() []markup.Node {
 // takes.
 const maxWidth = 31680
 
+// ColumnWidth returns the width of a column as the grid of the table declares
+// it, zero when it declares none.
+func (t Table) ColumnWidth(column int) Twips {
+	if grid := t.Grid(); column >= 0 && column < len(grid) {
+		return grid[column]
+	}
+	return 0
+}
+
 // SetColumnWidth sets the width of a grid column, from zero; [Table.Grid]
 // reads the widths. The grid and the cells are kept in step: every cell that
 // covers the column, merged ones included, gets the sum of the widths of its

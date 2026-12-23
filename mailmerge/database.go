@@ -21,8 +21,8 @@ type DatabaseQuery struct {
 	SQL        string // \s
 }
 
-// Table is the rows that answer a [DatabaseQuery].
-type Table struct {
+// DatabaseResult is the rows that answer a [DatabaseQuery].
+type DatabaseResult struct {
 	// Columns are the names of the columns, which \h makes the headings.
 	Columns []string
 	// Rows hold the values of each row in the order of the columns. A value is
@@ -34,7 +34,7 @@ type Table struct {
 // is called for each field of each pass over the document, once per merge for a
 // field with \o. A nil table leaves the field as written; an error ends the
 // merge.
-func WithDatabase(query func(context.Context, DatabaseQuery) (*Table, error)) Option {
+func WithDatabase(query func(context.Context, DatabaseQuery) (*DatabaseResult, error)) Option {
 	return option(func(c *config) { c.database = query })
 }
 
@@ -62,7 +62,7 @@ func (s *story) database(f *field, c code, rPr string) ([]string, bool, error) {
 	m := s.m
 	q := DatabaseQuery{Connection: c.last('c'), Source: c.last('d'), SQL: c.last('s')}
 	_, once := c.switches['o']
-	var table *Table
+	var table *DatabaseResult
 	if once {
 		table = m.queried[q]
 	}
@@ -76,7 +76,7 @@ func (s *story) database(f *field, c code, rPr string) ([]string, bool, error) {
 		}
 		if once {
 			if m.queried == nil {
-				m.queried = map[DatabaseQuery]*Table{}
+				m.queried = map[DatabaseQuery]*DatabaseResult{}
 			}
 			m.queried[q] = table
 		}

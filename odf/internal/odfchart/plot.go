@@ -17,7 +17,7 @@ func labelsOf(d *chart.Data) []string {
 		return nil
 	}
 	if !d.Numeric {
-		return d.Strings
+		return d.Texts
 	}
 	format := generalFormat
 	if f, err := numfmt.Parse(d.FormatCode); err == nil && d.FormatCode != "" {
@@ -39,7 +39,7 @@ func (w *writer) column(label, labelRef string, d *chart.Data) *column {
 		if d.Numeric {
 			c.numbers, c.format = d.Numbers, d.FormatCode
 		} else {
-			c.strings = d.Strings
+			c.strings = d.Texts
 		}
 	}
 	w.columns = append(w.columns, c)
@@ -53,7 +53,7 @@ func sameData(c *column, d *chart.Data) bool {
 	if d.Numeric {
 		return slices.EqualFunc(c.numbers, d.Numbers, func(a, b float64) bool { return a == b || math.IsNaN(a) && math.IsNaN(b) })
 	}
-	return slices.Equal(c.strings, d.Strings)
+	return slices.Equal(c.strings, d.Texts)
 }
 
 // table lays the values of the series out in columns, gives each column its
@@ -393,7 +393,7 @@ func (w *writer) axis(dimension, name string, a, cross *chart.Axis, categories s
 	if a == nil {
 		attrs = append(attrs, "chart:visible", "false")
 	} else {
-		if a.Deleted {
+		if a.Hidden {
 			attrs = append(attrs, "chart:visible", "false")
 		}
 		if a.Kind == "date" {
@@ -426,7 +426,7 @@ func (w *writer) axis(dimension, name string, a, cross *chart.Axis, categories s
 		if a.TickLabelSkip.Or(1) > 1 || a.TickMarkSkip.Or(1) > 1 {
 			w.lose("axis-skips", "the spacing of the labels and marks of a category axis is left out")
 		}
-		for _, m := range []struct{ kind, mark string }{{"major", a.MajorTickMark}, {"minor", a.MinorTickMark}} {
+		for _, m := range []struct{ kind, mark string }{{"major", string(a.MajorTickMark)}, {"minor", string(a.MinorTickMark)}} {
 			attrs = append(attrs, "chart:tick-marks-"+m.kind+"-inner", strconv.FormatBool(m.mark == "in" || m.mark == "cross"),
 				"chart:tick-marks-"+m.kind+"-outer", strconv.FormatBool(m.mark == "out" || m.mark == "cross"))
 		}
@@ -607,7 +607,7 @@ func (w *writer) series(i, count int, p *plotted) string {
 		}
 		attrs = append(attrs, a...)
 	}
-	if line && (s.Smooth || g.Type == chart.Scatter && strings.HasPrefix(g.Style, "smooth")) {
+	if line && (s.Smooth || g.Type == chart.Scatter && strings.HasPrefix(string(g.Style), "smooth")) {
 		attrs = append(attrs, "chart:interpolation", "cubic-spline")
 	}
 	if s.Explosion > 0 && circular(g) {

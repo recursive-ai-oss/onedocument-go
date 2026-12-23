@@ -18,14 +18,14 @@ const (
 	ctStyles   = "application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"
 )
 
-// EmbeddedSheet is the name of the worksheet that holds the data of a chart
-// made by [MarshalEmbedded].
-const EmbeddedSheet = "Sheet1"
+// embeddedSheet is the name of the worksheet that holds the data of a chart
+// made by marshalEmbedded.
+const embeddedSheet = "Sheet1"
 
-// MarshalEmbedded writes a new chart for a document or a presentation: the
+// marshalEmbedded writes a new chart for a document or a presentation: the
 // chart part, and the workbook to be embedded beside it so that the data can
 // be edited where the chart is shown. The values are laid out on the sheet
-// [EmbeddedSheet], the series in columns with their names in the first row,
+// embeddedSheet, the series in columns with their names in the first row,
 // and the series refer to those cells.
 //
 // The part names the workbook by the relationship id rId1: relate it to the
@@ -33,7 +33,7 @@ const EmbeddedSheet = "Sheet1"
 //
 // It fails as [Marshal] does, and for a Spec with a reference, which has
 // nothing to refer to.
-func MarshalEmbedded(s Spec, opts ...Option) (part, workbook []byte, err error) {
+func marshalEmbedded(s Spec, opts ...Option) (part, workbook []byte, err error) {
 	w, err := newWriter(s, opts...)
 	if err != nil {
 		return nil, nil, err
@@ -100,11 +100,11 @@ func (t *table) column(name string, v Values) string {
 		values Values
 	}{name, v})
 	c := "$" + columnLetters(len(t.columns))
-	return EmbeddedSheet + "!" + c + "$2:" + c + "$" + strconv.Itoa(max(v.len(), 1)+1)
+	return embeddedSheet + "!" + c + "$2:" + c + "$" + strconv.Itoa(max(v.len(), 1)+1)
 }
 
 func (t *table) header(i int) string {
-	return EmbeddedSheet + "!$" + columnLetters(i+1) + "$1"
+	return embeddedSheet + "!$" + columnLetters(i+1) + "$1"
 }
 
 // columnLetters names a column, 1 being A.
@@ -142,7 +142,7 @@ func (t *table) workbook() ([]byte, error) {
 	var formats []string
 	styles := make([]int, len(t.columns))
 	for i, c := range t.columns {
-		if f := c.values.Format; f != "" && f != "General" && c.values.Numbers != nil {
+		if f := c.values.FormatCode; f != "" && f != "General" && c.values.Numbers != nil {
 			j := slices.Index(formats, f)
 			if j < 0 {
 				j = len(formats)
@@ -193,7 +193,7 @@ func (t *table) workbook() ([]byte, error) {
 
 	pkg := opc.New()
 	main, err := pkg.Add("/xl/workbook.xml", ctWorkbook, []byte(head+`<workbook xmlns="`+nsS+`" xmlns:r="`+nsR+
-		`"><sheets><sheet name="`+EmbeddedSheet+`" sheetId="1" r:id="rId1"/></sheets></workbook>`))
+		`"><sheets><sheet name="`+embeddedSheet+`" sheetId="1" r:id="rId1"/></sheets></workbook>`))
 	if err != nil {
 		return nil, err
 	}

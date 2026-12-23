@@ -77,8 +77,8 @@ func TestConvert(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := c.Groups[0].Series[0]
-	if c.Groups[0].Type != chart.Column || s.Name != "Sales" || s.Values.Numbers[0] != 12 || s.Categories.Strings[0] != "North" {
-		t.Errorf("read %v %q %v %v", c.Groups[0].Type, s.Name, s.Values.Numbers, s.Categories.Strings)
+	if c.Groups[0].Type != chart.Column || s.Name != "Sales" || s.Values.Numbers[0] != 12 || s.Categories.Texts[0] != "North" {
+		t.Errorf("read %v %q %v %v", c.Groups[0].Type, s.Name, s.Values.Numbers, s.Categories.Texts)
 	}
 }
 

@@ -115,7 +115,7 @@ func (p *plotter) histogram(ly *layer) {
 	case byCategory:
 		index := map[string]int{}
 		for i := range s.Categories.Len() {
-			name := s.Categories.Strings[i]
+			name := s.Categories.Texts[i]
 			k, ok := index[name]
 			if !ok {
 				k = len(names)
@@ -371,8 +371,8 @@ func (p *plotter) boxWhisker(ly *layer) {
 		var seen []int
 		for i := range s.Values.Len() {
 			name := ""
-			if d := s.Categories; d != nil && i < len(d.Strings) {
-				name = d.Strings[i]
+			if d := s.Categories; d != nil && i < len(d.Texts) {
+				name = d.Texts[i]
 			}
 			k, ok := index[name]
 			if !ok {

@@ -304,7 +304,7 @@ func (b *book) write(old string, v Values, others []string) (string, error) {
 		}
 	}
 	if !haveOld {
-		name := EmbeddedSheet
+		name := embeddedSheet
 		if a, ok := parseArea(old); ok {
 			name = a.sheet
 		} else {

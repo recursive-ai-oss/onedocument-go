@@ -382,7 +382,7 @@ func (p *plotter) lineLayer(ly *layer) {
 	for _, ps := range ly.series {
 		s := ps.s
 		if st := p.lineStroke(g, s); st != nil {
-			smooth := s.Smooth || g.Type == Scatter && strings.HasPrefix(g.Style, "smooth")
+			smooth := s.Smooth || g.Type == Scatter && strings.HasPrefix(string(g.Style), "smooth")
 			for _, run := range p.runs(ly.y, ps) {
 				if len(run) > 1 {
 					p.draw(through(run, smooth), nil, st)

@@ -1622,7 +1622,7 @@ func pageCharts1() error {
 			{NameRef: "B1", Values: chart.Ref("B2:B4")},
 			{NameRef: "C1", Values: chart.Ref("C2:C4"), Type: chart.Line, Secondary: true},
 		},
-		SecondaryYAxis: chart.AxisSpec{NumberFormat: "0%"},
+		SecondaryYAxis: chart.AxisSpec{FormatCode: drawing.Set("0%")},
 	})
 	if err != nil {
 		return err
@@ -1699,7 +1699,10 @@ func pageCharts3() error {
 		if err := e.RemoveSeries(1); err != nil {
 			return err
 		}
-		return e.SetAxis(chart.YAxis, chart.AxisSpec{Title: "Units", Max: drawing.Set(20.0)})
+		// A set value of 0 or "" turns a thing off: here the number format,
+		// which then follows the cells again.
+		return e.SetAxis(chart.YAxis, chart.AxisSpec{Title: drawing.Set("Units"), Max: drawing.Set(20.0),
+			FormatCode: drawing.Set("")})
 	})
 	if err != nil {
 		return err

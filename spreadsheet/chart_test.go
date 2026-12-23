@@ -85,7 +85,7 @@ func TestAddChart(t *testing.T) {
 	}
 	ser := c.Groups[0].Series[0]
 	if c.Title.Text != "Region" || c.Title.Ref != "'Q1 data'!$A$1" || ser.Name != "Units" || ser.NameRef != "'Q1 data'!$B$1" ||
-		ser.Values.Ref != "'Q1 data'!$B$2:$B$4" || ser.Categories.Strings[2] != "East" || ser.Values.Numbers[0] != 12 || !math.IsNaN(ser.Values.Numbers[1]) {
+		ser.Values.Ref != "'Q1 data'!$B$2:$B$4" || ser.Categories.Texts[2] != "East" || ser.Values.Numbers[0] != 12 || !math.IsNaN(ser.Values.Numbers[1]) {
 		t.Errorf("%+v %+v %+v", c.Title, ser, ser.Values)
 	}
 	sheet := again.Sheet("Rates chart")
@@ -297,4 +297,57 @@ func ExampleChart_Edit() {
 		fmt.Println(err)
 	}
 	// Output: Orders [3 5 4]
+}
+
+func TestFailedChartEditChangesNothing(t *testing.T) {
+	wb, s := chartData(t)
+	c, err := s.AddChart(spreadsheet.Ref{Row: 2, Column: 5}, columnSpec())
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := chartBytes(t, wb)
+	err = c.Edit(func(e *chart.Editor) error {
+		if err := e.SetTitle("changed"); err != nil {
+			return err
+		}
+		_ = e.RemoveSeries(99)
+		return nil
+	})
+	if !errors.Is(err, diag.ErrInvalid) || !bytes.Equal(before, chartBytes(t, wb)) {
+		t.Errorf("an ignored failure was written: %v", err)
+	}
+}
+
+func TestChartPlaceAndSize(t *testing.T) {
+	wb, s := chartData(t)
+	if _, err := s.AddChart(spreadsheet.Ref{Row: 2, Column: 5}, columnSpec()); err != nil {
+		t.Fatal(err)
+	}
+	sheet, err := wb.AddChartSheet("Alone", chart.Spec{Series: []chart.SeriesSpec{{Values: chart.Ref("'Q1 data'!B2:B4")}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, err := wb.Charts()
+	if err != nil || len(all) != 2 {
+		t.Fatal(len(all), err)
+	}
+	c := all[0]
+	if at, ok := c.At(); !ok || at != (spreadsheet.Ref{Row: 2, Column: 5}) {
+		t.Error(at, ok)
+	}
+	if w, h := c.Size(); w != 4572000 || h != 2743200 {
+		t.Error(w, h)
+	}
+	if err := c.SetSize(1234567, 7654321); err != nil {
+		t.Fatal(err)
+	}
+	if w, h := c.Size(); w != 1234567 || h != 7654321 {
+		t.Error(w, h)
+	}
+	if err := c.SetSize(0, 1); !errors.Is(err, diag.ErrInvalid) {
+		t.Error(err)
+	}
+	if _, ok := sheet.At(); ok || sheet.SetSize(1, 1) == nil {
+		t.Error("a chart sheet has no cell and no size")
+	}
 }

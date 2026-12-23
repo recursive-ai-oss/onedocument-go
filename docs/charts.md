@@ -33,7 +33,7 @@ _, err := s.AddChart(s.Cell("E2").Ref(), chart.Spec{
 		{NameRef: "B1", Values: chart.Ref("B2:B4")},
 		{NameRef: "C1", Values: chart.Ref("C2:C4"), Type: chart.Line, Secondary: true},
 	},
-	SecondaryYAxis: chart.AxisSpec{NumberFormat: "0%"},
+	SecondaryYAxis: chart.AxisSpec{FormatCode: drawing.Set("0%")},
 })
 if err != nil {
 	return err
@@ -100,6 +100,19 @@ where it stands: what an editor method does not name, styling and extension
 lists among it, stays as it was. `Remove` takes a chart out with the parts only
 it used.
 
+An editor method changes only what it is given. The optional settings are
+`drawing.Opt` values: `drawing.Set(0.0)` as `LogBase`, `drawing.Set("")` as an
+axis title or number format, `drawing.Set(0)` as a label skip or explosion and
+`drawing.Set(false)` as smoothing or inversion turn the thing off.
+`ResetSeriesFormat` gives a series its automatic colour, line, fill and marker
+again, and `ResetAxisScale` an axis its automatic bounds. A method that is given
+something the series or axis cannot have fails, and `Edit` then returns the
+error and leaves the chart as it was, even if the function ignored it.
+
+`Charts` of a workbook, document or presentation lists every chart. A chart of
+a sheet has `At`, `Size` and `SetSize`, one of a document `Paragraph`, `Size` and
+`SetSize`, and one of a slide the `Shape` that places it.
+
 ```go
 wb, err := spreadsheet.OpenFile("sales.xlsx")
 if err != nil {
@@ -120,7 +133,10 @@ err = charts[0].Edit(func(e *chart.Editor) error {
 	if err := e.RemoveSeries(1); err != nil {
 		return err
 	}
-	return e.SetAxis(chart.YAxis, chart.AxisSpec{Title: "Units", Max: drawing.Set(20.0)})
+	// A set value of 0 or "" turns a thing off: here the number format,
+	// which then follows the cells again.
+	return e.SetAxis(chart.YAxis, chart.AxisSpec{Title: drawing.Set("Units"), Max: drawing.Set(20.0),
+		FormatCode: drawing.Set("")})
 })
 if err != nil {
 	return err

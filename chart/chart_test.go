@@ -99,7 +99,7 @@ func texts(d *chart.Drawing) []string {
 func TestRead(t *testing.T) {
 	c := read(t, columns())
 	s := c.Groups[0].Series[0]
-	if c.Groups[0].Type != chart.Column || s.Name != "Series 0" || s.Categories.Strings[3] != "West" {
+	if c.Groups[0].Type != chart.Column || s.Name != "Series 0" || s.Categories.Texts[3] != "West" {
 		t.Fatalf("read %+v %+v", c.Groups[0], s)
 	}
 	if v := s.Values.Numbers; len(v) != 4 || v[1] != 80 || !math.IsNaN(v[2]) || s.Values.Ref != "Data!$B$2:$B$5" {
@@ -337,8 +337,8 @@ func TestRefreshLevels(t *testing.T) {
 	c := read(t, extended("treemap"))
 	n := c.Refresh(cells{"Data!$A$2:$A$5": {{"Sweden", "Malmö"}, {"", "Lund"}}})
 	d := read(t, c.Bytes()).Groups[0].Series[0].Categories
-	if n != 1 || !slices.Equal(d.Strings, []string{"Malmö", "Lund"}) || !slices.Equal(d.Levels[0], []string{"Sweden", ""}) {
-		t.Errorf("%d: %v %v", n, d.Strings, d.Levels)
+	if n != 1 || !slices.Equal(d.Texts, []string{"Malmö", "Lund"}) || !slices.Equal(d.Levels[0], []string{"Sweden", ""}) {
+		t.Errorf("%d: %v %v", n, d.Texts, d.Levels)
 	}
 }
 

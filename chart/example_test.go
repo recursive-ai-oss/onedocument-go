@@ -13,7 +13,7 @@ func ExampleRead() {
 		panic(err)
 	}
 	s := c.Groups[0].Series[0]
-	fmt.Println(c.Groups[0].Type, s.Name, s.Categories.Strings, s.Values.Numbers)
+	fmt.Println(c.Groups[0].Type, s.Name, s.Categories.Texts, s.Values.Numbers)
 	// Output: column Series 0 [North South East West] [20 80 NaN 100]
 }
 

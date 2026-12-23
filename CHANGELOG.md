@@ -12,7 +12,9 @@ The first release: a pure-Go library for Word, Excel and PowerPoint documents.
   formula shared by or filled into many cells is evaluated without being
   copied for each (`calc.Evaluator.EvalShifted`).
 - Charts are made, changed and removed in workbooks, documents and
-  presentations (`chart.Spec`, `chart.Editor`).
+  presentations (`chart.Spec`, `chart.Editor`). Settings can be turned off
+  again, and an edit in which a method fails leaves the chart as it was. A
+  chart added to a slide without a size gets 5 inches by 3.
 - Charts are converted to and from OpenDocument text documents,
   spreadsheets and presentations.
 - Templates for all three kinds of document, and mail merge, with address
@@ -22,7 +24,7 @@ The first release: a pure-Go library for Word, Excel and PowerPoint documents.
 - Layout and rendering to PDF (tagged), SVG and pictures, including charts,
   SmartArt, equations, cell patterns and gradients. Render results and loss
   reports name every font that was replaced by another.
-- `presentation.Resolutions` works out what many slides inherit while reading
+- `presentation.ResolveCache` works out what many slides inherit while reading
   each layout and master once.
 - Tables that name one of PowerPoint's built-in styles without defining it are
   formatted with definitions of our own, measured from PowerPoint's output.

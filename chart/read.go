@@ -30,7 +30,9 @@ const (
 	maxParts  = 10000 // trendlines, error bars, labels and point overrides
 )
 
-// Option changes how a chart is read.
+// Option changes how a chart is read, edited or written: [WithLimits] how a
+// part is parsed, [WithWorkbook] where an editor writes data, [AsStrict] what
+// [Marshal] writes. Each says which functions use it; the others ignore it.
 type Option interface{ apply(*config) }
 
 type config struct {
@@ -45,17 +47,19 @@ type option func(*config)
 
 func (o option) apply(c *config) { o(c) }
 
-// WithLimits sets the limits on the size of the parsed XML.
+// WithLimits sets the limits on the size of the parsed XML. [Read], [Edit],
+// [Find] and [Chart.SetStyleParts] use it; [Marshal] parses nothing.
 func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
 
-// AsStrict makes [Marshal] and [MarshalEmbedded] write the part for a Strict
-// package.
+// AsStrict makes [Marshal] write the part for a Strict package. Only the
+// functions that write new charts use it; the others keep the class of the part
+// they are given.
 func AsStrict() Option { return option(func(c *config) { c.strict = true }) }
 
 // Read parses a chart part: a c:chartSpace or a cx:chartSpace. The data is
 // retained. It fails with [diag.ErrFormat] for XML that is not well formed and
 // for any other root element, and with [diag.ErrLimit] for a chart beyond the
-// limits.
+// limits. It uses the option [WithLimits].
 func Read(data []byte, opts ...Option) (*Chart, error) {
 	var cfg config
 	for _, o := range opts {
@@ -429,7 +433,7 @@ func (r *reader) group(n markup.Node, name string) *Group {
 	g.FirstSliceAngle = integer(n, "firstSliceAng", 0, 0, 360)
 	g.HoleSize = integer(n, "holeSize", g.HoleSize, 1, 90)
 	g.BubbleScale = integer(n, "bubbleScale", 100, 0, 300)
-	g.Style = val(n, "scatterStyle") + val(n, "radarStyle")
+	g.Style = ChartStyle(val(n, "scatterStyle") + val(n, "radarStyle"))
 	if u := cc(n, "upDownBars"); !u.IsZero() {
 		g.UpDownBars = true
 		g.GapWidth = integer(u, "gapWidth", g.GapWidth, 0, 500)
@@ -601,7 +605,7 @@ func (r *reader) data(n markup.Node) *Data {
 		for i, lvl := range lvls {
 			list := r.strings(lvl, count, "pt")
 			if i == 0 {
-				d.Strings = list
+				d.Texts = list
 			} else {
 				d.Levels = append(d.Levels, list)
 			}
@@ -610,7 +614,7 @@ func (r *reader) data(n markup.Node) *Data {
 	}
 	list := r.strings(cache, count, "pt")
 	if !d.Numeric {
-		d.Strings = list
+		d.Texts = list
 		return d
 	}
 	d.Numbers = make([]float64, len(list))
@@ -749,10 +753,10 @@ func (r *reader) title(t markup.Node) *Title {
 	return out
 }
 
-var legendPositions = map[string]string{"r": "right", "l": "left", "t": "top", "b": "bottom", "tr": "topRight"}
+var legendPositions = map[string]LegendPosition{"r": LegendRight, "l": LegendLeft, "t": LegendTop, "b": LegendBottom, "tr": LegendTopRight}
 
 func (r *reader) legend(n markup.Node) *Legend {
-	l := &Legend{Position: "right", Overlay: flag(n, "overlay", false), Layout: manualLayout(cc(n, "layout")),
+	l := &Legend{Position: LegendRight, Overlay: flag(n, "overlay", false), Layout: manualLayout(cc(n, "layout")),
 		Format: spPr(n), Text: txPr(n)}
 	if p, ok := legendPositions[val(n, "legendPos")]; ok {
 		l.Position = p
@@ -768,7 +772,7 @@ func (r *reader) legend(n markup.Node) *Legend {
 
 var axisKinds = map[string]string{"catAx": "category", "valAx": "value", "dateAx": "date", "serAx": "series"}
 
-var axisPositions = map[string]string{"b": "bottom", "l": "left", "t": "top", "r": "right"}
+var axisPositions = map[string]AxisPosition{"b": AxisBottom, "l": AxisLeft, "t": AxisTop, "r": AxisRight}
 
 func (r *reader) axis(n markup.Node, name string) *Axis {
 	a := &Axis{
@@ -776,13 +780,13 @@ func (r *reader) axis(n markup.Node, name string) *Axis {
 		Kind:        axisKinds[name],
 		Position:    axisPositions[val(n, "axPos")],
 		CrossAxisID: integer(n, "crossAx", 0, math.MinInt32, math.MaxUint32),
-		Crosses:     str(n, "crosses", "autoZero"),
+		Crosses:     Crossing(str(n, "crosses", "autoZero")),
 		CrossesAt:   optFloat(n, "crossesAt"),
-		Deleted:     flag(n, "delete", false),
+		Hidden:      flag(n, "delete", false),
 		// CT_TickMark defaults to cross and CT_TickLblPos to nextTo.
-		MajorTickMark: str(n, "majorTickMark", "cross"),
-		MinorTickMark: str(n, "minorTickMark", "cross"),
-		LabelPosition: str(n, "tickLblPos", "nextTo"),
+		MajorTickMark: TickMark(str(n, "majorTickMark", "cross")),
+		MinorTickMark: TickMark(str(n, "minorTickMark", "cross")),
+		LabelPosition: TickLabelPosition(str(n, "tickLblPos", "nextTo")),
 		CrossBetween:  str(n, "crossBetween", "between"),
 		MajorUnit:     optFloat(n, "majorUnit"),
 		MinorUnit:     optFloat(n, "minorUnit"),

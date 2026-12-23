@@ -64,10 +64,11 @@ type Spec struct {
 	// [SeriesSpec.Labels].
 	Labels *Labels
 
-	// Style is the look of a scatter chart ("marker", the default, "line",
-	// "lineMarker", "smooth" or "smoothMarker") or of a radar chart
-	// ("standard", the default, "marker" or "filled").
-	Style string
+	// Style is the look of a scatter chart ([StyleMarker], the default,
+	// [StyleLine], [StyleLineMarker], [StyleSmooth] or [StyleSmoothMarker]) or
+	// of a radar chart ([StyleStandard], the default, [StyleMarker] or
+	// [StyleFilled]).
+	Style ChartStyle
 	// GapWidth is the space between categories of a bar or column chart, 0 to
 	// 500 percent of a bar; unset is 219 for clustered bars and 150 otherwise.
 	// Overlap is how far the bars of a category cover each other, -100 to
@@ -99,7 +100,8 @@ type Spec struct {
 	Text       *TextFormat
 
 	// Width and Height are the size of the frame on a sheet or in a document;
-	// 0 is 5 inches by 3, as Excel's. On a slide the box decides.
+	// 0 is 5 inches by 3, as Excel's. On a slide the box decides,
+	// and they stand in for a side of the box that is zero.
 	Width, Height drawing.EMU
 	// Name is the name of the frame, "" for "Chart n", and Description its
 	// alternative text.
@@ -133,11 +135,11 @@ type SeriesSpec struct {
 	// chart's type and style give.
 	Marker *Marker
 	// Smooth draws the line as a curve.
-	Smooth bool
+	Smooth drawing.Opt[bool]
 	// Explosion pulls the slices of a pie out, in percent of the radius.
-	Explosion int
+	Explosion drawing.Opt[int]
 	// InvertIfNegative paints negative bars without their colour.
-	InvertIfNegative bool
+	InvertIfNegative drawing.Opt[bool]
 	// Labels are the data labels of the series; nil takes [Spec.Labels]. A
 	// Labels with nothing set shows the values.
 	Labels *Labels
@@ -148,17 +150,24 @@ type SeriesSpec struct {
 	ErrorBars  []*ErrorBars
 }
 
-// AxisSpec describes one axis. The zero value is an automatic axis.
+// AxisSpec describes one axis. The zero value is an automatic axis. The
+// [drawing.Opt] fields are filled with [drawing.Set]:
+//
+//	chart.AxisSpec{Title: drawing.Set("Units"), Max: drawing.Set(100.0)}
+//
+// [Editor.SetAxis] changes only what is given.
 type AxisSpec struct {
-	Title string
+	// Title is the title of the axis; "" is none.
+	Title drawing.Opt[string]
 	// Min, Max, MajorUnit and MinorUnit fix the scale of a value or date axis.
 	Min, Max, MajorUnit, MinorUnit drawing.Opt[float64]
-	// LogBase, 2 to 1000, makes the scale logarithmic.
-	LogBase float64
-	// NumberFormat is the format code of the labels; "" follows the data.
-	NumberFormat string
-	// Position is "left", "right", "top" or "bottom"; "" is the usual side.
-	Position string
+	// LogBase, 2 to 1000, makes the scale of a value axis logarithmic; 0 is a
+	// linear one.
+	LogBase drawing.Opt[float64]
+	// FormatCode is the number format of the labels; "" follows the data.
+	FormatCode drawing.Opt[string]
+	// Position is the side of the axis; "" is the usual one.
+	Position AxisPosition
 	// Reverse runs the axis the other way.
 	Reverse drawing.Opt[bool]
 	// Hidden leaves the axis out of the picture.
@@ -166,30 +175,90 @@ type AxisSpec struct {
 	// MajorGridlines, unset, is set for the value axis (both axes of a
 	// scatter chart). MinorGridlines adds the minor ones.
 	MajorGridlines, MinorGridlines drawing.Opt[bool]
-	// Crosses is where this axis crosses the other one: "autoZero" (""),
-	// "min" or "max". CrossesAt gives a value instead.
-	Crosses   string
+	// Crosses is where this axis crosses the other one; "" is
+	// [CrossesAutoZero]. CrossesAt gives a value instead.
+	Crosses   Crossing
 	CrossesAt drawing.Opt[float64]
-	// MajorTickMark and MinorTickMark are "none" (""), "in", "out" or "cross".
-	MajorTickMark, MinorTickMark string
-	// LabelPosition is "nextTo" (""), "low", "high" or "none".
-	LabelPosition string
+	// MajorTickMark and MinorTickMark are the tick marks; "" is [TickNone].
+	MajorTickMark, MinorTickMark TickMark
+	// LabelPosition places the tick labels; "" is [TickLabelsNextTo].
+	LabelPosition TickLabelPosition
 	// LabelSkip shows every n-th category label; 0 is automatic.
-	LabelSkip int
-	// Date makes the category axis a date axis. Dates as categories do the
-	// same.
+	LabelSkip drawing.Opt[int]
+	// Date makes the category axis of a new chart a date axis. Dates as
+	// categories do the same. An existing axis cannot be changed.
 	Date bool
 	// Format is the line of the axis and Text the text of its labels.
 	Format *Format
 	Text   *TextFormat
 }
 
-// LegendPosition places the legend of a [Spec].
+// AxisPosition is the side of the plot area an axis stands on.
+type AxisPosition string
+
+// The sides of a plot area.
+const (
+	AxisLeft   AxisPosition = "left"
+	AxisRight  AxisPosition = "right"
+	AxisTop    AxisPosition = "top"
+	AxisBottom AxisPosition = "bottom"
+)
+
+// Crossing is where an axis crosses the other one.
+type Crossing string
+
+// The places an axis can cross at.
+const (
+	CrossesAutoZero Crossing = "autoZero" // at zero where the scale has it
+	CrossesMin      Crossing = "min"
+	CrossesMax      Crossing = "max"
+)
+
+// TickMark is how the tick marks of an axis are drawn.
+type TickMark string
+
+// The kinds of tick mark.
+const (
+	TickNone  TickMark = "none"
+	TickIn    TickMark = "in"
+	TickOut   TickMark = "out"
+	TickCross TickMark = "cross"
+)
+
+// TickLabelPosition places the tick labels of an axis.
+type TickLabelPosition string
+
+// The places of tick labels.
+const (
+	TickLabelsNextTo TickLabelPosition = "nextTo"
+	TickLabelsLow    TickLabelPosition = "low"
+	TickLabelsHigh   TickLabelPosition = "high"
+	TickLabelsNone   TickLabelPosition = "none"
+)
+
+// ChartStyle is the look of a scatter or radar chart.
+type ChartStyle string
+
+// The looks. Scatter charts have all but [StyleStandard] and [StyleFilled];
+// radar charts have [StyleStandard], [StyleMarker] and [StyleFilled].
+const (
+	StyleStandard     ChartStyle = "standard" // radar: lines only
+	StyleMarker       ChartStyle = "marker"
+	StyleLine         ChartStyle = "line"
+	StyleLineMarker   ChartStyle = "lineMarker"
+	StyleSmooth       ChartStyle = "smooth"
+	StyleSmoothMarker ChartStyle = "smoothMarker"
+	StyleFilled       ChartStyle = "filled" // radar
+)
+
+// LegendPosition places the legend of a chart.
 type LegendPosition string
 
 // The places of a legend.
 const (
-	LegendAuto     LegendPosition = "" // bottom when there are several series or slices, else none
+	// LegendAuto, in a [Spec], is at the bottom when there are several series
+	// or slices and else none. [Editor.SetLegend] puts it at the bottom.
+	LegendAuto     LegendPosition = ""
 	LegendNone     LegendPosition = "none"
 	LegendRight    LegendPosition = "right"
 	LegendLeft     LegendPosition = "left"
@@ -210,8 +279,8 @@ type Values struct {
 	// shows before any calculation; the hubs fill them in.
 	Numbers []float64
 	Texts   []string
-	// Format is the format code of the numbers, "" for General.
-	Format string
+	// FormatCode is the number format of the numbers, "" for General.
+	FormatCode string
 	// Date reports that the numbers are serial dates.
 	Date bool
 }
@@ -230,7 +299,7 @@ func Texts(v ...string) Values { return Values{Texts: append([]string{}, v...)} 
 // Dates is a list of days, shown with the format "m/d/yyyy"; a zero time is a
 // missing point. The clock time and the zone are ignored.
 func Dates(v ...time.Time) Values {
-	out := Values{Numbers: make([]float64, len(v)), Format: "m/d/yyyy", Date: true}
+	out := Values{Numbers: make([]float64, len(v)), FormatCode: "m/d/yyyy", Date: true}
 	// Day 1 of the 1900 date system is 1 January 1900, and the system counts
 	// a 29 February 1900 that never was (ECMA-376 Part 1, 18.17.4.1).
 	base := time.Date(1899, 12, 30, 0, 0, 0, 0, time.UTC)

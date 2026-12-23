@@ -53,7 +53,7 @@ func edit(t *testing.T, s chart.Spec) *chart.Editor {
 
 func reread(t *testing.T, e *chart.Editor) *chart.Chart {
 	t.Helper()
-	c, err := e.Chart()
+	c, err := e.Read()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func TestMarshalDefaults(t *testing.T) {
 		t.Errorf("title, legend or blanks: %+v %+v %v", c.Title, c.Legend, c.Blanks)
 	}
 	s := g.Series[1]
-	if s.Name != "2026" || s.Values.Numbers[0] != 14 || !math.IsNaN(s.Values.Numbers[1]) || s.Categories.Strings[1] != "South" {
+	if s.Name != "2026" || s.Values.Numbers[0] != 14 || !math.IsNaN(s.Values.Numbers[1]) || s.Categories.Texts[1] != "South" {
 		t.Errorf("series %+v %+v", s.Values, s.Categories)
 	}
 	if len(c.Axes) != 2 || c.Axes[0].Kind != "category" || c.Axes[0].MajorGridlines || !c.Axes[1].MajorGridlines {
@@ -111,7 +111,7 @@ func TestMarshalOptions(t *testing.T) {
 	s.Series[0].Trendlines = []*chart.Trendline{{Type: "poly", Order: 3, ShowEquation: true}}
 	s.Series[1].ErrorBars = []*chart.ErrorBars{{ValueType: "percentage", Value: 5}}
 	s.Labels = &chart.Labels{FormatCode: "0.0"}
-	s.YAxis = chart.AxisSpec{Title: "Units", Min: drawing.Set(1.0), Max: drawing.Set(100.0), LogBase: 10, NumberFormat: "0",
+	s.YAxis = chart.AxisSpec{Title: drawing.Set("Units"), Min: drawing.Set(1.0), Max: drawing.Set(100.0), LogBase: drawing.Set(10.0), FormatCode: drawing.Set("0"),
 		Reverse: drawing.Set(true), MajorGridlines: drawing.Set(false)}
 	s.Legend, s.Blanks, s.DataTable = chart.LegendRight, chart.BlanksSpan, true
 	c := marshal(t, s)
@@ -164,11 +164,11 @@ func TestMarshalRefuses(t *testing.T) {
 
 func TestTextIsEscaped(t *testing.T) {
 	bad := `"><c:v>&`
-	c := marshal(t, chart.Spec{Title: bad, Categories: chart.Texts(bad), YAxis: chart.AxisSpec{Title: bad, NumberFormat: bad},
+	c := marshal(t, chart.Spec{Title: bad, Categories: chart.Texts(bad), YAxis: chart.AxisSpec{Title: drawing.Set(bad), FormatCode: drawing.Set(bad)},
 		Series: []chart.SeriesSpec{{Name: bad, Values: chart.Numbers(1)}}})
 	s := c.Groups[0].Series[0]
-	if c.Title.Text != bad || s.Name != bad || s.Categories.Strings[0] != bad || c.Axes[1].FormatCode != bad {
-		t.Errorf("%q %q %q", c.Title.Text, s.Name, s.Categories.Strings[0])
+	if c.Title.Text != bad || s.Name != bad || s.Categories.Texts[0] != bad || c.Axes[1].FormatCode != bad {
+		t.Errorf("%q %q %q", c.Title.Text, s.Name, s.Categories.Texts[0])
 	}
 }
 
@@ -237,7 +237,7 @@ func TestEdit(t *testing.T) {
 		e.SetCategories(chart.Texts("a", "b", "c")),
 		e.AddSeries(chart.SeriesSpec{Name: "New", Values: chart.Numbers(4, 5, 6)}),
 		e.AddSeries(chart.SeriesSpec{Name: "Rate", Values: chart.Numbers(7, 8, 9), Type: chart.Line, Secondary: true}),
-		e.SetAxis(chart.SecondaryYAxis, chart.AxisSpec{Title: "Rate", Min: drawing.Set(0.0)}),
+		e.SetAxis(chart.SecondaryYAxis, chart.AxisSpec{Title: drawing.Set("Rate"), Min: drawing.Set(0.0)}),
 	} {
 		if err != nil {
 			t.Fatal(err)
@@ -249,11 +249,11 @@ func TestEdit(t *testing.T) {
 	}
 	s := c.Groups[0].Series
 	if len(s) != 3 || s[0].Name != "Old" || len(s[0].Values.Numbers) != 3 || len(s[0].Trendlines) != 1 ||
-		s[1].Categories.Strings[2] != "c" || s[2].Name != "New" || s[2].Categories.Strings[0] != "a" || s[2].Index != 2 {
+		s[1].Categories.Texts[2] != "c" || s[2].Name != "New" || s[2].Categories.Texts[0] != "a" || s[2].Index != 2 {
 		t.Errorf("series %+v %+v", s[0], s[2])
 	}
 	line := c.Groups[1].Series[0]
-	if line.Name != "Rate" || line.Categories.Strings[1] != "b" || line.Index != 3 {
+	if line.Name != "Rate" || line.Categories.Texts[1] != "b" || line.Index != 3 {
 		t.Errorf("line %+v", line)
 	}
 	if !strings.Contains(string(e.Bytes()), `<c:ext uri="{keep}">`) {
@@ -291,7 +291,7 @@ func TestSetType(t *testing.T) {
 		if typ == chart.Column && s.Format.Fill.Kind != drawing.SolidFill {
 			t.Errorf("a column series needs a fill: %+v", s.Format)
 		}
-		if want := map[bool]string{true: "left", false: "bottom"}[typ == chart.Bar]; c.Axes[0].Position != want {
+		if want := map[bool]chart.AxisPosition{true: chart.AxisLeft, false: chart.AxisBottom}[typ == chart.Bar]; c.Axes[0].Position != want {
 			t.Errorf("%s: category axis %s", typ, c.Axes[0].Position)
 		}
 	}
@@ -318,7 +318,7 @@ func TestEditRefusesAndChangesNothing(t *testing.T) {
 	before := string(e.Bytes())
 	for name, err := range map[string]error{
 		"no such series": e.SetSeries(2, chart.SeriesSpec{Name: "x"}),
-		"no axis":        e.SetAxis(chart.SecondaryYAxis, chart.AxisSpec{Title: "x"}),
+		"no axis":        e.SetAxis(chart.SecondaryYAxis, chart.AxisSpec{Title: drawing.Set("x")}),
 		"legend":         e.SetLegend("middle"),
 		"type":           e.AddSeries(chart.SeriesSpec{Values: chart.Numbers(1), Type: chart.Pie}),
 		"crossed":        e.SetAxis(chart.YAxis, chart.AxisSpec{Min: drawing.Set(2.0), Max: drawing.Set(1.0)}),
@@ -352,7 +352,7 @@ func ExampleMarshal() {
 	// Output: bar Sales [12 7]
 }
 
-func ExampleEditor() {
+func ExampleEdit() {
 	data, err := chart.Marshal(chart.Spec{Series: []chart.SeriesSpec{{Name: "2026", Values: chart.Numbers(12, 7)}}})
 	if err != nil {
 		fmt.Println(err)
@@ -367,11 +367,11 @@ func ExampleEditor() {
 		fmt.Println(err)
 		return
 	}
-	if err := e.SetAxis(chart.YAxis, chart.AxisSpec{Title: "Units", Max: drawing.Set(20.0)}); err != nil {
+	if err := e.SetAxis(chart.YAxis, chart.AxisSpec{Title: drawing.Set("Units"), Max: drawing.Set(20.0)}); err != nil {
 		fmt.Println(err)
 		return
 	}
-	c, err := e.Chart()
+	c, err := e.Read()
 	if err != nil {
 		fmt.Println(err)
 		return

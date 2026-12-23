@@ -864,7 +864,7 @@ func categoryNames(series []*Series) []string {
 				out[i] = general(v)
 			}
 		default:
-			out[i] = from.Strings[i]
+			out[i] = from.Texts[i]
 		}
 	}
 	return out

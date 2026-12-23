@@ -1,6 +1,7 @@
 package presentation
 
 import (
+	"cmp"
 	"strconv"
 
 	"recursiveai.org/go/onedocument/chart"
@@ -25,12 +26,19 @@ type Chart struct {
 // AddChart adds a new chart in front of the other shapes, filling the box,
 // with its data in a workbook embedded beside it, so that PowerPoint can edit
 // it. The values are given as numbers and texts; see [chart.Spec], whose Width
-// and Height the box replaces.
+// and Height the box replaces. A width or height of the box that is zero is
+// taken from the Spec, or else is that of a chart Excel inserts: 5 inches by 3.
 //
 // It fails with [diag.ErrInvalid] for a Spec that describes no chart or has a
 // reference to cells, and with [diag.ErrUnsupported] for the types of extended
 // charts.
 func (s *surface) AddChart(spec chart.Spec, box Rect) (*Chart, error) {
+	if box.Width == 0 {
+		box.Width = cmp.Or(spec.Width, 5*914400)
+	}
+	if box.Height == 0 {
+		box.Height = cmp.Or(spec.Height, 3*914400)
+	}
 	if err := s.checkBox(box); err != nil {
 		return nil, err
 	}
@@ -115,6 +123,23 @@ func (s *surface) Charts() ([]*Chart, error) {
 	return out, nil
 }
 
+// Charts returns the charts of the slides, in the order of the slides and of
+// their shapes. Those of layouts and masters are listed by their Charts.
+func (p *Presentation) Charts() ([]*Chart, error) {
+	var out []*Chart
+	for slide := range p.Slides() {
+		list, err := slide.Charts()
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, list...)
+	}
+	return out, nil
+}
+
+// Name is the name of the shape that shows the chart, such as "Chart 1".
+func (c *Chart) Name() string { return c.shape.Name() }
+
 // Shape is the shape that shows the chart, to move or name it.
 func (c *Chart) Shape() *Shape { return c.shape }
 
@@ -137,8 +162,9 @@ func (c *Chart) Read() (*chart.Chart, error) {
 }
 
 // Edit changes the chart through a [chart.Editor]. Values given to the editor
-// are written into the embedded workbook as well as the chart. When f or one
-// of the editor's methods fails, the presentation is left as it was.
+// are written into the embedded workbook as well as the chart. When f fails, or one
+// of the editor's methods even if f ignores it, Edit returns the error and the
+// presentation is left as it was.
 func (c *Chart) Edit(f func(*chart.Editor) error) error {
 	if err := c.alive(); err != nil {
 		return err

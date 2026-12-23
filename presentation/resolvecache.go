@@ -7,7 +7,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 )
 
-// Resolutions resolves surfaces and keeps what it read, so that what many
+// ResolveCache resolves surfaces and keeps what it read, so that what many
 // slides inherit from one layout, master or theme is read once: the thing to
 // use for a pass over a whole presentation, such as painting it.
 //
@@ -15,7 +15,7 @@ import (
 // once. It holds no more than one entry for each surface and placeholder it
 // was asked about. What it has read is not read again, so use one for one pass
 // and drop it: it does not follow later changes to layouts, masters or themes.
-type Resolutions struct {
+type ResolveCache struct {
 	mu       sync.Mutex
 	surfaces map[*surface]*Resolution
 	holders  map[*surface][]*Shape
@@ -47,7 +47,7 @@ func listStyle(n markup.Node) *drawing.ListStyle {
 
 // Resolve reads what the surface inherits, as its Resolve method does. Asked
 // again about the same surface, it returns the same Resolution.
-func (c *Resolutions) Resolve(s Surface) *Resolution {
+func (c *ResolveCache) Resolve(s Surface) *Resolution {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	b := s.base()
@@ -66,7 +66,7 @@ func (c *Resolutions) Resolve(s Surface) *Resolution {
 	return r
 }
 
-func (c *Resolutions) resolve(s *surface) *Resolution {
+func (c *ResolveCache) resolve(s *surface) *Resolution {
 	r := &Resolution{chain: s.parents(), matcher: s.matcher(c.placeholders), shared: c}
 	r.colors = colorMap(r.chain)
 	p := s.p
@@ -87,7 +87,7 @@ func (c *Resolutions) resolve(s *surface) *Resolution {
 	return r
 }
 
-func (c *Resolutions) root(s *surface) *rootStyles {
+func (c *ResolveCache) root(s *surface) *rootStyles {
 	if r := c.roots[s]; r != nil {
 		return r
 	}
@@ -116,7 +116,7 @@ func (c *Resolutions) root(s *surface) *rootStyles {
 }
 
 // placeholders lists those of a layout or master.
-func (c *Resolutions) placeholders(s *surface) []*Shape {
+func (c *ResolveCache) placeholders(s *surface) []*Shape {
 	list, ok := c.holders[s]
 	if !ok {
 		list = placeholders(s)
@@ -126,8 +126,8 @@ func (c *Resolutions) placeholders(s *surface) []*Shape {
 }
 
 // inheritedList reads the list style of a placeholder of a layout or master.
-func (c *Resolutions) inheritedList(body drawing.TextBody) *drawing.ListStyle {
-	n := body.ListStyleElement()
+func (c *ResolveCache) inheritedList(body drawing.TextBody) *drawing.ListStyle {
+	n := listStyleElement(body)
 	if n.IsZero() {
 		return &noStyle
 	}

@@ -253,7 +253,7 @@ func (w *writer) chart() (string, bool) {
 		}
 	}
 	if l := c.Legend; l != nil {
-		position := map[string]string{"left": "start", "top": "top", "bottom": "bottom", "topRight": "top-end"}[l.Position]
+		position := map[string]string{"left": "start", "top": "top", "bottom": "bottom", "topRight": "top-end"}[string(l.Position)]
 		if position == "" {
 			position = "end"
 		}

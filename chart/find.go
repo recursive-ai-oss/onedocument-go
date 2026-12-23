@@ -37,7 +37,7 @@ var chartRelationships = map[string]bool{
 // order of the chart part names. Each has its Theme and ColorMap from the part
 // that shows it: the slide master's theme in a presentation and the
 // document's otherwise, under the chart's own override. A chart part that
-// cannot be read fails the call.
+// cannot be read fails the call. It uses the option [WithLimits].
 func Find(p *opc.Package, opts ...Option) ([]Embedded, error) {
 	var cfg config
 	for _, o := range opts {

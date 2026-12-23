@@ -44,7 +44,7 @@ type axisState struct {
 
 func newAxisState(a *Axis, values bool) *axisState {
 	if a == nil {
-		a = &Axis{Crosses: "autoZero", CrossBetween: "between", LabelPosition: "nextTo", MajorTickMark: "none", Deleted: true}
+		a = &Axis{Crosses: "autoZero", CrossBetween: "between", LabelPosition: "nextTo", MajorTickMark: "none", Hidden: true}
 	}
 	return &axisState{a: a, values: values, lo: math.Inf(1), hi: math.Inf(-1)}
 }
@@ -474,7 +474,7 @@ func (p *plotter) tickLabels(s *axisState) {
 }
 
 // visible reports that an axis shows its tick labels.
-func visible(a *Axis) bool { return !a.Deleted && a.LabelPosition != "none" }
+func visible(a *Axis) bool { return !a.Hidden && a.LabelPosition != "none" }
 
 // sideAt chooses the side of the plot that labels stand on, given where the
 // axis line crosses the other direction.
@@ -631,7 +631,7 @@ func (p *plotter) widest(s *axisState) float64 {
 
 // titleSize is the depth an axis title takes.
 func (p *plotter) titleSize(a *Axis) float64 {
-	if a.Title == nil || a.Deleted {
+	if a.Title == nil || a.Hidden {
 		return 0
 	}
 	return p.lineHeight(p.textOf(elAxisTitle, a.Title.Font)) + 4
@@ -897,7 +897,7 @@ func ends(mark string) (in, out float64, ok bool) {
 
 func (p *plotter) axisLines() {
 	for _, s := range append([]*axisState{p.xa}, p.ya...) {
-		if s.a.Deleted {
+		if s.a.Hidden {
 			continue
 		}
 		st := p.stroke(s.a.Format, p.el(axisElement(s.a)).line, 0.75)
@@ -928,7 +928,7 @@ func (p *plotter) axisLines() {
 			mark  string
 			marks func(*axisState) []float64
 			scale float64
-		}{{s.a.MajorTickMark, p.major, 1}, {s.a.MinorTickMark, p.minor, 0.5}} {
+		}{{string(s.a.MajorTickMark), p.major, 1}, {string(s.a.MinorTickMark), p.minor, 0.5}} {
 			in, out, ok := ends(m.mark)
 			if !ok {
 				continue
@@ -1066,7 +1066,7 @@ func (p *plotter) axisLabels() {
 	// Titles.
 	for i, s := range append([]*axisState{p.xa}, p.ya...) {
 		t := s.a.Title
-		if t == nil || s.a.Deleted {
+		if t == nil || s.a.Hidden {
 			continue
 		}
 		vertical := (s == p.xa) == p.horizontal

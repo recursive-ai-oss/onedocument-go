@@ -26,7 +26,7 @@ func deck(tb testing.TB, slides int) *presentation.Presentation {
 	return p
 }
 
-func ExampleResolutions() {
+func ExampleResolveCache() {
 	p := presentation.New()
 	for range 2 {
 		s, _ := p.AddSlide(p.Layout("Title Slide"))
@@ -36,7 +36,7 @@ func ExampleResolutions() {
 		}
 	}
 	// The layout and master of the slides are read once.
-	var resolutions presentation.Resolutions
+	var resolutions presentation.ResolveCache
 	for s := range p.Slides() {
 		r := resolutions.Resolve(s)
 		for shape := range s.Shapes() {
@@ -50,9 +50,9 @@ func ExampleResolutions() {
 	// Hello
 }
 
-func TestResolutionsAnswerAsResolveDoes(t *testing.T) {
+func TestResolveCacheAnswerAsResolveDoes(t *testing.T) {
 	p := deck(t, 8)
-	var shared presentation.Resolutions
+	var shared presentation.ResolveCache
 	var wg sync.WaitGroup
 	for range 4 {
 		wg.Add(1)
@@ -78,12 +78,12 @@ func TestResolutionsAnswerAsResolveDoes(t *testing.T) {
 }
 
 // What a layout and master give is read once, however many slides use them.
-func TestResolutionsShareTheMaster(t *testing.T) {
+func TestResolveCacheShareTheMaster(t *testing.T) {
 	p := deck(t, 2)
 	first, second := p.Slide(0), p.Slide(1)
 	alone := testing.AllocsPerRun(20, func() { first.Resolve() })
 	shared := testing.AllocsPerRun(20, func() {
-		var r presentation.Resolutions
+		var r presentation.ResolveCache
 		r.Resolve(first)
 		r.Resolve(second)
 	})

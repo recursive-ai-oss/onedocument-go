@@ -327,7 +327,7 @@ func (l *layouter) radar(r Rect) {
 			}
 		}
 	}
-	if s := l.stroke(p.xa.a.Format, grid, 0.75); s != nil && !p.xa.a.Deleted {
+	if s := l.stroke(p.xa.a.Format, grid, 0.75); s != nil && !p.xa.a.Hidden {
 		for i := 0; i < p.n; i += 1 + p.n/360 {
 			x, yy := polar(cx, cy, radius, angle(i))
 			l.segment(cx, cy, x, yy, s)
@@ -432,8 +432,8 @@ func hierarchy(s *Series) *node {
 			}
 		}
 		leaf := &node{value: v, point: i}
-		if d != nil && i < len(d.Strings) {
-			leaf.name = d.Strings[i]
+		if d != nil && i < len(d.Texts) {
+			leaf.name = d.Texts[i]
 		}
 		at.children = append(at.children, leaf)
 	}

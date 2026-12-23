@@ -150,7 +150,7 @@ func (c *Chart) refreshData(ref *cacheRef, rows [][]any, cells []any) {
 	default:
 		return
 	}
-	d.Strings, d.Levels = lists[0], lists[1:]
+	d.Texts, d.Levels = lists[0], lists[1:]
 	c.writeData(ref.node, d)
 }
 
@@ -209,7 +209,7 @@ func prefixOf(n markup.Node) string {
 
 func (c *Chart) writeData(node markup.Node, d *Data) {
 	p := prefixOf(node)
-	levels := append([][]string{d.Strings}, d.Levels...)
+	levels := append([][]string{d.Texts}, d.Levels...)
 	if d.Numeric {
 		levels = [][]string{nil}
 	}
@@ -242,7 +242,7 @@ func (c *Chart) writeData(node markup.Node, d *Data) {
 		}
 		return
 	}
-	name, count := "strCache", len(d.Strings)
+	name, count := "strCache", len(d.Texts)
 	switch node.LocalName() {
 	case "numRef":
 		name, count = "numCache", len(d.Numbers)
@@ -289,5 +289,5 @@ func (c *Chart) writeName(node markup.Node, name string) {
 		}
 		return
 	}
-	c.writeData(node, &Data{Strings: []string{name}})
+	c.writeData(node, &Data{Texts: []string{name}})
 }

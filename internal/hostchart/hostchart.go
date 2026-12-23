@@ -9,6 +9,7 @@ import (
 
 	"recursiveai.org/go/onedocument/chart"
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/charthook"
 	"recursiveai.org/go/onedocument/opc"
 )
 
@@ -36,7 +37,8 @@ func Add(pkg *opc.Package, dir string, spec chart.Spec) (*opc.Part, error) {
 	if pkg.Strict() {
 		opts, relType = append(opts, chart.AsStrict()), strictPkg
 	}
-	data, workbook, err := chart.MarshalEmbedded(spec, opts...)
+	marshal := charthook.Embedded.(func(chart.Spec, ...chart.Option) ([]byte, []byte, error))
+	data, workbook, err := marshal(spec, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -90,8 +92,8 @@ func workbook(part *opc.Part) (*opc.Part, []byte, error) {
 	return nil, nil, nil
 }
 
-// Edit runs f on an editor of the chart and, when it succeeds, writes back the
-// part and the workbook.
+// Edit runs f on an editor of the chart and, when it and every method of the
+// editor succeed, writes back the part and the workbook.
 func Edit(part *opc.Part, lim diag.Limits, f func(*chart.Editor) error) error {
 	data, err := part.Data()
 	if err != nil {
@@ -110,6 +112,9 @@ func Edit(part *opc.Part, lim diag.Limits, f func(*chart.Editor) error) error {
 		return err
 	}
 	if err := f(e); err != nil {
+		return err
+	}
+	if err := e.Err(); err != nil {
 		return err
 	}
 	if !e.Changed() {

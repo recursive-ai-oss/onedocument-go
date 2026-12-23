@@ -25,7 +25,7 @@ type builder struct {
 	subs   map[string]layout.Substitution
 
 	// What the slides inherit, read once.
-	resolved *presentation.Resolutions
+	resolved *presentation.ResolveCache
 
 	// Those of the slide being laid out.
 	res     *presentation.Resolution

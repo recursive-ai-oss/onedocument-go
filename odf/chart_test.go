@@ -71,8 +71,8 @@ func wantChart(t *testing.T, pkg *opc.Package, ref string) {
 	equal := func(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
 	s := series[1]
 	if s.Name != "Cost" || !slices.EqualFunc(s.Values.Numbers, []float64{7, 9}, equal) ||
-		!slices.Equal(s.Categories.Strings, []string{"North", "South"}) || s.Values.Ref != ref {
-		t.Errorf("series %q %v %v %q", s.Name, s.Values.Numbers, s.Categories.Strings, s.Values.Ref)
+		!slices.Equal(s.Categories.Texts, []string{"North", "South"}) || s.Values.Ref != ref {
+		t.Errorf("series %q %v %v %q", s.Name, s.Values.Numbers, s.Categories.Texts, s.Values.Ref)
 	}
 }
 

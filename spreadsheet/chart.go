@@ -7,6 +7,8 @@ import (
 
 	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/chart"
+	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/charthook"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
 )
@@ -38,6 +40,93 @@ func (c *Chart) Name() string { return c.name }
 
 // Part is the chart part.
 func (c *Chart) Part() *opc.Part { return c.part }
+
+// anchor finds the anchor of the drawing that holds the chart: the zero node
+// for a chart sheet, a chart in a group of shapes and one that has been removed.
+func (c *Chart) anchor() (*xpart, drawing.SheetAnchor, markup.Node) {
+	if c.alive() != nil || c.s.kind != Worksheet {
+		return nil, drawing.SheetAnchor{}, markup.Node{}
+	}
+	x, err := c.s.wb.xml(c.drawing)
+	if err != nil {
+		return nil, drawing.SheetAnchor{}, markup.Node{}
+	}
+	for n := range x.root().Elements() {
+		if id, name := chartFrame(n); id != c.id || name != c.name || drawing.SheetObject(n).LocalName() != "graphicFrame" {
+			continue
+		}
+		if a, ok := drawing.ParseSheetAnchor(n); ok {
+			return x, a, n
+		}
+	}
+	return nil, drawing.SheetAnchor{}, markup.Node{}
+}
+
+// At is the cell the top-left corner of the chart is in. It is false for a
+// chart that no cell holds: that of a chart sheet, one placed at a fixed
+// position and one in a group of shapes.
+func (c *Chart) At() (Ref, bool) {
+	_, a, n := c.anchor()
+	if n.IsZero() || a.Kind == drawing.AbsoluteAnchor {
+		return Ref{}, false
+	}
+	return Ref{Row: a.From.Row + 1, Column: a.From.Column + 1}, true
+}
+
+// Size is the size of the chart on its sheet, from the widths and heights of
+// the cells where it is anchored to two of them. It is 0 by 0 for the chart of
+// a chart sheet and for one in a group of shapes.
+func (c *Chart) Size() (width, height drawing.EMU) {
+	_, a, n := c.anchor()
+	switch {
+	case n.IsZero():
+		return 0, 0
+	case a.Kind != drawing.TwoCellAnchor:
+		return a.Extent.CX, a.Extent.CY
+	}
+	span := func(from, to int, size func(int) int64) (total int64) {
+		for n := max(from, 0); n < to && n < MaxRows; n++ {
+			total += size(n + 1)
+		}
+		return total
+	}
+	to := a.To
+	width = drawing.EMU(span(a.From.Column, min(to.Column, MaxColumns), c.s.columnEMU)) + to.ColumnOffset - a.From.ColumnOffset
+	height = drawing.EMU(span(a.From.Row, to.Row, c.s.rowEMU)) + to.RowOffset - a.From.RowOffset
+	return max(width, 0), max(height, 0)
+}
+
+// SetSize resizes the chart, leaving its top-left corner where it is. It fails
+// with [diag.ErrInvalid] unless both are positive, and for a chart whose size
+// [Chart.Size] does not give.
+func (c *Chart) SetSize(width, height drawing.EMU) error {
+	x, a, n := c.anchor()
+	// A size beyond any sheet would overflow the sums below.
+	const most = 1 << 40
+	if n.IsZero() || width <= 0 || height <= 0 || width > most || height > most {
+		return invalid("xlsx.chart", "a chart over cells takes a positive width and height")
+	}
+	if a.Kind == drawing.TwoCellAnchor {
+		// The far corner, counting the columns and rows the chart covers.
+		corner := func(n int, offset, left drawing.EMU, size func(int) int64, limit int) (int, drawing.EMU) {
+			left += offset
+			for n+1 < limit && int64(left) >= size(n+1) {
+				left -= drawing.EMU(size(n + 1))
+				n++
+			}
+			return n, min(left, drawing.EMU(size(n+1)))
+		}
+		a.To.Column, a.To.ColumnOffset = corner(a.From.Column, a.From.ColumnOffset, width, c.s.columnEMU, MaxColumns)
+		a.To.Row, a.To.RowOffset = corner(a.From.Row, a.From.RowOffset, height, c.s.rowEMU, MaxRows)
+	} else {
+		a.Extent = drawing.Size{CX: width, CY: height}
+	}
+	if err := drawing.SetSheetAnchor(n, a); err != nil {
+		return err
+	}
+	x.touch()
+	return nil
+}
 
 // AddChart makes a chart and puts its top-left corner at a cell; it moves and
 // sizes with its cells. The series refer to cells with [chart.Ref]; a
@@ -188,6 +277,23 @@ func (s *Sheet) Charts() ([]*Chart, error) {
 	return out, nil
 }
 
+// Charts returns the charts of every sheet, in the order of the sheets and as
+// [Sheet.Charts] has them.
+func (w *Workbook) Charts() ([]*Chart, error) {
+	if err := w.usable(); err != nil {
+		return nil, err
+	}
+	var out []*Chart
+	for s := range w.Sheets() {
+		list, err := s.Charts()
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, list...)
+	}
+	return out, nil
+}
+
 // chartFrame finds the chart an anchor shows: the id of its relationship and
 // the name of its frame.
 func chartFrame(anchor markup.Node) (id, name string) {
@@ -226,8 +332,9 @@ func (c *Chart) Read() (*chart.Chart, error) {
 }
 
 // Edit changes the chart through a [chart.Editor]. References given to the
-// editor are resolved as [Sheet.AddChart] resolves them. When f or one of the
-// editor's methods fails, the chart is left as it was.
+// editor are resolved as [Sheet.AddChart] resolves them. When f fails, or one of
+// the editor's methods even if f ignores it, Edit returns the error and the
+// chart is left as it was.
 //
 // It fails with [diag.ErrUnsupported] for an extended chart.
 func (c *Chart) Edit(f func(*chart.Editor) error) error {
@@ -243,11 +350,16 @@ func (c *Chart) Edit(f func(*chart.Editor) error) error {
 		host = nil
 	}
 	e, err := chart.Edit(data, chart.WithLimits(c.s.wb.lim),
-		chart.WithCells(func(v *chart.Values, text bool) error { return c.s.wb.chartData(host, v, text) }))
+		charthook.Cells.(func(func(*chart.Values, bool) error) chart.Option)(func(v *chart.Values, text bool) error {
+			return c.s.wb.chartData(host, v, text)
+		}))
 	if err != nil {
 		return err
 	}
 	if err := f(e); err != nil {
+		return err
+	}
+	if err := e.Err(); err != nil {
 		return err
 	}
 	if e.Changed() {
@@ -428,10 +540,14 @@ func (w *Workbook) chartData(host *Sheet, v *chart.Values, text bool) error {
 		if first.ok {
 			cell := first.s.CellAt(first.at.Row, first.at.Column)
 			if code := cell.Style().NumberFormat; code != "General" {
-				out.Format = code
+				out.FormatCode = code
 			}
 			out.Date = cell.IsDate()
 		}
+	}
+	// A number format given with the reference is the caller's choice.
+	if v.FormatCode != "" && out.Numbers != nil {
+		out.FormatCode = v.FormatCode
 	}
 	*v = out
 	return nil

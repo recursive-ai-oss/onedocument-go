@@ -14,18 +14,18 @@ type key struct{}
 // cache must not.
 type entry struct {
 	p *presentation.Presentation
-	r *presentation.Resolutions
+	r *presentation.ResolveCache
 }
 
 // With returns a context that carries r for one pass over p.
-func With(ctx context.Context, p *presentation.Presentation, r *presentation.Resolutions) context.Context {
+func With(ctx context.Context, p *presentation.Presentation, r *presentation.ResolveCache) context.Context {
 	return context.WithValue(ctx, key{}, entry{p, r})
 }
 
 // From returns the cache the context carries for p, or a new one.
-func From(ctx context.Context, p *presentation.Presentation) *presentation.Resolutions {
+func From(ctx context.Context, p *presentation.Presentation) *presentation.ResolveCache {
 	if e, ok := ctx.Value(key{}).(entry); ok && e.p == p {
 		return e.r
 	}
-	return &presentation.Resolutions{}
+	return &presentation.ResolveCache{}
 }

@@ -64,13 +64,13 @@ type Resolution struct {
 	colors       drawing.ColorMap
 	masterStyles map[string]*drawing.ListStyle // shared, never written
 	defaults     *drawing.ListStyle
-	shared       *Resolutions
+	shared       *ResolveCache
 	tableStyles  drawing.TableStyleList
 }
 
 // Resolve reads what the surface inherits. To resolve many surfaces of one
-// presentation, [Resolutions] reads what they share once.
-func (s *surface) Resolve() *Resolution { return new(Resolutions).Resolve(s.self) }
+// presentation, [ResolveCache] reads what they share once.
+func (s *surface) Resolve() *Resolution { return new(ResolveCache).Resolve(s.self) }
 
 // Drawing returns the theme and colour map of the surface, for resolving
 // colours, fills and text that the methods of the Resolution do not cover.
@@ -149,7 +149,7 @@ func (r *Resolution) textStyles(chain []*Shape) []*drawing.ListStyle {
 	for i, c := range chain {
 		if body := c.TextBody(); !body.Node.IsZero() {
 			if i == 0 {
-				styles = append(styles, listStyle(body.ListStyleElement()))
+				styles = append(styles, listStyle(listStyleElement(body)))
 			} else {
 				styles = append(styles, r.shared.inheritedList(body))
 			}
@@ -234,7 +234,7 @@ func (r *Resolution) CellText(c *Cell) Text {
 	body := c.TextBody()
 	styles := make([]*drawing.ListStyle, 0, 3)
 	if !body.Node.IsZero() {
-		styles = append(styles, listStyle(body.ListStyleElement()))
+		styles = append(styles, listStyle(listStyleElement(body)))
 	}
 	// The style stands before the default text style, which would otherwise
 	// take away the colour a header row has, as a font reference of a shape
@@ -393,3 +393,6 @@ func inherit(styles []*drawing.ListStyle, direct drawing.ParagraphProperties) dr
 	out.Level = drawing.Set(level)
 	return out
 }
+
+// listStyleElement is the a:lstStyle of a body, the zero node without one.
+func listStyleElement(body drawing.TextBody) markup.Node { return body.Node.Child(nsA, "lstStyle") }

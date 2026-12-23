@@ -91,7 +91,7 @@ func PaintContext(ctx context.Context, p *presentation.Presentation, options ...
 	if c.Hidden {
 		settings = append(settings, slidelayout.WithHiddenSlides())
 	}
-	resolved := &presentation.Resolutions{}
+	resolved := &presentation.ResolveCache{}
 	laid, err := slidelayout.LayoutContext(slidecache.With(ctx, p, resolved), p, settings...)
 	if err != nil {
 		return nil, err
@@ -167,7 +167,7 @@ type builder struct {
 	setter textset.Setter
 	res    *presentation.Resolution
 	// resolved is what layout read of the layouts and masters.
-	resolved *presentation.Resolutions
+	resolved *presentation.ResolveCache
 	// themed resolves the colours of the slide being painted.
 	themed  drawing.ColorContext
 	slide   *presentation.Slide

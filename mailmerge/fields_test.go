@@ -228,9 +228,9 @@ func TestCompare(t *testing.T) {
 
 func TestDatabase(t *testing.T) {
 	var asked []mailmerge.DatabaseQuery
-	rows := mailmerge.WithDatabase(func(_ context.Context, q mailmerge.DatabaseQuery) (*mailmerge.Table, error) {
+	rows := mailmerge.WithDatabase(func(_ context.Context, q mailmerge.DatabaseQuery) (*mailmerge.DatabaseResult, error) {
 		asked = append(asked, q)
-		return &mailmerge.Table{Columns: []string{"Item", "Price"}, Rows: [][]any{{"a", 1}, {"<b>", 2.5}, {"c"}}}, nil
+		return &mailmerge.DatabaseResult{Columns: []string{"Item", "Price"}, Rows: [][]any{{"a", 1}, {"<b>", 2.5}, {"c"}}}, nil
 	})
 	body := para(text("before "), nested(`DATABASE \d "x.mdb" \c "DSN=x" \s "select * where n = '`, nested("MERGEFIELD Name"),
 		`'" \h \f "2" \t "3"`), text(" after"))
@@ -278,7 +278,7 @@ func TestDatabase(t *testing.T) {
 	}
 
 	// Without a database, and with one that does not answer, the field stays.
-	none := mailmerge.WithDatabase(func(context.Context, mailmerge.DatabaseQuery) (*mailmerge.Table, error) { return nil, nil })
+	none := mailmerge.WithDatabase(func(context.Context, mailmerge.DatabaseQuery) (*mailmerge.DatabaseResult, error) { return nil, nil })
 	for _, opts := range [][]mailmerge.Option{nil, {none}} {
 		result, err = mailmerge.Merge(withBody(t, para(fld(`DATABASE \h`))), map[string]any{}, opts...)
 		if err != nil {
@@ -290,7 +290,7 @@ func TestDatabase(t *testing.T) {
 	}
 	broken := errors.New("gone")
 	_, err = mailmerge.Merge(withBody(t, para(fld(`DATABASE`))), map[string]any{}, mailmerge.WithDatabase(
-		func(context.Context, mailmerge.DatabaseQuery) (*mailmerge.Table, error) { return nil, broken }))
+		func(context.Context, mailmerge.DatabaseQuery) (*mailmerge.DatabaseResult, error) { return nil, broken }))
 	if !errors.Is(err, broken) {
 		t.Errorf("error %v", err)
 	}
@@ -324,10 +324,10 @@ func ExampleWithDatabase() {
 	p, _ := body.AddParagraph("")
 	p.AddSimpleField(`DATABASE \s "select name from people" \h`, "")
 	result, err := mailmerge.Merge(d, map[string]any{}, mailmerge.WithDatabase(
-		func(_ context.Context, q mailmerge.DatabaseQuery) (*mailmerge.Table, error) {
+		func(_ context.Context, q mailmerge.DatabaseQuery) (*mailmerge.DatabaseResult, error) {
 			// No query is run by the package: answer as you see fit.
 			fmt.Println(q.SQL)
-			return &mailmerge.Table{Columns: []string{"Name"}, Rows: [][]any{{"Ada"}}}, nil
+			return &mailmerge.DatabaseResult{Columns: []string{"Name"}, Rows: [][]any{{"Ada"}}}, nil
 		}))
 	if err != nil {
 		fmt.Println(err)

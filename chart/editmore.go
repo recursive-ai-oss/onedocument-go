@@ -52,7 +52,8 @@ func (e *Editor) addSecondaryAxes(w *writer) []string {
 // RemoveSeries removes the i-th series, and with the last series of a type the
 // group and the axes only it used. A chart keeps at least one series. The
 // cells of an embedded workbook stay.
-func (e *Editor) RemoveSeries(i int) error {
+func (e *Editor) RemoveSeries(i int) (err error) {
+	defer e.keep(&err)
 	at, err := e.at(i)
 	if err != nil {
 		return err
@@ -114,7 +115,8 @@ var labelPositions = map[Type][]string{
 // either keeps it. Column, bar, line, area and radar charts change into each
 // other, and pie into doughnut and back. Other changes, combination charts and
 // 3-D charts fail with [diag.ErrUnsupported].
-func (e *Editor) SetType(t Type, grouping Grouping) error {
+func (e *Editor) SetType(t Type, grouping Grouping) (err error) {
+	defer e.keep(&err)
 	groups := e.groupNodes()
 	if len(groups) != 1 {
 		return unsupportedSpec("the type of a combination chart cannot be changed")

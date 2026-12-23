@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"recursiveai.org/go/onedocument/chart"
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/presentation"
 )
 
@@ -80,7 +81,7 @@ func ExampleSlide_AddChart() {
 			{Name: "Units", Values: chart.Numbers(12, 7)},
 			{Name: "Margin", Values: chart.Numbers(0.31, 0.45), Type: chart.Line, Secondary: true},
 		},
-		SecondaryYAxis: chart.AxisSpec{NumberFormat: "0%"},
+		SecondaryYAxis: chart.AxisSpec{FormatCode: drawing.Set("0%")},
 	}, presentation.Rect{X: 914400, Y: 914400, Width: 7315200, Height: 4114800})
 	if err != nil {
 		fmt.Println(err)
@@ -97,4 +98,23 @@ func ExampleSlide_AddChart() {
 	// Output:
 	// column false Units
 	// line true Margin
+}
+
+func TestChartInAnEmptyBoxCanBeSeen(t *testing.T) {
+	p := presentation.New()
+	slide, err := p.AddSlide(p.Layout("Blank"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec := chart.Spec{Series: []chart.SeriesSpec{{Values: chart.Numbers(1, 2)}}}
+	if _, err := slide.AddChart(spec, presentation.Rect{}); err != nil {
+		t.Fatal(err)
+	}
+	charts, err := p.Charts()
+	if err != nil || len(charts) != 1 || charts[0].Name() != "Chart 1" {
+		t.Fatal(len(charts), err)
+	}
+	if box, _ := charts[0].Shape().SlideBounds(); box.Width != 4572000 || box.Height != 2743200 {
+		t.Errorf("%+v", box)
+	}
 }

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/chart"
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/internal/hostchart"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
@@ -140,6 +141,41 @@ func (c *Chart) Name() string {
 	return v
 }
 
+// Paragraph is the paragraph that holds the chart. It is the zero Paragraph
+// for a chart that has been removed.
+func (c *Chart) Paragraph() Paragraph {
+	if c.alive() != nil {
+		return Paragraph{}
+	}
+	for n := c.node.Parent(); !n.IsZero(); n = n.Parent() {
+		if wName(n) == "p" {
+			return Paragraph{c.d, c.host, n}
+		}
+	}
+	return Paragraph{}
+}
+
+// Size is the size of the frame of the chart.
+func (c *Chart) Size() (width, height drawing.EMU) {
+	f, _ := drawing.ParseDocumentDrawing(c.frame())
+	return f.Extent.CX, f.Extent.CY
+}
+
+// SetSize resizes the frame of the chart. It fails with [diag.ErrInvalid]
+// unless both are positive.
+func (c *Chart) SetSize(width, height drawing.EMU) error {
+	if err := c.alive(); err != nil {
+		return err
+	}
+	f, ok := drawing.ParseDocumentDrawing(c.frame())
+	// ECMA-376 Part 1, 20.1.10.41: ST_PositiveCoordinate.
+	if !ok || width <= 0 || height <= 0 || width > 27273042316900 || height > 27273042316900 {
+		return invalid("docx.chart", "a chart takes a positive width and height")
+	}
+	f.Extent = drawing.Size{CX: width, CY: height}
+	return drawing.SetDocumentDrawing(c.frame(), f)
+}
+
 func (c *Chart) alive() error {
 	if c.d == nil || c.d.pkg.Part(c.part.Name()) != c.part {
 		return invalid("docx.chart", "the chart has been removed")
@@ -156,8 +192,9 @@ func (c *Chart) Read() (*chart.Chart, error) {
 }
 
 // Edit changes the chart through a [chart.Editor]. Values given to the editor
-// are written into the embedded workbook as well as the chart. When f or one
-// of the editor's methods fails, the document is left as it was.
+// are written into the embedded workbook as well as the chart. When f fails, or one
+// of the editor's methods even if f ignores it, Edit returns the error and the
+// document is left as it was.
 func (c *Chart) Edit(f func(*chart.Editor) error) error {
 	if err := c.alive(); err != nil {
 		return err

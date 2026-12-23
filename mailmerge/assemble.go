@@ -30,9 +30,9 @@ type merger struct {
 	references     map[[2]string]bool    // the kinds and types of header and footer references
 	seeds          ids
 	keepBlankLines bool
-	mapped         map[string]string        // data column by mapped name, as partKey gives it
-	dynamic        *bool                    // w:dynamicAddress of the field map, when it says
-	queried        map[DatabaseQuery]*Table // answers of DATABASE fields with \o
+	mapped         map[string]string                 // data column by mapped name, as partKey gives it
+	dynamic        *bool                             // w:dynamicAddress of the field map, when it says
+	queried        map[DatabaseQuery]*DatabaseResult // answers of DATABASE fields with \o
 }
 
 type headerPart struct {

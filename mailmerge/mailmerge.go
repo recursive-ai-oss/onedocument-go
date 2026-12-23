@@ -143,7 +143,7 @@ type config struct {
 	last       int
 	filter     func(number int, field func(name string) (string, bool)) bool
 	fieldMap   map[string]string // data member by the key of a part
-	database   func(context.Context, DatabaseQuery) (*Table, error)
+	database   func(context.Context, DatabaseQuery) (*DatabaseResult, error)
 }
 
 // Option configures a merge.

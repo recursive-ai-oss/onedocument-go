@@ -41,7 +41,7 @@ func FuzzEdit(f *testing.F) {
 		_ = e.SetSeries(0, chart.SeriesSpec{Name: "n", Values: three, Color: drawing.ThemeColorRef("accent2"), Points: []*chart.DataPoint{{}}})
 		_ = e.AddSeries(chart.SeriesSpec{Name: "m", Values: three, Sizes: three})
 		_ = e.AddSeries(chart.SeriesSpec{Values: three, Type: chart.Line, Secondary: true})
-		_ = e.SetAxis(chart.YAxis, chart.AxisSpec{Title: "y", Max: drawing.Set(9.0), CrossesAt: drawing.Set(1.0)})
+		_ = e.SetAxis(chart.YAxis, chart.AxisSpec{Title: drawing.Set("y"), Max: drawing.Set(9.0), CrossesAt: drawing.Set(1.0)})
 		_ = e.ResetAxisScale(chart.XAxis)
 		_ = e.SetType(chart.Bar, chart.Stacked)
 		_ = e.RemoveSeries(0)
@@ -50,7 +50,7 @@ func FuzzEdit(f *testing.F) {
 			return
 		}
 		if e.Changed() {
-			if _, err := e.Chart(); err != nil && len(e.Bytes()) < 1<<16 {
+			if _, err := e.Read(); err != nil && len(e.Bytes()) < 1<<16 {
 				t.Errorf("the changed part cannot be read: %v\n%s", err, e.Bytes())
 			}
 		}
