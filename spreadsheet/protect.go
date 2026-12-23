@@ -69,6 +69,7 @@ func (s *Sheet) AddProtectedRange(name string, ranges []Range, password string, 
 // SetProtection locks the structure and the windows of the workbook as p says,
 // with a password if it is not "". p.HasPassword is ignored.
 func (w *Workbook) SetProtection(p WorkbookProtection, password string, opts ...officecrypt.Option) error {
+	w.key = nil
 	e := el("workbookProtection")
 	if password != "" {
 		if err := protectionHash(e, "workbook", password, "", opts); err != nil {

@@ -1,0 +1,188 @@
+// Package odp converts OpenDocument presentations (ODP, OTP and flat FODP)
+// into the model of package presentation, and writes that model as
+// OpenDocument.
+//
+// Both directions are conversions between two formats, so each returns a
+// report of what did not map; it is empty when nothing was lost. To change an
+// OpenDocument file without losing anything, edit its XML through package odf
+// instead. Charts, embedded objects, media and animations are not converted
+// and are reported.
+//
+// Each master page becomes a slide master with one layout. OpenDocument has no
+// theme: colors and fonts are written out in full.
+package odp
+
+import (
+	"bytes"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/internal/bridge"
+	"recursiveai.org/go/onedocument/odf"
+	"recursiveai.org/go/onedocument/odf/internal/origin"
+	"recursiveai.org/go/onedocument/presentation"
+)
+
+// Option configures a conversion.
+type Option interface{ apply(*config) }
+
+type config struct {
+	lim      diag.Limits
+	password string
+	format   format.Format
+}
+
+type option func(*config)
+
+func (o option) apply(c *config) { o(c) }
+
+// WithLimits sets the resource limits. A zero field keeps its default.
+func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
+
+// WithPassword gives the password of an encrypted document that is read. To
+// [Write], [WriteFile] and [Export] it gives a password to encrypt with, which
+// format.FODP cannot be.
+func WithPassword(p string) Option { return option(func(c *config) { c.password = p }) }
+
+// WithFormat chooses what [Write] writes: format.ODP, which is the default,
+// format.OTP or format.FODP.
+func WithFormat(f format.Format) Option { return option(func(c *config) { c.format = f }) }
+
+func newConfig(opts []Option) config {
+	var c config
+	for _, o := range opts {
+		o.apply(&c)
+	}
+	c.lim = c.lim.WithDefaults()
+	return c
+}
+
+func (c config) open() []odf.Option {
+	return []odf.Option{odf.WithLimits(c.lim), odf.WithPassword(c.password)}
+}
+
+// Read converts a presentation document of the given size. The presentation it
+// returns does not depend on r.
+//
+// What had to be repaired is in the presentation's Defects, and what the model
+// cannot hold is in the report. The format of the file shows in the
+// presentation's: format.POTX for a template, else format.PPTX. Nothing linked
+// is fetched.
+//
+// An encrypted document needs [WithPassword] and otherwise fails with
+// [diag.ErrPassword].
+func Read(r io.ReaderAt, size int64, opts ...Option) (*presentation.Presentation, *diag.LossReport, error) {
+	c := newConfig(opts)
+	p, err := odf.Open(r, size, c.open()...)
+	if err != nil {
+		return nil, nil, err
+	}
+	return convert(p, c)
+}
+
+// ReadBytes is [Read] of a document held in memory.
+func ReadBytes(b []byte, opts ...Option) (*presentation.Presentation, *diag.LossReport, error) {
+	return Read(bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadFile is [Read] of a file.
+func ReadFile(path string, opts ...Option) (*presentation.Presentation, *diag.LossReport, error) {
+	c := newConfig(opts)
+	p, err := odf.OpenFile(path, c.open()...)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer p.Close()
+	return convert(p, c)
+}
+
+// Convert is [Read] of a package that is already open.
+func Convert(p *odf.Package, opts ...Option) (*presentation.Presentation, *diag.LossReport, error) {
+	return convert(p, newConfig(opts))
+}
+
+// Write writes a presentation as OpenDocument, in the format [WithFormat]
+// chooses. The same presentation gives the same bytes, unless a password is
+// given: salts are random.
+//
+// A presentation read from an OpenDocument file without loss or repair, and
+// not changed since, is written as that file when the same format is asked
+// for. A changed one is written anew from the model, taking over only the user
+// interface settings and RDF metadata of the file.
+func Write(w io.Writer, p *presentation.Presentation, opts ...Option) (*diag.LossReport, error) {
+	c := newConfig(opts)
+	out, rep, err := save(p, c)
+	if err != nil {
+		return nil, err
+	}
+	if c.format == format.FODP {
+		_, err = out.WriteFlatTo(w)
+	} else {
+		_, err = out.WriteTo(w)
+	}
+	return rep, err
+}
+
+// WriteFile writes a presentation to a file in the format of its extension,
+// .odp, .otp or .fodp, through a temporary file which then takes its place.
+func WriteFile(path string, p *presentation.Presentation, opts ...Option) (*diag.LossReport, error) {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".odp":
+		opts = append(opts, WithFormat(format.ODP))
+	case ".otp":
+		opts = append(opts, WithFormat(format.OTP))
+	case ".fodp":
+		opts = append(opts, WithFormat(format.FODP))
+	}
+	f, err := os.CreateTemp(filepath.Dir(path), ".odp-*")
+	if err != nil {
+		return nil, err
+	}
+	defer os.Remove(f.Name())
+	rep, err := Write(f, p, opts...)
+	if e := f.Chmod(0o644); err == nil {
+		err = e
+	}
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		return nil, err
+	}
+	return rep, os.Rename(f.Name(), path)
+}
+
+// Export converts a presentation into an OpenDocument package, which the
+// caller may add to before saving it. With [WithFormat] of format.FODP, save it
+// with [odf.Package.WriteFlatTo]. Like [Write], it gives back the file of an
+// unchanged presentation.
+func Export(p *presentation.Presentation, opts ...Option) (*odf.Package, *diag.LossReport, error) {
+	return save(p, newConfig(opts))
+}
+
+// save exports a presentation and lets the file it was read from have its say.
+func save(p *presentation.Presentation, c config) (*odf.Package, *diag.LossReport, error) {
+	out, rep, err := export(p, c)
+	if err != nil {
+		return nil, nil, err
+	}
+	src, _ := (*bridge.PresentationOrigin(p)).(*origin.Source)
+	if src == nil || c.password != "" {
+		return out, rep, nil
+	}
+	out, err = src.Apply(out, c.format == format.FODP, rep, c.lim, func(first *odf.Package) (*odf.Package, *diag.LossReport, error) {
+		p, _, err := convert(first, c)
+		if err != nil {
+			return nil, nil, err
+		}
+		return export(p, c)
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return out, rep, nil
+}

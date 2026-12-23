@@ -1,6 +1,8 @@
 package ods
 
 import (
+	"encoding/base64"
+	"encoding/hex"
 	"math"
 	"path"
 	"slices"
@@ -105,12 +107,10 @@ func (r *reader) features(wb *spreadsheet.Workbook, body markup.Node, sheets []*
 			return err
 		}
 		if attr(s.node, odf.NSTable, "protected") == "true" {
-			if attr(s.node, odf.NSTable, "protection-key") != "" {
-				r.lose("passwords", "protection is kept without its password")
-			}
 			if err := s.out.Protect("", tableProtection(s.node)); err != nil {
 				r.lose("protection", "the protection of a sheet cannot be stored")
 			}
+			r.password(s.node, "protection-key", s.out.SetPasswordKey, s.out.SetLegacyPassword)
 		}
 		if attr(properties, odf.NSTable, "display") == "false" && visible > 1 {
 			if err := s.out.SetVisibility(spreadsheet.Hidden); err != nil {
@@ -121,12 +121,10 @@ func (r *reader) features(wb *spreadsheet.Workbook, body markup.Node, sheets []*
 		}
 	}
 	if attr(body, odf.NSTable, "structure-protected") == "true" {
-		if attr(body, odf.NSTable, "protection-key") != "" {
-			r.lose("passwords", "protection is kept without its password")
-		}
 		if err := wb.Protect(""); err != nil {
 			r.lose("protection", "the protection of the workbook cannot be stored")
 		}
+		r.password(body, "protection-key", wb.SetPasswordKey, wb.SetLegacyPassword)
 	}
 	if err := r.localNames(wb, body, ""); err != nil {
 		return err
@@ -989,4 +987,38 @@ func (r *reader) properties(wb *spreadsheet.Workbook) error {
 		}
 	}
 	return nil
+}
+
+// nsLOExt is the namespace of LibreOffice's extensions.
+const nsLOExt = "urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0"
+
+// legacyKey is how LibreOffice names the 16-bit verifier of Excel.
+const legacyKey = "http://docs.oasis-open.org/office/ns/table/legacy-hash-excel"
+
+// password moves the key of a protected table or workbook over (Part 3,
+// 19.702). Excel cannot use a digest of UTF-8, so only its own old verifier
+// survives saving as Excel.
+func (r *reader) password(n markup.Node, name string, set func(spreadsheet.PasswordKey), legacy func(string) error) {
+	text := attr(n, odf.NSTable, name)
+	if text == "" {
+		return
+	}
+	digest, err := base64.StdEncoding.DecodeString(text)
+	algorithm := attr(n, odf.NSTable, name+"-digest-algorithm")
+	switch {
+	case err != nil || attr(n, nsLOExt, name+"-digest-algorithm-2") != "":
+	case algorithm == "" || algorithm == "http://www.w3.org/2000/09/xmldsig#sha1":
+		r.lose("passwords", "the password of a protection cannot be stored in an Excel file")
+		set(spreadsheet.PasswordKey{Algorithm: "SHA-1", Digest: digest})
+		return
+	case algorithm == "http://www.w3.org/2001/04/xmlenc#sha256":
+		r.lose("passwords", "the password of a protection cannot be stored in an Excel file")
+		set(spreadsheet.PasswordKey{Algorithm: "SHA-256", Digest: digest})
+		return
+	case algorithm == legacyKey && len(digest) == 2:
+		if legacy(strings.ToUpper(hex.EncodeToString(digest))) == nil {
+			return
+		}
+	}
+	r.lose("passwords", "protection is kept without its password")
 }

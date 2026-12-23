@@ -13,10 +13,12 @@ import (
 	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/numfmt"
 	"recursiveai.org/go/onedocument/odf"
+	"recursiveai.org/go/onedocument/odf/internal/origin"
 	"recursiveai.org/go/onedocument/opc"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
@@ -347,6 +349,7 @@ func convert(p *odf.Package, c config) (*spreadsheet.Workbook, *diag.LossReport,
 			return nil, nil, err
 		}
 	}
+	*bridge.Origin(wb) = origin.Keep(p, &r.loss, len(defects))
 	return wb, &r.loss, nil
 }
 

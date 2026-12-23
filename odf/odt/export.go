@@ -231,9 +231,9 @@ func (fl *flow) finish() {
 }
 
 func (fl *flow) deletedParagraph() string {
-	s := `<text:p text:style-name="` + escape(fl.open.named.name) + `">` + fl.deletion.encode() + "</text:p>"
+	s := `<text:p text:style-name="` + escape(fl.open.named.name) + `">` + fl.deletion.Encode() + "</text:p>"
 	if fl.open.named.name == "" {
-		s = "<text:p>" + fl.deletion.encode() + "</text:p>"
+		s = "<text:p>" + fl.deletion.Encode() + "</text:p>"
 	}
 	fl.deletion = nil
 	return s
@@ -245,7 +245,7 @@ func (fl *flow) flushDeletion() {
 	}
 	paragraphs := append(fl.deleted, fl.deletedParagraph())
 	id := fl.x.region(fl.deletedRev, strings.Join(paragraphs, ""))
-	fl.tokens.markup(`<text:change text:change-id="` + id + `"/>`)
+	fl.tokens.Markup(`<text:change text:change-id="` + id + `"/>`)
 	fl.deleting, fl.deleted = false, nil
 }
 
@@ -255,12 +255,12 @@ func (fl *flow) openInsertion(r revision) {
 	}
 	fl.closeInsertion()
 	fl.inserting.id, fl.inserting.rev = fl.x.region(r, ""), r
-	fl.tokens.markup(`<text:change-start text:change-id="` + fl.inserting.id + `"/>`)
+	fl.tokens.Markup(`<text:change-start text:change-id="` + fl.inserting.id + `"/>`)
 }
 
 func (fl *flow) closeInsertion() {
 	if fl.inserting.id != "" {
-		fl.tokens.markup(`<text:change-end text:change-id="` + fl.inserting.id + `"/>`)
+		fl.tokens.Markup(`<text:change-end text:change-id="` + fl.inserting.id + `"/>`)
 		fl.inserting.id = ""
 	}
 }
@@ -280,7 +280,7 @@ func (fl *flow) emit() {
 	for i := 0; i <= len(fl.tokens); i++ {
 		brk := ""
 		if i < len(fl.tokens) {
-			switch fl.tokens[i].xml {
+			switch fl.tokens[i].XML {
 			case pageBreak:
 				brk = "page"
 			case columnBreak:
@@ -291,7 +291,7 @@ func (fl *flow) emit() {
 		}
 		// Nothing before a break leaves no paragraph of its own.
 		if part := fl.tokens[start:i]; brk == "" || len(part) > 0 {
-			fl.write(o, part.encode(), breakBefore, start == 0)
+			fl.write(o, part.Encode(), breakBefore, start == 0)
 		}
 		start, breakBefore = i+1, brk
 	}
@@ -522,7 +522,7 @@ func (w *walker) walk(n markup.Node, rev revision, depth int) error {
 						b.WriteString(t.Text())
 					}
 				}
-				fl.tokens.chars("", b.String())
+				fl.tokens.Chars("", b.String())
 			}
 		case space == nsMC && local == "AlternateContent":
 			err = w.walk(alternative(c), rev, depth+1)
@@ -557,10 +557,10 @@ func (w *walker) walk(n markup.Node, rev revision, depth int) error {
 					break
 				}
 				fl.flushDeletion()
-				fl.tokens.markup(`<text:a xlink:type="simple" xlink:href="` + escape(href) + `">`)
+				fl.tokens.Markup(`<text:a xlink:type="simple" xlink:href="` + escape(href) + `">`)
 				err = w.walk(c, rev, depth+1)
 				fl.flushDeletion()
-				fl.tokens.markup("</text:a>")
+				fl.tokens.Markup("</text:a>")
 			case "fldSimple":
 				f := &field{}
 				f.instr.WriteString(wAttr(c, "instr"))
@@ -572,17 +572,17 @@ func (w *walker) walk(n markup.Node, rev revision, depth int) error {
 			case "bookmarkStart":
 				name := wAttr(c, "name")
 				x.bookmarks[wAttr(c, "id")] = name
-				fl.tokens.markup(`<text:bookmark-start text:name="` + escape(name) + `"/>`)
+				fl.tokens.Markup(`<text:bookmark-start text:name="` + escape(name) + `"/>`)
 			case "bookmarkEnd":
 				if name, ok := x.bookmarks[wAttr(c, "id")]; ok {
 					delete(x.bookmarks, wAttr(c, "id"))
-					fl.tokens.markup(`<text:bookmark-end text:name="` + escape(name) + `"/>`)
+					fl.tokens.Markup(`<text:bookmark-end text:name="` + escape(name) + `"/>`)
 				}
 			case "commentRangeStart":
 				err = w.comment(wAttr(c, "id"), true)
 			case "commentRangeEnd":
 				if id, e := strconv.Atoi(wAttr(c, "id")); e == nil && x.comments[id] == nil {
-					fl.tokens.markup(`<office:annotation-end office:name="comment` + strconv.Itoa(id) + `"/>`)
+					fl.tokens.Markup(`<office:annotation-end office:name="comment` + strconv.Itoa(id) + `"/>`)
 				}
 			default:
 				err = w.walk(c, rev, depth+1)
@@ -619,7 +619,7 @@ func (w *walker) comment(ref string, ranged bool) error {
 		return err
 	}
 	b.WriteString(inner.result() + "</office:annotation>")
-	fl.tokens.markup(b.String())
+	fl.tokens.Markup(b.String())
 	return nil
 }
 
@@ -689,7 +689,7 @@ func (w *walker) run(r markup.Node, rev revision, depth int) error {
 	if !change.IsZero() && rev.kind != "deletion" {
 		target()
 		formatting = x.region(revisionOf("format-change", change), "")
-		fl.tokens.markup(`<text:change-start text:change-id="` + formatting + `"/>`)
+		fl.tokens.Markup(`<text:change-start text:change-id="` + formatting + `"/>`)
 	}
 	text := func(s string) {
 		t := target()
@@ -709,7 +709,7 @@ func (w *walker) run(r markup.Node, rev revision, depth int) error {
 			}
 		}
 		if s != "" {
-			t.chars(style(), s)
+			t.Chars(style(), s)
 		}
 	}
 	var content func(c markup.Node) error
@@ -736,9 +736,9 @@ func (w *walker) run(r markup.Node, rev revision, depth int) error {
 		case "br":
 			switch wAttr(c, "type") {
 			case "page":
-				target().markup(pageBreak)
+				target().Markup(pageBreak)
 			case "column":
-				target().markup(columnBreak)
+				target().Markup(columnBreak)
 			default:
 				text("\n")
 			}
@@ -796,7 +796,7 @@ func (w *walker) run(r markup.Node, rev revision, depth int) error {
 		}
 	}
 	if formatting != "" {
-		fl.tokens.markup(`<text:change-end text:change-id="` + formatting + `"/>`)
+		fl.tokens.Markup(`<text:change-end text:change-id="` + formatting + `"/>`)
 	}
 	return nil
 }
@@ -825,7 +825,7 @@ func (w *walker) note(ref markup.Node, end bool, t *tokens) error {
 	if body == "" {
 		body = "<text:p/>"
 	}
-	t.markup(`<text:note text:id="` + kind + n + `" text:note-class="` + kind + `"><text:note-citation>` + n +
+	t.Markup(`<text:note text:id="` + kind + n + `" text:note-class="` + kind + `"><text:note-citation>` + n +
 		"</text:note-citation><text:note-body>" + body + "</text:note-body></text:note>")
 	return nil
 }
@@ -893,7 +893,7 @@ func (w *walker) drawing(n markup.Node, span string, t *tokens) error {
 		if desc != "" {
 			s += "<svg:desc>" + escape(desc) + "</svg:desc>"
 		}
-		t.spanned(span, s+"</draw:frame>")
+		t.Spanned(span, s+"</draw:frame>")
 	}
 	if !find(n, nsW, "txbxContent").IsZero() && len(w.boxes) > 0 {
 		box := w.boxes[0]

@@ -56,7 +56,9 @@ type Workbook struct {
 
 	propsOnce sync.Once
 	props     *docprops.Properties
-	propsErr  error
+
+	key      *PasswordKey // see SetPasswordKey
+	propsErr error
 
 	// calc is what the last calculation left; nil before the first.
 	calc *calcState

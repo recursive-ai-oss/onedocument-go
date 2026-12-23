@@ -2,6 +2,7 @@ package ods
 
 import (
 	"cmp"
+	"encoding/base64"
 	"math"
 	"slices"
 	"strconv"
@@ -115,11 +116,15 @@ func export(wb *spreadsheet.Workbook, c config) (*odf.Package, *diag.LossReport,
 	protected := ""
 	if wb.Protected() {
 		if p, ok := wb.Protection(); ok {
-			if p.HasPassword {
+			key, ok := wb.PasswordKey()
+			if p.HasPassword && !ok {
 				w.lose("passwords", "protection is written without its password")
 			}
 			if p.LockStructure {
 				protected = ` table:structure-protected="true"`
+				if ok {
+					protected += protectionKey(key)
+				}
 			}
 		}
 	}
@@ -648,7 +653,8 @@ func (w *writer) table(out *strings.Builder, s *spreadsheet.Sheet, names []sprea
 		style = w.s.sized("table", "ta", properties, master)
 	}
 	_, protected := s.Protection()
-	if protected && s.HasPassword() {
+	key, hasKey := s.PasswordKey()
+	if protected && s.HasPassword() && !hasKey {
 		w.lose("passwords", "protection is written without its password")
 	}
 	print := []string{}
@@ -661,6 +667,9 @@ func (w *writer) table(out *strings.Builder, s *spreadsheet.Sheet, names []sprea
 	}
 	if protected {
 		out.WriteString(` table:protected="true"`)
+		if hasKey {
+			out.WriteString(protectionKey(key))
+		}
 	}
 	if len(print) > 0 {
 		out.WriteString(` table:print-ranges="` + escape(strings.Join(print, " ")) + `"`)
@@ -1529,4 +1538,12 @@ func (w *writer) metadata(p *odf.Package) error {
 		m.UserDefined = append(m.UserDefined, u)
 	}
 	return p.SetMetadata(m)
+}
+
+func protectionKey(k spreadsheet.PasswordKey) string {
+	algorithm := "http://www.w3.org/2000/09/xmldsig#sha1"
+	if k.Algorithm == "SHA-256" {
+		algorithm = "http://www.w3.org/2001/04/xmlenc#sha256"
+	}
+	return ` table:protection-key="` + base64.StdEncoding.EncodeToString(k.Digest) + `" table:protection-key-digest-algorithm="` + algorithm + `"`
 }

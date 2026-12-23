@@ -17,6 +17,7 @@ import (
 	"recursiveai.org/go/onedocument/markdown/mdsheet"
 	"recursiveai.org/go/onedocument/markdown/mdslides"
 	"recursiveai.org/go/onedocument/odf"
+	"recursiveai.org/go/onedocument/odf/odp"
 	"recursiveai.org/go/onedocument/odf/ods"
 	"recursiveai.org/go/onedocument/odf/odt"
 	"recursiveai.org/go/onedocument/pptbin"
@@ -50,6 +51,9 @@ var codecs = map[format.Format]codec{
 
 	format.ODS: odsCodec(format.ODS), format.OTS: odsCodec(format.OTS),
 	format.FODS: odsCodec(format.FODS),
+
+	format.ODP: odpCodec(format.ODP), format.OTP: odpCodec(format.OTP),
+	format.FODP: odpCodec(format.FODP),
 
 	format.XLSX: sheetCodec(format.XLSX), format.XLSM: sheetCodec(format.XLSM),
 	format.XLTX: sheetCodec(format.XLTX), format.XLTM: sheetCodec(format.XLTM),
@@ -227,6 +231,31 @@ func odsCodec(to format.Format) codec {
 				return nil, unsupported(to, "written from a "+f.Kind().String()+" file")
 			}
 			return ods.Write(w, wb, ods.WithFormat(to), ods.WithLimits(f.lim))
+		},
+	}
+}
+
+// odpCodec reads and writes an OpenDocument presentation format.
+func odpCodec(to format.Format) codec {
+	return codec{
+		open: func(f *File, r io.ReaderAt, size int64) error {
+			p, err := odf.Open(r, size, odf.WithLimits(f.lim), odf.WithPassword(f.password))
+			if err != nil {
+				return err
+			}
+			deck, losses, err := odp.Convert(p, odp.WithLimits(f.lim))
+			if err == nil {
+				// What was encrypted is not overwritten with what would not be.
+				f.model, f.losses, f.encrypted = deck, losses, p.Encrypted()
+			}
+			return err
+		},
+		save: func(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+			deck := f.Presentation()
+			if deck == nil {
+				return nil, unsupported(to, "written from a "+f.Kind().String()+" file")
+			}
+			return odp.Write(w, deck, odp.WithFormat(to), odp.WithLimits(f.lim))
 		},
 	}
 }

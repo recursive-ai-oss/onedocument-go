@@ -42,6 +42,7 @@ type Sheet struct {
 	kind  SheetKind
 	relID string
 	part  *opc.Part
+	key   *PasswordKey // see SetPasswordKey
 
 	once      sync.Once
 	badString sync.Once

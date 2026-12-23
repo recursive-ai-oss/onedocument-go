@@ -15,4 +15,7 @@ var (
 	// Origin returns the place where a *spreadsheet.Workbook keeps what the
 	// package that read it put there.
 	Origin func(workbook any) *any
+	// PresentationOrigin is Origin for a *presentation.Presentation. Package
+	// presentation sets it.
+	PresentationOrigin func(presentation any) *any
 )

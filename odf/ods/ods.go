@@ -17,7 +17,9 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/odf"
+	"recursiveai.org/go/onedocument/odf/internal/origin"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
@@ -103,11 +105,15 @@ func Convert(p *odf.Package, opts ...Option) (*spreadsheet.Workbook, *diag.LossR
 
 // Write writes a workbook as OpenDocument, in the format [WithFormat] chooses.
 // The same workbook gives the same bytes, unless a password is given: salts
-// are random. A workbook that did not come from such a file is written whole;
-// nothing of an OpenDocument file it was read from is copied.
+// are random.
+//
+// A workbook read from an OpenDocument file without loss or repair, and not
+// changed since, is written as that file when the same format is asked for. A
+// changed one is written anew from the workbook, taking over only the user
+// interface settings and RDF metadata of the file.
 func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossReport, error) {
 	c := newConfig(opts)
-	p, rep, err := export(wb, c)
+	p, rep, err := save(wb, c)
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +156,31 @@ func WriteFile(path string, wb *spreadsheet.Workbook, opts ...Option) (*diag.Los
 
 // Export converts a workbook into an OpenDocument package, which the caller
 // may add to before saving it. With [WithFormat] of format.FODS, save it with
-// [odf.Package.WriteFlatTo].
+// [odf.Package.WriteFlatTo]. Like [Write], it gives back the file of an
+// unchanged workbook.
 func Export(wb *spreadsheet.Workbook, opts ...Option) (*odf.Package, *diag.LossReport, error) {
-	return export(wb, newConfig(opts))
+	return save(wb, newConfig(opts))
+}
+
+// save exports a workbook and lets the file it was read from have its say.
+func save(wb *spreadsheet.Workbook, c config) (*odf.Package, *diag.LossReport, error) {
+	p, rep, err := export(wb, c)
+	if err != nil {
+		return nil, nil, err
+	}
+	src, _ := (*bridge.Origin(wb)).(*origin.Source)
+	if src == nil || c.password != "" {
+		return p, rep, nil
+	}
+	p, err = src.Apply(p, c.format == format.FODS, rep, c.lim, func(first *odf.Package) (*odf.Package, *diag.LossReport, error) {
+		wb, _, err := convert(first, c)
+		if err != nil {
+			return nil, nil, err
+		}
+		return export(wb, c)
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return p, rep, nil
 }

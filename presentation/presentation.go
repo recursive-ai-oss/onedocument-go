@@ -64,6 +64,7 @@ type Presentation struct {
 	slideOf  map[*opc.Part]*Slide
 	reported map[diag.Defect]bool
 	props    *docprops.Properties
+	origin   any // kept for the package of another format that read the presentation
 }
 
 type parsed struct {

@@ -413,6 +413,13 @@ func (s *Sheet) Protection() (Protection, bool) {
 // HasPassword reports whether removing the sheet's protection asks for a
 // password.
 func (s *Sheet) HasPassword() bool {
+	if _, ok := s.PasswordKey(); ok {
+		return true
+	}
+	return s.ownPassword()
+}
+
+func (s *Sheet) ownPassword() bool {
 	n := s.root().Child(nsMain, "sheetProtection")
 	return attr(n, "hashValue") != "" || attr(n, "password") != ""
 }
@@ -431,6 +438,7 @@ func (s *Sheet) Protect(password string, p Protection, opts ...officecrypt.Optio
 			return err
 		}
 	}
+	s.key = nil
 	e.set("sheet", "1")
 	for _, a := range protectionAttrs {
 		var forbidden bool
@@ -459,6 +467,7 @@ func (s *Sheet) Protect(password string, p Protection, opts ...officecrypt.Optio
 
 // Unprotect removes the protection; no password is needed.
 func (s *Sheet) Unprotect() {
+	s.key = nil
 	if s.ok() && removeChild(s.frame.Root(), "sheetProtection") {
 		s.changed()
 	}
@@ -470,6 +479,9 @@ func (s *Sheet) CheckPassword(password string) (bool, error) {
 	if err := s.Load(); err != nil {
 		return false, err
 	}
+	if k, ok := s.PasswordKey(); ok {
+		return k.check(password), nil
+	}
 	return checkPassword(s.frame.Root().Child(nsMain, "sheetProtection"), "", password)
 }
 
@@ -480,6 +492,7 @@ func (w *Workbook) Protect(password string) error {
 	if password != "" {
 		hashAttrs(e, "workbook", password, "")
 	}
+	w.key = nil
 	e.set("lockStructure", "1")
 	if _, err := replaceChild(w.book.root(), workbookOrder, e); err != nil {
 		return err
@@ -490,6 +503,7 @@ func (w *Workbook) Protect(password string) error {
 
 // Unprotect removes the protection of the workbook's structure.
 func (w *Workbook) Unprotect() {
+	w.key = nil
 	if removeChild(w.book.root(), "workbookProtection") {
 		w.book.touch()
 	}
@@ -509,9 +523,10 @@ func (w *Workbook) Protection() (WorkbookProtection, bool) {
 	if n.IsZero() {
 		return WorkbookProtection{}, false
 	}
+	_, key := w.PasswordKey()
 	return WorkbookProtection{LockStructure: attrBool(n, "lockStructure", false),
 		LockWindows: attrBool(n, "lockWindows", false),
-		HasPassword: attr(n, "workbookHashValue") != "" || attr(n, "workbookPassword") != ""}, true
+		HasPassword: key || attr(n, "workbookHashValue") != "" || attr(n, "workbookPassword") != ""}, true
 }
 
 // Protected reports whether the structure of the workbook is locked.
@@ -522,6 +537,9 @@ func (w *Workbook) Protected() bool {
 // CheckPassword reports whether password is the one that protects the
 // workbook's structure.
 func (w *Workbook) CheckPassword(password string) (bool, error) {
+	if k, ok := w.PasswordKey(); ok {
+		return k.check(password), nil
+	}
 	return checkPassword(w.book.root().Child(nsMain, "workbookProtection"), "workbook", password)
 }
 
