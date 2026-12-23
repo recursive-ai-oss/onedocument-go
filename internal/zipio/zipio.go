@@ -372,11 +372,20 @@ func (e *Entry) ReadAll() ([]byte, error) {
 
 // Writer writes an archive to a stream. Its output depends only on the calls
 // made.
-type Writer struct{ zw *zip.Writer }
+type Writer struct {
+	zw    *zip.Writer
+	level int // of Deflate
+}
 
 // NewWriter returns a Writer to w. The entries are written without seeking.
 func NewWriter(w io.Writer) *Writer {
-	return &Writer{zip.NewWriter(struct{ io.Writer }{w}, zip.WithDataDescriptors(zip.DescriptorAlways))}
+	return &Writer{zip.NewWriter(struct{ io.Writer }{w}, zip.WithDataDescriptors(zip.DescriptorAlways)), deflation}
+}
+
+// NewWriterLevel is [NewWriter] with a Deflate level from 0 to 9.
+func NewWriterLevel(w io.Writer, level int) *Writer {
+	return &Writer{zip.NewWriter(struct{ io.Writer }{w}, zip.WithDataDescriptors(zip.DescriptorAlways),
+		zip.WithLevel(level)), level}
 }
 
 // SetComment sets the archive comment.
@@ -428,7 +437,7 @@ func (w *Writer) Add(h Header, data []byte) error {
 	case Store:
 	case Deflate:
 		var err error
-		if packed, err = flate.Compress(nil, data, deflation); err != nil {
+		if packed, err = flate.Compress(nil, data, w.level); err != nil {
 			return err
 		}
 	default:

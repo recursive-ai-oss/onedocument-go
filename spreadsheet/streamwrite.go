@@ -27,6 +27,7 @@ const (
 )
 
 type writerConfig struct {
+	level     *int
 	inline    bool
 	maxShared int
 	date1904  bool
@@ -62,6 +63,17 @@ func Date1904System() StreamWriterOption {
 // [OutCell.NumberFormat] then needs a Style that shows it.
 func StyleSheetXML(styles []byte) StreamWriterOption {
 	return writerOption(func(c *writerConfig) { c.styles = styles })
+}
+
+// WithCompressionLevel sets how hard the parts of the workbook are compressed:
+// 0 stores them, 1 is fastest and 9 smallest, as in compress/flate. A level
+// outside that, or none, is the default.
+func WithCompressionLevel(level int) StreamWriterOption {
+	return writerOption(func(c *writerConfig) {
+		if level >= 0 && level <= 9 {
+			c.level = &level
+		}
+	})
 }
 
 // StreamWriter writes a workbook sheet by sheet and row by row, holding only
@@ -102,6 +114,9 @@ func NewStreamWriter(w io.Writer, opts ...StreamWriterOption) *StreamWriter {
 		shared: map[string]int{}, formats: map[string]int{}, tableNames: map[string]bool{}}
 	for _, o := range opts {
 		o.applyWriter(&sw.cfg)
+	}
+	if sw.cfg.level != nil {
+		sw.zw = zipio.NewWriterLevel(w, *sw.cfg.level)
 	}
 	sw.hold = New()
 	if sw.cfg.date1904 {

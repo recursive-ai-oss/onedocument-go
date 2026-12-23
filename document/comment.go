@@ -75,6 +75,44 @@ func (c *Comment) Info() CommentInfo {
 	return info
 }
 
+// SetInfo changes who made the comment and when. An empty author or initials
+// are written as such; the zero time removes the date. Replies and the
+// resolved state stay.
+func (c *Comment) SetInfo(info CommentInfo) error {
+	if err := setW(c.node, "author", info.Author); err != nil {
+		return err
+	}
+	if info.Initials == "" {
+		c.node.RemoveAttr(nsW, "initials")
+	} else if err := setW(c.node, "initials", info.Initials); err != nil {
+		return err
+	}
+	if info.Date.IsZero() {
+		c.node.RemoveAttr(nsW, "date")
+	} else if err := setW(c.node, "date", info.Date.UTC().Format(dateLayout)); err != nil {
+		return err
+	}
+	return c.setDateUTC(info.Date)
+}
+
+// setDateUTC keeps the date that Word's extensible comment part repeats, which
+// is found through the durable id ([MS-DOCX]).
+func (c *Comment) setDateUTC(t time.Time) error {
+	id, ok := c.d.entry(c.d.extension(relCommentsIDs), nsW16cid, "paraId", c.paraID()).Attr(nsW16cid, "durableId")
+	if !ok {
+		return nil
+	}
+	n := c.d.entry(c.d.extension(relCommentsExtensible), nsW16cex, "durableId", id)
+	if n.IsZero() {
+		return nil
+	}
+	if t.IsZero() {
+		n.RemoveAttr(nsW16cex, "dateUtc")
+		return nil
+	}
+	return n.SetAttr(nsW16cex, "dateUtc", t.UTC().Format(dateLayout))
+}
+
 // Story returns the content of the comment.
 func (c *Comment) Story() *Story {
 	return &Story{container{c.d, c.part, c.node}, CommentStory, c.ID()}

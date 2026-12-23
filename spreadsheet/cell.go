@@ -68,6 +68,9 @@ type Formula struct {
 	// Spill reports an array formula that resizes with its result, a dynamic
 	// array.
 	Spill bool
+	// RowInput and ColumnInput are the input cells of a data table formula,
+	// which has no text; see [Cell.SetDataTableFormula]. The zero Ref is none.
+	RowInput, ColumnInput Ref
 }
 
 // Cell is a place in a worksheet. It is a small value that can be copied; what
@@ -199,6 +202,9 @@ func (c Cell) Formula() (Formula, bool) {
 		}
 	}
 	out.Text = shownText(out.Text)
+	if f.kind == DataTableFormula {
+		out.inputs(f.attrs)
+	}
 	if f.kind == ArrayFormula {
 		r := c.s.data.row(c.ref.Row)
 		if r != nil && r.ext != nil {
@@ -621,22 +627,24 @@ const MaxFormulaLength = 8192
 
 func (c Cell) setFormula(f formula, anchor Ref) error {
 	f.text = strings.TrimPrefix(f.text, "=")
-	if f.text == "" {
+	if f.text == "" && f.kind != DataTableFormula {
 		return invalid("xlsx.empty-formula", "a formula needs text")
 	}
 	if len(f.text) > MaxFormulaLength {
 		return &diag.LimitError{Limit: "MaxFormulaLength", Max: MaxFormulaLength, Location: c.location()}
 	}
-	stored, err := storedFormula(f.text, c.s.tableNameAt(c.ref))
-	if err != nil {
-		return err
+	if f.text != "" {
+		stored, err := storedFormula(f.text, c.s.tableNameAt(c.ref))
+		if err != nil {
+			return err
+		}
+		f.text = stored
 	}
-	f.text = stored
 	if t, _ := c.s.headerAt(c.ref); t != nil {
 		return invalid("xlsx.table-header", "a table header cannot hold a formula")
 	}
 	fill := Range{anchor, anchor}
-	if f.kind == ArrayFormula {
+	if f.kind == ArrayFormula || f.kind == DataTableFormula {
 		fill, _ = ParseRange(f.ref)
 		if err := c.s.Load(); err != nil {
 			return err
@@ -668,7 +676,7 @@ func (c Cell) setFormula(f formula, anchor Ref) error {
 	c.setValue(r, i, kEmpty, 0)
 	r.setFormula(i, c.s.data.intern(f))
 	c.s.wb.formulasChanged()
-	if f.kind == ArrayFormula {
+	if f.kind == ArrayFormula || f.kind == DataTableFormula {
 		c.s.data.arrays = append(c.s.data.arrays, fill)
 		// The other cells of the range hold results only.
 		for row := fill.From.Row; row <= fill.To.Row; row++ {

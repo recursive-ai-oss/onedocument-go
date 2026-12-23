@@ -124,6 +124,7 @@ func (s *scenario) value(at nodeKey, values ...calc.Value) calc.Value {
 // fillDataTables computes the data tables (ECMA-376 Part 1, 18.3.1.40) and
 // returns the cells whose values changed.
 func (r *run) fillDataTables() (changed []nodeKey, err error) {
+	r.report.DataTableCells = 0
 	for _, t := range r.st.dataTables {
 		s := r.sheets[t.sheet]
 		key := func(row, col int) nodeKey { return nodeKey{t.sheet, int32(row), uint16(col)} }
@@ -151,6 +152,7 @@ func (r *run) fillDataTables() (changed []nodeKey, err error) {
 				if v.IsBlank() {
 					v = calc.NumberValue(0)
 				}
+				r.report.DataTableCells++
 				if r.write(s, Ref{row, col}, v) {
 					changed = append(changed, key(row, col))
 				}

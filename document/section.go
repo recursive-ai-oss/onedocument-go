@@ -85,6 +85,11 @@ type PageSetup struct {
 	// format such as "decimal" or "lowerRoman".
 	PageNumberStart  Opt[int]
 	PageNumberFormat string
+	// ChapterStyle, when 1 to 9, puts the number of the last heading of that
+	// level before the page number, separated as ChapterSeparator says:
+	// "hyphen", "period", "colon", "emDash" or "enDash".
+	ChapterStyle     int
+	ChapterSeparator string
 
 	// HasGrid reports a section with a document grid. GridType is "default",
 	// "lines", "linesAndChars" or "snapToChars", LinePitch the distance
@@ -170,7 +175,7 @@ func (s *Section) Blocks() iter.Seq[Block] {
 
 // Setup returns the page setup of the section.
 func (s *Section) Setup() PageSetup {
-	p := PageSetup{Width: 12240, Height: 15840, Columns: 1, ColumnSpace: 720, VerticalAlign: "top", PageNumberFormat: "decimal",
+	p := PageSetup{Width: 12240, Height: 15840, Columns: 1, ColumnSpace: 720, VerticalAlign: "top", PageNumberFormat: "decimal", ChapterSeparator: "hyphen",
 		TextDirection: "lrTb", GridType: "default",
 		Margins: PageMargins{Top: 1440, Right: 1440, Bottom: 1440, Left: 1440, Header: 720, Footer: 720}}
 	for c := range kids(s.sect) {
@@ -235,6 +240,12 @@ func (s *Section) Setup() PageSetup {
 			}
 			if f, ok := attr(c, "fmt"); ok {
 				p.PageNumberFormat = f
+			}
+			if n, ok := intAttr(c, "chapStyle"); ok && n >= 1 && n <= 9 {
+				p.ChapterStyle = n
+			}
+			if v, ok := attr(c, "chapSep"); ok {
+				p.ChapterSeparator = v
 			}
 		case "docGrid":
 			p.HasGrid = true
@@ -307,7 +318,8 @@ func (s *Section) SetMargins(m PageMargins) error {
 // SetType sets where the section starts.
 func (s *Section) SetType(t SectionType) error { return s.set("type", "val", t.String()) }
 
-// SetColumns sets columns of equal width.
+// SetColumns sets columns of equal width. A line between columns stays; see
+// [Section.SetColumnSeparator].
 func (s *Section) SetColumns(n int, space Twips) error {
 	if n < 1 || n > 45 || space < 0 {
 		return invalid("docx.columns", "a section has 1 to 45 columns")
@@ -316,7 +328,47 @@ func (s *Section) SetColumns(n int, space Twips) error {
 	if err != nil {
 		return err
 	}
-	return replaceChild(sect, sectPrOrder, "cols", writer(sect).el("cols", "", "num", itoa(n), "space", itoa(int(space))))
+	a := []string{"num", itoa(n), "space", itoa(int(space))}
+	if v, ok := attr(sect.Child(nsW, "cols"), "sep"); ok {
+		a = append(a, "sep", v)
+	}
+	return replaceChild(sect, sectPrOrder, "cols", writer(sect).el("cols", "", a...))
+}
+
+// SetColumnSeparator draws or removes the line between the columns.
+func (s *Section) SetColumnSeparator(on bool) error {
+	if on {
+		return s.set("cols", "sep", "1")
+	}
+	if n := s.sect.Child(nsW, "cols"); !n.IsZero() {
+		n.RemoveAttr(nsW, "sep")
+	}
+	return nil
+}
+
+// SetChapterNumbering puts the number of the last heading of a level, 1 to 9,
+// before the page numbers; 0 removes it. The separator is "hyphen" (also for
+// ""), "period", "colon", "emDash" or "enDash". The headings need a numbered
+// list for Word to have a number to show.
+func (s *Section) SetChapterNumbering(level int, separator string) error {
+	switch separator {
+	case "":
+		separator = "hyphen"
+	case "hyphen", "period", "colon", "emDash", "enDash":
+	default:
+		return invalid("docx.page-number", "not a chapter separator")
+	}
+	if level < 0 || level > 9 {
+		return invalid("docx.page-number", "headings have levels 1 to 9")
+	}
+	if level == 0 {
+		if n := s.sect.Child(nsW, "pgNumType"); !n.IsZero() {
+			n.RemoveAttr(nsW, "chapStyle")
+			n.RemoveAttr(nsW, "chapSep")
+		}
+		return nil
+	}
+	return s.set("pgNumType", "chapStyle", itoa(level), "chapSep", separator)
 }
 
 // SetPageNumberStart restarts page numbering at n.

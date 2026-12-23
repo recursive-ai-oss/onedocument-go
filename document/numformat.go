@@ -361,6 +361,14 @@ func customFormat(n int, pattern string) string {
 	return s
 }
 
+// FormatListNumber writes n as a list label or page number does in the number
+// format, a value of ST_NumberFormat such as "decimal", "lowerRoman" or
+// "cardinalText" (ECMA-376 Part 1, 17.18.59). A format that is not known, and
+// a number the format cannot show, give decimal; "none" and numbers past the
+// limits where Word writes nothing give the empty string. The words of
+// cardinalText and ordinalText are English.
+func FormatListNumber(format string, n int) string { return formatNumber(n, format) }
+
 // formatNumber writes n in a number format. A format that is not known, and
 // most values a format cannot show, give decimal; past the limits where Word
 // writes nothing the result is empty. The words of cardinalText and

@@ -17,6 +17,7 @@ type searchConfig struct {
 	author     string
 	tracked    bool
 	track      []TrackOption
+	format     *RunProperties
 }
 
 type searchOption func(*searchConfig)
@@ -45,6 +46,33 @@ func SearchFieldCodes() SearchOption {
 // by author. It has no effect on [Document.Find].
 func ReplaceTracked(author string, options ...TrackOption) SearchOption {
 	return searchOption(func(c *searchConfig) { c.author, c.tracked, c.track = author, true, options })
+}
+
+// ReplaceFormat gives every replacement the properties set in props, over the
+// formatting of the text it replaces. A tracked replacement needs no record of
+// it: it is part of the insertion. It has no effect on [Document.Find] or on
+// replacements in field codes.
+func ReplaceFormat(props RunProperties) SearchOption {
+	return searchOption(func(c *searchConfig) { c.format = &props })
+}
+
+// formatRange applies props to the runs of n characters from offset.
+func formatRange(p Paragraph, offset, n int, props RunProperties) error {
+	if n == 0 {
+		return nil
+	}
+	list, err := cutOut(p, offset, n)
+	if err != nil {
+		return err
+	}
+	for _, u := range list {
+		if !u.math && !movedAway(u.node, p.node) {
+			if err := (Run{p, u.node}).SetFormat(props); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // searchText is the current text of a paragraph, and for each of its runes the
@@ -254,6 +282,9 @@ func (d *Document) Replace(q textops.Query, with string, opts ...SearchOption) (
 				err = tracker.ReplaceText(p, from, to-from, repl)
 			} else {
 				err = replaceRuns(p, from, to-from, repl)
+			}
+			if err == nil && c.format != nil {
+				err = formatRange(p, from, utf8.RuneCountInString(repl), *c.format)
 			}
 			if err != nil {
 				failed[i] = true

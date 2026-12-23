@@ -105,6 +105,13 @@ func (s Severity) String() string {
 type RuleInfo struct {
 	Rule     Rule
 	Severity Severity
+	// Name is a short title of the rule and Description a sentence on what it
+	// asks for, both in English.
+	Name, Description string
+	// OfficeRule is the name of the rule in Microsoft's list of the
+	// Accessibility Checker's rules that this one checks; "" for a check that
+	// list does not name.
+	OfficeRule string
 	// Kinds are the kinds of file the rule applies to.
 	Kinds []format.Kind
 }
@@ -155,7 +162,8 @@ var catalog = []struct {
 func Rules() []RuleInfo {
 	out := make([]RuleInfo, len(catalog))
 	for i, r := range catalog {
-		out[i] = RuleInfo{Rule: r.rule, Severity: r.severity}
+		d := described[r.rule]
+		out[i] = RuleInfo{Rule: r.rule, Severity: r.severity, Name: d.name, Description: d.description, OfficeRule: d.office}
 		for j, k := range []format.Kind{format.Word, format.Spreadsheet, format.Presentation} {
 			if r.kinds&(1<<j) != 0 {
 				out[i].Kinds = append(out[i].Kinds, k)

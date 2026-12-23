@@ -1,6 +1,9 @@
 package calc
 
-import "strings"
+import (
+	"context"
+	"strings"
+)
 
 // Criteria are the conditions of COUNTIF, SUMIFS and their relatives, and of
 // the cells of a database function's criteria range: a value to look for, or
@@ -159,4 +162,42 @@ func (cr *criterion) equals(c *Call, v Value) bool {
 		return v.kind == KindBlank || v.kind == KindText && v.str == ""
 	}
 	return v.kind == KindText && matchWildcard(c, cr.want.str, v.str)
+}
+
+// Criteria is a condition as the criteria arguments of COUNTIF, SUMIFS and
+// their relatives write it: a value to look for, or text such as ">=10",
+// "<>north" or "b?k*". Make one with [ParseCriteria]; it is safe for concurrent
+// use. The zero Criteria matches nothing.
+type Criteria struct {
+	e  *Evaluator
+	cr criterion
+}
+
+// ParseCriteria reads a condition. A value that is not text is looked for as
+// it is, and a blank counts as 0. The options say how numbers and dates
+// written in the text are read, as for [NewEvaluator]: [Clock], [Date1904] and
+// [WithLocale].
+func ParseCriteria(v Value, opts ...EvalOption) Criteria {
+	e := NewEvaluator(nil, opts...)
+	c := &Call{e: e, ctx: context.Background()}
+	return Criteria{e: e, cr: c.criterion(v)}
+}
+
+// Matches reports whether a cell of this value satisfies the condition. A
+// wildcard pattern that would take more work than [DefaultMaxSteps] on a text
+// does not match it.
+func (k Criteria) Matches(v Value) (matched bool) {
+	if k.e == nil {
+		return false
+	}
+	c := &Call{e: k.e, ctx: context.Background()}
+	defer func() {
+		if r := recover(); r != nil {
+			if _, ok := r.(abort); !ok {
+				panic(r)
+			}
+			matched = false
+		}
+	}()
+	return k.cr.matches(c, v)
 }

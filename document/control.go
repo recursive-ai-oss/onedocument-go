@@ -370,6 +370,93 @@ func (c *ContentControl) setProperty(local, value string) error {
 	return replaceChild(pr, sdtPrOrder, local, fragment)
 }
 
+// MultiLine reports a plain text control that accepts line breaks.
+func (c *ContentControl) MultiLine() bool {
+	v, ok := anyAttr(c.prChild("text"), "multiLine")
+	return ok && onOff(v)
+}
+
+// SetMultiLine says whether a plain text control accepts line breaks. It fails
+// with [diag.ErrInvalid] for a control of another kind.
+func (c *ContentControl) SetMultiLine(on bool) error {
+	n := c.prChild("text")
+	if n.IsZero() || c.Type() != PlainTextControl {
+		return invalid("docx.control", "only a plain text control has lines")
+	}
+	if !on {
+		n.RemoveAttr(nsW, "multiLine")
+		return nil
+	}
+	return setW(n, "multiLine", "1")
+}
+
+// Temporary reports a control that goes away, leaving its content, when the
+// content is first edited.
+func (c *ContentControl) Temporary() bool { return onChild(c.pr(), "temporary") }
+
+// SetTemporary says whether the control goes away when its content is first
+// edited.
+func (c *ContentControl) SetTemporary(on bool) error {
+	pr, err := c.ensurePr()
+	if err != nil {
+		return err
+	}
+	fragment := ""
+	if on {
+		fragment = writer(pr).el("temporary", "")
+	}
+	return replaceChild(pr, sdtPrOrder, "temporary", fragment)
+}
+
+// PlaceholderDocPart returns the name of the glossary entry shown while the
+// control is empty, "" if it names none.
+func (c *ContentControl) PlaceholderDocPart() string {
+	v, _ := childVal(c.pr().Child(nsW, "placeholder"), "docPart")
+	return v
+}
+
+// SetPlaceholderDocPart names the glossary entry to show while the control is
+// empty; "" removes the name. The entry itself is not made.
+func (c *ContentControl) SetPlaceholderDocPart(name string) error {
+	pr, err := c.ensurePr()
+	if err != nil {
+		return err
+	}
+	fragment := ""
+	if name != "" {
+		w := writer(pr)
+		fragment = w.el("placeholder", w.el("docPart", "", "val", name))
+	}
+	return replaceChild(pr, sdtPrOrder, "placeholder", fragment)
+}
+
+// Gallery returns the building block gallery and category a building block
+// control offers, such as "Quick Parts" and "General"; either may be "". ok is
+// false for a control of another kind.
+func (c *ContentControl) Gallery() (gallery, category string, ok bool) {
+	n := c.prChild("docPartObj")
+	if n.IsZero() {
+		n = c.prChild("docPartList")
+	}
+	if n.IsZero() {
+		return "", "", false
+	}
+	gallery, _ = childVal(n, "docPartGallery")
+	category, _ = childVal(n, "docPartCategory")
+	return gallery, category, true
+}
+
+// LastValue returns the value of the item a drop-down list or combo box last
+// recorded, and whether it records one.
+func (c *ContentControl) LastValue() (string, bool) {
+	for _, local := range []string{"dropDownList", "comboBox"} {
+		if v, ok := anyAttr(c.prChild(local), "lastValue"); ok {
+			return v, true
+		}
+	}
+	return "", false
+}
+
 // SetBinding ties the control to a value of a data part, replacing any binding.
 // The content is not changed; see [Document.RefreshControls].
 func (c *ContentControl) SetBinding(b Binding) error {

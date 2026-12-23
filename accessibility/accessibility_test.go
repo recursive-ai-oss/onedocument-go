@@ -263,3 +263,11 @@ func TestBackdropAndUntouchedParts(t *testing.T) {
 		}
 	}
 }
+
+func TestEveryRuleIsDescribed(t *testing.T) {
+	for _, r := range Rules() {
+		if r.Name == "" || r.Description == "" {
+			t.Errorf("%s is not described", r.Rule)
+		}
+	}
+}

@@ -19,6 +19,9 @@ const (
 
 // BindReport says what [Document.BindControls] could not do.
 type BindReport struct {
+	// Updated is the number of bound controls given a value of the data, and
+	// SectionItems the number of items the bound repeating sections then hold.
+	Updated, SectionItems int
 	// Defects have codes beginning "binding.".
 	Defects []diag.Defect
 }
@@ -181,6 +184,7 @@ func (d *Document) BindControls(data any) (*BindReport, error) {
 		write, err := c.display(text)
 		switch err {
 		case nil:
+			report.Updated++
 			err = b.push(c, write, true)
 		case errValueNotListed:
 			report.add(c, "binding.value-not-in-list", diag.Repaired, "the list has no item "+text)
@@ -340,6 +344,7 @@ func (d *Document) expandSections(data *binddata.Value) (*BindReport, error) {
 				}
 			}
 		}
+		report.SectionItems += len(items)
 		for i, item := range items {
 			if err := reindex(item, steps, i+1); err != nil {
 				return nil, err

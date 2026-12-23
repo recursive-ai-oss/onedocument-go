@@ -47,8 +47,46 @@ type MergeOptions struct {
 	SourceStart, SourceCount int
 }
 
-// MergeReport says what [Document.Insert] could not carry over.
+// MergeResolution is one thing the two documents both had, or one the
+// destination did not have yet, and what was done about it.
+type MergeResolution struct {
+	// Code is "merge.style-conflict", "merge.list-continued",
+	// "merge.list-restarted", "merge.bookmark-renamed" or
+	// "merge.revision-author".
+	Code string
+	// Item is the style's name, the source's list id, the bookmark's name in
+	// the source or the author.
+	Item string
+	// Resolution is "kept destination", "used source" or "kept both" for a
+	// style, the destination's list id for a list, the new name of a bookmark
+	// and "added" for an author.
+	Resolution string
+}
+
+// MergeCounts says how much [Document.Insert] copied.
+type MergeCounts struct {
+	// Styles counts the styles added or replaced, Lists the list definitions
+	// added.
+	Styles, Lists int
+	// Sections counts the section breaks and section setups copied, Headers and
+	// Footers the header and footer parts.
+	Sections, Headers, Footers    int
+	Footnotes, Endnotes, Comments int
+	// Revisions counts the tracked changes and ranges copied.
+	Revisions int
+	// Images counts the pictures and media copied, Parts the other parts, and
+	// SharedImages those the destination already had, which are stored once.
+	Images, Parts, SharedImages int
+	// ExternalLinks counts the links to things outside the package.
+	ExternalLinks int
+}
+
+// MergeReport says what [Document.Insert] did and could not carry over.
 type MergeReport struct {
+	// Resolutions lists what collided and how it was settled, styles first,
+	// then lists, bookmarks and authors, and Copied what was copied.
+	Resolutions []MergeResolution
+	Copied      MergeCounts
 	// Problems lists what was missing or broken in the source and was left
 	// out. Codes start with "merge.".
 	Problems []diag.Defect
@@ -76,6 +114,11 @@ type merger struct {
 	// pendingStyles writes the copied styles once lists have their ids.
 	pendingStyles func() error
 	rename        map[string]string // source bookmark name to its new one
+	authors       map[string]bool   // of the destination's tracked changes
+}
+
+func (m *merger) resolve(code, item, resolution string) {
+	m.report.Resolutions = append(m.report.Resolutions, MergeResolution{"merge." + code, item, resolution})
 }
 
 func (m *merger) problem(code, part, msg string) {
@@ -126,7 +169,8 @@ func (d *Document) Insert(src *Document, at int, opts MergeOptions) (MergeReport
 	}
 	m := &merger{dst: d, src: source, opts: opts, report: &report, seen: map[string]bool{},
 		styles: map[string]string{}, nums: map[string]string{}, parts: map[*opc.Part]*opc.Part{},
-		nextID: map[string]int{}, ids: map[[2]string]string{}, names: map[string]bool{}, rename: map[string]string{}}
+		nextID: map[string]int{}, ids: map[[2]string]string{}, names: map[string]bool{}, rename: map[string]string{},
+		authors: map[string]bool{}}
 	err = m.run(at)
 	report.Losses = m.losses.Losses()
 	return report, err
@@ -287,6 +331,21 @@ func (m *merger) run(at int) error {
 			}
 		}
 	}
+	for _, r := range roots[:len(blocks)] {
+		if r.node.IsZero() {
+			continue
+		}
+		for n := range r.node.Descendants() {
+			if isW(n, "sectPr") && isW(n.Parent(), "pPr") {
+				m.report.Copied.Sections++
+			}
+		}
+	}
+	if keep && !lastSect.IsZero() {
+		m.report.Copied.Sections++
+	}
+	m.report.Copied.Footnotes, m.report.Copied.Endnotes = len(notes["footnotes"]), len(notes["endnotes"])
+	m.report.Copied.Comments = len(notes["comments"])
 	return m.putNotes(notes, dstRoot)
 }
 
@@ -304,6 +363,9 @@ func (m *merger) scanDestination() error {
 		done[s.part] = true
 		for n := range m.dst.root(s.part, "").Descendants() {
 			if family, attr := idOf(n); family != "" {
+				if family == "revision" {
+					m.authors[attrS(n, "author")] = true
+				}
 				v, _ := n.Attr(attr, idName(family))
 				if i, err := strconv.Atoi(v); err == nil && i >= m.nextID[family] {
 					m.nextID[family] = i + 1
@@ -369,11 +431,20 @@ func (m *merger) rewrite(root markup.Node) error {
 			id, ok := m.ids[k]
 			// Every drawing and control needs an id of its own.
 			if !ok || family == "drawing" || family == "control" {
+				if family == "revision" {
+					m.report.Copied.Revisions++
+				}
 				id = strconv.Itoa(max(m.nextID[family], 1))
 				m.nextID[family] = max(m.nextID[family], 1) + 1
 				m.ids[k] = id
 			}
 			err = n.SetAttr(space, idName(family), id)
+		}
+		if family, _ := idOf(n); family == "revision" {
+			if a := attrS(n, "author"); a != "" && !m.authors[a] {
+				m.authors[a] = true
+				m.resolve("revision-author", a, "added")
+			}
 		}
 		switch wName(n) {
 		case "pStyle", "rStyle", "tblStyle", "basedOn", "next", "link", "numStyleLink", "styleLink":
@@ -455,6 +526,7 @@ func (m *merger) renameBookmarks(roots []mergeRoot) {
 				to := name + "_" + strconv.Itoa(i)
 				if !m.names[to] {
 					m.names[to], m.rename[name] = true, to
+					m.resolve("bookmark-renamed", name, to)
 					break
 				}
 			}
@@ -672,6 +744,7 @@ func (m *merger) relate(r mergeRoot) error {
 			case rel.External:
 				rel.ID = ""
 				id = to.Set(rel).ID
+				m.report.Copied.ExternalLinks++
 			case from.Part(rel) == nil:
 				m.problem("part-missing", r.from.Name(), "content whose part is missing was left out")
 			default:
@@ -770,6 +843,7 @@ func (m *merger) copyPart(first *opc.Part) (*opc.Part, error) {
 		key := contentKey(p.ContentType(), data)
 		if c := m.media[key]; c != nil && isMedia(p.ContentType()) {
 			m.parts[p] = c
+			m.report.Copied.SharedImages++
 			return c, nil
 		}
 		c, err := m.dst.pkg.Add(freeName(m.dst.pkg, p.Name()), p.ContentType(), bytes.Clone(data))
@@ -777,6 +851,16 @@ func (m *merger) copyPart(first *opc.Part) (*opc.Part, error) {
 			return nil, err
 		}
 		m.parts[p] = c
+		switch t := p.ContentType(); {
+		case isMedia(t):
+			m.report.Copied.Images++
+		case strings.HasSuffix(t, ".header+xml"):
+			m.report.Copied.Headers++
+		case strings.HasSuffix(t, ".footer+xml"):
+			m.report.Copied.Footers++
+		default:
+			m.report.Copied.Parts++
+		}
 		if isMedia(p.ContentType()) {
 			m.media[key] = c
 		} else {

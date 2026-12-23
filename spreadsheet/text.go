@@ -36,6 +36,24 @@ func (c Cell) DisplayText() string {
 	return ""
 }
 
+// FormattedText is [Cell.DisplayText] under the options of a caller: the room
+// General has in a column of another width, the width past which a number
+// shows as # characters, or a locale. The date system is the workbook's. When
+// the result's status is not [numfmt.OK] the value cannot be shown and the text
+// is a run of # characters. Booleans and errors read as in DisplayText.
+func (c Cell) FormattedText(o numfmt.Options) (string, numfmt.Result) {
+	v := c.Value()
+	switch v.Type {
+	case Number:
+		o.DateSystem = c.s.wb.dates
+		return c.format().FormatNumber(v.Number, o)
+	case String:
+		o.DateSystem = c.s.wb.dates
+		return c.format().FormatText(v.Text, o)
+	}
+	return c.DisplayText(), numfmt.Result{}
+}
+
 // String returns [Cell.DisplayText].
 func (c Cell) String() string { return c.DisplayText() }
 

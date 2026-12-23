@@ -30,6 +30,18 @@ type Recalculation struct {
 	// Unsettled reports that iterative calculation ran out of iterations, or
 	// that spilled results kept moving.
 	Unsettled bool
+	// SpillErrors is how many of the formulas computed had no room to spill
+	// and show #SPILL!.
+	SpillErrors int
+	// DataTableCells is the number of data table results computed.
+	DataTableCells int
+	// IteratedCells is the number of formulas on circular references computed
+	// by iteration, and IterationRounds the most rounds one circle took.
+	IteratedCells, IterationRounds int
+	// ExternalResolved counts the linked workbooks read from those
+	// [WithExternalWorkbooks] supplied, and ExternalMissing those for which
+	// the values stored in the file were used.
+	ExternalResolved, ExternalMissing int
 }
 
 type calcConfig struct {
@@ -200,9 +212,22 @@ func (w *Workbook) RecalculateContext(ctx context.Context, opts ...CalcOption) (
 		return r.report, err
 	}
 	st.reset, st.rebuild, st.changed = false, false, nil
-	for _, done := range r.done {
+	for i, done := range r.done {
 		if done {
 			r.report.Evaluated++
+			if st.blocked[st.nodes[i].key()] {
+				r.report.SpillErrors++
+			}
+		}
+	}
+	r.report.IteratedCells = len(r.iterated)
+	for _, l := range r.links.links {
+		switch {
+		case l.Target == "":
+		case l.live != nil:
+			r.report.ExternalResolved++
+		default:
+			r.report.ExternalMissing++
 		}
 	}
 	r.writeLinkCaches()
@@ -544,7 +569,14 @@ func (r *run) circle(w *worker, members []int32, store func(int32, *evaluation))
 		}
 		return nil
 	}
-	for range r.settings.IterateCount {
+	if r.iterated == nil {
+		r.iterated = map[int32]bool{}
+	}
+	for _, m := range members {
+		r.iterated[m] = true
+	}
+	for round := range r.settings.IterateCount {
+		r.report.IterationRounds = max(r.report.IterationRounds, round+1)
 		if err := r.ctx.Err(); err != nil {
 			return err
 		}

@@ -148,6 +148,31 @@ type PageSetup struct {
 	PrintHeadings      bool
 	CenterHorizontally bool
 	CenterVertically   bool
+	// OverThenDown prints the pages across before down; the zero value goes
+	// down first.
+	OverThenDown bool
+	// BlackAndWhite prints without colours, Draft without graphics.
+	BlackAndWhite, Draft bool
+	// Errors says how error values print: "" or "displayed" as they are,
+	// "blank", "dash" or "NA" (ECMA-376 Part 1, 18.18.60).
+	Errors string
+	// Comments says where comments print: "" or "none" nowhere,
+	// "asDisplayed" or "atEnd".
+	Comments string
+	// UseFirstPageNumber numbers the pages from FirstPageNumber; without it
+	// the application chooses.
+	UseFirstPageNumber bool
+	FirstPageNumber    int
+	// DifferentFirst uses FirstHeader and FirstFooter on the first page,
+	// DifferentOddEven uses EvenHeader and EvenFooter on even pages; Header and
+	// Footer are then those of the other pages.
+	DifferentFirst, DifferentOddEven bool
+	FirstHeader, FirstFooter         string
+	EvenHeader, EvenFooter           string
+	// NoScaleWithDocument keeps headers and footers at full size when the sheet
+	// is scaled, and NoAlignWithMargins lets them stand apart from the side
+	// margins. The zero values are Excel's: they scale and align.
+	NoScaleWithDocument, NoAlignWithMargins bool
 	// RowBreaks and ColumnBreaks are the manual page breaks: the rows and
 	// columns after which a new page starts.
 	RowBreaks, ColumnBreaks []int
@@ -167,12 +192,39 @@ func (s *Sheet) PageSetup() PageSetup {
 		PrintGridLines: attrBool(options, "gridLines", false), PrintHeadings: attrBool(options, "headings", false),
 		CenterHorizontally: attrBool(options, "horizontalCentered", false),
 		CenterVertically:   attrBool(options, "verticalCentered", false)}
+	p.OverThenDown = attr(setup, "pageOrder") == "overThenDown"
+	p.BlackAndWhite, p.Draft = attrBool(setup, "blackAndWhite", false), attrBool(setup, "draft", false)
+	p.Errors, p.Comments = attr(setup, "errors"), attr(setup, "cellComments")
+	p.UseFirstPageNumber = attrBool(setup, "useFirstPageNumber", false)
+	first := 0
+	if p.UseFirstPageNumber {
+		first = 1
+	}
+	p.FirstPageNumber = attrInt(setup, "firstPageNumber", first)
+	p.DifferentFirst, p.DifferentOddEven = attrBool(hf, "differentFirst", false), attrBool(hf, "differentOddEven", false)
+	p.NoScaleWithDocument = !attrBool(hf, "scaleWithDoc", true)
+	p.NoAlignWithMargins = !attrBool(hf, "alignWithMargins", true)
+	for _, part := range p.headerParts()[2:] {
+		*part.text = textOf(hf.Child(nsMain, part.name))
+	}
 	if m := root.Child(nsMain, "pageMargins"); !m.IsZero() {
 		p.Margins = &PageMargins{attrFloat(m, "left", 0), attrFloat(m, "right", 0), attrFloat(m, "top", 0),
 			attrFloat(m, "bottom", 0), attrFloat(m, "header", 0), attrFloat(m, "footer", 0)}
 	}
 	p.RowBreaks, p.ColumnBreaks = pageBreaks(root, "rowBreaks"), pageBreaks(root, "colBreaks")
 	return p
+}
+
+type headerPart struct {
+	name string
+	text *string
+}
+
+// headerParts lists the headers and footers in the order of the schema
+// (ECMA-376 Part 1, 18.3.1.46).
+func (p *PageSetup) headerParts() []headerPart {
+	return []headerPart{{"oddHeader", &p.Header}, {"oddFooter", &p.Footer}, {"evenHeader", &p.EvenHeader},
+		{"evenFooter", &p.EvenFooter}, {"firstHeader", &p.FirstHeader}, {"firstFooter", &p.FirstFooter}}
 }
 
 func pageBreaks(root markup.Node, list string) []int {
@@ -212,6 +264,19 @@ func (s *Sheet) setPageBreaks(name string, at []int, limit, last int) error {
 // SetPageSetup changes how the sheet is printed. Settings this type does not
 // have stay.
 func (s *Sheet) SetPageSetup(p PageSetup) error {
+	switch p.Errors {
+	case "", "displayed", "blank", "dash", "NA":
+	default:
+		return invalid("xlsx.page-setup", "not a way to print errors")
+	}
+	switch p.Comments {
+	case "", "none", "asDisplayed", "atEnd":
+	default:
+		return invalid("xlsx.page-setup", "not a place to print comments")
+	}
+	if p.FirstPageNumber < 0 {
+		return invalid("xlsx.page-setup", "a page number cannot be negative")
+	}
 	if err := s.Load(); err != nil {
 		return err
 	}
@@ -263,6 +328,13 @@ func (s *Sheet) SetPageSetup(p PageSetup) error {
 	set(setup, "scale", p.ScalePercent != 0, strconv.Itoa(p.ScalePercent))
 	set(setup, "fitToWidth", p.FitToPage, strconv.Itoa(p.FitToWidth))
 	set(setup, "fitToHeight", p.FitToPage, strconv.Itoa(p.FitToHeight))
+	set(setup, "pageOrder", p.OverThenDown, "overThenDown")
+	set(setup, "blackAndWhite", p.BlackAndWhite, "1")
+	set(setup, "draft", p.Draft, "1")
+	setAttr(setup, "errors", p.Errors)
+	setAttr(setup, "cellComments", p.Comments)
+	set(setup, "useFirstPageNumber", p.UseFirstPageNumber, "1")
+	set(setup, "firstPageNumber", p.UseFirstPageNumber || p.FirstPageNumber != 0, strconv.Itoa(p.FirstPageNumber))
 	setAttr(setup, "orientation", p.Orientation)
 	if p.FitToPage || !root.Child(nsMain, "sheetPr").IsZero() {
 		pr, err := ensure(root, worksheetOrder, "sheetPr")
@@ -276,15 +348,28 @@ func (s *Sheet) SetPageSetup(p PageSetup) error {
 		set(fit, "fitToPage", p.FitToPage, "1")
 	}
 	hf := root.Child(nsMain, "headerFooter")
-	if p.Header != "" || p.Footer != "" || !hf.IsZero() {
+	parts := p.headerParts()
+	wanted := p.DifferentFirst || p.DifferentOddEven || p.NoScaleWithDocument || p.NoAlignWithMargins ||
+		slices.ContainsFunc(parts, func(h headerPart) bool { return *h.text != "" })
+	if wanted || !hf.IsZero() {
 		if hf, err = ensure(root, worksheetOrder, "headerFooter"); err != nil {
 			return err
 		}
-		order := []string{"oddHeader", "oddFooter", "evenHeader", "evenFooter", "firstHeader", "firstFooter"}
-		for _, part := range []struct{ name, text string }{{"oddHeader", p.Header}, {"oddFooter", p.Footer}} {
+		set(hf, "differentOddEven", p.DifferentOddEven, "1")
+		set(hf, "differentFirst", p.DifferentFirst, "1")
+		set(hf, "scaleWithDoc", p.NoScaleWithDocument, "0")
+		set(hf, "alignWithMargins", p.NoAlignWithMargins, "0")
+		var order []string
+		for _, part := range parts {
+			order = append(order, part.name)
+		}
+		for _, part := range parts {
+			if textOf(hf.Child(nsMain, part.name)) == *part.text {
+				continue
+			}
 			removeChild(hf, part.name)
-			if part.text != "" {
-				if _, err := insert(hf, order, textElem(part.name, part.text)); err != nil {
+			if *part.text != "" {
+				if _, err := insert(hf, order, textElem(part.name, *part.text)); err != nil {
 					return err
 				}
 			}
@@ -492,6 +577,10 @@ func (w *Workbook) Protect(password string) error {
 	if password != "" {
 		hashAttrs(e, "workbook", password, "")
 	}
+	w.keepRevisionsPassword(e)
+	if attrBool(w.book.root().Child(nsMain, "workbookProtection"), "lockRevision", false) {
+		e.set("lockRevision", "1")
+	}
 	w.key = nil
 	e.set("lockStructure", "1")
 	if _, err := replaceChild(w.book.root(), workbookOrder, e); err != nil {
@@ -515,6 +604,10 @@ type WorkbookProtection struct {
 	// LockWindows its windows from being moved or resized.
 	LockStructure, LockWindows bool
 	HasPassword                bool
+	// LockRevision keeps change tracking of a shared workbook on.
+	// HasRevisionsPassword says that turning it off asks for a password; see
+	// [Workbook.CheckRevisionsPassword].
+	LockRevision, HasRevisionsPassword bool
 }
 
 // Protection returns the protection of the workbook, and whether it has any.
@@ -525,8 +618,10 @@ func (w *Workbook) Protection() (WorkbookProtection, bool) {
 	}
 	_, key := w.PasswordKey()
 	return WorkbookProtection{LockStructure: attrBool(n, "lockStructure", false),
-		LockWindows: attrBool(n, "lockWindows", false),
-		HasPassword: key || attr(n, "workbookHashValue") != "" || attr(n, "workbookPassword") != ""}, true
+		LockWindows:          attrBool(n, "lockWindows", false),
+		HasPassword:          key || attr(n, "workbookHashValue") != "" || attr(n, "workbookPassword") != "",
+		LockRevision:         attrBool(n, "lockRevision", false),
+		HasRevisionsPassword: attr(n, "revisionsHashValue") != "" || attr(n, "revisionsPassword") != ""}, true
 }
 
 // Protected reports whether the structure of the workbook is locked.

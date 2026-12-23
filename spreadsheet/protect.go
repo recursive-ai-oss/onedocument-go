@@ -67,7 +67,8 @@ func (s *Sheet) AddProtectedRange(name string, ranges []Range, password string, 
 }
 
 // SetProtection locks the structure and the windows of the workbook as p says,
-// with a password if it is not "". p.HasPassword is ignored.
+// with a password if it is not "". p.HasPassword and p.HasRevisionsPassword are
+// ignored; a revisions password the workbook has stays.
 func (w *Workbook) SetProtection(p WorkbookProtection, password string, opts ...officecrypt.Option) error {
 	w.key = nil
 	e := el("workbookProtection")
@@ -75,6 +76,10 @@ func (w *Workbook) SetProtection(p WorkbookProtection, password string, opts ...
 		if err := protectionHash(e, "workbook", password, "", opts); err != nil {
 			return err
 		}
+	}
+	w.keepRevisionsPassword(e)
+	if p.LockRevision {
+		e.set("lockRevision", "1")
 	}
 	if p.LockStructure {
 		e.set("lockStructure", "1")

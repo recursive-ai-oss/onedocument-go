@@ -135,6 +135,13 @@ func (m *merger) mapStyles(roots []mergeRoot) error {
 	for _, id := range used {
 		s := from.byID[id]
 		have, ok := to.byName[styleKeyOf(s)]
+		if ok && definitionOf(s, from) != definitionOf(have, to) {
+			name, _ := childVal(s, "name")
+			if name == "" {
+				name = id
+			}
+			m.resolve("style-conflict", name, [...]string{"kept destination", "used source", "kept both"}[min(m.opts.Styles, KeepBothStyles)])
+		}
 		switch {
 		case !ok:
 			n := free(id)
@@ -159,6 +166,7 @@ func (m *merger) mapStyles(roots []mergeRoot) error {
 			add = append(add, addition{source: s, id: n, name: name + " (" + strconv.Itoa(i) + ")"})
 		}
 	}
+	m.report.Copied.Styles = len(add)
 	m.pendingStyles = func() error {
 		for _, a := range add {
 			s := a.source
@@ -246,6 +254,7 @@ func (m *merger) mapNumbering(roots []mergeRoot) error {
 		}
 	}
 	abstracts := map[string]string{} // source abstractNumId to destination's
+	added := map[string]bool{}       // destination definitions this merge added
 	for _, id := range used {
 		num, abstract := findNum(numbering, id)
 		if num.IsZero() || abstract.IsZero() {
@@ -321,8 +330,17 @@ func (m *merger) mapNumbering(roots []mergeRoot) error {
 			if err != nil {
 				return err
 			}
-			abstracts[old] = match
+			abstracts[old], added[match] = match, true
 			copied, existing = true, ""
+			m.report.Copied.Lists++
+		}
+		if !copied && !added[match] {
+			switch {
+			case m.opts.RestartNumbering:
+				m.resolve("list-restarted", id, strconv.Itoa(nextNum))
+			case existing != "":
+				m.resolve("list-continued", id, existing)
+			}
 		}
 		if existing != "" && !m.opts.RestartNumbering {
 			m.nums[id] = existing

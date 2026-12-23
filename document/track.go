@@ -1,6 +1,7 @@
 package document
 
 import (
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -90,6 +91,17 @@ func (t *Tracker) stamp(extra ...string) []string {
 		a = append(a, "date", t.date)
 	}
 	return append(a, extra...)
+}
+
+// moveStamp is [Tracker.stamp] for the start of a move range, whose date the
+// schema requires (CT_MoveBookmark): changes without one are given the first
+// day of 1900, so that the clock stays unread.
+func (t *Tracker) moveStamp(name string) []string {
+	a := t.stamp("name", name)
+	if t.date == "" {
+		a = append(a, "date", "1900-01-01T00:00:00Z")
+	}
+	return a
 }
 
 // own reports whether n stands inside an insertion of the tracker's author.
@@ -492,7 +504,7 @@ func copyOf(list []unit) string {
 // name around the elements from first to last.
 func (t *Tracker) moveRange(family, name string, first, last markup.Node) error {
 	w := writer(first)
-	start := t.stamp("name", name)
+	start := t.moveStamp(name)
 	if _, err := first.InsertXMLBefore(w.el(family+"RangeStart", "", start...)); err != nil {
 		return err
 	}
@@ -500,12 +512,55 @@ func (t *Tracker) moveRange(family, name string, first, last markup.Node) error 
 	return err
 }
 
+// MoveOption configures [Tracker.MoveText] and [Tracker.MoveParagraph].
+type MoveOption interface{ applyMove(*moveConfig) }
+
+type moveConfig struct{ name string }
+
+type moveOption func(*moveConfig)
+
+func (o moveOption) applyMove(c *moveConfig) { o(c) }
+
+// WithMoveName names a move, the name that ties where the content went from to
+// where it went (ECMA-376 Part 1, 17.13.5.23). Without it the moves are named
+// "move" and a number. A name already in use is refused.
+func WithMoveName(name string) MoveOption {
+	return moveOption(func(c *moveConfig) { c.name = name })
+}
+
+// moveName is the name of the next move.
+func (t *Tracker) moveName(options []MoveOption) (string, error) {
+	var c moveConfig
+	for _, o := range options {
+		o.applyMove(&c)
+	}
+	if c.name == "" {
+		return "move" + itoa(t.next), nil
+	}
+	_, roots, err := t.d.revisionParts()
+	if err != nil {
+		return "", err
+	}
+	for _, root := range roots {
+		for n := range root.Descendants() {
+			if (isW(n, "moveFromRangeStart") || isW(n, "moveToRangeStart")) && attrS(n, "name") == c.name {
+				return "", invalid("docx.move", "there is a move of that name")
+			}
+		}
+	}
+	return c.name, nil
+}
+
 // MoveText moves length characters from offset to toOffset of another place,
 // which may be in the same paragraph but not inside what is moved. Offsets are
 // those before the move.
-func (t *Tracker) MoveText(from Paragraph, offset, length int, to Paragraph, toOffset int) error {
+func (t *Tracker) MoveText(from Paragraph, offset, length int, to Paragraph, toOffset int, options ...MoveOption) error {
 	if from == to && toOffset > offset && toOffset < offset+length {
 		return invalid("docx.move", "text cannot move into itself")
+	}
+	name, err := t.moveName(options)
+	if err != nil {
+		return err
 	}
 	list, err := cutOut(from, offset, length)
 	if err != nil || len(list) == 0 {
@@ -514,7 +569,6 @@ func (t *Tracker) MoveText(from Paragraph, offset, length int, to Paragraph, toO
 	if err := splitAt(to, toOffset); err != nil {
 		return err
 	}
-	name := "move" + itoa(t.next)
 	added, err := t.insert(to, toOffset, "moveTo", copyOf(list))
 	if err != nil {
 		return err
@@ -600,7 +654,7 @@ func (t *Tracker) DeleteParagraph(p Paragraph) error {
 }
 
 // MoveParagraph moves a paragraph to follow another.
-func (t *Tracker) MoveParagraph(p, after Paragraph) error {
+func (t *Tracker) MoveParagraph(p, after Paragraph, options ...MoveOption) error {
 	if p == after {
 		return invalid("docx.move", "a paragraph cannot follow itself")
 	}
@@ -609,7 +663,10 @@ func (t *Tracker) MoveParagraph(p, after Paragraph) error {
 	}
 	w := writer(p.node)
 	list := units(p)
-	name := "move" + itoa(t.next)
+	name, err := t.moveName(options)
+	if err != nil {
+		return err
+	}
 
 	n, err := after.node.InsertXMLAfter(w.el("p", copiedProperties(p)))
 	if err != nil {
@@ -626,7 +683,7 @@ func (t *Tracker) MoveParagraph(p, after Paragraph) error {
 	// The ranges open inside their paragraph and close after it, so that they
 	// cover its mark.
 	mark := func(p markup.Node, family string) error {
-		start := t.stamp("name", name)
+		start := t.moveStamp(name)
 		if _, err := p.FirstElement().InsertXMLAfter(w.el(family+"RangeStart", "", start...)); err != nil {
 			return err
 		}
@@ -669,6 +726,14 @@ func (t *Tracker) record(get func() markup.Node, change, inner string, edit func
 // FormatText applies every property that is set in props to length characters
 // from offset.
 func (t *Tracker) FormatText(p Paragraph, offset, length int, props RunProperties) error {
+	return t.FormatTextFunc(p, offset, length, func(r Run) error { return r.SetFormat(props) })
+}
+
+// FormatTextFunc records what edit does to the properties of the runs that
+// hold length characters from offset. edit is called once for each run, to
+// change its properties and nothing else, through [Run.SetFormat] or
+// [Run.Node].
+func (t *Tracker) FormatTextFunc(p Paragraph, offset, length int, edit func(Run) error) error {
 	list, err := cutOut(p, offset, length)
 	if err != nil {
 		return err
@@ -679,9 +744,9 @@ func (t *Tracker) FormatText(p Paragraph, offset, length int, props RunPropertie
 		}
 		r := Run{p, u.node}
 		if t.own(u.node) {
-			err = r.SetFormat(props)
+			err = edit(r)
 		} else {
-			err = t.record(r.rPr, "rPrChange", "rPr", func() error { return r.SetFormat(props) }, "ins", "del", "moveFrom", "moveTo")
+			err = t.record(r.rPr, "rPrChange", "rPr", func() error { return edit(r) }, "ins", "del", "moveFrom", "moveTo")
 		}
 		if err != nil {
 			return err
@@ -692,7 +757,13 @@ func (t *Tracker) FormatText(p Paragraph, offset, length int, props RunPropertie
 
 // FormatParagraph applies every property that is set in props to the paragraph.
 func (t *Tracker) FormatParagraph(p Paragraph, props ParagraphProperties) error {
-	return t.record(p.pPr, "pPrChange", "pPr", func() error { return p.SetFormat(props) }, "rPr", "sectPr")
+	return t.FormatParagraphFunc(p, func() error { return p.SetFormat(props) })
+}
+
+// FormatParagraphFunc records what edit does to the properties of the
+// paragraph.
+func (t *Tracker) FormatParagraphFunc(p Paragraph, edit func() error) error {
+	return t.record(p.pPr, "pPrChange", "pPr", edit, "rPr", "sectPr")
 }
 
 // FormatSection records what edit, which changes the section's properties
@@ -706,20 +777,94 @@ func (t *Tracker) FormatSection(s *Section, edit func() error) error {
 
 // FormatTable applies every property that is set in props to the table.
 func (t *Tracker) FormatTable(tbl Table, props TableProperties) error {
-	return t.record(func() markup.Node { return child(tbl.node, "tblPr") }, "tblPrChange", "tblPr",
-		func() error { return tbl.SetFormat(props) })
+	return t.FormatTableFunc(tbl, func() error { return tbl.SetFormat(props) })
+}
+
+// FormatTableFunc records what edit does to the properties of the table.
+func (t *Tracker) FormatTableFunc(tbl Table, edit func() error) error {
+	return t.record(func() markup.Node { return child(tbl.node, "tblPr") }, "tblPrChange", "tblPr", edit)
 }
 
 // FormatRow applies every property that is set in props to the row.
 func (t *Tracker) FormatRow(r Row, props RowProperties) error {
-	return t.record(func() markup.Node { return child(r.node, "trPr") }, "trPrChange", "trPr",
-		func() error { return r.SetFormat(props) }, "ins", "del")
+	return t.FormatRowFunc(r, func() error { return r.SetFormat(props) })
+}
+
+// FormatRowFunc records what edit does to the properties of the row.
+func (t *Tracker) FormatRowFunc(r Row, edit func() error) error {
+	return t.record(func() markup.Node { return child(r.node, "trPr") }, "trPrChange", "trPr", edit, "ins", "del")
 }
 
 // FormatCell applies every property that is set in props to the cell.
 func (t *Tracker) FormatCell(c Cell, props CellProperties) error {
-	return t.record(func() markup.Node { return child(c.node, "tcPr") }, "tcPrChange", "tcPr",
-		func() error { return c.SetFormat(props) }, "cellIns", "cellDel", "cellMerge")
+	return t.FormatCellFunc(c, func() error { return c.SetFormat(props) })
+}
+
+// FormatCellFunc records what edit does to the properties of the cell.
+func (t *Tracker) FormatCellFunc(c Cell, edit func() error) error {
+	return t.record(func() markup.Node { return child(c.node, "tcPr") }, "tcPrChange", "tcPr", edit,
+		"cellIns", "cellDel", "cellMerge")
+}
+
+// ChangeTableGrid sets the widths of the columns of the table's grid and
+// records the ones it had.
+func (t *Tracker) ChangeTableGrid(tbl Table, widths []Twips) error {
+	if len(widths) == 0 || slices.ContainsFunc(widths, func(w Twips) bool { return w < 0 }) {
+		return invalid("docx.table", "a grid has columns, none of negative width")
+	}
+	grid := child(tbl.node, "tblGrid")
+	if grid.IsZero() {
+		return invalid("docx.table", "the table has no grid")
+	}
+	w := writer(grid)
+	recorded := !grid.Child(nsW, "tblGridChange").IsZero()
+	old := ""
+	var columns []markup.Node
+	for c := range kids(grid) {
+		if isW(c, "gridCol") {
+			columns = append(columns, c)
+			old += string(c.XML())
+		}
+	}
+	for _, c := range columns {
+		if err := c.Remove(); err != nil {
+			return err
+		}
+	}
+	var cols strings.Builder
+	for _, width := range widths {
+		cols.WriteString(w.el("gridCol", "", "w", itoa(int(width))))
+	}
+	if _, err := grid.PrependXML(cols.String()); err != nil {
+		return err
+	}
+	if recorded {
+		return nil
+	}
+	// The change carries an id and nothing else (CT_TblGridChange).
+	_, err := grid.AppendXML(w.el("tblGridChange", w.el("tblGrid", old), "id", itoa(t.next)))
+	t.next++
+	return err
+}
+
+// MarkRowInserted records a row that is there as inserted, so that rejecting
+// the change removes it. A row already marked so is left alone. To record a row
+// as deleted use [Tracker.DeleteRow].
+func (t *Tracker) MarkRowInserted(r Row) error {
+	if !child(child(r.node, "trPr"), "ins").IsZero() {
+		return nil
+	}
+	return t.markRow(r.node, "ins")
+}
+
+// MarkCellInserted records a cell that is there as inserted. A cell already
+// marked so is left alone. To record a cell as deleted use
+// [Tracker.DeleteCell].
+func (t *Tracker) MarkCellInserted(c Cell) error {
+	if !child(child(c.node, "tcPr"), "cellIns").IsZero() {
+		return nil
+	}
+	return t.cellMark(c, "cellIns")
 }
 
 // markRow records a row as inserted or deleted.

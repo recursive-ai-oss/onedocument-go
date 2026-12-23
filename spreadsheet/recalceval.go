@@ -31,8 +31,9 @@ type run struct {
 	links    *linkSet
 	// reshaped is set when a spilled result changes its range.
 	reshaped bool
-	filled   int      // cells filled by arrays and spills
-	formats  sync.Map // of number format codes, for precision as displayed
+	iterated map[int32]bool // formulas computed by iteration
+	filled   int            // cells filled by arrays and spills
+	formats  sync.Map       // of number format codes, for precision as displayed
 }
 
 func (w *Workbook) newRun(ctx context.Context, st *calcState, cfg calcConfig) *run {
