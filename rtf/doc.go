@@ -1,6 +1,14 @@
 // Package rtf reads and writes Rich Text Format (RTF 1.9.1) at the level of
 // its syntax, and handles the forms RTF takes in mail.
 //
+// The syntax tree keeps every byte:
+//
+//	file, err := rtf.Parse([]byte(`{\rtf1 Hello}`))
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(len(file.Bytes()))
+//
 // [Scanner] splits a file into tokens and [Parse] arranges them in the tree of
 // groups; every byte of the input belongs to one token, so a [File] written
 // back without a change is the input. [Writer] writes new RTF with the

@@ -1,4 +1,17 @@
 // Package htmlsheet writes a workbook as HTML.
+//
+// Look at the report for what the text form leaves out.
+//
+//	m, err := spreadsheet.OpenFile("book.xlsx")
+//	if err != nil {
+//		return err
+//	}
+//	defer m.Close()
+//	lost, err := htmlsheet.WriteFile("out.html", m)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(lost.Losses())
 package htmlsheet
 
 import (

@@ -1,6 +1,21 @@
 // Package spreadsheet reads, edits, creates and writes Excel workbooks in the
 // Office Open XML formats: XLSX, XLSM, XLTX, XLTM and XLAM.
 //
+// Change a cell, recalculate and save. Close a workbook that OpenFile opened.
+//
+//	wb, err := spreadsheet.OpenFile("book.xlsx")
+//	if err != nil {
+//		return err
+//	}
+//	defer wb.Close()
+//	wb.Sheet("Sales").Cell("B2").SetNumber(1200)
+//	if _, err := wb.Recalculate(); err != nil {
+//		return err
+//	}
+//	if err := wb.SaveFile("book.xlsx"); err != nil {
+//		return err
+//	}
+//
 // [Open] reads only what is needed to list the sheets. A sheet is parsed the
 // first time it is used, its cells into a compact store and the rest of its
 // markup into a tree that is kept as it was. Saving copies every part that was

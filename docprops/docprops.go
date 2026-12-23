@@ -2,6 +2,20 @@
 // properties of the Open Packaging Conventions, the extended properties of
 // the application and the custom properties of the user.
 //
+// Reading the title:
+//
+//	pkg, err := opc.OpenFile("report.docx")
+//	if err != nil {
+//		return err
+//	}
+//	defer pkg.Close()
+//	props, err := docprops.FromPackage(pkg)
+//	if err != nil {
+//		return err
+//	}
+//	title, ok := props.Get(docprops.Title)
+//	fmt.Println(title, ok)
+//
 // The parts are found through the package's relationships. A part is created
 // when a property is first written to it, and a part that is not edited is
 // left byte for byte as it was. Nothing is dated or signed by itself: the

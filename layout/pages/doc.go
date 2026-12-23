@@ -1,6 +1,19 @@
 // Package pages turns word-processing documents into pages: where every line,
 // table, rule and filled rectangle goes.
 //
+// Laying out a file:
+//
+//	m, err := document.OpenFile("report.docx")
+//	if err != nil {
+//		return err
+//	}
+//	defer m.Close()
+//	result, err := pages.Layout(m)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(len(result.Pages))
+//
 // [Layout] lays out sections, columns, headers and footers, lists, tables,
 // footnotes and endnotes, floating objects with the text that goes around them,
 // text boxes, frames and watermarks, and the rules that decide where pages
@@ -26,8 +39,8 @@
 //
 // # Fonts and concurrency
 //
-// Layout uses only the fonts of [WithFonts] and, unless [WithoutEmbeddedFonts],
-// those the document embeds. A document that is not being edited may be laid
+// Layout uses the fonts of [WithFonts], or else those of the system, and,
+// unless [WithoutEmbeddedFonts], those the document embeds. A document that is not being edited may be laid
 // out by several goroutines at once. A [Result] is not changed after it is
 // returned.
 package pages

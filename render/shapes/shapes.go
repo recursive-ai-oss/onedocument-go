@@ -1,6 +1,19 @@
 // Package shapes paints one DrawingML object by itself: a shape, picture,
 // group, chart or SmartArt diagram of a file, at a size of the caller's
 // choosing. The packages that paint whole documents do not need it.
+//
+//	object, err := markup.Parse([]byte(`<p:sp xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">` +
+//		`<p:spPr><a:prstGeom prst="ellipse"/><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></p:spPr></p:sp>`))
+//	if err != nil {
+//		return err
+//	}
+//	result, err := shapes.Paint(shapes.Source{}, object.Root(), layout.Pt(100), layout.Pt(50))
+//	if err != nil {
+//		return err
+//	}
+//	if err := result.WritePNG(os.Stdout, 0, 96); err != nil {
+//		return err
+//	}
 package shapes
 
 import (

@@ -1,6 +1,15 @@
 // Package wordml reads Word 2003 XML (WordprocessingML 2003) and converts it
 // to a [document.Document]. The format is read only.
 //
+//	doc, lost, err := wordml.ReadFile("old-word.xml")
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(lost.Losses())
+//	if err := doc.SaveFile("word.docx"); err != nil {
+//		return err
+//	}
+//
 // [Read] and [ReadBytes] convert in one call. [Parse] keeps the file as it
 // was, as a tree of package markup, for what the conversion does not carry.
 //

@@ -1,4 +1,17 @@
 // Package mdsheet writes a workbook as Markdown.
+//
+// Look at the report for what the text form leaves out.
+//
+//	m, err := spreadsheet.OpenFile("book.xlsx")
+//	if err != nil {
+//		return err
+//	}
+//	defer m.Close()
+//	lost, err := mdsheet.WriteFile("out.md", m)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(lost.Losses())
 package mdsheet
 
 import (

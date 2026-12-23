@@ -1,6 +1,23 @@
 // Package onedocument reads, writes and converts word-processing documents,
 // spreadsheets and presentations.
 //
+// The shortest use: open a file, whatever it is, and save it as another format.
+// Close releases the file. Opening does not recalculate a workbook. Saving
+// returns a report of what the format could not hold, nil when nothing was lost.
+// Use this package when the kind of file is not known; use document, spreadsheet
+// or presentation to work with the content of one kind, and a format package such
+// as xlsb or odf/odt to read or write one format.
+//
+//	f, err := onedocument.Open("report.docx")
+//	if err != nil {
+//		return err
+//	}
+//	defer f.Close()
+//	fmt.Println(f.Format(), f.Kind())
+//	if _, err := f.SaveFile("report.odt"); err != nil {
+//		return err
+//	}
+//
 // [Open] tells what a file is from its content and reads it into the typed
 // model of its kind: [document.Document], [spreadsheet.Workbook] or
 // [presentation.Presentation]. [Convert], [ExtractText] and [RenderTemplate] do

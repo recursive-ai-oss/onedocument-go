@@ -1,5 +1,13 @@
 // Package markup reads and edits XML without losing any of it.
 //
+// A tree and back, byte for byte:
+//
+//	tree, err := markup.Parse([]byte(`<a x="1"/>`))
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(string(tree.Bytes()))
+//
 // [Parse] builds a tree of [Node] values over the bytes of a part. The tree
 // holds positions, not copies: names, attributes and text are read from the
 // part when they are asked for. Editing rewrites only what changes, so unknown

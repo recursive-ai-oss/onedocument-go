@@ -1,0 +1,54 @@
+# Limits
+
+What this library does not do, or does differently from Office.
+
+## Formats
+
+- DOC and PPT are read, not written. So are Word 2003 XML, Excel 2003 XML and
+  the XLS files of Excel 2 to 95.
+- Of Word 6 and 95 files only the text and some structure is read.
+- A conversion between formats is not lossless: see [Formats](formats.md).
+- Charts in OpenDocument files are not converted in either direction.
+
+## Calculation
+
+- Formulas are in the en-US form, with English function names.
+- Functions that need a service (`WEBSERVICE`, `RTD`, `STOCKHISTORY`,
+  `TRANSLATE`, `IMAGE`, `PY`, the `CUBE` functions and others) fetch nothing.
+  Recalculating gives them an error value unless `spreadsheet.WithServices`
+  answers them.
+- Data connections, Power Query, DAX and Solver are not executed. Their parts
+  are kept.
+- External references use the values stored in the file unless
+  `spreadsheet.WithExternalWorkbooks` supplies the workbooks.
+
+## Fields and mail merge
+
+- `UpdateFields` computes the fields its documentation lists, with switches in
+  US English. Others keep their stored results.
+- Mail merge formats numbers and dates in US English. `ADDRESSBLOCK`,
+  `GREETINGLINE`, `DATABASE`, `MERGEBARCODE` and `COMPARE` stay as written and
+  are reported.
+
+## Layout and rendering
+
+The layout is this library's own, not that of Office.
+
+- Line and page breaks can differ from Office's, more so without the fonts the
+  document was written with.
+- Some features are approximated or left out; `Result.Notes` and
+  `Result.Conditions` say which.
+- SmartArt without a stored drawing is laid out here: simple layouts come close
+  to Office, elaborate ones differ, and manual moves and resizes are not applied.
+- The units of an automatically scaled chart axis can differ from Excel's.
+- PowerPoint's built-in table styles have no published definition. A table that
+  names a style the file does not define is painted without it.
+- Linked pictures are not fetched and are left out. Animations and transitions
+  are not painted.
+
+## Security features
+
+- Certificate-only, rights-managed and third-party encryption cannot be opened.
+- Binary, encrypted and single-file (Flat OPC) documents cannot be signed.
+  Binary Word signatures of the older CryptoAPI kind are verified only.
+- Redaction and sanitising do not read text inside pictures.

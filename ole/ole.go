@@ -2,6 +2,17 @@
 // of the binary Office formats and of encrypted and embedded files: a tree of
 // storages, which are like folders, and streams, which are like files.
 //
+// Listing what a compound file holds. Close a File that OpenFile opened.
+//
+//	file, err := ole.OpenFile("old.doc")
+//	if err != nil {
+//		return err
+//	}
+//	defer file.Close()
+//	for entry := range file.Entries() {
+//		fmt.Println(entry.Path)
+//	}
+//
 // Paths are names joined by "/", with or without one in front; "" and "/" are
 // the root storage. Names compare without regard to case and may begin with
 // control characters, as "\x05SummaryInformation" does.

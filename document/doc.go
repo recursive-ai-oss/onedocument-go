@@ -2,6 +2,22 @@
 // (DOCX, DOCM, DOTX and DOTM; ECMA-376 WordprocessingML, Transitional and
 // Strict).
 //
+// Close a Document that OpenFile opened. Parts are read as they are used, so it
+// must stay open until the last read or save.
+//
+//	doc, err := document.OpenFile("report.docx")
+//	if err != nil {
+//		return err
+//	}
+//	defer doc.Close()
+//	body, err := doc.Body()
+//	if err != nil {
+//		return err
+//	}
+//	for p := range body.Paragraphs() {
+//		fmt.Println(p.Text())
+//	}
+//
 // # Model
 //
 // A [Document] is a set of stories: the body, headers, footers, footnotes,

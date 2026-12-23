@@ -1,6 +1,21 @@
 // Package smartart reads, edits and lays out SmartArt diagrams (ECMA-376 Part
 // 1, 21.4) in documents, workbooks and presentations.
 //
+// Listing the diagrams of a file:
+//
+//	pkg, err := opc.OpenFile("deck.pptx")
+//	if err != nil {
+//		return err
+//	}
+//	defer pkg.Close()
+//	frames, err := smartart.Find(pkg)
+//	if err != nil {
+//		return err
+//	}
+//	for _, f := range frames {
+//		fmt.Println(f.Host, f.DataPart)
+//	}
+//
 // A diagram is a frame that points at four parts: the data model (the tree of
 // texts), the layout definition (how to arrange it), the quick style and the
 // colour transform. Office adds a fifth, the drawing: the shapes it laid out,

@@ -2,6 +2,17 @@
 // Word 97 to 2007, and the text of Word 6.0 and Word 95 files. Writing them is
 // not supported.
 //
+// Converting a .doc file. The report says what was not carried over.
+//
+//	doc, report, err := docbin.ReadFile("old.doc")
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(report.Losses())
+//	if err := doc.SaveFile("new.docx"); err != nil {
+//		return err
+//	}
+//
 // It has two layers. [Read] converts a file to a [document.Document] and says
 // what the conversion could not carry. [Open] gives a [File], which shows the
 // file's own structures: the file information block, the piece table, the

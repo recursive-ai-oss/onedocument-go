@@ -2,6 +2,17 @@
 // into the word-processing model of package document, and writes that model as
 // OpenDocument.
 //
+// Converting both ways; look at both reports.
+//
+//	m, lost, err := odt.ReadFile("in.odt")
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(lost.Losses())
+//	if _, err := odt.WriteFile("out.odt", m); err != nil {
+//		return err
+//	}
+//
 // Both directions are conversions between two formats, so each returns a
 // report of what did not map; it is empty when nothing was lost. To change an
 // OpenDocument file without losing anything, edit its XML through package odf

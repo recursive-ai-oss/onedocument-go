@@ -4,6 +4,18 @@
 // workbooks, each in a directory below this one, so that a program links only
 // the format it lays out.
 //
+// Breaking a paragraph into lines starts from the fonts:
+//
+//	fonts := layout.NewFonts()
+//	if err := fonts.AddDir("fonts"); err != nil {
+//		return err
+//	}
+//	shaped, err := fonts.Shape(layout.Paragraph{Spans: []layout.Span{{Text: "Hello"}}})
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(shaped.Widths())
+//
 // # Text core
 //
 // The core breaks one paragraph of styled text into lines: shaping, the

@@ -1,6 +1,17 @@
 // Package csv reads and writes delimited text (CSV and TSV), types its fields
 // as Excel does, and moves it to and from workbooks.
 //
+// From delimited text to a workbook and back. Writing keeps one worksheet, the
+// first visible one, and the report says what else was left out.
+//
+//	wb, _, err := csv.ReadFile("data.csv")
+//	if err != nil {
+//		return err
+//	}
+//	if _, err := csv.WriteFile("copy.csv", wb); err != nil {
+//		return err
+//	}
+//
 // The syntax is that of RFC 4180, read tolerantly: records may end in CR LF,
 // LF or CR, a quote inside an unquoted field is ordinary text, and what cannot
 // be right is repaired and reported as a [diag.Defect].

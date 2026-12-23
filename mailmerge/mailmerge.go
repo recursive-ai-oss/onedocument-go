@@ -2,6 +2,19 @@
 // Word's mail merge does (ECMA-376 Part 1, 17.14 and 17.16): one document for
 // each record, or one holding them all.
 //
+// One document for each record. The letter itself is not changed.
+//
+//	letter, err := document.OpenFile("letter.docx")
+//	if err != nil {
+//		return err
+//	}
+//	defer letter.Close()
+//	result, err := mailmerge.Merge(letter, []map[string]any{{"Name": "Ada"}})
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(len(result.Documents))
+//
 // The fields evaluated are MERGEFIELD with its switches, IF, NEXT, NEXTIF,
 // SKIPIF, MERGEREC, MERGESEQ, SET, REF, ASK, FILLIN and QUOTE, nested in one
 // another, with numbers, dates and text formatted by \#, \@ and \* in US

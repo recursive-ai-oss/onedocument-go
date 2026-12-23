@@ -3,6 +3,13 @@
 // document and writes a document as HTML; html/htmlsheet writes a workbook and
 // html/htmlslides a presentation.
 //
+// The options go to the writers:
+//
+//	doc := document.New()
+//	if _, err := htmldoc.Write(os.Stdout, doc, html.Fragment()); err != nil {
+//		return err
+//	}
+//
 // A written page holds nothing that runs: every name, font, colour, address
 // and piece of text from the file is escaped for the place it is written to,
 // and links keep only the schemes http, https, mailto, tel, ftp and ftps,

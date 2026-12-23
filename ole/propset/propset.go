@@ -4,6 +4,23 @@
 // formats. [Read] and [Stream.Marshal] work on a stream, and
 // [ReadDocumentProperties] and [MarshalDocumentProperties] map the two streams
 // to the properties of a package.
+//
+// The properties of a binary file as those of a package:
+//
+//	file, err := ole.OpenFile("old.doc")
+//	if err != nil {
+//		return err
+//	}
+//	defer file.Close()
+//	stream, err := file.ReadFile("\x05SummaryInformation")
+//	if err != nil {
+//		return err
+//	}
+//	read, _, err := propset.Read(stream)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(len(read.Sets))
 package propset
 
 import (

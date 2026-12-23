@@ -2,6 +2,15 @@
 // presentations share: the options and results of text extraction, and the
 // search and replace engine with its report. It imports none of the models, so
 // that each of them, and the readers of other formats, can implement it.
+//
+// The options and results are used through the models:
+//
+//	doc := document.New()
+//	text, err := doc.ExtractText(textops.WithListLabels())
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(text)
 package textops
 
 import (

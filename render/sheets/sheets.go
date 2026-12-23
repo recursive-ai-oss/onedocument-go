@@ -1,4 +1,21 @@
 // Package sheets paints a workbook as it prints.
+//
+// Writing the first page as PNG. A Result also writes PDF, SVG and other
+// pictures; package render has the options. The values painted are those the file holds: Recalculate first if they
+// may be stale.
+//
+//	m, err := spreadsheet.OpenFile("book.xlsx")
+//	if err != nil {
+//		return err
+//	}
+//	defer m.Close()
+//	result, err := sheets.Paint(m)
+//	if err != nil {
+//		return err
+//	}
+//	if err := result.WritePNG(os.Stdout, 0, 96); err != nil {
+//		return err
+//	}
 package sheets
 
 import (

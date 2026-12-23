@@ -1,6 +1,15 @@
 // Package sheetml reads Excel 2003 XML (SpreadsheetML 2003) and converts it to
 // a [spreadsheet.Workbook]. The format is read only.
 //
+//	wb, lost, err := sheetml.ReadFile("old-excel.xml")
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(lost.Losses())
+//	if err := wb.SaveFile("excel.xlsx"); err != nil {
+//		return err
+//	}
+//
 // [Read] and [ReadBytes] convert in one call. [Parse] keeps the file as it
 // was, as a tree of package markup, for what the conversion does not carry.
 //

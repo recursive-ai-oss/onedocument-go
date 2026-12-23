@@ -2,6 +2,19 @@
 // printed page, with the text of every cell, fills, borders, gridlines,
 // headings, headers and footers in their places.
 //
+// Laying out a file:
+//
+//	m, err := spreadsheet.OpenFile("book.xlsx")
+//	if err != nil {
+//		return err
+//	}
+//	defer m.Close()
+//	result, err := sheets.Layout(m)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(len(result.Pages))
+//
 // Comments print after their sheet or where they are shown, as its page setup
 // says; a chart sheet is one page that its chart fills; a sheet that runs from
 // right to left is mirrored.

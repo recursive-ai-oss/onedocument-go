@@ -1,4 +1,17 @@
 // Package htmlslides writes a presentation as HTML.
+//
+// Look at the report for what the text form leaves out.
+//
+//	m, err := presentation.OpenFile("deck.pptx")
+//	if err != nil {
+//		return err
+//	}
+//	defer m.Close()
+//	lost, err := htmlslides.WriteFile("out.html", m)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(lost.Losses())
 package htmlslides
 
 import (

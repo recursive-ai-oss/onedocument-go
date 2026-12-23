@@ -2,6 +2,17 @@
 // into the model of package spreadsheet, and writes that model as
 // OpenDocument.
 //
+// Converting both ways; look at both reports.
+//
+//	m, lost, err := ods.ReadFile("in.ods")
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(lost.Losses())
+//	if _, err := ods.WriteFile("out.ods", m); err != nil {
+//		return err
+//	}
+//
 // Both directions are conversions between two formats, so each returns a
 // report of what did not map; it is empty when nothing was lost. To change an
 // OpenDocument file without losing anything, edit its XML through package odf

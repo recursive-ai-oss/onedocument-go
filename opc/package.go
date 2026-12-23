@@ -2,6 +2,17 @@
 // Part 2), the containers of Office Open XML documents, both as zip files and
 // as Flat OPC XML.
 //
+// Listing the parts. Close a Package that OpenFile opened.
+//
+//	pkg, err := opc.OpenFile("report.docx")
+//	if err != nil {
+//		return err
+//	}
+//	defer pkg.Close()
+//	for part := range pkg.Parts() {
+//		fmt.Println(part.Name(), part.ContentType())
+//	}
+//
 // A [Package] keeps everything it was given. What is not changed is written
 // back as it was: an untouched zip entry is copied with its compressed bytes,
 // in its place, and items that are not valid parts are kept although they are

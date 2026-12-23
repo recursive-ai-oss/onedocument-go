@@ -1,4 +1,17 @@
 // Package mdslides writes a presentation as Markdown.
+//
+// Look at the report for what the text form leaves out.
+//
+//	m, err := presentation.OpenFile("deck.pptx")
+//	if err != nil {
+//		return err
+//	}
+//	defer m.Close()
+//	lost, err := mdslides.WriteFile("out.md", m)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(lost.Losses())
 package mdslides
 
 import (

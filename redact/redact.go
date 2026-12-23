@@ -1,5 +1,12 @@
 // Package redact takes content out of Word, Excel and PowerPoint documents.
 //
+// An error means that no file was written:
+//
+//	plan := redact.Plan{Matches: []redact.Match{{Literal: "Quillfeather"}}}
+//	if _, err := redact.RedactFile("memo.docx", "public.docx", plan); err != nil {
+//		return err
+//	}
+//
 // A [Plan] names what goes: text matched by literal or pattern, and regions
 // such as paragraphs, cells, shapes or slides. The content is removed, not
 // covered: with it go the cached values, comments, alternative text,

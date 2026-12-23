@@ -3,6 +3,14 @@
 // footnotes and front matter. Packages markdown/mddoc, markdown/mdsheet and
 // markdown/mdslides read Markdown into a word-processing document and write
 // documents, workbooks and presentations as Markdown.
+//
+// Parsing gives a tree; the subpackages convert.
+//
+//	file, err := markdown.Parse([]byte("# Title"))
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(file != nil)
 package markdown
 
 import (

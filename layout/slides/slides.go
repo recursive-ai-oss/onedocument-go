@@ -2,6 +2,19 @@
 // line of text, table cell and filled rectangle goes, one [layout.Canvas] for
 // each slide that is shown.
 //
+// Laying out a file:
+//
+//	m, err := presentation.OpenFile("deck.pptx")
+//	if err != nil {
+//		return err
+//	}
+//	defer m.Close()
+//	result, err := slides.Layout(m)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(len(result.Pages))
+//
 // Text is set the way DrawingML describes it (ECMA-376 Part 1, clause 21):
 // insets, anchoring, columns, bullets and numbers, tab stops, vertical and
 // turned text, and autofit (see [WithAutofit]), with the formatting each

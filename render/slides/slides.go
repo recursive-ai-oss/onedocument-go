@@ -1,4 +1,20 @@
 // Package slides paints the slides of a presentation.
+//
+// Writing the first page as PNG. A Result also writes PDF, SVG and other
+// pictures; package render has the options.
+//
+//	m, err := presentation.OpenFile("deck.pptx")
+//	if err != nil {
+//		return err
+//	}
+//	defer m.Close()
+//	result, err := slides.Paint(m)
+//	if err != nil {
+//		return err
+//	}
+//	if err := result.WritePNG(os.Stdout, 0, 96); err != nil {
+//		return err
+//	}
 package slides
 
 import (

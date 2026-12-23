@@ -2,6 +2,11 @@
 // processing, spreadsheet and presentation documents: themes, colours, shape
 // properties and text.
 //
+// Most programs meet these types through a document, sheet or slide. On their
+// own, for example, the preset shapes:
+//
+//	fmt.Println(len(drawing.PresetNames()))
+//
 // It offers two kinds of value. Views, such as [ShapeProperties], [TextBody]
 // and [Theme], wrap a [markup.Node] and edit it in place, keeping whatever
 // they do not understand. Values, such as [Color], [Fill] and

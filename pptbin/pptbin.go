@@ -1,6 +1,17 @@
 // Package pptbin reads PowerPoint binary files ([MS-PPT]): the .ppt, .pps and
 // .pot files of PowerPoint 97 to 2003. Writing them is not supported.
 //
+// Converting a .ppt file. The report says what was not carried over.
+//
+//	deck, report, err := pptbin.ReadFile("old.ppt")
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(report.Losses())
+//	if err := deck.SaveFile("new.pptx"); err != nil {
+//		return err
+//	}
+//
 // It has two layers. [Read] converts a file to a [presentation.Presentation]
 // and says what the conversion could not carry. [Open] gives a [File], which
 // shows the file's own structures: the streams, the chain of user edits, the

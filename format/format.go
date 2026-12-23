@@ -1,5 +1,18 @@
 // Package format names the file formats this module deals with and tells which
-// one a file is from its content, never from its name.
+// one a file is: [Detect] reads its content and never looks at its name, and
+// [ByExtension] answers for a name.
+//
+// Telling what a file is:
+//
+//	data, err := os.ReadFile("report.docx")
+//	if err != nil {
+//		return err
+//	}
+//	info, err := format.DetectBytes(data)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(info.Format)
 package format
 
 import (

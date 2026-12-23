@@ -2,6 +2,14 @@
 // PowerPoint formats share ([MS-ODRAW]): its records, the shapes of a drawing
 // with their properties, and the pictures of the picture store.
 //
+// Reading the records of a drawing stream:
+//
+//	records, defects, err := officeart.Parse(nil)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(len(records), len(defects))
+//
 // It reads at the level of the records: what a host format keeps in a shape's
 // client records is returned as bytes. The readers of those formats, such as
 // [recursiveai.org/go/onedocument/pptbin], turn drawings into their documents;

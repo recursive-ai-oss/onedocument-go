@@ -3,6 +3,17 @@
 // PPSM and PPAM; ECMA-376 Part 1, clause 19), Transitional and Strict, as zip
 // files or as Flat OPC.
 //
+// Close a Presentation that OpenFile opened.
+//
+//	deck, err := presentation.OpenFile("deck.pptx")
+//	if err != nil {
+//		return err
+//	}
+//	defer deck.Close()
+//	for slide := range deck.Slides() {
+//		fmt.Println(slide.Title())
+//	}
+//
 // The model is a set of views over the XML of the package. Nothing is copied
 // out of it: a slide, layout or master is parsed when it is first used, an edit
 // changes only what it has to, and markup the package does not know about stays

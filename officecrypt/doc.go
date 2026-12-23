@@ -1,6 +1,23 @@
 // Package officecrypt opens and writes password-protected Office files
 // ([MS-OFFCRYPTO]).
 //
+// The document packages decrypt and encrypt by themselves (WithPassword,
+// WithEncryption). To treat a package as bytes:
+//
+//	plain, err := os.ReadFile("report.docx")
+//	if err != nil {
+//		return err
+//	}
+//	sealed, err := officecrypt.EncryptBytes(plain, "correct horse")
+//	if err != nil {
+//		return err
+//	}
+//	opened, err := officecrypt.DecryptBytes(sealed, "correct horse")
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(bytes.Equal(plain, opened))
+//
 // An encrypted Office Open XML file is a compound file holding the whole
 // package: [Open] and [Encrypt] handle it, and [Inspect] says how any Office
 // file is encrypted. The binary .xls, .doc and .ppt formats encrypt parts of

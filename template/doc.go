@@ -1,5 +1,16 @@
 // Package template fills document templates with data.
 //
+// Filling a template file. Missing data prints as nothing and is listed in the
+// Report; Strict makes it an error.
+//
+//	t, err := template.Open("invoice-template.docx")
+//	if err != nil {
+//		return err
+//	}
+//	if _, err := t.RenderFile("invoice.docx", map[string]any{"customer": "Ada"}); err != nil {
+//		return err
+//	}
+//
 // The language is Liquid and Jinja style blocks around Excel formulas:
 //
 //	{{ expression }}                                  prints a value

@@ -1,6 +1,22 @@
 // Package equation reads, writes and edits Office Math, the equations of Word
 // documents and presentations (ECMA-376 Part 1, 22.1).
 //
+// Writing an equation into a paragraph and reading it back:
+//
+//	body, err := document.New().Body()
+//	if err != nil {
+//		return err
+//	}
+//	p, err := body.AddParagraph("")
+//	if err != nil {
+//		return err
+//	}
+//	eq, err := p.AppendEquation("x=(a+b)/2")
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(eq.Linear())
+//
 // An [Equation] is a view over an m:oMath element: nothing is copied, and what
 // the package does not know stays in the document as it was. Its content is a
 // list of [Item] values, runs of text and objects such as fractions and

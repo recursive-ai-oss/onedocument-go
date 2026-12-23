@@ -1,4 +1,20 @@
 // Package pages paints the pages of a Word document.
+//
+// Writing the first page as PNG. A Result also writes PDF, SVG and other
+// pictures; package render has the options.
+//
+//	m, err := document.OpenFile("report.docx")
+//	if err != nil {
+//		return err
+//	}
+//	defer m.Close()
+//	result, err := pages.Paint(m)
+//	if err != nil {
+//		return err
+//	}
+//	if err := result.WritePNG(os.Stdout, 0, 96); err != nil {
+//		return err
+//	}
 package pages
 
 import (

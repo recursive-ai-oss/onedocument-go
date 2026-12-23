@@ -1,6 +1,12 @@
 // Package rtfhtml shows RTF as HTML, as a mail program does for a message body
 // that was written as RTF.
 //
+//	shown, err := rtfhtml.Convert([]byte(`{\rtf1 Hello}`), rtfhtml.Options{})
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(shown)
+//
 // The HTML holds the text with its character formatting, paragraphs, headings,
 // lists, tables, pictures, notes and links. It has no script, no event handler
 // and no reference to anything outside itself; a link keeps its target only

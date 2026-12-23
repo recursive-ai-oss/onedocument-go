@@ -4,6 +4,18 @@
 // interpreted or run, compiled code is never decoded and no password is
 // cracked.
 //
+// Listing the modules of a file:
+//
+//	file, err := vba.OpenFile("report.docx")
+//	if err != nil {
+//		return err
+//	}
+//	if project := file.Project(); project != nil {
+//		for _, m := range project.Modules {
+//			fmt.Println(m.Name)
+//		}
+//	}
+//
 // [OpenFile] reads OOXML, XLSB, DOC, XLS and PPT files and a vbaProject.bin on
 // its own; [ReadPackage], [SetPackage] and [RemoveFromPackage] work on the
 // package of an open document. A written project holds source only: the

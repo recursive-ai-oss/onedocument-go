@@ -1,6 +1,17 @@
 // Package inspect finds the hidden and personal content of Word, Excel and
 // PowerPoint documents, and removes it.
 //
+// Looking first, then removing:
+//
+//	found, err := inspect.InspectFile("report.docx")
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(len(found.Findings))
+//	if _, err := inspect.SanitizeFile("report.docx", "clean.docx"); err != nil {
+//		return err
+//	}
+//
 // [Inspect] reports what a file holds that its reader does not see.
 // [Sanitize] removes it: it writes a new package, reads that package again and
 // inspects it, and fails rather than return a file in which content it was to

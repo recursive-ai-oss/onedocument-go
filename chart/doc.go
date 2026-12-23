@@ -3,6 +3,21 @@
 // extended charts of MS-ODRAWXML (cx:chartSpace), in workbooks, documents and
 // presentations alike.
 //
+// Listing the charts of a file:
+//
+//	pkg, err := opc.OpenFile("report.docx")
+//	if err != nil {
+//		return err
+//	}
+//	defer pkg.Close()
+//	charts, err := chart.Find(pkg)
+//	if err != nil {
+//		return err
+//	}
+//	for _, c := range charts {
+//		fmt.Println(c.Part.Name(), c.Description)
+//	}
+//
 // [Read] parses one chart part and [Find] finds every chart a package shows,
 // with the frame that holds it and the theme it takes its colours from. The
 // result is a [Chart]: a plain tree of values that may be changed before it is

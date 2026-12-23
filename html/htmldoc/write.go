@@ -1,5 +1,18 @@
 // Package htmldoc reads HTML into a word-processing document and writes a
 // document as HTML.
+//
+// Look at the report for what the text form leaves out.
+//
+//	m, err := document.OpenFile("report.docx")
+//	if err != nil {
+//		return err
+//	}
+//	defer m.Close()
+//	lost, err := htmldoc.WriteFile("out.html", m)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(lost.Losses())
 package htmldoc
 
 import (

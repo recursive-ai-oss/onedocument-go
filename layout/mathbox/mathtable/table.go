@@ -1,6 +1,16 @@
 // Package mathtable reads the MATH table of an OpenType font, which says how
 // equations are set in it (OpenType specification, "MATH - The mathematical
 // typesetting table"). Package mathbox sets equations with it.
+//
+//	data, err := os.ReadFile("fonts/math.ttf")
+//	if err != nil {
+//		return err
+//	}
+//	table, err := mathtable.Parse(data)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(table != nil)
 package mathtable
 
 import (

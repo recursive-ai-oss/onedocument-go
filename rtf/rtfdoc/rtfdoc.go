@@ -2,6 +2,15 @@
 // document as RTF. Both directions return a report of what could not be
 // carried over.
 //
+//	doc, lost, err := rtfdoc.ReadFile("in.rtf")
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(lost.Losses())
+//	if _, err := rtfdoc.WriteFile("out.rtf", doc); err != nil {
+//		return err
+//	}
+//
 // [Parse] gives a [File]: the document, ready for everything the document
 // package does, together with the bytes it was read from. Writing the File
 // back without having changed the document gives those bytes again. After a

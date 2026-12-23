@@ -1,6 +1,15 @@
 // Package diag holds what every layer of the module shares when something is
 // wrong with an input: the error categories, the located defects that tolerant
 // reading returns, and the resource limits applied to untrusted files.
+//
+// Telling failures apart. Errors match a category with errors.Is; the zero
+// Limits are the defaults.
+//
+//	_, err := document.OpenFile("report.docx", document.WithLimits(diag.Limits{MaxParts: 1}))
+//	var limit *diag.LimitError
+//	if errors.As(err, &limit) {
+//		fmt.Println(limit.Limit, errors.Is(err, diag.ErrLimit))
+//	}
 package diag
 
 import (

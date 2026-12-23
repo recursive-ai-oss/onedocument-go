@@ -2,6 +2,15 @@
 // workbooks store them in ([MS-XLSB] 2.5.98 and [MS-XLS] 2.5.198). Tokens are
 // one more spelling of the syntax tree of package calc: [Decode] gives the
 // [calc.Node] that [calc.Parse] would, and [Encode] is its reverse.
+//
+// Decoding the tokens of 2+3. Tokens refer to sheets and names by number, so
+// the caller gives the Names they stand for:
+//
+//	node, err := tokens.Decode([]byte{0x1E, 2, 0, 0x1E, 3, 0, 0x03}, nil, tokens.Context{Names: names})
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println((&calc.Formula{Root: node}).String())
 package tokens
 
 import (

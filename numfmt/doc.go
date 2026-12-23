@@ -3,6 +3,15 @@
 // Excel shows, with the colour and layout hints a renderer needs. It also
 // converts between serial numbers and calendar dates.
 //
+// Formatting a value:
+//
+//	f, err := numfmt.Parse(`#,##0.00`)
+//	if err != nil {
+//		return err
+//	}
+//	text, _ := f.FormatNumber(1234.5, numfmt.Options{})
+//	fmt.Println(text)
+//
 // Parse a code once with [Parse] and use the [Format] as often as needed; it
 // is safe for concurrent use. Formatting reads nothing from the host: the
 // date system, the locale and the width of General come from [Options].
