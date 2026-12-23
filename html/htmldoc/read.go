@@ -24,9 +24,15 @@ func WithImageResolver(resolve func(address string) ([]byte, bool)) Option {
 
 // KeepInert also keeps the text of form controls and of the fallbacks of
 // frames, objects and media, and links with schemes other than the usual ones.
-// Scripts, event handlers and javascript:, vbscript:, data:, blob: and file:
-// targets are left out all the same.
+// Scripts, event handlers and javascript:, vbscript:, data: and blob: targets
+// are left out all the same, and local ones unless [KeepLocalLinks] is given.
 func KeepInert() Option { return option(func(o *htmlread.Options) { o.KeepInert = true }) }
+
+// KeepLocalLinks keeps links to files of this computer or of another one:
+// file: addresses, drive paths, network paths such as \\host\share or //host
+// and paths that begin with a backslash. Without it they are left out, because
+// following one can open a file or send the reader's credentials to a server.
+func KeepLocalLinks() Option { return option(func(o *htmlread.Options) { o.LocalLinks = true }) }
 
 // WithLanguage names the language of a page that declares none, such as
 // "en-GB".

@@ -31,6 +31,8 @@ type Options struct {
 	// KeepInert also keeps the text of controls and fallbacks and links of
 	// other schemes.
 	KeepInert bool
+	// LocalLinks keeps links to files of this computer or of another one.
+	LocalLinks bool
 	// Language is that of a page that names none.
 	Language string
 	// UTF8 says the input is a string, whatever it declares.
@@ -233,14 +235,18 @@ func trimURL(s string) string {
 
 // Link reads the address of a link: ok is false for one that is not kept.
 // Relative addresses and fragments are kept, and of the schemes those of
-// safeout.Clean; with inert every scheme but those that run or read.
-func Link(href string, inert bool) (string, bool) {
+// safeout.Link; with inert every scheme but those that run or read. Links to
+// local files are kept only with local.
+func Link(href string, inert, local bool) (string, bool) {
 	href = trimURL(href)
 	if href == "" {
 		return "", false
 	}
-	if u, ok := safeout.Clean(href); ok {
+	if u, ok := safeout.Link(href, local); ok {
 		return u, true
+	}
+	if safeout.Local(href) {
+		return "", false
 	}
 	scheme, rest, found := strings.Cut(href, ":")
 	if i := strings.IndexAny(href, "/?#"); found && (i < 0 || i > len(scheme)) {
@@ -859,7 +865,7 @@ func (r *reader) link(n onehtml.Node, href string) *flow.Link {
 		}
 		return &flow.Link{Anchor: r.bookmark(fragment(t[1:])), Title: title}
 	}
-	u, ok := Link(href, r.o.KeepInert)
+	u, ok := Link(href, r.o.KeepInert, r.o.LocalLinks)
 	if !ok {
 		if trimURL(href) != "" {
 			r.drop(n, "unsafe-link", "a link with a target that may not be followed is left out; its text stays")

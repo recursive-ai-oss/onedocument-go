@@ -6,7 +6,8 @@
 // A written page holds nothing that runs: every name, font, colour, address
 // and piece of text from the file is escaped for the place it is written to,
 // and links keep only the schemes http, https, mailto, tel, ftp and ftps,
-// relative targets and places in the page.
+// relative targets and places in the page. Links to local files and network
+// paths are left out unless [KeepLocalLinks] is given.
 package html
 
 import "recursiveai.org/go/onedocument/internal/htmlwrite"
@@ -29,6 +30,15 @@ func Fragment() Option { return htmlwrite.Make(func(c *htmlwrite.Config) { c.Fra
 // too.
 func IncludeHidden() Option {
 	return htmlwrite.Make(func(c *htmlwrite.Config) { c.IncludeHidden = true })
+}
+
+// KeepLocalLinks writes links to files of this computer or of another one:
+// file: addresses, drive paths, network paths such as \\host\share or //host
+// and paths that begin with a backslash. Without it they are written as their
+// text, because following one can open a file or send the reader's
+// credentials to a server.
+func KeepLocalLinks() Option {
+	return htmlwrite.Make(func(c *htmlwrite.Config) { c.LocalLinks = true })
 }
 
 // WithTitle gives the title of the page in place of the file's own.

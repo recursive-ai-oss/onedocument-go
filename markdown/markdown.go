@@ -217,7 +217,7 @@ func Parse(source []byte, opts ...Option) (*File, error) {
 		text = f.frontMatter(text)
 	}
 	p := &parser{core: c.core, maxDepth: min(lim.MaxXMLDepth, maxNesting), file: f,
-		refs: map[string]reference{}, notes: map[string]bool{}}
+		refs: map[string]reference{}, notes: map[string]bool{}, expandable: max(len(text), 100_000)}
 	f.Root = p.blocks(text)
 	p.inlines(f.Root)
 	return f, nil
@@ -257,7 +257,7 @@ func (f *File) decode(source []byte) string {
 			at += n
 		}
 		f.defect("markdown.encoding-replaced", "bytes that are not UTF-8 are replaced", at)
-		s = strings.ToValidUTF8(s, "\uFFFD")
+		s = string([]rune(s)) // one U+FFFD for each byte that is wrong
 	}
 	return strings.ReplaceAll(s, "\x00", "\uFFFD")
 }

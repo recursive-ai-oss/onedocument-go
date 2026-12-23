@@ -51,6 +51,7 @@ func (o option) apply(c *config) { o(c) }
 type config struct {
 	resolve       func(string) ([]byte, bool)
 	noFrontMatter bool
+	localLinks    bool
 	lim           diag.Limits
 }
 
@@ -65,6 +66,12 @@ func WithImageResolver(resolve func(address string) ([]byte, bool)) Option {
 // NoFrontMatter reads a leading "---" block as Markdown, not as the
 // properties of the document.
 func NoFrontMatter() Option { return option(func(c *config) { c.noFrontMatter = true }) }
+
+// KeepLocalLinks makes links of targets that name a file of this computer or
+// of another one: file: addresses, drive paths, network paths such as
+// \\host\share or //host and paths that begin with a backslash. Without it such a
+// link is kept as its text.
+func KeepLocalLinks() Option { return option(func(c *config) { c.localLinks = true }) }
 
 // WithLimits bounds what reading may use; see [markdown.WithLimits].
 func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
@@ -99,7 +106,7 @@ func Read(source []byte, opts ...Option) (*File, error) {
 	}
 	lim := c.lim.WithDefaults()
 	r := &reader{c: c, lim: lim, loss: &diag.LossReport{}, out: &flow.Document{Styles: map[string]flow.Format{}, Size: 22},
-		notes: map[string]*markdown.Node{}, noted: map[string]int{}, slugs: map[string]string{}, names: map[string]bool{},
+		notes: map[string]*markdown.Node{}, noted: map[string]int{}, slugs: map[string]string{}, names: map[string]bool{}, suffixes: map[string]int{},
 		headings: map[*markdown.Node]string{}}
 	for i, size := range []int{32, 28, 26, 24, 22, 22} {
 		r.out.Styles["heading "+strconv.Itoa(i+1)] = flow.Format{Bold: true, Size: size}
@@ -148,6 +155,7 @@ type reader struct {
 
 	slugs    map[string]string // bookmark by heading slug
 	names    map[string]bool
+	suffixes map[string]int // the next to try for a name
 	headings map[*markdown.Node]string
 	pictures int64
 }
@@ -227,8 +235,10 @@ func (r *reader) bookmark(s string) string {
 		}
 	}
 	name := string(b)
-	for i := 2; r.names[strings.ToLower(name)]; i++ {
+	base := strings.ToLower(string(b))
+	for i := max(r.suffixes[base], 2); r.names[strings.ToLower(name)]; i++ {
 		name = string(b) + "_" + strconv.Itoa(i)
+		r.suffixes[base] = i + 1
 	}
 	r.names[strings.ToLower(name)] = true
 	return name
@@ -292,8 +302,15 @@ func (r *reader) blocks(dst *[]*flow.Block, n *markdown.Node, at place, depth in
 			if c.Info != "" {
 				r.lose("code-language", "the language of a code block is left out")
 			}
-			p.AddText(strings.TrimSuffix(c.Literal, "\n"), r.out.Styles["Source Code"], nil)
-			*dst = append(*dst, p)
+			// A paragraph for each line.
+			for i, line := range strings.Split(strings.TrimSuffix(c.Literal, "\n"), "\n") {
+				if i > 0 {
+					p = r.paragraph(&at)
+					p.Code, p.Style = true, "Source Code"
+				}
+				p.AddText(line, r.out.Styles["Source Code"], nil)
+				*dst = append(*dst, p)
+			}
 		case markdown.ThematicBreak:
 			*dst = append(*dst, &flow.Block{Kind: flow.Rule})
 		case markdown.HTMLBlock:
@@ -356,7 +373,7 @@ func (r *reader) table(n *markdown.Node) *flow.Block {
 
 // html reads a block of raw HTML as the HTML reader does.
 func (r *reader) html(dst *[]*flow.Block, source string, at *place) {
-	res, err := htmlread.Read([]byte(source), htmlread.Options{UTF8: true, Resolve: r.c.resolve, Limits: r.lim})
+	res, err := htmlread.Read([]byte(source), htmlread.Options{UTF8: true, Resolve: r.c.resolve, Limits: r.lim, LocalLinks: r.c.localLinks})
 	if err != nil {
 		r.lose("raw-html", "raw HTML beyond the limits is left out")
 		return
@@ -416,6 +433,8 @@ var dropped = map[string]bool{"script": true, "style": true, "svg": true, "math"
 	"template": true, "textarea": true, "select": true, "button": true, "canvas": true, "audio": true, "video": true,
 	"noembed": true, "noframes": true, "title": true, "xmp": true, "plaintext": true, "frameset": true, "applet": true}
 
+var lineEndings = strings.NewReplacer("\r\n", " ", "\r", " ", "\n", " ")
+
 // inlines converts the content of a block whose text is formatted as base.
 func (r *reader) inlines(p *flow.Block, n *markdown.Node, base flow.Format) {
 	var open []tag
@@ -450,7 +469,8 @@ func (r *reader) inlines(p *flow.Block, n *markdown.Node, base flow.Format) {
 			}
 			switch c.Kind {
 			case markdown.Text:
-				p.AddText(c.Literal, format, to)
+				// A line ending written as a reference is white space.
+				p.AddText(lineEndings.Replace(c.Literal), format, to)
 			case markdown.SoftBreak:
 				p.AddText(" ", format, to)
 			case markdown.HardBreak:
@@ -476,6 +496,10 @@ func (r *reader) inlines(p *flow.Block, n *markdown.Node, base flow.Format) {
 					l = link
 				}
 				walk(c, f, l, depth+1)
+				if c.FirstChild() == nil && l != nil {
+					// A link without text is a link all the same.
+					p.Inlines = append(p.Inlines, &flow.Inline{Kind: flow.Text, Format: format, Link: l})
+				}
 			case markdown.Image:
 				r.image(p, c.Destination, plain(c), format, to)
 			case markdown.FootnoteReference:
@@ -510,7 +534,7 @@ func (r *reader) link(destination, title string) *flow.Link {
 		}
 		return &flow.Link{Anchor: name, Title: title}
 	}
-	u, ok := htmlread.Link(destination, false)
+	u, ok := htmlread.Link(destination, false, r.c.localLinks)
 	if !ok {
 		if destination != "" {
 			r.lose("link-target", "a link with a target that may not be followed is kept as its text")

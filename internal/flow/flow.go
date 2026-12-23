@@ -4,6 +4,8 @@
 // escaped in one place.
 package flow
 
+import "strings"
+
 // Document is the whole text.
 type Document struct {
 	Title, Author, Subject, Keywords, Description string
@@ -177,6 +179,8 @@ type Inline struct {
 	Note int
 	// Ruby is the phonetic guide over Text.
 	Ruby string
+
+	joined *strings.Builder // holds Text while AddText appends to it
 }
 
 // Format is the formatting of text.
@@ -217,7 +221,14 @@ func (b *Block) AddText(s string, f Format, link *Link) {
 	}
 	if n := len(b.Inlines); n > 0 {
 		if last := b.Inlines[n-1]; last.Kind == Text && last.Format == f && last.Link == link && last.Ruby == "" {
-			last.Text += s
+			// Joined in a buffer: a long run of short pieces must not copy the
+			// text once for each.
+			if last.joined == nil || last.joined.String() != last.Text {
+				last.joined = &strings.Builder{}
+				last.joined.WriteString(last.Text)
+			}
+			last.joined.WriteString(s)
+			last.Text = last.joined.String()
 			return
 		}
 	}

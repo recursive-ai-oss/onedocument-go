@@ -10,6 +10,12 @@ import (
 	"recursiveai.org/go/onedocument/docbin"
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/html/htmldoc"
+	"recursiveai.org/go/onedocument/html/htmlsheet"
+	"recursiveai.org/go/onedocument/html/htmlslides"
+	"recursiveai.org/go/onedocument/markdown/mddoc"
+	"recursiveai.org/go/onedocument/markdown/mdsheet"
+	"recursiveai.org/go/onedocument/markdown/mdslides"
 	"recursiveai.org/go/onedocument/odf"
 	"recursiveai.org/go/onedocument/odf/odt"
 	"recursiveai.org/go/onedocument/pptbin"
@@ -57,6 +63,9 @@ var codecs = map[format.Format]codec{
 	format.WordML2003: {open: openWordML2003}, format.SpreadsheetML2003: {open: openSpreadsheetML2003},
 
 	format.CSV: delimitedCodec(','), format.TSV: delimitedCodec('\t'),
+	format.HTML:     {open: openHTML, save: saveHTML},
+	format.Markdown: {open: openMarkdown, save: saveMarkdown},
+
 	format.Text: {save: saveText},
 }
 
@@ -310,4 +319,68 @@ func saveText(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, erro
 	report := &diag.LossReport{}
 	report.Add("text.formatting", diag.Omitted, diag.Location{}, "only the text is written")
 	return report, f.model.WriteTextContext(ctx, w)
+}
+
+// readAll is the whole input, for the formats that are read from memory.
+func readAll(r io.ReaderAt, size, limit int64) ([]byte, error) {
+	if limit = (diag.Limits{MaxPartSize: limit}).WithDefaults().MaxPartSize; size > limit {
+		return nil, &diag.LimitError{Limit: "MaxPartSize", Max: limit}
+	}
+	data := make([]byte, size)
+	if n, err := r.ReadAt(data, 0); n < len(data) {
+		return nil, err
+	}
+	return data, nil
+}
+
+func openHTML(f *File, r io.ReaderAt, size int64) error {
+	data, err := readAll(r, size, f.lim.MaxPartSize)
+	if err != nil {
+		return err
+	}
+	read, err := htmldoc.Read(data, htmldoc.WithLimits(f.lim))
+	if err != nil {
+		return err
+	}
+	f.model, f.losses = read.Document, read.Loss
+	f.defects = append(f.defects, read.Defects...)
+	return nil
+}
+
+func saveHTML(_ context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+	switch m := f.model.(type) {
+	case *document.Document:
+		return htmldoc.Write(w, m)
+	case *spreadsheet.Workbook:
+		return htmlsheet.Write(w, m)
+	case *presentation.Presentation:
+		return htmlslides.Write(w, m)
+	}
+	return nil, unsupported(format.HTML, "written from a "+f.Kind().String()+" file")
+}
+
+func openMarkdown(f *File, r io.ReaderAt, size int64) error {
+	data, err := readAll(r, size, f.lim.MaxPartSize)
+	if err != nil {
+		return err
+	}
+	read, err := mddoc.Read(data, mddoc.WithLimits(f.lim))
+	if err != nil {
+		return err
+	}
+	f.model, f.losses = read.Document, read.Loss
+	f.defects = append(f.defects, read.Defects...)
+	return nil
+}
+
+func saveMarkdown(_ context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+	switch m := f.model.(type) {
+	case *document.Document:
+		return mddoc.Write(w, m)
+	case *spreadsheet.Workbook:
+		return mdsheet.Write(w, m)
+	case *presentation.Presentation:
+		return mdslides.Write(w, m)
+	}
+	return nil, unsupported(format.Markdown, "written from a "+f.Kind().String()+" file")
 }

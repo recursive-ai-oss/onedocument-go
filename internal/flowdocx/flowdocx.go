@@ -5,6 +5,7 @@ package flowdocx
 import (
 	"bytes"
 	"crypto/sha256"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -202,6 +203,33 @@ func xmlText(s string) string {
 		}
 		return -1
 	}, s)
+}
+
+// target percent-encodes what a relationship target cannot hold: it is a URI
+// (ECMA-376 Part 2, 9.3), and RFC 3986 leaves these characters out, the
+// brackets everywhere but around a host and "#" everywhere but once.
+func target(s string) string {
+	host := 0 // where the authority ends
+	if i := strings.Index(s, "//"); i >= 0 {
+		host = len(s)
+		if j := strings.IndexAny(s[i+2:], "/?#"); j >= 0 {
+			host = i + 2 + j
+		}
+	}
+	hex := func(i int) bool { return i < len(s) && strings.IndexByte("0123456789abcdefABCDEF", s[i]) >= 0 }
+	var b strings.Builder
+	fragment := false
+	for i := range len(s) {
+		c := s[i]
+		if c <= ' ' || c == 0x7f || strings.IndexByte("\"<>\\^`{|}", c) >= 0 || (c == '[' || c == ']') && i >= host ||
+			c == '%' && !(hex(i+1) && hex(i+2)) || c == '#' && fragment {
+			fmt.Fprintf(&b, "%%%02X", c)
+			continue
+		}
+		fragment = fragment || c == '#'
+		b.WriteByte(c)
+	}
+	return b.String()
 }
 
 // escape writes s as XML text or attribute value.
@@ -729,7 +757,7 @@ func (b *builder) hyperlink(w *bytes.Buffer, l *flow.Link) bool {
 	}
 	w.WriteString("<w:hyperlink")
 	if l.URL != "" {
-		url := xmlText(l.URL)
+		url := target(xmlText(l.URL))
 		id, ok := b.story.links[url]
 		if !ok {
 			rels := b.rels(b.story.part)

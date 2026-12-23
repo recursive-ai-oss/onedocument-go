@@ -135,6 +135,10 @@ type inline struct {
 	brackets *bracket
 	runs     int // delimiter runs read
 
+	// linkAt is where the text of the last link began: no bracket before it
+	// opens another (CommonMark 6.3).
+	linkAt int
+
 	ticks map[int][]int // where each length of backtick run starts
 	// no holds, for a closer that was looked for, the position after which
 	// there is none.
@@ -151,12 +155,12 @@ type delimiter struct {
 }
 
 type bracket struct {
-	node          *Node
-	image, active bool
-	bracketAfter  bool
-	pos           int // after the bracket
-	delims        *delimiter
-	prev          *bracket
+	node         *Node
+	image        bool
+	bracketAfter bool
+	pos          int // after the bracket
+	delims       *delimiter
+	prev         *bracket
 }
 
 // skipSpaces passes spaces, tabs and at most one line ending.
@@ -321,6 +325,20 @@ func (p *parser) definitions(n *Node) {
 		return
 	}
 	n.b.lines = strings.Split(in.s[used:], "\n")
+}
+
+// expand counts what a use of a reference copies, and refuses it beyond the
+// size of the source: a long definition used over and over would otherwise
+// grow without bound.
+func (p *parser) expand(r reference) bool {
+	if p.expanded += len(r.destination) + len(r.title); p.expanded <= p.expandable {
+		return true
+	}
+	if !p.overused {
+		p.overused = true
+		p.file.defect("markdown.too-many-references", "references that would grow the text too far are read as text", 0)
+	}
+	return false
 }
 
 // inlines reads the text of every block below root.
@@ -692,6 +710,11 @@ func (in *inline) emphasis(bottom *delimiter) {
 			use, kind = 2, Strong
 		}
 		if !in.wrap(&Node{Kind: kind}, opener.node, closer.node) {
+			// Too deep. Every earlier opener would hold as much, so none of
+			// them is tried again, each over a longer stretch.
+			for closer.prev != nil && closer.prev != bottom {
+				in.remove(closer.prev)
+			}
 			next := closer.next
 			in.remove(closer)
 			closer = next
@@ -723,7 +746,7 @@ func (in *inline) openBracket(n *Node, image bool) {
 	if in.brackets != nil {
 		in.brackets.bracketAfter = true
 	}
-	in.brackets = &bracket{node: n, image: image, active: true, pos: in.pos, delims: in.delims, prev: in.brackets}
+	in.brackets = &bracket{node: n, image: image, pos: in.pos, delims: in.delims, prev: in.brackets}
 }
 
 func (in *inline) closeBracket() {
@@ -734,7 +757,7 @@ func (in *inline) closeBracket() {
 		in.text("]")
 		return
 	}
-	if !opener.active {
+	if !opener.image && opener.pos < in.linkAt {
 		in.brackets = opener.prev
 		in.text("]")
 		return
@@ -768,7 +791,7 @@ func (in *inline) closeBracket() {
 			label = in.s[opener.pos : start-1]
 		}
 		if label != "" {
-			if r, ok := in.p.refs[foldLabel(label)]; ok {
+			if r, ok := in.p.refs[foldLabel(label)]; ok && in.p.expand(r) {
 				dest, title, found = r.destination, r.title, true
 				in.pos += k
 			}
@@ -802,22 +825,15 @@ func (in *inline) closeBracket() {
 	link := &Node{Kind: kind, Destination: dest, Title: title}
 	in.emphasis(opener.delims)
 	if !in.wrap(link, opener.node, nil) {
-		in.brackets = opener.prev
+		// Too deep, and so is whatever an earlier bracket would hold.
+		in.brackets = nil
 		in.text("]")
 		return
 	}
 	opener.node.unlink()
 	in.brackets = opener.prev
 	if !opener.image {
-		// No link holds another: earlier brackets can no longer open one.
-		for b := in.brackets; b != nil; b = b.prev {
-			if !b.image {
-				if !b.active {
-					break
-				}
-				b.active = false
-			}
-		}
+		in.linkAt = opener.pos
 	}
 }
 

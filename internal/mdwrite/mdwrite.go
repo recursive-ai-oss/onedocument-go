@@ -6,6 +6,7 @@ package mdwrite
 
 import (
 	"bufio"
+	"bytes"
 	"io"
 	"strconv"
 	"strings"
@@ -29,6 +30,7 @@ type Image struct {
 type Config struct {
 	IncludeHidden bool
 	Sink          func(Image) (address string, ok bool)
+	LocalLinks    bool
 }
 
 // Option changes how Markdown is written.
@@ -68,14 +70,6 @@ func Write(out io.Writer, d *flow.Document, c Config, loss *diag.LossReport) err
 	w.blocks(d.Blocks, "")
 	for i, n := range d.Notes {
 		label := "[^" + strconv.Itoa(i+1) + "]: "
-		// A definition of one word would read, where footnotes are not known,
-		// as a link reference definition: its word must not be an address.
-		if len(n.Blocks) > 0 && n.Blocks[0].Kind == flow.Paragraph {
-			text := strings.TrimSpace(n.Blocks[0].PlainText())
-			if _, ok := safeout.Clean(text); !ok && !strings.ContainsAny(text, " \t\n") && strings.Contains(text, ":") {
-				label += "\u200b"
-			}
-		}
 		var buf strings.Builder
 		inner := &writer{w: bufio.NewWriter(&buf), c: c, d: d, loss: loss, slugs: w.slugs, images: w.images}
 		inner.blocks(n.Blocks, "")
@@ -84,6 +78,16 @@ func Write(out io.Writer, d *flow.Document, c Config, loss *diag.LossReport) err
 		text := strings.TrimRight(buf.String(), "\n")
 		if i == 0 && w.wrote {
 			w.s("\n")
+		}
+		// Where footnotes are not known, the definition of a note reads as a link
+		// reference definition (CommonMark 4.7) if its first line is one word, or
+		// a word and a title. A word that may not be followed as an address gets
+		// a zero width space before it.
+		line, _, _ := strings.Cut(text, "\n")
+		if fields := strings.Fields(line); len(fields) == 1 || len(fields) > 1 && strings.IndexByte(`"'(`, fields[1][0]) >= 0 {
+			if _, ok := safeout.Link(unescape(fields[0]), w.c.LocalLinks); !ok {
+				label += "\u200b"
+			}
 		}
 		w.s(label, strings.ReplaceAll(text, "\n", "\n    "), "\n")
 		w.wrote = true
@@ -160,13 +164,25 @@ func (w *writer) frontMatter() {
 	}
 }
 
+// unescape removes backslash escapes, as a reader of a destination does.
+func unescape(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		if s[i] == '\\' && i+1 < len(s) && s[i+1] < 0x80 && punct(rune(s[i+1])) {
+			i++
+		}
+		b.WriteByte(s[i])
+	}
+	return b.String()
+}
+
 // yaml writes a value of one line. Where it holds anything that YAML or a
 // reader that takes front matter as Markdown would act on, it is quoted and
 // those characters are written as escapes.
 func yaml(s string) string {
 	s = strings.Join(strings.FieldsFunc(s, func(r rune) bool { return r < ' ' || r == 0x85 || r == 0x2028 || r == 0x2029 }), " ")
 	s = strings.TrimSpace(s)
-	const special = "<>&[]`\\\"*_~|#{}!%@"
+	const special = "<>&[]`\\\"*_~|#{}!%@$"
 	if !strings.ContainsAny(s, special) && !strings.Contains(s, ": ") && !strings.HasPrefix(s, "'") &&
 		!strings.HasPrefix(s, "-") && !strings.HasPrefix(s, "?") && !strings.HasSuffix(s, ":") {
 		return s
@@ -178,7 +194,7 @@ func yaml(s string) string {
 		case '"', '\\':
 			b.WriteByte('\\')
 			b.WriteRune(r)
-		case '<', '>', '&', '[', ']', '`', '*', '_', '~', '|':
+		case '<', '>', '&', '[', ']', '`', '*', '_', '~', '|', '$':
 			const hex = "0123456789ABCDEF"
 			b.WriteString(`\u00`)
 			b.WriteByte(hex[r>>4])
@@ -279,6 +295,9 @@ func (w *writer) blocks(list []*flow.Block, prefix string) {
 				} else if n < len(previous) {
 					before = &previous[n]
 				}
+				// Nor can one that starts elsewhere than at 1 interrupt a paragraph
+				// (CommonMark 5.2).
+				tight = tight && (!it.Ordered || it.Number == 1)
 				if before != nil && before.ordered == it.Ordered && before.list != it.List && before.marker == l.marker {
 					l.marker = map[string]string{"-": "*", ".": ")"}[l.marker]
 				}
@@ -293,6 +312,11 @@ func (w *writer) blocks(list []*flow.Block, prefix string) {
 			first := p + strings.Repeat(" ", indent) + marker
 			rest := p + strings.Repeat(" ", indent+len(marker))
 			switch {
+			case b.Code:
+				// After a task marker a fence would be text, and the code Markdown.
+				if it.Task != 0 {
+					w.lose("formatting", "a task marker before code is left out")
+				}
 			case it.Task == 1:
 				first += "[ ] "
 			case it.Task == 2:
@@ -319,7 +343,11 @@ func (w *writer) blocks(list []*flow.Block, prefix string) {
 			case b.Code:
 				i = w.code(list, i, p, p)
 			case b.Heading > 0:
-				w.block(strings.Repeat("#", min(b.Heading, 6))+" "+w.paragraph(b), p, p, false)
+				text := w.paragraph(b)
+				if strings.HasSuffix(text, "#") {
+					text = text[:len(text)-1] + "\\#" // not a closing sequence (4.2)
+				}
+				w.block(strings.Repeat("#", min(b.Heading, 6))+" "+text, p, p, false)
 			default:
 				w.block(w.paragraph(b), p, p, false)
 			}
@@ -351,7 +379,7 @@ func (w *writer) code(list []*flow.Block, i int, first, rest string) int {
 		}
 		next := i + 1
 		if next >= len(list) || list[next].Kind != flow.Paragraph || !list[next].Code || list[next].Quote != b.Quote ||
-			list[next].List != nil {
+			!sameItem(b.List, list[next].List) {
 			break
 		}
 		text.WriteByte('\n')
@@ -363,6 +391,14 @@ func (w *writer) code(list []*flow.Block, i int, first, rest string) int {
 	fence := strings.Repeat("`", max(3, longestRun(body, '`')+1))
 	w.block(fence+"\n"+body+"\n"+fence, first, rest, false)
 	return i
+}
+
+// sameItem reports whether a block at next goes on where one at first stands.
+func sameItem(first, next *flow.Item) bool {
+	if first == nil || next == nil {
+		return first == next
+	}
+	return next.Continued && next.List == first.List && next.Level == first.Level
 }
 
 func longestRun(s string, c byte) int {
@@ -399,8 +435,10 @@ func lineStart(s string) int {
 	return -1
 }
 
-// escape writes text so that Markdown reads it as text. atStart says it begins
-// a line.
+// escape writes text so that Markdown reads it as text, and so that readers
+// with TeX math find none: a dollar sign is escaped, and no "\]" or "\(" is
+// written, which some take for the delimiters of a formula. atStart says the
+// text begins a line.
 func escape(s string, atStart bool) string {
 	var b strings.Builder
 	if atStart {
@@ -419,7 +457,7 @@ func escape(s string, atStart bool) string {
 	}
 	for i, r := range s {
 		switch {
-		case strings.ContainsRune("\\`*_[]<>~|&", r), i == at:
+		case strings.ContainsRune("\\`*_[<>~|&$", r), i == at:
 			b.WriteByte('\\')
 			b.WriteRune(r)
 		case r == '\t':
@@ -434,11 +472,15 @@ func escape(s string, atStart bool) string {
 }
 
 // address writes a link destination: what Markdown would read as its end or
-// resolve is percent-encoded or escaped.
+// resolve is percent-encoded or escaped. Parentheses that pair up are part of
+// a destination (CommonMark 6.3).
 func address(u string) string {
+	paired := balanced(u)
 	var b strings.Builder
 	for i := range len(u) {
 		switch c := u[i]; {
+		case paired && (c == '(' || c == ')'):
+			b.WriteByte(c)
 		case c <= ' ' || strings.IndexByte("<>()\\\"'`|[]", c) >= 0 || c == 0x7f:
 			const hex = "0123456789ABCDEF"
 			b.Write([]byte{'%', hex[c>>4], hex[c&15]})
@@ -451,6 +493,25 @@ func address(u string) string {
 	return b.String()
 }
 
+// balanced reports parentheses that pair up, nested no deeper than readers
+// follow them.
+func balanced(s string) bool {
+	depth := 0
+	for i := range len(s) {
+		switch s[i] {
+		case '(':
+			if depth++; depth > 8 {
+				return false
+			}
+		case ')':
+			if depth--; depth < 0 {
+				return false
+			}
+		}
+	}
+	return depth == 0
+}
+
 func (w *writer) destination(l *flow.Link) string {
 	if l.URL == "" {
 		if slug, ok := w.slugs[l.Anchor]; ok {
@@ -459,7 +520,7 @@ func (w *writer) destination(l *flow.Link) string {
 		w.lose("links", "a link to a place that is not a heading is written as its text")
 		return ""
 	}
-	u, ok := safeout.Clean(l.URL)
+	u, ok := safeout.Link(l.URL, w.c.LocalLinks)
 	if !ok {
 		w.lose("links", "a link with a target that may not be followed is written as its text")
 		return ""
@@ -484,9 +545,11 @@ func punct(r rune) bool { return unicode.IsPunct(r) || unicode.IsSymbol(r) }
 
 // inlineWriter builds the text of one paragraph.
 type inlineWriter struct {
-	out    []byte
-	open   []int // marks in the order they were opened
-	inside bool  // nothing was written since a mark was opened
+	out   []byte
+	open  []int // marks in the order they were opened
+	span  int   // the length of out after the last code span
+	note  int   // the length of out after the last reference to a note
+	label bool  // the text stands between the brackets of a link
 }
 
 func (o *inlineWriter) lineStarts() bool {
@@ -505,6 +568,24 @@ func (o *inlineWriter) text(s string) {
 	}
 	o.out = append(o.out, s...)
 }
+
+// escape is [escape] for text at the end of the output.
+func (o *inlineWriter) escape(s string, atStart bool) string {
+	s = escape(s, atStart)
+	if o.label {
+		s = closing(s)
+	}
+	// After the reference of a note a parenthesis would make it a link, and a
+	// colon the definition of one, where footnotes are not known.
+	if o.note > 0 && o.note == len(o.out) && s != "" && (s[0] == '(' || s[0] == ':') {
+		s = "&#" + strconv.Itoa(int(s[0])) + ";" + s[1:]
+	}
+	return s
+}
+
+// closing writes the brackets of text that stands between brackets as
+// references, so that they do not end them.
+func closing(s string) string { return strings.ReplaceAll(s, "]", "&#93;") }
 
 // reference writes the last character of the output as a numeric reference.
 func (o *inlineWriter) reference() {
@@ -583,16 +664,19 @@ func (w *writer) inlines(list []*flow.Inline, heading, header bool) string {
 			continue
 		}
 		w.spans(o, nil, heading, header) // ends the marks around
-		inner := &inlineWriter{}
+		inner := &inlineWriter{label: true}
 		w.spans(inner, list[i:j], heading, header)
 		w.spans(inner, nil, heading, header)
 		label := strings.ReplaceAll(string(inner.out), "\\\n", " ")
 		if n := len(o.out); n > 0 && o.out[n-1] == '!' && (n < 2 || o.out[n-2] != '\\') {
 			o.out = append(o.out[:n-1], `\!`...)
 		}
+		if strings.HasPrefix(label, "^") {
+			label = `\` + label // not the reference of a footnote
+		}
 		o.text("[" + label + "](" + dest)
 		if link.Title != "" {
-			o.text(` "` + escape(link.Title, false) + `"`)
+			o.text(` "` + strings.ReplaceAll(escape(link.Title, false), `"`, `\"`) + `"`)
 		}
 		o.text(")")
 		i = j
@@ -611,6 +695,7 @@ func (w *writer) spans(o *inlineWriter, list []*flow.Inline, heading, header boo
 		o.close(0)
 		return
 	}
+	list = w.join(list, heading, header)
 	for i := 0; i < len(list); i++ {
 		in := list[i]
 		switch in.Kind {
@@ -619,24 +704,24 @@ func (w *writer) spans(o *inlineWriter, list []*flow.Inline, heading, header boo
 			if heading {
 				o.text(" ")
 			} else if !o.lineStarts() {
-				o.out = append([]byte(strings.TrimRight(string(o.out), " \t")), "\\\n"...)
+				o.out = append(bytes.TrimRight(o.out, " \t"), "\\\n"...)
 			}
 			continue
 		case flow.NoteRef:
 			o.close(0)
 			o.text("[^" + strconv.Itoa(in.Note+1) + "]")
+			o.note = len(o.out)
 			continue
 		case flow.Picture:
 			w.picture(o, in.Image)
 			continue
 		case flow.Math:
 			w.lose("equation", "an equation is written as its text")
-			o.text(escape(in.Text, o.lineStarts()))
+			o.text(o.escape(in.Text, o.lineStarts()))
 			continue
 		case flow.Anchor:
 			continue
 		}
-		w.formatting(in)
 		marks := marksOf(in, heading, header)
 		text := in.Text
 		// Keep the marks that stay, from the outermost one.
@@ -647,7 +732,7 @@ func (w *writer) spans(o *inlineWriter, list []*flow.Inline, heading, header boo
 		blank := strings.TrimLeft(text, " \t") == ""
 		if blank {
 			// How a space is formatted shows nowhere.
-			o.text(escape(text, o.lineStarts()))
+			o.text(o.escape(text, o.lineStarts()))
 			continue
 		}
 		have := 0
@@ -658,7 +743,7 @@ func (w *writer) spans(o *inlineWriter, list []*flow.Inline, heading, header boo
 		lead := text[:len(text)-len(strings.TrimLeft(text, " \t"))]
 		rest := text[len(lead):]
 		if lead != "" {
-			o.text(escape(lead, o.lineStarts()))
+			o.text(o.escape(lead, o.lineStarts()))
 		}
 		opening := ""
 		for _, m := range []int{markStrike, markBold, markItalic} {
@@ -671,9 +756,9 @@ func (w *writer) spans(o *inlineWriter, list []*flow.Inline, heading, header boo
 		if in.Mono && !heading {
 			body = codeSpan(rest)
 		} else {
-			body = escape(rest, o.lineStarts() && opening == "")
+			body = o.escape(rest, o.lineStarts() && opening == "")
 		}
-		if closed != "" && !strings.HasSuffix(string(o.out), " ") {
+		if closed != "" && !bytes.HasSuffix(o.out, []byte(" ")) {
 			switch first, _ := utf8.DecodeRuneInString(body); {
 			case opening != "" && opening[0] == closed[len(closed)-1]:
 				o.text("<!-- -->") // the two runs would read as one
@@ -691,13 +776,60 @@ func (w *writer) spans(o *inlineWriter, list []*flow.Inline, heading, header boo
 			}
 			o.text(opening)
 		}
+		if in.Mono && !heading {
+			// Two code spans with nothing between them would share their fences,
+			// and leave the code of one outside.
+			if o.span > 0 && o.span == len(o.out) {
+				o.text("<!-- -->")
+			}
+			o.text(body)
+			o.span = len(o.out)
+			continue
+		}
 		o.text(body)
 	}
 }
 
+// join makes one piece of neighbouring text that is written alike, so that no
+// code span or line opener is split across two.
+func (w *writer) join(list []*flow.Inline, heading, header bool) []*flow.Inline {
+	var out []*flow.Inline
+	var text strings.Builder
+	var first *flow.Inline
+	flush := func() {
+		if first != nil {
+			joined := *first
+			joined.Text = text.String()
+			out = append(out, &joined)
+			first = nil
+			text.Reset()
+		}
+	}
+	for _, in := range list {
+		switch {
+		case in.Kind == flow.Anchor || in.Kind == flow.Text && in.Text == "":
+			continue
+		case in.Kind == flow.Text:
+			w.formatting(in)
+			if first != nil && (first.Mono != in.Mono || marksOf(first, heading, header) != marksOf(in, heading, header)) {
+				flush()
+			}
+			if first == nil {
+				first = in
+			}
+			text.WriteString(in.Text)
+			continue
+		}
+		flush()
+		out = append(out, in)
+	}
+	flush()
+	return out
+}
+
 // lastBefore is the character before the closing delimiters just written.
 func lastBefore(out []byte, closed string) rune {
-	i := strings.LastIndex(string(out), closed)
+	i := bytes.LastIndex(out, []byte(closed))
 	if i < 0 {
 		return ' '
 	}
@@ -725,7 +857,7 @@ func (w *writer) picture(o *inlineWriter, img *flow.Image) {
 	}
 	if len(img.Data) == 0 || img.Ext == "" {
 		w.lose("image", "a picture without data is written as its description")
-		o.text(escape(img.Alt, o.lineStarts()))
+		o.text(o.escape(img.Alt, o.lineStarts()))
 		return
 	}
 	w.images++
@@ -740,7 +872,7 @@ func (w *writer) picture(o *inlineWriter, img *flow.Image) {
 		dest = "media/" + name
 		w.lose("image-bytes", "the bytes of pictures are not written without a sink")
 	}
-	o.text("![" + escape(img.Alt, false) + "](" + dest + ")")
+	o.text("![" + closing(escape(img.Alt, false)) + "](" + dest + ")")
 }
 
 // Tables.

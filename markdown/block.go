@@ -44,6 +44,9 @@ type parser struct {
 	deep         bool
 	spent        bool // the line opened a block and holds no text of it
 	cells        int
+
+	expanded, expandable int // bytes copied from reference definitions
+	overused             bool
 }
 
 func newBlock(k Kind) *Node { return &Node{Kind: k, b: &blockState{open: true}} }

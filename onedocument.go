@@ -104,9 +104,11 @@ type File struct {
 }
 
 // Open reads the file at path, telling its format from its content, not from
-// its name. The one exception is delimited text that the content cannot show,
-// such as a single column: text in no other format, in a file named ".csv" or
-// ".tsv", is read as such. [File.Close] releases the file.
+// its name. There are two exceptions. Delimited text that the content cannot
+// show, such as a single column, is read as such: text in no other format, in a
+// file named ".csv" or ".tsv". And Markdown cannot be told from other text, so
+// text or HTML in a file named ".md" or ".markdown" is read as Markdown. HTML
+// and Markdown are read into a document. [File.Close] releases the file.
 //
 // Content in no known format gives an error matching [diag.ErrFormat], a format
 // that cannot be read one matching [diag.ErrUnsupported], and an encrypted
@@ -209,6 +211,11 @@ func open(ctx context.Context, r io.ReaderAt, size int64, c config) (*File, erro
 			return nil, err
 		}
 	}
+	// Markdown is told from other text by its name alone.
+	if f.format == format.Unknown && c.fallback == format.Markdown && (errors.Is(err, diag.ErrFormat) ||
+		err == nil && slices.Contains([]format.Format{format.Text, format.CSV, format.TSV, format.HTML}, info.Format)) {
+		f.format, err = format.Markdown, nil
+	}
 	if f.format == format.Unknown && errors.Is(err, diag.ErrFormat) && c.fallback != format.Unknown {
 		f.format, err = c.fallback, nil
 	}
@@ -237,10 +244,11 @@ func open(ctx context.Context, r io.ReaderAt, size int64, c config) (*File, erro
 	return f, nil
 }
 
-// byName is the delimited format the name of a file of text shows, or Unknown.
+// byName is the delimited or Markdown format the name of a file of text shows,
+// or Unknown.
 func byName(path string, r io.ReaderAt) format.Format {
 	to := format.ByExtension(path)
-	if to != format.CSV && to != format.TSV {
+	if to != format.CSV && to != format.TSV && to != format.Markdown {
 		return format.Unknown
 	}
 	head := make([]byte, 4096)
@@ -258,8 +266,16 @@ func byName(path string, r io.ReaderAt) format.Format {
 // FlatPPTX for Flat OPC.
 func (f *File) Format() format.Format { return f.format }
 
-// Kind returns the family of the file's format.
-func (f *File) Kind() format.Kind { return f.format.Kind() }
+// Kind returns the family of the file's format, and for HTML and Markdown,
+// which hold any, that of the model.
+func (f *File) Kind() format.Kind {
+	if f.format == format.HTML || f.format == format.Markdown {
+		if _, ok := f.model.(*document.Document); ok {
+			return format.Word
+		}
+	}
+	return f.format.Kind()
+}
 
 // Document returns the model of a word-processing file, or nil for another
 // kind.

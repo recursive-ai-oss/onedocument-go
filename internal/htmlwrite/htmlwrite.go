@@ -29,6 +29,7 @@ type Config struct {
 	IncludeHidden bool
 	Title         string
 	Sink          func(Image) (url string, ok bool)
+	LocalLinks    bool
 }
 
 // Option changes how a page is written.
@@ -574,7 +575,7 @@ func (w *writer) href(l *flow.Link) string {
 		}
 		return "#" + l.Anchor
 	}
-	u, ok := safeout.Clean(l.URL)
+	u, ok := safeout.Link(l.URL, w.c.LocalLinks)
 	if !ok {
 		w.loss.Add("html.unsafe-link", diag.Omitted, diag.Location{}, "a link with a target that may not be followed is written as its text")
 		return ""

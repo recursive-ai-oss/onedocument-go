@@ -18,6 +18,14 @@ func IncludeHidden() WriteOption {
 	return mdwrite.Make(func(c *mdwrite.Config) { c.IncludeHidden = true })
 }
 
+// KeepLocalLinks writes links to files of this computer or of another one:
+// file: addresses, drive paths, network paths such as \\host\share or //host
+// and paths that begin with a backslash. Without it they are written as their
+// text.
+func KeepLocalLinks() WriteOption {
+	return mdwrite.Make(func(c *mdwrite.Config) { c.LocalLinks = true })
+}
+
 // WithImages offers every picture to sink, which returns the address to write
 // for it, or false for the default name.
 func WithImages(sink func(Picture) (address string, ok bool)) WriteOption {
