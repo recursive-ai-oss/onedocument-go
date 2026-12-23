@@ -261,17 +261,29 @@ func (r *propReader) property(b []byte, e entry, page, off int) (Type, any, bool
 		r.defect("limit.property-bytes", diag.Dropped, off+at, "the properties share so many bytes that the rest are left out")
 		return 0, nil, false
 	}
-	c := cursor{b: b, at: at + 4, page: page, padded: true}
-	v, ok := c.value(t)
-	// Some writers do not pad the strings of a vector ([MS-OSHARED]
-	// 2.3.3.1.5). The reading that ends where the value ends is right.
-	if t&TypeVector != 0 && textual(t) && page != codepage.UTF16 && (!ok || align(c.at) != e.end) {
-		u := cursor{b: b, at: at + 4, page: page}
-		if w, good := u.value(t); good && align(u.at) == e.end {
-			v, ok, c = w, true, u
+	read := func(padded bool) (cursor, any, bool) {
+		c := cursor{b: b, at: at + 4, page: page, padded: padded}
+		v, ok := c.value(t)
+		return c, v, ok
+	}
+	c, v, ok := read(true)
+	cost := max(c.at-at, c.used)
+	// The strings of a vector are padded to four bytes ([MS-OLEPS] 2.15), but
+	// those of heading pairs and titles of parts may follow each other directly
+	// ([MS-OSHARED] 2.3.3.1.5, 2.3.3.1.9 and 2.3.3.1.13). The padded reading is
+	// taken when it is sound: every element is read, every string ends in its
+	// null character and the value ends before the next one begins. Failing
+	// that, a sound unpadded reading is taken. A vector of the other form does
+	// not give a sound reading unless both readings give the same values,
+	// because a length or type read from a shifted position is out of range.
+	if t&TypeVector != 0 && textual(t) && !(ok && c.sound(e.end)) {
+		u, w, good := read(false)
+		cost = max(cost, u.at-at, u.used)
+		if good && u.sound(e.end) {
+			c, v, ok = u, w, true
 		}
 	}
-	r.budget -= max(c.at-at, c.used)
+	r.budget -= cost
 	if c.unknown {
 		r.defect("propset.type-unsupported", diag.Dropped, off+at, "an element has a type that is not allowed there")
 		return 0, nil, false
@@ -290,8 +302,9 @@ type cursor struct {
 	b       []byte
 	at      int
 	page    int
-	padded  bool // whether each CodePageString is padded to 4 bytes
+	padded  bool // whether each CodePageString of a vector is padded to 4 bytes
 	odd     bool
+	open    bool // whether a string lacks its null character
 	unknown bool
 	used    int
 }
@@ -313,7 +326,9 @@ func (c *cursor) uint32() (uint32, bool) {
 	return le.Uint32(b), true
 }
 
-func (c *cursor) pad() { c.at = min(align(c.at), len(c.b)) }
+// sound reports whether every string ended in its null character and the value
+// ends at or before end.
+func (c *cursor) sound(end int) bool { return !c.open && c.at <= end }
 
 // value reads the value of a type, without the padding after it.
 func (c *cursor) value(t Type) (any, bool) {
@@ -363,7 +378,13 @@ func (c *cursor) value(t Type) (any, bool) {
 
 func (c *cursor) elements(base Type, n int) ([]any, bool) {
 	out := make([]any, 0, min(n, 1024))
+	// Padding is counted from the start of its element, so a vector reads the
+	// same wherever it stands. It is skipped before the next element only: the
+	// last one need not be followed by any.
+	padding := 0
 	for range n {
+		c.at = min(c.at+padding, len(c.b))
+		start, padded := c.at, false
 		var v any
 		var ok bool
 		if base == TypeVariant {
@@ -378,24 +399,24 @@ func (c *cursor) elements(base Type, n int) ([]any, bool) {
 			}
 			v, ok = c.scalar(t)
 			v = TypedValue{t, v}
-			if c.padded || t != TypeLPSTR && t != TypeBSTR {
-				c.pad()
-			}
+			padded = c.padded || t != TypeLPSTR && t != TypeBSTR
 		} else {
 			v, ok = c.scalar(base)
 			switch base {
 			case TypeBSTR, TypeLPSTR:
-				if c.padded {
-					c.pad()
-				}
+				padded = c.padded
 			case TypeLPWSTR, TypeClipboard:
-				c.pad()
+				padded = true
 			}
 		}
 		if !ok {
 			return nil, false
 		}
 		out = append(out, v)
+		padding = 0
+		if padded {
+			padding = align(c.at-start) - (c.at - start)
+		}
 	}
 	return out, true
 }
@@ -414,6 +435,9 @@ func (c *cursor) codePageString() (string, bool) {
 	if c.page == codepage.UTF16 && len(b)%2 != 0 {
 		c.odd = true
 		b = b[:len(b)-1]
+	}
+	if n := len(b); n > 0 && (b[n-1] != 0 || c.page == codepage.UTF16 && n > 1 && b[n-2] != 0) {
+		c.open = true
 	}
 	c.used += len(b)
 	return trimNUL(codepage.Text(c.page, b)), true
