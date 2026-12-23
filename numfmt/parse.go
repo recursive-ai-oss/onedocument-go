@@ -432,18 +432,20 @@ func (p *parser) section() (s section, more bool, err error) {
 					n++
 				}
 				var kind tokenKind
-				limit := MaxCodeLength
+				// Excel reads a run longer than the longest code as that code:
+				// mmmmmm is mmmm, ddddd is dddd and hhh is hh.
+				longest, as := MaxCodeLength, 0
 				switch l {
 				case 'y':
 					kind = tokYear
 				case 'm':
-					kind, limit = tokMonth, 5
+					kind, longest, as = tokMonth, 5, 4
 				case 'd':
-					kind, limit = tokDay, 4
+					kind, longest, as = tokDay, 4, 4
 				case 'h':
-					kind, limit = tokHour, 2
+					kind, longest, as = tokHour, 2, 2
 				case 's':
-					kind, limit = tokSecond, 2
+					kind, longest, as = tokSecond, 2, 2
 				case 'e':
 					kind = tokEraYear
 				case 'g':
@@ -464,10 +466,11 @@ func (p *parser) section() (s section, more bool, err error) {
 					p.pos = off + n
 					continue
 				}
-				if n > limit {
-					return s, false, p.fail(off, InvalidDateCode)
+				width := n
+				if n > longest {
+					width = as
 				}
-				add(token{kind: kind, n: n, off: off})
+				add(token{kind: kind, n: width, off: off})
 				p.pos = off + n
 			}
 		}

@@ -11,6 +11,7 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/cfbio"
 	"recursiveai.org/go/onedocument/internal/officeart"
+	"recursiveai.org/go/onedocument/ole"
 )
 
 // emu is the English metric units of a length in twips (ECMA-376 20.1.10.16).
@@ -332,15 +333,26 @@ func (s *story) object(number int, p *picture) (string, error) {
 	if err := c.grow(data.Len()); err != nil {
 		return "", err
 	}
-	c.objects++
-	part, err := c.pkg.Add("/word/embeddings/oleObject"+itoa(c.objects)+".bin",
-		"application/vnd.openxmlformats-officedocument.oleObject", data.Bytes())
-	if err != nil {
-		return "", err
-	}
-	rel, err := s.w.relate(part, relBase+"oleObject")
-	if err != nil {
-		return "", err
+	// A linked object stays a link, to be refreshed only when asked; anything
+	// else carries its storage.
+	kind, mode, rel := "Embed", "", ""
+	if target := linkedTo(data.Bytes()); target != "" {
+		rels, err := s.w.part.Relationships()
+		if err != nil {
+			return "", err
+		}
+		kind, mode = "Link", ` UpdateMode="OnCall"`
+		rel = rels.AddExternal(relBase+"oleObject", target).ID
+	} else {
+		c.objects++
+		part, err := c.pkg.Add("/word/embeddings/oleObject"+itoa(c.objects)+".bin",
+			"application/vnd.openxmlformats-officedocument.oleObject", data.Bytes())
+		if err != nil {
+			return "", err
+		}
+		if rel, err = s.w.relate(part, relBase+"oleObject"); err != nil {
+			return "", err
+		}
 	}
 	program := "Package"
 	if b, err := c.f.stream(path + "/\x01CompObj"); err == nil {
@@ -353,7 +365,34 @@ func (s *story) object(number int, p *picture) (string, error) {
 	points := func(v int64) string { return strconv.FormatFloat(float64(v)/12700, 'f', -1, 64) + "pt" }
 	return `<w:object w:dxaOrig="` + strconv.FormatInt(p.cx/635, 10) + `" w:dyaOrig="` + strconv.FormatInt(p.cy/635, 10) + `">` +
 		`<v:shape id="_x0000_i` + id + `" style="width:` + points(p.cx) + `;height:` + points(p.cy) + `" o:ole=""><v:imagedata r:id="` + p.rel + `" o:title=""/></v:shape>` +
-		`<o:OLEObject Type="Embed" ProgID="` + escaped(program) + `" ShapeID="_x0000_i` + id + `" DrawAspect="Content" ObjectID="_` + id + `" r:id="` + rel + `"/></w:object>`, nil
+		`<o:OLEObject Type="` + kind + `" ProgID="` + escaped(program) + `" ShapeID="_x0000_i` + id + `" DrawAspect="Content" ObjectID="_` + id + `" r:id="` + rel + `"` + mode + `/></w:object>`, nil
+}
+
+// linkedTo returns the address of the file a linked object names, when it is
+// on a drive of the computer. Network and other addresses are not carried over
+// as links, since opening such a link reaches out to whatever it names.
+func linkedTo(object []byte) string {
+	f, err := ole.OpenBytes(object)
+	if err != nil {
+		return ""
+	}
+	stored, err := f.ObjectStorage("")
+	if err != nil {
+		return ""
+	}
+	if info := stored.Info(); info.Kind == ole.LinkedObject {
+		return driveURL(info.LinkTarget)
+	}
+	return ""
+}
+
+// driveURL is the file address of a path that starts with a drive letter, and
+// empty for any other.
+func driveURL(p string) string {
+	if len(p) < 4 || p[1] != ':' || p[2] != '\\' || p[0]|0x20 < 'a' || p[0]|0x20 > 'z' {
+		return ""
+	}
+	return "file:///" + strings.NewReplacer("%", "%25", " ", "%20", "#", "%23").Replace(p)
 }
 
 // programID reads the program identifier of a CompObj stream ([MS-OLEDS]

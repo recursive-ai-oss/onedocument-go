@@ -563,16 +563,11 @@ func (s *Styles) Style(i int) Style {
 	}
 	x := s.xfs[i]
 	// The apply flags are not consulted: Excel shows what the cell format
-	// names. Alignment and protection that it leaves out come from the named
-	// style.
-	if x.parent >= 0 && x.parent < len(s.named) {
+	// names, and a cell format without alignment has the default one, not the
+	// named style's. Protection it leaves out comes from the named style.
+	if x.parent >= 0 && x.parent < len(s.named) && !x.hasProtection {
 		p := s.named[x.parent]
-		if !x.hasAlign {
-			x.align = p.align
-		}
-		if !x.hasProtection {
-			x.unlocked, x.hidden = p.unlocked, p.hidden
-		}
+		x.unlocked, x.hidden = p.unlocked, p.hidden
 	}
 	return s.style(x, s.names[x.parent])
 }

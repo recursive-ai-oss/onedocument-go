@@ -141,7 +141,6 @@ func TestParseErrors(t *testing.T) {
 		"General 0":   MixedCodes,
 		"yyyy.0":      MixedCodes,
 		"ss.0000":     InvalidDateCode,
-		"mmmmmm":      InvalidDateCode,
 		"# ?/123456":  InvalidFixedDenominator,
 	} {
 		var e *Error
@@ -366,6 +365,23 @@ func TestAsExcelAnswers(t *testing.T) {
 		}
 		if got, _ := f.FormatNumber(c.v, Options{}); got != c.want {
 			t.Errorf("%s of %v = %q, want %q", c.code, c.v, got, c.want)
+		}
+	}
+}
+
+// Excel accepts a run of month, day, hour or second letters longer than the
+// longest code and reads it as that code.
+func TestLongDateRuns(t *testing.T) {
+	for code, want := range map[string]string{
+		"mmmmmm": "March", "ddddd": "Wednesday", "hhh": "12", "sss": "00", "yyyyy": "2023",
+	} {
+		f, err := Parse(code)
+		if err != nil {
+			t.Errorf("Parse(%q): %v", code, err)
+			continue
+		}
+		if got, _ := f.FormatNumber(45000.5243, Options{}); got != want {
+			t.Errorf("%q = %q, want %q", code, got, want)
 		}
 	}
 }
