@@ -194,6 +194,10 @@ type fontCache struct {
 	// shaped holds what short stretches shaped to, so that the values, marks
 	// and labels that come again and again are shaped once.
 	shaped map[shapedKey]shapedText
+
+	// single and glyphs are the room of texts set directly.
+	single shaper
+	glyphs []glyph
 }
 
 // The stretches remembered are short and no more than this many.
@@ -277,13 +281,19 @@ func (sh *shaper) replaced(s Substitution) {
 	}
 }
 
-func (sh *shaper) resolve(f face) *fontEntry {
+// match is the font of the set that serves a face.
+func (c *fontCache) match(fonts *Fonts, f face) foundFont {
 	key := face{family: f.family, bold: f.bold, italic: f.italic}
-	found, ok := sh.cache.found[key]
+	found, ok := c.found[key]
 	if !ok {
-		found.entry, found.kind = sh.fonts.match(f.family, f.bold, f.italic)
-		sh.cache.found[key] = found
+		found.entry, found.kind = fonts.match(f.family, f.bold, f.italic)
+		c.found[key] = found
 	}
+	return found
+}
+
+func (sh *shaper) resolve(f face) *fontEntry {
+	found := sh.cache.match(sh.fonts, f)
 	if e := found.entry; e != nil && found.kind != Exact {
 		sh.replaced(Substitution{f.family, e.family, found.kind})
 	}

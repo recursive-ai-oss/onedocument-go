@@ -164,8 +164,8 @@ func (p *Painter) run(r *layout.Run, x, y float64, c color.NRGBA) {
 	}
 	spec := onerender.GlyphRunSpec{Face: face, Size: Px(r.Size), Origin: [2]float64{x, y}, Color: rgba(c),
 		Text: r.Text, RTL: r.RightToLeft}
-	n := len(r.Glyphs)
-	spec.Glyphs, spec.X, spec.Y = make([]uint16, 0, n), make([]float64, 0, n), make([]float64, 0, n)
+	// The list copies what it is given, so the same room serves every run.
+	spec.Glyphs, spec.X, spec.Y = p.glyphs[:0], p.xs[:0], p.ys[:0]
 	for _, g := range r.Glyphs {
 		spec.Glyphs = append(spec.Glyphs, uint16(g.ID))
 		spec.X = append(spec.X, Px(g.X)/stretch)
@@ -178,15 +178,19 @@ func (p *Painter) run(r *layout.Run, x, y float64, c color.NRGBA) {
 		clustered = clustered || g.Cluster != 0
 	}
 	if clustered {
-		spec.Clusters = make([]int32, 0, n)
+		spec.Clusters = p.clusters[:0]
 		for _, g := range r.Glyphs {
 			spec.Clusters = append(spec.Clusters, int32(g.Cluster))
 		}
 	} else if utf8.RuneCountInString(r.Text) == len(r.Glyphs) && !r.RightToLeft {
-		spec.Clusters = make([]int32, 0, n)
+		spec.Clusters = p.clusters[:0]
 		for i := range r.Text {
 			spec.Clusters = append(spec.Clusters, int32(i))
 		}
+	}
+	p.glyphs, p.xs, p.ys = spec.Glyphs, spec.X, spec.Y
+	if spec.Clusters != nil {
+		p.clusters = spec.Clusters
 	}
 	m := identity
 	if stretch != 1 {

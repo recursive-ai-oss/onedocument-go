@@ -72,6 +72,7 @@ func PaintContext(ctx context.Context, w *spreadsheet.Workbook, options ...rende
 		return nil, err
 	}
 	b := &builder{p: paint.NewPainter(ctx, c), config: c, sheets: map[*spreadsheet.Sheet]*sheet{},
+		boxes:   map[glyphKey]glyphBox{},
 		objects: paint.Objects{Drawing: w.DrawingResolver(), Charts: paint.Charts(w.Package()), Package: w.Package()}}
 	b.p.ReportLayout(laid.Notes, laid.Substitutions)
 	title, language := "", ""
@@ -87,6 +88,7 @@ func PaintContext(ctx context.Context, w *spreadsheet.Workbook, options ...rende
 			b.sheet(source.Sheet)
 		}
 	}
+	b.findTargets()
 	for i, page := range laid.Pages {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -104,6 +106,9 @@ type builder struct {
 	config  paint.Config
 	objects paint.Objects
 	sheets  map[*spreadsheet.Sheet]*sheet
+	// targets are the places links lead to, which alone need a name.
+	targets map[string]bool
+	boxes   map[glyphKey]glyphBox
 }
 
 // sheet is what painting knows of one sheet.
@@ -142,6 +147,24 @@ func (s *sheet) header(c spreadsheet.Ref) bool {
 		}
 	}
 	return false
+}
+
+// findTargets collects the places that the links of the painted sheets lead
+// to.
+func (b *builder) findTargets() {
+	for s, info := range b.sheets {
+		for _, l := range info.links {
+			if l.URL != "" {
+				continue
+			}
+			if name, ok := b.target(s, l.Location); ok {
+				if b.targets == nil {
+					b.targets = map[string]bool{}
+				}
+				b.targets[name] = true
+			}
+		}
+	}
 }
 
 // target is the name of the place a link to location leads to, such as
@@ -204,6 +227,7 @@ type rowKey struct {
 
 func (b *builder) page(number int, page *layout.Canvas) {
 	b.p.AddPage(page.Width, page.Height)
+	b.p.ReserveBlocks(page.Blocks)
 	if source, ok := page.Source.(*sheetlayout.Page); ok {
 		if info := b.sheet(source.Sheet); !info.started {
 			info.started = true
@@ -283,7 +307,7 @@ func (b *builder) cells(number int, blocks []*layout.Block) int {
 	source := blocks[0].Source.(*sheetlayout.Cell)
 	info := b.sheet(source.Sheet)
 	if first, ok := info.painted[source.Ref]; ok && first != number {
-		b.p.Block(blocks[0])
+		b.text(blocks[0])
 		return 1
 	}
 	// The cells of one table element: of one sheet and none printed before,
@@ -319,7 +343,11 @@ func (b *builder) cells(number int, blocks []*layout.Block) int {
 // cell paints the text of a cell in its element of the row.
 func (b *builder) cell(number int, info *sheet, block *layout.Block, source *sheetlayout.Cell) {
 	info.painted[source.Ref] = number
-	b.p.Anchor(b.anchor(info, source.Ref), block.Lines[0].Top)
+	if b.targets != nil {
+		if name := b.anchor(info, source.Ref); b.targets[name] {
+			b.p.Anchor(name, block.Lines[0].Top)
+		}
+	}
 	// A writer keeps a table as a table only when it has a header cell, and
 	// tells one by the role; the element name says which kind a cell is.
 	tag := onerender.TagData{Role: onerender.TagTH, Element: "td"}
@@ -328,10 +356,10 @@ func (b *builder) cell(number int, info *sheet, block *layout.Block, source *she
 	}
 	b.p.Tag(tag, *source, func() {
 		if link := b.linked(source.Sheet, info, source.Ref); link != "" {
-			b.p.Tag(onerender.TagData{Role: onerender.TagLink, Link: link}, nil, func() { b.p.Block(block) })
+			b.p.Tag(onerender.TagData{Role: onerender.TagLink, Link: link}, nil, func() { b.text(block) })
 			return
 		}
-		b.p.Block(block)
+		b.text(block)
 	})
 }
 

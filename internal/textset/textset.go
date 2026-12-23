@@ -17,6 +17,11 @@ type Setter interface {
 	// Aligned returns a shaped paragraph set with another alignment without
 	// shaping it again, and false when it has to be shaped anew.
 	Aligned(s *layout.Shaped, align layout.Align) (*layout.Shaped, bool)
+	// Single sets a short text in one style as one line, without the steps a
+	// paragraph takes: the line and substitutions that Shape of the text, with
+	// the style as that of the paragraph mark too, gives at unlimited width.
+	// It is false for a text that needs Shape.
+	Single(text string, st *layout.Style) (*layout.Line, []layout.Substitution, bool)
 	// Symbol returns the text and family to draw a bullet of a symbol font
 	// with: unchanged when the set has the family, else the Unicode
 	// characters that look like the common bullets of Symbol and Wingdings,

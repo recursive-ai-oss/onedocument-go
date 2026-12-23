@@ -41,6 +41,10 @@ type cellStyle struct {
 	fill string // RRGGBB, "" for none
 	// border tells that a side or diagonal is drawn.
 	border bool
+	// text is the style of text in the style's font and its own colour, as made
+	// for a sheet printed in black and white when textBlack is set.
+	text      *layout.Style
+	textBlack bool
 	// bar, icon and hideValue are those of conditional formats.
 	bar       *spreadsheet.CellBar
 	icon      *spreadsheet.CellIcon
@@ -155,12 +159,16 @@ func (b *builder) shape(p layout.Paragraph) (*layout.Shaped, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, sub := range s.Substitutions() {
+	b.substituted(s.Substitutions())
+	return s, nil
+}
+
+func (b *builder) substituted(subs []layout.Substitution) {
+	for _, sub := range subs {
 		if _, ok := b.subs[sub.Requested]; !ok {
 			b.subs[sub.Requested] = sub
 		}
 	}
-	return s, nil
 }
 
 // unbounded is wider than any cell.
@@ -251,7 +259,16 @@ func (b *builder) display(c spreadsheet.Cell, st *cellStyle, room layout.Length)
 	if rgb, ok := res.Color.RGB(); ok {
 		color = hex(rgb)
 	}
-	base := b.font(st.Font, color)
+	var base *layout.Style
+	switch {
+	case color != "":
+		base = b.font(st.Font, color)
+	case st.text == nil || st.textBlack != b.blackAndWhite:
+		st.text, st.textBlack = b.font(st.Font, ""), b.blackAndWhite
+		fallthrough
+	default:
+		base = st.text
+	}
 	if v.Type == spreadsheet.Number && res.Status != numfmt.OK {
 		out.fill, out.fillChar, out.runs = 0, '#', []run{{"", base}}
 		return out, nil
@@ -318,6 +335,10 @@ func (c *content) isEmpty() bool {
 // spans turns runs into spans. Line feeds break lines only in wrapped text,
 // and stacked text breaks after every character.
 func spans(runs []run, wrap, stack bool) []layout.Span {
+	// Most cells hold one run that is one span as it stands.
+	if len(runs) == 1 && !stack && runs[0].text != "" && utf8.ValidString(runs[0].text) && !strings.ContainsAny(runs[0].text, "\r\n\t") {
+		return []layout.Span{{Text: runs[0].text, Style: runs[0].style}}
+	}
 	var out []layout.Span
 	n := 0
 	for _, r := range runs {
@@ -446,6 +467,24 @@ func (b *builder) setText(p *plan, c spreadsheet.Cell, st *cellStyle, at place) 
 		}
 	}
 
+	number := kind != spreadsheet.String
+	turned := rotation != 0
+	out := &cellText{first: at.ref.Column, last: at.ref.Column + at.cols - 1, right: at.width, width: full}
+	// One line of one style, which needs no paragraph unless it turns out too
+	// wide for what the cell asks of it.
+	if len(value.runs) == 1 && value.fill < 0 && !wrap && !stack && !turned && a.ReadingOrder != 2 && horizontal != "fill" {
+		if l, subs, ok := b.setter.Single(value.runs[0].text, value.runs[0].style); ok {
+			total := l.Right + trailing(value.runs, b)
+			if total <= room || !number && !(a.ShrinkToFit && room > 0) {
+				b.substituted(subs)
+				out.lines = []*layout.Line{l}
+				b.across(p, out, at, total, indent, horizontal, number, a.ShrinkToFit)
+				down(out, at, l.Height, a.Vertical)
+				return out, nil
+			}
+		}
+	}
+
 	paragraph := layout.Paragraph{RightToLeft: a.ReadingOrder == 2, Mark: value.runs[0].style}
 	shape := func() (*layout.Shaped, layout.Length, error) {
 		paragraph.Spans = spans(value.runs, wrap, stack)
@@ -461,8 +500,6 @@ func (b *builder) setText(p *plan, c spreadsheet.Cell, st *cellStyle, at place) 
 		return nil, err
 	}
 
-	number := kind != spreadsheet.String
-	turned := rotation != 0
 	switch {
 	case value.fill >= 0:
 		// The character that fills the cell.
@@ -533,7 +570,6 @@ func (b *builder) setText(p *plan, c spreadsheet.Cell, st *cellStyle, at place) 
 		a, _, err := shape()
 		return a, err
 	}
-	out := &cellText{first: at.ref.Column, last: at.ref.Column + at.cols - 1, right: at.width, width: full}
 	var height layout.Length
 	switch {
 	case turned && !stack:
@@ -564,27 +600,39 @@ func (b *builder) setText(p *plan, c spreadsheet.Cell, st *cellStyle, at place) 
 			return nil, err
 		}
 		out.lines, height = lines(s, unbounded)
-		var x layout.Length
-		switch horizontal {
-		case "right":
-			x = at.width - padRight - indent - total
-		case "center", "centerContinuous":
-			x = padLeft + (at.width-padLeft-padRight-total)/2
-		default:
-			x = padLeft + indent
-		}
-		for _, l := range out.lines {
-			l.Shift(x, 0)
-		}
-		if !number && !at.merged && at.cols == 1 && !a.ShrinkToFit && horizontal != "fill" {
-			b.spill(p, out, at, -x, x+total-at.width)
-		}
+		b.across(p, out, at, total, indent, horizontal, number, a.ShrinkToFit)
 	}
+	down(out, at, height, a.Vertical)
+	return out, nil
+}
+
+// across places lines that are not broken across their cell, and lets text
+// that is wider spill over its neighbours.
+func (b *builder) across(p *plan, out *cellText, at place, total, indent layout.Length, horizontal string, number, shrink bool) {
+	var x layout.Length
+	switch horizontal {
+	case "right":
+		x = at.width - padRight - indent - total
+	case "center", "centerContinuous":
+		x = padLeft + (at.width-padLeft-padRight-total)/2
+	default:
+		x = padLeft + indent
+	}
+	for _, l := range out.lines {
+		l.Shift(x, 0)
+	}
+	if !number && !at.merged && at.cols == 1 && !shrink && horizontal != "fill" {
+		b.spill(p, out, at, -x, x+total-at.width)
+	}
+}
+
+// down places lines of the given height in their cell.
+func down(out *cellText, at place, height layout.Length, vertical string) {
 	if at.cols > 1 && !at.merged {
 		out.last = at.ref.Column + at.cols - 1
 	}
 	dy := at.height - height
-	switch a.Vertical {
+	switch vertical {
 	case "top", "justify", "distributed":
 		dy = 0
 	case "center":
@@ -593,7 +641,6 @@ func (b *builder) setText(p *plan, c spreadsheet.Cell, st *cellStyle, at place) 
 	for _, l := range out.lines {
 		l.Shift(0, dy)
 	}
-	return out, nil
 }
 
 // maxSpill bounds how many columns a text reaches into.

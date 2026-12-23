@@ -131,6 +131,7 @@ func PaintContext(ctx context.Context, p *presentation.Presentation, options ...
 					return nil, err
 				}
 				b.p.AddPage(page.Width, page.Height)
+				b.p.ReserveBlocks(page.Blocks)
 				if s, ok := page.Source.(*presentation.Slide); ok {
 					b.p.Anchor(anchorName(b.numbers[s]), 0)
 					b.p.Heading(1, titleOf(s), 0)

@@ -45,6 +45,11 @@ type Painter struct {
 	anchored map[string]bool
 
 	// stream, when set, takes each page as the next one starts.
+	// The room in which a glyph run is put together.
+	glyphs   []uint16
+	xs, ys   []float64
+	clusters []int32
+
 	stream *pagesink.PDF
 	file   PDF
 	// spare is the emptied list of a page already written to the stream.

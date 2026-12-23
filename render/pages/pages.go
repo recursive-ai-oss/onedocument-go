@@ -203,6 +203,7 @@ func (b *builder) on(n markup.Node) *paint.Objects {
 func (b *builder) page(page *layoutpages.Page, background string) {
 	b.painted++
 	b.p.AddPage(page.Width, page.Height)
+	b.p.ReserveLines(page.Header, page.Footer, page.Body, page.Footnotes)
 	if len(background) == 6 {
 		b.p.FillRect(layout.Rect{Width: page.Width, Height: page.Height}, background)
 	}

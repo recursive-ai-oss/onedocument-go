@@ -319,6 +319,10 @@ func (b *builder) cell(out *canvas, f frame, ref spreadsheet.Ref, clip layout.Re
 
 // scaleLine is a copy of a line at a percentage of its size.
 func scaleLine(l *layout.Line, percent int) *layout.Line {
+	if percent == 100 {
+		// Moving a line leaves its glyphs as they are, so they are not copied.
+		return l.Clone()
+	}
 	s := func(v *layout.Length) { *v = *v * layout.Length(percent) / 100 }
 	out := *l
 	for _, v := range []*layout.Length{&out.Left, &out.Width, &out.X, &out.Right, &out.Top, &out.Height, &out.Baseline} {
