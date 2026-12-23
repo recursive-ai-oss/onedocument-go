@@ -49,3 +49,50 @@ func TestInlineTextBoxAndBackground(t *testing.T) {
 		}
 	}
 }
+
+// A shape of VML set in a line keeps its text, and a box of fixed size shows
+// the lines that fit it, as Word does; one that grows with its text shows all.
+func TestTextBoxLines(t *testing.T) {
+	fonts := layout.NewFonts()
+	if err := fonts.Add(testFont("Calibri")); err != nil {
+		t.Fatal(err)
+	}
+	const w = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"`
+	paragraph := func(text string) string { return `<w:p><w:r><w:t>` + text + `</w:t></w:r></w:p>` }
+	box := func(body, text string) string {
+		return `<w:r ` + w + `><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">` +
+			`<wp:extent cx="1828800" cy="406400"/><wp:docPr id="1" name="Box"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">` +
+			`<a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">` +
+			`<wps:spPr/><wps:txbx><w:txbxContent>` + paragraph(text+"first") + paragraph(text+"second") + paragraph(text+"third") +
+			`</w:txbxContent></wps:txbx>` + body + `</wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`
+	}
+	vml := `<w:r ` + w + `><w:pict><v:rect xmlns:v="urn:schemas-microsoft-com:vml" style="width:110pt;height:40pt">` +
+		`<v:textbox><w:txbxContent>` + paragraph("legacy") + `</w:txbxContent></v:textbox></v:rect></w:pict></w:r>`
+	d := document.New()
+	body, _ := d.Body()
+	for _, run := range []string{box(`<wps:bodyPr/>`, "fixed "), box(`<wps:bodyPr><a:spAutoFit xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"/></wps:bodyPr>`, "grown "), vml} {
+		p, err := body.AddParagraph("")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.Node().AppendXML(run); err != nil {
+			t.Fatal(err)
+		}
+	}
+	painted, err := pages.Paint(d, render.WithFonts(fonts))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var svg strings.Builder
+	if err := painted.WriteSVG(&svg, 0, render.SVGOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{">fixed first</text>", ">grown third</text>", ">legacy</text>"} {
+		if !strings.Contains(svg.String(), want) {
+			t.Errorf("%s is not painted", want)
+		}
+	}
+	if strings.Contains(svg.String(), "fixed third") {
+		t.Error("a line below the box is painted")
+	}
+}

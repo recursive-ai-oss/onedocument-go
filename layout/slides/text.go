@@ -223,12 +223,13 @@ func (b *builder) paragraphs(text presentation.Text) ([]paragraph, error) {
 		p := &text.Paragraphs[i]
 		props := p.Properties
 		in := layout.Paragraph{
-			RightToLeft:   props.RightToLeft.Value,
-			IndentStart:   emu(props.MarginLeft.Value),
-			IndentEnd:     emu(props.MarginRight.Value),
-			FirstLine:     emu(props.Indent.Value),
-			TabInterval:   emu(props.DefaultTabSize.Or(914400)),
-			BreakAnywhere: stack,
+			RightToLeft:    props.RightToLeft.Value,
+			IndentStart:    emu(props.MarginLeft.Value),
+			IndentEnd:      emu(props.MarginRight.Value),
+			FirstLine:      emu(props.Indent.Value),
+			TabInterval:    emu(props.DefaultTabSize.Or(914400)),
+			BreakAnywhere:  stack,
+			OfficeBrackets: true,
 		}
 		// Left and right are sides of the box; the core aligns to the start and
 		// end of the direction of the text.

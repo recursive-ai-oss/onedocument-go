@@ -582,3 +582,36 @@ func TestLazyAndErrors(t *testing.T) {
 		t.Error("a workbook opened as a document")
 	}
 }
+
+// Without a numbering part Word numbers a paragraph that names a list; with one
+// that lacks the list, the paragraph has no number.
+func TestListWithoutNumberingPart(t *testing.T) {
+	body := item(7, 0) + item(7, 0) + item(7, 1) + `<w:p/>`
+	d := open(t, parts(t, map[string]string{"body": body}))
+	var got []string
+	for _, p := range paragraphs(t, d) {
+		l, _ := p.ListLabel()
+		got = append(got, l.Text)
+	}
+	if want := []string{"1.", "2.", "", ""}; !slices.Equal(got, want) {
+		t.Errorf("labels %q, want %q", got, want)
+	}
+	if f := paragraphs(t, d)[0].Format(); f.IndentStart != 720 || f.FirstLineIndent != -720 {
+		t.Errorf("indent: %+v", f)
+	}
+	d = open(t, parts(t, map[string]string{"body": item(7, 0), "numbering": ``}))
+	if l, ok := paragraphs(t, d)[0].ListLabel(); ok {
+		t.Errorf("with a numbering part: %q", l.Text)
+	}
+}
+
+func TestNoParagraphDefaults(t *testing.T) {
+	d := open(t, parts(t, map[string]string{"body": `<w:p/><w:p><w:pPr><w:spacing w:line="240" w:after="0"/></w:pPr></w:p>`}))
+	ps := paragraphs(t, d)
+	if f := ps[0].Format(); f.SpaceAfter != 160 || f.LineSpacing.Value != 278 || f.LineSpacing.Rule != document.LineMultiple {
+		t.Errorf("by default: after %v, line %+v", f.SpaceAfter, f.LineSpacing)
+	}
+	if f := ps[1].Format(); f.SpaceAfter != 0 || f.LineSpacing.Value != 240 {
+		t.Errorf("stated: after %v, line %+v", f.SpaceAfter, f.LineSpacing)
+	}
+}

@@ -648,6 +648,7 @@ func (b *builder) paragraph(parts []document.Paragraph, pitch layout.Length) (*p
 		TabInterval: b.interval, BreakAnywhere: !f.WordWrap,
 		NoExpandBeforeBreak: b.settings.NoExpandBeforeBreak,
 		TabsWithinWidth:     b.settings.CompatibilityMode >= 15,
+		OfficeBrackets:      true,
 	}
 	if f.SnapToGrid {
 		in.GridPitch = pitch

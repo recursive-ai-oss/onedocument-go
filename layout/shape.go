@@ -456,6 +456,9 @@ func (f *Fonts) shapeWhole(p Paragraph, cache *fontCache) (*Shaped, error) {
 	if cap(breaks) <= maxScratch {
 		cache.breaks = breaks
 	}
+	if p.OfficeBrackets {
+		officeBrackets(logical, mayBreak)
+	}
 
 	levels := room(&cache.levels, n)
 	base := uint8(0)
@@ -600,6 +603,27 @@ func (f *Fonts) shapeWhole(p Paragraph, cache *fontCache) (*Shaped, error) {
 		}
 	}
 	return s, nil
+}
+
+// officeBrackets corrects where lines may end beside brackets; see
+// [Paragraph.OfficeBrackets].
+func officeBrackets(text []rune, mayBreak []bool) {
+	opening := func(r rune) bool { return r == '(' || r == '[' || r == '{' }
+	closing := func(r rune) bool { return r == ')' || r == ']' || r == '}' }
+	// last is the last rune before i that is no space.
+	var last rune
+	for i := 1; i < len(text); i++ {
+		before, r := text[i-1], text[i]
+		if before != ' ' {
+			last = before
+		}
+		switch {
+		case before == ' ' && r != ' ' && (closing(r) || opening(last)):
+			mayBreak[i] = true
+		case closing(before) && opening(r):
+			mayBreak[i] = false
+		}
+	}
 }
 
 // add shapes the runes i to j as one item.

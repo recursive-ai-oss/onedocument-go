@@ -137,18 +137,39 @@ func (b *builder) drawingAnchor(g document.Drawing, pos int) (*anchor, error) {
 				emuAttr(body, "rIns", 91440*emu), emuAttr(body, "bIns", 45720*emu),
 			}
 			valign, _ := body.Attr("", "anchor")
+			// A box that grows with its text shows all of it. Text set down
+			// the box is laid across it here, so what fits is not known.
+			vert, _ := body.Attr("", "vert")
+			clips := (vert == "" || vert == "horz") && (valign == "" || valign == "t") &&
+				!grows(body)
 			for story := range g.TextBoxes() {
-				return a, b.textBox(a, story, inset, valign)
+				return a, b.textBox(a, story, inset, valign, clips)
 			}
 		}
 	}
 	return a, nil
 }
 
+// grows reports a wps:bodyPr of a box that takes the height of its text.
+func grows(body markup.Node) bool {
+	for c := range body.Elements() {
+		if c.LocalName() == "spAutoFit" {
+			return true
+		}
+	}
+	return false
+}
+
 // inlineBox keeps the text of a text box that is set in the line.
 func (b *builder) inlineBox(g document.Drawing, at int) {
-	a, err := b.drawingAnchor(g, at)
-	if err != nil || len(a.frags) == 0 {
+	if a, err := b.drawingAnchor(g, at); err == nil {
+		b.keepInline(a)
+	}
+}
+
+// keepInline keeps the text of an object set in the line, from its corner.
+func (b *builder) keepInline(a *anchor) {
+	if len(a.frags) == 0 {
 		return
 	}
 	out := &Float{Rect: layout.Rect{Width: a.w, Height: a.h}, Node: a.node}
@@ -164,7 +185,7 @@ func (b *builder) inlineBox(g document.Drawing, at int) {
 }
 
 // textBox lays out the text of a box inside its insets.
-func (b *builder) textBox(a *anchor, s *document.Story, inset [4]layout.Length, valign string) error {
+func (b *builder) textBox(a *anchor, s *document.Story, inset [4]layout.Length, valign string, clips bool) error {
 	if b.boxDepth >= maxBoxDepth {
 		b.note("layout.drawing-skipped")
 		return nil
@@ -182,7 +203,7 @@ func (b *builder) textBox(a *anchor, s *document.Story, inset [4]layout.Length, 
 	if err != nil {
 		return err
 	}
-	a.box = &textBox{blocks: blocks, inset: inset, valign: valign}
+	a.box = &textBox{blocks: blocks, inset: inset, valign: valign, clips: clips}
 	a.setBox()
 	return nil
 }
@@ -192,6 +213,8 @@ type textBox struct {
 	blocks []block
 	inset  [4]layout.Length
 	valign string
+	// clips leaves out the lines that do not fit.
+	clips bool
 }
 
 // setBox sets the text of a box in the size the object has.
@@ -199,6 +222,15 @@ func (a *anchor) setBox() {
 	inset := a.box.inset
 	frags, height := stack(a.box.blocks, max(layout.Point, a.w-inset[0]-inset[2]))
 	free := a.h - inset[1] - inset[3] - height
+	// Word shows nothing of a line that starts its letters below the box. A
+	// line that only reaches past it stays, as fonts that stand in for the
+	// document's may be a little taller.
+	if a.box.clips && a.h > 0 && free < 0 {
+		room := a.h - inset[1] - inset[3]
+		frags = slices.DeleteFunc(slices.Clone(frags), func(f frag) bool {
+			return f.line != nil && f.y+f.line.Baseline > room
+		})
+	}
 	a.frags, a.textX, a.textY = frags, inset[0], inset[1]
 	switch a.box.valign {
 	case "ctr":
@@ -341,6 +373,11 @@ func (b *builder) vml(n markup.Node, pos int) (anchors []*anchor, inline point, 
 		w, h := max(0, cssLength(css["width"], emu, 0)), max(0, cssLength(css["height"], emu, 0))
 		if css["position"] != "absolute" {
 			inline = point{inline.x + w, max(inline.y, h)}
+			a := &anchor{pos: pos, node: shape, w: w, h: h}
+			if err := b.vmlText(a, shape); err != nil {
+				return nil, inline, err
+			}
+			b.keepInline(a)
 			continue
 		}
 		base := func(rel string, horizontal bool) string {
@@ -405,27 +442,38 @@ func (b *builder) vml(n markup.Node, pos int) (anchors []*anchor, inline point, 
 		if path := shape.Child(nsVML, "textpath"); !path.IsZero() {
 			a.watermark, _ = path.Attr("", "string")
 		}
-		if box := shape.Child(nsVML, "textbox"); !box.IsZero() {
-			inset := [4]layout.Length{36 * layout.Point / 5, 18 * layout.Point / 5, 36 * layout.Point / 5, 18 * layout.Point / 5}
-			if v, ok := box.Attr("", "inset"); ok {
-				for i, part := range strings.SplitN(v, ",", 4) {
-					inset[i] = cssLength(part, emu, inset[i])
-				}
-			}
-			if content := box.Child(shape.Parent().Parent().NamespaceURI(), "txbxContent"); !content.IsZero() {
-				for story := range b.para.TextBoxes() {
-					if story.Node() == content {
-						if err := b.textBox(a, story, inset, ""); err != nil {
-							return nil, inline, err
-						}
-						break
-					}
-				}
-			}
+		if err := b.vmlText(a, shape); err != nil {
+			return nil, inline, err
 		}
 		anchors = append(anchors, a)
 	}
 	return anchors, inline, nil
+}
+
+// vmlText lays out the text of a VML shape, if it has a text box.
+func (b *builder) vmlText(a *anchor, shape markup.Node) error {
+	box := shape.Child(nsVML, "textbox")
+	if box.IsZero() {
+		return nil
+	}
+	inset := [4]layout.Length{36 * layout.Point / 5, 18 * layout.Point / 5, 36 * layout.Point / 5, 18 * layout.Point / 5}
+	if v, ok := box.Attr("", "inset"); ok {
+		for i, part := range strings.SplitN(v, ",", 4) {
+			inset[i] = cssLength(part, emu, inset[i])
+		}
+	}
+	style := cssStyle(box)
+	clips := style["mso-fit-shape-to-text"] != "t" && style["layout-flow"] != "vertical"
+	content := box.Child(shape.Parent().Parent().NamespaceURI(), "txbxContent")
+	if content.IsZero() {
+		return nil
+	}
+	for story := range b.para.TextBoxes() {
+		if story.Node() == content {
+			return b.textBox(a, story, inset, "", clips)
+		}
+	}
+	return nil
 }
 
 // region is what positions are measured from.

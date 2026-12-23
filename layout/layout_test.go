@@ -109,3 +109,19 @@ func TestTabs(t *testing.T) {
 		t.Errorf("tabs at %v", got)
 	}
 }
+
+func TestOfficeBrackets(t *testing.T) {
+	for _, c := range []struct {
+		in    string
+		width layout.Length
+		want  []string
+	}{
+		{"ab {{ cd", 30 * pt, []string{"ab {{", "cd"}},
+		{"ab cd }}", 25 * pt, []string{"ab cd", "}}"}},
+		{"ab c%}{%d", 30 * pt, []string{"ab", "c%}{%d"}},
+	} {
+		if got := texts(all(shape(t, layout.Paragraph{Spans: text(c.in), OfficeBrackets: true}), c.width)); !slices.Equal(got, c.want) {
+			t.Errorf("%q at %v: %q, want %q", c.in, c.width.Points(), got, c.want)
+		}
+	}
+}

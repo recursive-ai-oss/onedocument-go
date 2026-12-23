@@ -394,7 +394,7 @@ func (r *reader) walkNodes(nodes []rtf.Node, st *state, from int) {
 				r.paragraph(st)
 			}
 		case rtf.ControlWord:
-			if r.buf.Skip() {
+			if r.buf.SkipWord(t.Name) {
 				continue
 			}
 			r.word(st, t)

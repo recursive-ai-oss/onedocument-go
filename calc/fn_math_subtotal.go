@@ -15,7 +15,9 @@ type SubtotalResolver interface {
 	IsSubtotal(c Cell) bool
 }
 
-// skip says what an aggregation leaves out of a range.
+// skip says what an aggregation leaves out of a range. filtered leaves out the
+// rows a filter hides, as SUBTOTAL always does; hidden those and the rows hidden
+// by hand. AGGREGATE drops either only with its options 1, 3, 5 and 7.
 type skip struct {
 	filtered, hidden, nested, errors bool
 }
@@ -158,8 +160,6 @@ func aggregate(c *Call, args []Value) Value {
 		hidden: option&1 != 0,
 		errors: option&2 != 0,
 	}
-	// A filtered row never counts.
-	s.filtered = true
 	if n <= 13 {
 		for _, a := range args[2:] {
 			if a.kind != KindReference && a.kind != KindError || threeDimensional(a) {

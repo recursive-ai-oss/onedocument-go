@@ -189,7 +189,7 @@ func (r *reader) collect(b *rtftext.Buffer, nodes []rtf.Node, codePage, uc int) 
 				b.String(rtftext.Symbols[t.Name])
 			}
 		case rtf.ControlWord:
-			if b.Skip() {
+			if b.SkipWord(t.Name) {
 				continue
 			}
 			switch t.Name {

@@ -181,3 +181,23 @@ func FuzzRead(f *testing.F) {
 		}
 	})
 }
+
+// The characters after \u that stand in for it are left out. A control word
+// for a character among them ends them, as Word reads it; any other token is
+// one of them.
+func TestUnicodeFallback(t *testing.T) {
+	for src, want := range map[string]string{
+		`\uc2 \u915\emdash ?z`: "\u0393?z",
+		`\uc2 \u915\~?z`:       "\u0393z",
+		`\uc1 \u915\emdash z`:  "\u0393z",
+		`\uc2 \u915??z`:        "\u0393z",
+	} {
+		f, err := rtfdoc.Parse([]byte(`{\rtf1\ansi ` + src + `\par}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := text(t, f.Document); !strings.Contains(got, `"`+want+`"`) {
+			t.Errorf("%s: %s, want %q", src, got, want)
+		}
+	}
+}

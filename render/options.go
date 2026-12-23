@@ -45,7 +45,10 @@ func newConfig(options []Option) (paint.Config, error) {
 func WithoutEmbeddedFonts() Option { return option(func(c *paint.Config) { c.NoEmbeddedFonts = true }) }
 
 // WithAutofit sets how the text of slides is fitted to its shapes; without it
-// that is [layout.AutofitStoredFirst].
+// that is [layout.AutofitStored], which uses what the file records and nothing
+// else, as PowerPoint does when it exports. Give [layout.AutofitStoredFirst]
+// for slides whose text has grown since it was last fitted, such as slides
+// filled from a template.
 func WithAutofit(mode layout.Autofit) Option {
 	return option(func(c *paint.Config) { c.Autofit = mode })
 }

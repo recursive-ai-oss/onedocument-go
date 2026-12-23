@@ -204,7 +204,7 @@ func Deencapsulate(data []byte, opts ...Option) (Deencapsulated, error) {
 					st.fonts = t.Name == "fonttbl"
 				}
 			}
-			if text.Skip() {
+			if text.SkipWord(t.Name) {
 				continue
 			}
 			if st.fonts {

@@ -571,6 +571,7 @@ func (b *builder) object(l *layout.Line, r *layout.Run, run document.Run) {
 				if next--; next < 0 {
 					box := layout.Rect{X: r.X, Y: l.Top, Width: r.Width, Height: l.Baseline - r.Raise - l.Top}
 					b.p.VML(b.on(shape), shape, box)
+					b.boxText(shape, box)
 				}
 			}
 		}

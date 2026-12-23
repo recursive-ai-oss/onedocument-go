@@ -62,6 +62,32 @@ type numberingSheet struct {
 	abstracts map[int]*abstractList
 	instances map[int]*listInstance
 	order     []int
+	// Set for a document without a numbering part: the list that any numId
+	// then stands for, as Word shows it.
+	bare     *listInstance
+	bareList *abstractList
+}
+
+// bareDocumentList is what Word shows for a paragraph that names a list in a
+// document without a numbering part: "1.", then "2.", indented and hanging by
+// half an inch. ECMA-376 Part 1, 17.3.1.19 would leave it unnumbered, and it
+// stays so at the levels below the first, where Word is not known to differ, as
+// it does in a document whose numbering part lacks the list.
+func bareDocumentList() *abstractList {
+	a := &abstractList{id: -1}
+	a.levels[0] = &listLevel{ListLevel: ListLevel{Start: 1, Format: "decimal", Text: "%1.",
+		Paragraph: ParagraphProperties{IndentStart: Set(Twips(720)), Hanging: Set(Twips(720))}}}
+	return a
+}
+
+func (s *numberingSheet) instance(numID int) *listInstance {
+	if in := s.instances[numID]; in != nil {
+		return in
+	}
+	if numID > 0 {
+		return s.bare
+	}
+	return nil
 }
 
 func (d *Document) lists() *numberingSheet {
@@ -141,6 +167,9 @@ func (d *Document) loadNumbering() *numberingSheet {
 			s.instances[id] = in
 		}
 	}
+	if d.related("numbering") == nil {
+		s.bare, s.bareList = &listInstance{abstract: -1}, bareDocumentList()
+	}
 	return s
 }
 
@@ -149,6 +178,9 @@ func (s *numberingSheet) abstract(numID int) *abstractList {
 	in := s.instances[numID]
 	if in == nil {
 		s.d.once("docx.num-missing", itoa(numID), "a paragraph names the missing list "+itoa(numID))
+		if s.instance(numID) != nil {
+			return s.bareList
+		}
 		return nil
 	}
 	a := s.abstracts[in.abstract]
@@ -179,7 +211,7 @@ func (s *numberingSheet) defined(numID, level int) *listLevel {
 	if a == nil {
 		return nil
 	}
-	if l := s.instances[numID].levels[level]; l != nil {
+	if l := s.instance(numID).levels[level]; l != nil {
 		return l
 	}
 	return a.levels[level]
@@ -191,11 +223,11 @@ func (s *numberingSheet) level(numID, level int) *listLevel {
 	if a == nil || level < 0 || level > 8 {
 		return nil
 	}
-	if l := s.instances[numID].levels[level]; l != nil {
+	if l := s.instance(numID).levels[level]; l != nil {
 		return l
 	}
 	l := a.levels[level]
-	if l == nil {
+	if l == nil && a != s.bareList {
 		s.d.once("docx.num-level-missing", itoa(numID), "the list "+itoa(numID)+" lacks a level")
 	}
 	return l
@@ -536,7 +568,7 @@ func (d *Document) countLabels() map[markup.Node]Label {
 				}
 				if !seen[numID] {
 					seen[numID] = true
-					for i, o := range sheet.instances[numID].start {
+					for i, o := range sheet.instance(numID).start {
 						if o.Set {
 							c.used[i] = false
 						}
@@ -569,7 +601,7 @@ func (d *Document) countLabels() map[markup.Node]Label {
 }
 
 func (s *numberingSheet) startOf(numID, level int) int {
-	if v, ok := s.instances[numID].start[level].Get(); ok {
+	if v, ok := s.instance(numID).start[level].Get(); ok {
 		return v
 	}
 	if l := s.level(numID, level); l != nil {

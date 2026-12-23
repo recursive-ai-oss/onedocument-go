@@ -82,7 +82,9 @@ func WithMaxPages(n int) Option { return option(func(c *config) { c.maxPages = n
 func WithHiddenSlides() Option { return option(func(c *config) { c.hidden = true }) }
 
 // WithAutofit sets how text is fitted to its shape; without it that is
-// [layout.AutofitStoredFirst].
+// [layout.AutofitStored], which uses what the file records and nothing else.
+// Give [layout.AutofitStoredFirst] for slides whose text has grown since it was
+// last fitted, such as slides filled from a template.
 func WithAutofit(mode layout.Autofit) Option { return option(func(c *config) { c.autofit = mode }) }
 
 // WithTime sets the date and time that date fields show, in the English form

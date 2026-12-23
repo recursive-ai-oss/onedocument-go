@@ -42,6 +42,21 @@ func (b *Buffer) Skip() bool {
 	return false
 }
 
+// SkipWord is Skip for a control word. One that stands for a character (see
+// Words) is skipped with all that is still to skip. The specification counts it
+// as one character (RTF 1.9.1, "Unicode RTF"), but Word, given \uc2 and then
+// \emdash and a question mark, shows the question mark: the dash was the whole
+// fallback.
+func (b *Buffer) SkipWord(name string) bool {
+	if !b.Skip() {
+		return false
+	}
+	if _, ok := Words[name]; ok {
+		b.skip = 0
+	}
+	return true
+}
+
 // Boundary ends the skipping of fallback characters, as a brace does.
 func (b *Buffer) Boundary() { b.skip = 0 }
 

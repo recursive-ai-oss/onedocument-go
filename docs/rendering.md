@@ -66,6 +66,13 @@ fmt.Println(result.Notes) // what was left out or approximated
 A painted workbook shows the values the file holds. Call `Recalculate` first if
 they may be stale.
 
+Slides are painted as PowerPoint exports them: text set to shrink on overflow is
+shrunk by the scale the file stores, and a shape set to fit its text keeps its
+stored height. PowerPoint fits them again only when the text is edited. For
+slides whose text has grown since, such as slides filled from a template, give
+`render.WithAutofit(layout.AutofitStoredFirst)`, which works out what the file
+does not store.
+
 ## PDF and tagged PDF
 
 `Result.WritePDF` writes a tagged PDF: its structure, reading order and the

@@ -54,14 +54,14 @@ func rect(x, y, w, h int) presentation.Rect { return box(x, y, w, h) }
 func TestAutofit(t *testing.T) {
 	long := strings.Repeat("words to fill the box ", 8)
 	const shrink = `<normAutofit xmlns="` + nsA + `"/>`
-	b, size, last := fitted(t, shrink, "t", long)
+	b, size, last := fitted(t, shrink, "t", long, slides.WithAutofit(layout.AutofitStoredFirst))
 	if size >= layout.Pt(18) || last > b.Y+b.Height || b.Height != layout.Pt(40) {
 		t.Errorf("shrunk to %v pt, ending at %v in a box ending at %v", size.Points(), last.Points(), (b.Y + b.Height).Points())
 	}
-	if _, size, _ := fitted(t, shrink, "t", long, slides.WithAutofit(layout.AutofitStored)); size != layout.Pt(18) {
-		t.Errorf("stored only: %v pt", size.Points())
+	if _, size, _ := fitted(t, shrink, "t", long); size != layout.Pt(18) {
+		t.Errorf("by default: %v pt", size.Points())
 	}
-	if _, size, _ := fitted(t, shrink, "t", "short"); size != layout.Pt(18) {
+	if _, size, _ := fitted(t, shrink, "t", "short", slides.WithAutofit(layout.AutofitStoredFirst)); size != layout.Pt(18) {
 		t.Errorf("text that fits: %v pt", size.Points())
 	}
 	const stored = `<normAutofit xmlns="` + nsA + `" fontScale="50000"/>`
@@ -78,16 +78,16 @@ func TestAutofit(t *testing.T) {
 		"ctr": func(h layout.Length) layout.Length { return layout.Pt(100) - (h-layout.Pt(40))/2 },
 		"b":   func(h layout.Length) layout.Length { return layout.Pt(140) - h },
 	} {
-		b, size, last := fitted(t, grow, anchor, long)
+		b, size, last := fitted(t, grow, anchor, long, slides.WithAutofit(layout.AutofitStoredFirst))
 		if size != layout.Pt(18) || b.Height <= layout.Pt(40) || b.Y != top(b.Height) || last > b.Y+b.Height {
 			t.Errorf("anchor %s: box %v, text of %v pt ending at %v", anchor, b, size.Points(), last.Points())
 		}
 	}
-	if b, _, _ := fitted(t, grow, "t", "short"); b.Height >= layout.Pt(40) {
+	if b, _, _ := fitted(t, grow, "t", "short", slides.WithAutofit(layout.AutofitStoredFirst)); b.Height >= layout.Pt(40) {
 		t.Errorf("computed: %v pt", b.Height.Points())
 	}
-	if b, _, _ := fitted(t, grow, "t", long, slides.WithAutofit(layout.AutofitStored)); b.Height != layout.Pt(40) {
-		t.Errorf("stored only: %v pt", b.Height.Points())
+	if b, _, _ := fitted(t, grow, "t", long); b.Height != layout.Pt(40) {
+		t.Errorf("by default: %v pt", b.Height.Points())
 	}
 }
 

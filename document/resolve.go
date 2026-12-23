@@ -181,9 +181,15 @@ func (p Paragraph) resolve() *ParagraphFormat {
 	if style != nil {
 		f.StyleID = style.id
 	}
-	// Word gives a document with no paragraph defaults 8 points after.
-	if !sheet.hasDocPara && !m.SpaceAfter.Set {
-		f.SpaceAfter = 160
+	// Word gives a document with no paragraph defaults 8 points after and
+	// lines of 278/240, the defaults of the styles it makes itself.
+	if !sheet.hasDocPara {
+		if !m.SpaceAfter.Set {
+			f.SpaceAfter = 160
+		}
+		if !m.LineSpacing.Set {
+			f.LineSpacing.Value = 278
+		}
 	}
 	for i, dst := range []*Border{&f.BorderTop, &f.BorderLeft, &f.BorderBottom, &f.BorderRight, &f.BorderBetween, &f.BorderBar} {
 		*dst = m.Borders.sides()[i].Value

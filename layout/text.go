@@ -182,4 +182,10 @@ type Paragraph struct {
 	// NoExpandBeforeBreak leaves a justified line that ends in a line break
 	// unspread.
 	NoExpandBeforeBreak bool
+	// OfficeBrackets breaks lines beside the brackets ( ) [ ] { } as Word and
+	// PowerPoint do, where the Unicode algorithm (UAX #14) differs: a line may
+	// end at a space before a closing bracket or after an opening one, and may
+	// not end between a closing bracket and an opening one that follows it
+	// directly.
+	OfficeBrackets bool
 }
