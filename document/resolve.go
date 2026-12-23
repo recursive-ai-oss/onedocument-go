@@ -1,6 +1,10 @@
 package document
 
-import "recursiveai.org/go/onedocument/markup"
+import (
+	"reflect"
+
+	"recursiveai.org/go/onedocument/markup"
+)
 
 // RunFormat is the formatting of a run as it results from the whole style
 // hierarchy. Theme fonts and colours are resolved to names and values.
@@ -81,7 +85,29 @@ type ParagraphFormat struct {
 func (p Paragraph) Format() ParagraphFormat { return *p.format() }
 
 func (p Paragraph) format() *ParagraphFormat {
-	return p.d.current().paras.get(p.node, p.resolve)
+	c := p.d.current()
+	return c.paras.get(p.node, func() *ParagraphFormat { return c.shared(p.resolve()) })
+}
+
+// paraShape picks the format that one is worth comparing with.
+type paraShape struct {
+	style                       string
+	alignment                   Alignment
+	start, first, before, after Twips
+	numID, level                int
+}
+
+// shared returns a copy of f already held, where there is one. A format with tab
+// stops keeps its own: a caller may write to the slice it is given.
+func (c *cache) shared(f *ParagraphFormat) *ParagraphFormat {
+	if f.Tabs != nil {
+		return f
+	}
+	key := paraShape{f.StyleID, f.Alignment, f.IndentStart, f.FirstLineIndent, f.SpaceBefore, f.SpaceAfter, f.NumID, f.Level}
+	if first := c.shapes.get(key, func() *ParagraphFormat { return f }); reflect.DeepEqual(first, f) {
+		return first
+	}
+	return f
 }
 
 // styled returns the style in effect and the list the paragraph is in.

@@ -433,7 +433,12 @@ type tableLayout struct {
 	// x is the left of the table from the left of the text area.
 	x, width layout.Length
 	cols     []layout.Length
-	rows     []*rowLayout
+	// colX is where each column starts, and the last where the table ends.
+	colX []layout.Length
+	// rows holds the first laid rows; those after them are nil until asked
+	// for, so that a long table is not all shaped before any of it is placed.
+	rows []*rowLayout
+	laid int
 }
 
 func (t *tableBlock) layout(room layout.Length) *tableLayout {
@@ -442,12 +447,11 @@ func (t *tableBlock) layout(room layout.Length) *tableLayout {
 	}
 	l := &tableLayout{block: t, cols: t.widths(room)}
 	t.layouts[room] = l
-	colX := make([]layout.Length, t.cols+1)
+	l.colX = make([]layout.Length, t.cols+1)
 	for i, w := range l.cols {
-		colX[i+1] = colX[i] + w
+		l.colX[i+1] = l.colX[i] + w
 	}
-	l.width = colX[t.cols]
-	gap := max(0, twips(t.format.CellSpacing))
+	l.width = l.colX[t.cols]
 	switch t.format.Alignment {
 	case document.AlignCenter:
 		l.x = (room - l.width) / 2
@@ -464,57 +468,44 @@ func (t *tableBlock) layout(room layout.Length) *tableLayout {
 			l.x = room - l.width - l.x
 		}
 	}
+	l.rows = make([]*rowLayout, len(t.rows))
+	return l
+}
 
-	for r, row := range t.rows {
-		rl := &rowLayout{tableRow: row, span: 1}
-		l.rows = append(l.rows, rl)
-		for _, c := range row.cells {
-			cl := &cellLayout{tableCell: c, x: colX[c.column], w: colX[c.column+c.columns] - colX[c.column], draw: c.edges}
-			if t.format.RightToLeft {
-				cl.x = l.width - cl.x - cl.w
-			}
-			// Without spacing, neighbours share one border.
-			if gap == 0 {
-				if n := t.at[[2]int{r, c.column - 1}]; n != nil {
-					cl.draw[sideLeft] = stronger(n.edges[sideRight], c.edges[sideLeft])
-				}
-				if n := t.at[[2]int{r - 1, c.column}]; n != nil {
-					cl.draw[sideTop] = stronger(n.edges[sideBottom], c.edges[sideTop])
-				}
-				if t.at[[2]int{r, c.column + c.columns}] != nil {
-					cl.draw[sideRight] = edge{}
-				}
-				if t.at[[2]int{r + c.rows, c.column}] != nil {
-					cl.draw[sideBottom] = edge{}
-				}
-				if t.format.RightToLeft {
-					cl.draw[sideLeft], cl.draw[sideRight] = cl.draw[sideRight], cl.draw[sideLeft]
-				}
-			} else {
-				cl.x += gap / 2
-				cl.w = max(0, cl.w-gap)
-			}
-			left, right := c.padding()
-			cl.frags, cl.content = stack(c.blocks, max(layout.Point, cl.w-left-right))
-			// The lines are kept, not what they were made from.
-			for _, bl := range c.blocks {
-				if p, ok := bl.(*paraBlock); ok {
-					p.release()
-				}
-			}
-			rl.cells = append(rl.cells, cl)
-			rl.topB = max(rl.topB, cl.draw[sideTop].width)
-			rl.span = max(rl.span, c.rows)
-			if r+c.rows == len(t.rows) {
-				last := cl.draw[sideBottom].width
-				rl.bottomB = max(rl.bottomB, last)
-			}
+// row lays out the table as far as row i and returns it.
+func (l *tableLayout) row(i int) *rowLayout {
+	for l.laid <= i {
+		l.group()
+	}
+	return l.rows[i]
+}
+
+// all lays out the whole table and returns its rows.
+func (l *tableLayout) all() []*rowLayout {
+	for l.laid < len(l.rows) {
+		l.group()
+	}
+	return l.rows
+}
+
+// group lays out the next rows that merged cells tie together: the height of
+// none of them depends on a row outside.
+func (l *tableLayout) group() {
+	t, start := l.block, l.laid
+	end := start + 1
+	for r := start; r < end; r++ {
+		for _, c := range t.rows[r].cells {
+			end = max(end, r+c.rows)
 		}
-		rl.height = rl.natural()
+	}
+	l.laid = end
+	for r := start; r < end; r++ {
+		l.rows[r] = t.layoutRow(l, r)
 	}
 	// A merged cell that needs more than its rows have makes the last of them
 	// taller.
-	for r, rl := range l.rows {
+	for r := start; r < end; r++ {
+		rl := l.rows[r]
 		for _, c := range rl.cells {
 			if c.rows == 1 {
 				continue
@@ -531,14 +522,63 @@ func (t *tableBlock) layout(room layout.Length) *tableLayout {
 		}
 	}
 	// Rows that a merged cell crosses stay together.
-	for r := 0; r < len(l.rows); r++ {
-		end := r + l.rows[r].span
-		for k := r + 1; k < end; k++ {
-			end = max(end, k+l.rows[k].span)
+	for r := start; r < end; r++ {
+		to := r + l.rows[r].span
+		for k := r + 1; k < to; k++ {
+			to = max(to, k+l.rows[k].span)
 		}
-		l.rows[r].span = end - r
+		l.rows[r].span = to - r
 	}
-	return l
+}
+
+// layoutRow lays out the cells of row r at the widths of l.
+func (t *tableBlock) layoutRow(l *tableLayout, r int) *rowLayout {
+	row, colX, gap := t.rows[r], l.colX, max(0, twips(t.format.CellSpacing))
+	rl := &rowLayout{tableRow: row, span: 1}
+	for _, c := range row.cells {
+		cl := &cellLayout{tableCell: c, x: colX[c.column], w: colX[c.column+c.columns] - colX[c.column], draw: c.edges}
+		if t.format.RightToLeft {
+			cl.x = l.width - cl.x - cl.w
+		}
+		// Without spacing, neighbours share one border.
+		if gap == 0 {
+			if n := t.at[[2]int{r, c.column - 1}]; n != nil {
+				cl.draw[sideLeft] = stronger(n.edges[sideRight], c.edges[sideLeft])
+			}
+			if n := t.at[[2]int{r - 1, c.column}]; n != nil {
+				cl.draw[sideTop] = stronger(n.edges[sideBottom], c.edges[sideTop])
+			}
+			if t.at[[2]int{r, c.column + c.columns}] != nil {
+				cl.draw[sideRight] = edge{}
+			}
+			if t.at[[2]int{r + c.rows, c.column}] != nil {
+				cl.draw[sideBottom] = edge{}
+			}
+			if t.format.RightToLeft {
+				cl.draw[sideLeft], cl.draw[sideRight] = cl.draw[sideRight], cl.draw[sideLeft]
+			}
+		} else {
+			cl.x += gap / 2
+			cl.w = max(0, cl.w-gap)
+		}
+		left, right := c.padding()
+		cl.frags, cl.content = stack(c.blocks, max(layout.Point, cl.w-left-right))
+		// The lines are kept, not what they were made from.
+		for _, bl := range c.blocks {
+			if p, ok := bl.(*paraBlock); ok {
+				p.release()
+			}
+		}
+		rl.cells = append(rl.cells, cl)
+		rl.topB = max(rl.topB, cl.draw[sideTop].width)
+		rl.span = max(rl.span, c.rows)
+		if r+c.rows == len(t.rows) {
+			last := cl.draw[sideBottom].width
+			rl.bottomB = max(rl.bottomB, last)
+		}
+	}
+	rl.height = rl.natural()
+	return rl
 }
 
 // natural is the height a row needs for the cells that are in it alone.

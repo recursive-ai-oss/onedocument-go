@@ -40,26 +40,18 @@ func PaintContext(ctx context.Context, d *document.Document, options ...render.O
 	if d == nil {
 		return nil, errors.New("pages: nil document")
 	}
-	// Pages are taken from layout one by one when they are written one by one.
-	out, err := paint(ctx, d, pagesink.PDFFrom(ctx) != nil, options)
-	if errors.Is(err, pagesink.ErrRestart) {
-		out, err = paint(ctx, d, false, options)
-	}
-	return out, err
+	return paint(ctx, d, options)
 }
 
-func paint(ctx context.Context, d *document.Document, streaming bool, options []render.Option) (*render.Document, error) {
+func paint(ctx context.Context, d *document.Document, options []render.Option) (*render.Document, error) {
 	c := render.NewConfig(options...)
 	stories, err := d.Stories()
 	if err != nil {
 		return nil, err
 	}
-	b := &builder{p: render.NewPainter(ctx, options...), parts: map[*markup.Document]*opc.Part{},
-		objects:   render.Objects{Drawing: d.DrawingResolver(), Charts: render.Charts(d.Package()), Package: d.Package()},
-		bookmarks: map[markup.Node][]string{}, links: map[markup.Node]map[markup.Node]string{},
-		headings: map[markup.Node]bool{}, headers: map[markup.Node][]bool{}, rows: map[cellKey]int{}}
+	parts := map[*markup.Document]*opc.Part{}
 	for _, s := range stories {
-		b.parts[s.Node().Document()] = s.Part()
+		parts[s.Node().Document()] = s.Part()
 	}
 	background := ""
 	if len(stories) > 0 {
@@ -70,33 +62,44 @@ func paint(ctx context.Context, d *document.Document, streaming bool, options []
 		}
 	}
 	_, defaults := d.Styles().Defaults()
-	b.language = defaults.Language.Or("")
+	language := defaults.Language.Or("")
 	title := ""
 	if props, err := d.Properties(); err == nil {
 		title, _ = props.Get(docprops.Title)
-		if b.language == "" {
-			b.language, _ = props.Get(docprops.Language)
+		if language == "" {
+			language, _ = props.Get(docprops.Language)
 		}
 	}
 	// Word reads a document that states no language as United States English.
-	b.language = cmp.Or(b.language, "en-US")
-	b.p.Describe(title, b.language)
+	language = cmp.Or(language, "en-US")
 	bookmarks, err := d.Bookmarks()
 	if err != nil {
 		return nil, err
 	}
+	marks := map[markup.Node][]string{}
 	for _, m := range bookmarks {
 		if from, _, ok := m.Range(); ok {
 			n := from.Paragraph.Node()
-			b.bookmarks[n] = append(b.bookmarks[n], m.Name)
+			marks[n] = append(marks[n], m.Name)
 		}
 	}
+	var b *builder
+	// start begins the painting, again when layout takes back what it gave.
+	start := func() {
+		b = &builder{p: render.NewPainter(ctx, options...), parts: parts, language: language, bookmarks: marks,
+			objects: render.Objects{Drawing: d.DrawingResolver(), Charts: render.Charts(d.Package()), Package: d.Package()},
+			links:   map[markup.Node]map[markup.Node]string{}, headings: map[markup.Node]bool{},
+			headers: map[markup.Node][]bool{}, rows: map[cellKey]int{}}
+		b.p.Describe(title, language)
+	}
+	start()
+	// Pages are taken from layout one by one when they are written one by one.
 	layoutContext := ctx
-	if streaming {
+	if pagesink.PDFFrom(ctx) != nil {
 		layoutContext = pagesink.WithLayout(ctx, &pagesink.Layout{Page: func(page, inlineText any) {
 			b.inlineText, _ = inlineText.(map[markup.Node]*flow.Float)
 			b.page(page.(*flow.Page), background)
-		}})
+		}, Reset: start})
 	}
 	laid, err := flow.LayoutContext(layoutContext, d, flow.WithFonts(c.Fonts), flow.WithMaxPages(c.MaxPages))
 	if err != nil {

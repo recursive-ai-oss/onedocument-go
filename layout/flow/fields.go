@@ -29,57 +29,63 @@ type assumption struct {
 }
 
 // pageMap says on which page, counted from 0, each paragraph starts and each
-// run stands.
+// run that something asks about stands. It is all of a page that is kept for
+// the next pass.
 type pageMap struct {
 	res   *Result
 	paras map[markup.Node]int
 	runs  map[markup.Node]int
+	// wanted are the runs whose page is asked for; each is known before the
+	// run is placed.
+	wanted map[markup.Node]bool
 	// notes are the marks of the notes by these pages, worked out on first use.
 	notes []string
 }
 
-func newPageMap(res *Result) *pageMap {
-	m := &pageMap{res: res, paras: map[markup.Node]int{}, runs: map[markup.Node]int{}}
-	for i, p := range res.Pages {
-		lines := func(lines []*layout.Line) {
-			for _, l := range lines {
-				if p, ok := l.Source.(document.Paragraph); ok {
-					if _, seen := m.paras[p.Node()]; !seen {
-						m.paras[p.Node()] = i
-					}
+func newPageMap(res *Result, wanted map[markup.Node]bool) *pageMap {
+	return &pageMap{res: res, wanted: wanted, paras: map[markup.Node]int{}, runs: map[markup.Node]int{}}
+}
+
+// add notes what stands on page i. Pages are added in order, and an emptied
+// one adds nothing.
+func (m *pageMap) add(i int, p *Page) {
+	lines := func(lines []*layout.Line) {
+		for _, l := range lines {
+			if p, ok := l.Source.(document.Paragraph); ok {
+				if _, seen := m.paras[p.Node()]; !seen {
+					m.paras[p.Node()] = i
 				}
-				for _, r := range l.Runs {
-					if run, ok := r.Source.(document.Run); ok && !run.IsZero() {
-						if _, ok := m.runs[run.Node()]; !ok {
-							m.runs[run.Node()] = i
-						}
+			}
+			for _, r := range l.Runs {
+				if run, ok := r.Source.(document.Run); ok && !run.IsZero() && m.wanted[run.Node()] {
+					if _, ok := m.runs[run.Node()]; !ok {
+						m.runs[run.Node()] = i
 					}
 				}
 			}
-		}
-		// Tables nest no deeper than maxTableDepth.
-		var tables func([]*Table)
-		tables = func(list []*Table) {
-			for _, t := range list {
-				for _, r := range t.Rows {
-					for _, c := range r.Cells {
-						lines(c.Lines)
-						tables(c.Tables)
-					}
-				}
-			}
-		}
-		lines(p.Body)
-		tables(p.Tables)
-		lines(p.Footnotes)
-		tables(p.NoteTables)
-		lines(p.Endnotes)
-		for _, f := range p.Floats {
-			lines(f.Lines)
-			tables(f.Tables)
 		}
 	}
-	return m
+	// Tables nest no deeper than maxTableDepth.
+	var tables func([]*Table)
+	tables = func(list []*Table) {
+		for _, t := range list {
+			for _, r := range t.Rows {
+				for _, c := range r.Cells {
+					lines(c.Lines)
+					tables(c.Tables)
+				}
+			}
+		}
+	}
+	lines(p.Body)
+	tables(p.Tables)
+	lines(p.Footnotes)
+	tables(p.NoteTables)
+	lines(p.Endnotes)
+	for _, f := range p.Floats {
+		lines(f.Lines)
+		tables(f.Tables)
+	}
 }
 
 // page is the page at i, or nil.

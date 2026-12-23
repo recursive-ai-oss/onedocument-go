@@ -208,7 +208,7 @@ func (f *flow) floatTable(tb *tableBlock) {
 	p := tb.float
 	t := tb.layout(f.width())
 	var height layout.Length
-	for _, r := range t.rows {
+	for _, r := range t.all() {
 		height += r.height
 	}
 	at := f.y
@@ -222,6 +222,7 @@ func (f *flow) floatTable(tb *tableBlock) {
 		}
 		at = f.y
 		t = tb.layout(f.width())
+		t.all()
 	}
 	page := f.page
 	from, size := f.left+f.sec.cols[f.col].X, f.width()

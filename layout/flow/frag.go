@@ -257,7 +257,7 @@ func stack(blocks []block, width layout.Length) ([]frag, layout.Length) {
 		case *tableBlock:
 			y += prev.after
 			t := b.layout(width)
-			for _, r := range t.rows {
+			for _, r := range t.all() {
 				out = append(out, frag{y: y, h: r.height, table: t, row: r})
 				y += r.height
 			}

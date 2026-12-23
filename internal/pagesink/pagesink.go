@@ -5,7 +5,6 @@ package pagesink
 
 import (
 	"context"
-	"errors"
 	"io"
 )
 
@@ -23,12 +22,11 @@ type PDF struct {
 type Layout struct {
 	// Page is given a *flow.Page, which layout empties afterwards.
 	Page func(page, inlineText any)
+	// Reset is called when what the pages show depended on where content
+	// landed and another pass lays them out again: everything taken so far is
+	// to be discarded.
+	Reset func()
 }
-
-// ErrRestart is returned by a layout that has given out pages and then found
-// that what it shows depends on where later content lands. The caller discards
-// what it took and lays out without a sink.
-var ErrRestart = errors.New("pagesink: the layout needs more than one pass")
 
 type (
 	pdfKey    struct{}

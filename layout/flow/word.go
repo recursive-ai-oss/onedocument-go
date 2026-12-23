@@ -91,21 +91,30 @@ func LayoutContext(ctx context.Context, d *document.Document, options ...Option)
 			interval: twips(d.DefaultTabStop()), styles: styles,
 			notes: map[string]bool{}, subs: map[string]layout.Substitution{}, stories: map[storyKey]*story{},
 			prev: prev, used: map[factKey]assumption{}, noteCache: map[noteKey][]frag{}, shownRuns: map[markup.Node]markup.Node{},
-			refRuns: make([]markup.Node, len(an.refs)), shown: make([]bool, len(an.refs)),
+			refRuns: make([]markup.Node, len(an.refs)), shown: make([]bool, len(an.refs)), wanted: map[markup.Node]bool{},
 		}
 		b.marks = an.noteMarks(func(*noteInfo) int { return 0 })
-		f := &flow{b: b, sink: pagesink.LayoutFrom(ctx), maxPages: c.maxPages, res: &Result{CompatibilityMode: b.settings.CompatibilityMode}}
+		res := &Result{CompatibilityMode: b.settings.CompatibilityMode}
+		m := newPageMap(res, b.wanted)
+		f := &flow{b: b, sink: pagesink.LayoutFrom(ctx), pass: pass, m: m, maxPages: c.maxPages, res: res}
 		if err := f.run(); err != nil {
 			return nil, err
 		}
-		m := newPageMap(f.res)
+		for i, p := range f.res.Pages {
+			m.add(i, p)
+		}
 		prev = make(map[factKey]string, len(b.used))
 		settled := true
 		for key, u := range b.used {
 			prev[key] = u.now(m)
 			settled = settled && prev[key] == u.value
 		}
-		if !settled && pass < maxPasses {
+		// A pass that only gathered has no pages to give out, so the next one
+		// makes them even where nothing changes.
+		if (!settled || f.gather) && pass < maxPasses {
+			if f.sink != nil && !f.gather {
+				f.sink.Reset()
+			}
 			continue
 		}
 		if !settled {
@@ -254,6 +263,7 @@ type builder struct {
 	fields []*openField
 	// shownRuns is the run each computed field is shown in.
 	shownRuns   map[markup.Node]markup.Node
+	wanted      map[markup.Node]bool
 	simple      markup.Node
 	simpleField openField
 
@@ -377,7 +387,7 @@ func (b *builder) spans(p document.Paragraph, out []layout.Span) []layout.Span {
 		}
 		if format := run.Format(); !format.Hidden {
 			f.done = true
-			b.shownRuns[f.id] = run.Node()
+			b.shownRuns[f.id], b.wanted[run.Node()] = run.Node(), true
 			if f.value != "" {
 				out = append(out, layout.Span{Text: f.value, Style: b.style(format), Source: run, Start: at})
 			}
@@ -532,7 +542,7 @@ func (b *builder) spans(p document.Paragraph, out []layout.Span) []layout.Span {
 			if info == nil || !b.inBody() || b.block == nil {
 				continue
 			}
-			b.refRuns[info.index] = run.Node()
+			b.refRuns[info.index], b.wanted[run.Node()] = run.Node(), true
 			if info.custom {
 				// The mark is the text after the reference.
 				b.block.refs = append(b.block.refs, noteRef{info, run.Node(), at + 1})
@@ -546,7 +556,7 @@ func (b *builder) spans(p document.Paragraph, out []layout.Span) []layout.Span {
 			}
 			sp.Text = b.noteMark(b.inNote)
 		case document.PageNumberItem:
-			b.shownRuns[it.Node()] = run.Node()
+			b.shownRuns[it.Node()], b.wanted[run.Node()] = run.Node(), true
 			sp.Text = b.pageField(it.Node(), document.FieldCode{})
 		default:
 			continue

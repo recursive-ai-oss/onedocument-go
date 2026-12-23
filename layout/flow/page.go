@@ -139,9 +139,12 @@ func (b *builder) story(s *document.Story, width layout.Length) (*story, error) 
 // flow puts blocks on pages.
 type flow struct {
 	b *builder
-	// sink takes finished pages; given counts them.
+	// sink takes finished pages. A first pass that meets a value that depends
+	// on where things land keeps of each page only what m notes: gather.
 	sink     *pagesink.Layout
-	given    int
+	pass     int
+	gather   bool
+	m        *pageMap
 	res      *Result
 	maxPages int
 	// probe is a trial on a page that is thrown away, to see whether the
@@ -218,22 +221,22 @@ func (f *flow) run() error {
 	return cmp.Or(f.err, f.b.failed)
 }
 
-// give hands a finished page to the sink and empties it. Only a layout that
-// needs one pass can: one that has used a fact does not know yet whether its
-// pages are right.
+// give notes what a finished page says, hands it to the sink and empties it.
+// The pages of a first pass that has used a fact are wrong, or cannot be known
+// to be right before the pass ends, so they are not handed out; those of a
+// later pass are, and are taken back if the pass turns out not to be the last.
 func (f *flow) give(p *Page) {
 	if f.sink == nil || f.probe || f.err != nil {
 		return
 	}
-	if len(f.b.used) > 0 {
-		if f.given > 0 {
-			f.err = pagesink.ErrRestart
-		}
-		f.sink = nil
-		return
+	f.m.add(p.Number-1, p)
+	if f.pass == 1 && !f.gather && len(f.b.used) > 0 {
+		f.gather = true
+		f.sink.Reset()
 	}
-	f.given++
-	f.sink.Page(p, f.b.inlineText)
+	if !f.gather {
+		f.sink.Page(p, f.b.inlineText)
+	}
 	*p = Page{Number: p.Number, Printed: p.Printed, Blank: p.Blank, Section: p.Section,
 		Width: p.Width, Height: p.Height, Content: p.Content, printed: p.printed}
 }
@@ -666,7 +669,7 @@ func (f *flow) chain(blocks []block, width layout.Length) layout.Length {
 			prev = spacingOf(b)
 		case *tableBlock:
 			if t := b.layout(width); len(t.rows) > 0 {
-				h += prev.after + t.rows[0].height
+				h += prev.after + t.row(0).height
 			}
 			return h
 		}
@@ -860,8 +863,8 @@ func (f *flow) table(tb *tableBlock) {
 	t := tb.layout(f.width())
 	headers := 0
 	var headerH layout.Length
-	for headers < len(t.rows) && t.rows[headers].header {
-		headerH += t.rows[headers].height
+	for headers < len(t.rows) && tb.rows[headers].header {
+		headerH += t.row(headers).height
 		headers++
 	}
 	var out *Table
@@ -907,7 +910,7 @@ func (f *flow) table(tb *tableBlock) {
 	canMove := func() bool { return f.y != fresh && f.canMove() }
 
 	for r := 0; r < len(t.rows) && !f.stopped(); {
-		row := t.rows[r]
+		row := t.row(r)
 		end := min(len(t.rows), r+max(1, row.span))
 		var h layout.Length
 		for _, x := range t.rows[r:end] {
