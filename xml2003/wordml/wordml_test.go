@@ -104,3 +104,19 @@ func FuzzReadBytes(f *testing.F) {
 		}
 	})
 }
+
+// The character set of a font is one byte, so two digits, not the four of the
+// other short numbers.
+func TestFontCharsetKeepsTwoDigits(t *testing.T) {
+	for in, want := range map[string]string{"00": "00", "a1": "A1", "2": "02"} {
+		data := bytes.Replace(file(`<w:p/>`), []byte("<w:body>"),
+			[]byte(`<w:fonts><w:font w:name="Tahoma"><w:charset w:val="`+in+`"/></w:font></w:fonts><w:body>`), 1)
+		d, _, err := wordml.ReadBytes(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(saved(t, d), `<w:charset w:val="`+want+`"/>`) {
+			t.Errorf("%q is not written as %q", in, want)
+		}
+	}
+}

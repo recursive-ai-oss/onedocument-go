@@ -647,6 +647,12 @@ func (w *writer) fontTable(main *part, fonts markup.Node) {
 				continue
 			}
 			switch s.from {
+			case "charset":
+				// ECMA-376 Part 1, 17.8.3.2: one byte, two hexadecimal digits.
+				if v, _ := c.Attr(Namespace, "val"); v != "" && len(v) <= 2 && isHex(v) {
+					b.WriteString(`<w:charset w:val="` + strings.ToUpper(strings.Repeat("0", 2-len(v))+v) + `"/>`)
+				}
+				continue
 			case "panose-1":
 				if v, _ := c.Attr(Namespace, "val"); len(v) == 20 && isHex(v) {
 					b.WriteString(`<w:panose1 w:val="` + v + `"/>`)

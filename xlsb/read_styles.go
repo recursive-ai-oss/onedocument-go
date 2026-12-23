@@ -1,6 +1,10 @@
 package xlsb
 
-import "strconv"
+import (
+	"strconv"
+
+	"recursiveai.org/go/onedocument/numfmt"
+)
 
 // fontRecord is a BrtFont (2.4.690).
 type fontRecord struct {
@@ -383,7 +387,13 @@ func dxfXML(w *xmlWriter, f *fields) {
 		w.b = append(w.b, font.b...)
 		w.close("font")
 	}
-	if code != "" || formatID != "" {
+	// ECMA-376 Part 1, 18.8.30: a numFmt states its code. A record may name a
+	// built-in format by identifier alone.
+	if code == "" && formatID != "" {
+		id, _ := strconv.Atoi(formatID)
+		code, _ = numfmt.BuiltInCode(id, nil)
+	}
+	if code != "" {
 		if formatID == "" {
 			formatID = "164"
 		}
