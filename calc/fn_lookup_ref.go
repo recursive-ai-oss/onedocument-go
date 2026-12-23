@@ -112,7 +112,7 @@ func indirect(c *Call, args []Value) Value {
 	if v, ok := c.refused(args); ok {
 		return v
 	}
-	text, code := ToText(args[0])
+	text, code := c.Text(args[0])
 	if code != 0 {
 		return ErrorValue(code)
 	}
@@ -190,7 +190,7 @@ func address(c *Call, args []Value) Value {
 	}
 	var b strings.Builder
 	if len(args) > 4 && !args[4].missing {
-		sheet, code := ToText(args[4])
+		sheet, code := c.Text(args[4])
 		if code != 0 {
 			return ErrorValue(code)
 		}
@@ -275,9 +275,9 @@ func areasOf(_ *Call, args []Value) Value {
 
 // hyperlink is HYPERLINK(link, friendly_name): the cell shows the name, or
 // the link. Following it is up to whoever shows the sheet.
-func hyperlink(_ *Call, args []Value) Value {
+func hyperlink(c *Call, args []Value) Value {
 	if len(args) < 2 {
-		s, code := ToText(args[0])
+		s, code := c.Text(args[0])
 		if code != 0 {
 			return ErrorValue(code)
 		}
@@ -304,7 +304,7 @@ func transpose(c *Call, args []Value) Value {
 
 // getPivotData is GETPIVOTDATA(data_field, pivot_table, field, item, ...).
 func getPivotData(c *Call, args []Value) Value {
-	field, code := ToText(args[0])
+	field, code := c.Text(args[0])
 	if code != 0 {
 		return ErrorValue(code)
 	}
@@ -319,7 +319,7 @@ func getPivotData(c *Call, args []Value) Value {
 	}
 	var items []PivotItem
 	for i := 2; i < len(args); i += 2 {
-		name, code := ToText(args[i])
+		name, code := c.Text(args[i])
 		if code != 0 {
 			return ErrorValue(code)
 		}

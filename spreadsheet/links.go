@@ -73,9 +73,10 @@ func (s *Sheet) MergedCells() []Range {
 	return out
 }
 
-// Merge makes a range of more than one cell show as one. The other cells keep
-// their content, which is not shown. Ranges that overlap a merged range or a
-// table are refused.
+// Merge makes a range of more than one cell show as one. As in Excel, the top
+// left cell keeps its content and the others are emptied; they keep their
+// formats. Ranges that overlap a merged range, a table or an array formula of
+// several cells are refused.
 func (s *Sheet) Merge(g Range) error {
 	if err := s.Load(); err != nil {
 		return err
@@ -91,6 +92,18 @@ func (s *Sheet) Merge(g Range) error {
 	for _, t := range s.Tables() {
 		if t.Range().Overlaps(g) {
 			return invalid("xlsx.overlap", "cells of a table cannot be merged")
+		}
+	}
+	for _, a := range s.data.arrays {
+		if a.From != a.To && a.Overlaps(g) {
+			return invalid("xlsx.overlap", "cells of an array formula cannot be merged")
+		}
+	}
+	for _, c := range s.stored(g) {
+		if c.ref != g.From {
+			if err := c.Clear(); err != nil {
+				return err
+			}
 		}
 	}
 	if err := s.addListed("mergeCells", true, el("mergeCell", "ref", g.stored())); err != nil {

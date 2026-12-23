@@ -66,10 +66,10 @@ func (c *Call) regexMatcher(pattern string, caseless bool) (func(string) (bool, 
 // regexArguments reads the text, the pattern and the case argument at
 // position last: 0, the default, to match case and 1 to ignore it.
 func (c *Call) regexArguments(args []Value, last int) (text, pattern string, caseless bool, code ErrorCode) {
-	if text, code = ToText(args[0]); code != 0 {
+	if text, code = c.Text(args[0]); code != 0 {
 		return
 	}
-	if pattern, code = ToText(args[1]); code != 0 {
+	if pattern, code = c.Text(args[1]); code != 0 {
 		return
 	}
 	mode, code := c.regexOption(args, last)
@@ -241,7 +241,7 @@ func textUnits(runes []rune) int {
 // regexReplace replaces every match, or the one of the given number; negative
 // numbers count from the last.
 func regexReplace(c *Call, args []Value) Value {
-	replacement, code := ToText(args[2])
+	replacement, code := c.Text(args[2])
 	if code != 0 {
 		return ErrorValue(code)
 	}

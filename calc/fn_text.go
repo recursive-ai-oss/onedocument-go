@@ -64,9 +64,9 @@ func textResult(s string) Value {
 
 // textArgs converts the leading arguments to text, stopping at the first that
 // cannot be.
-func textArgs(args []Value, into ...*string) ErrorCode {
+func (c *Call) textArgs(args []Value, into ...*string) ErrorCode {
 	for i, p := range into {
-		s, code := ToText(args[i])
+		s, code := c.Text(args[i])
 		if code != 0 {
 			return code
 		}
@@ -77,7 +77,7 @@ func textArgs(args []Value, into ...*string) ErrorCode {
 
 func textMap(f func(string) string) func(*Call, []Value) Value {
 	return func(c *Call, args []Value) Value {
-		s, code := ToText(args[0])
+		s, code := c.Text(args[0])
 		if code != 0 {
 			return ErrorValue(code)
 		}
@@ -119,7 +119,7 @@ func (c *Call) count16(v Value) (int, ErrorCode) {
 
 func textEnd(right bool) func(*Call, []Value) Value {
 	return func(c *Call, args []Value) Value {
-		s, code := ToText(args[0])
+		s, code := c.Text(args[0])
 		if code != 0 {
 			return ErrorValue(code)
 		}
@@ -144,7 +144,7 @@ func textEnd(right bool) func(*Call, []Value) Value {
 }
 
 func textMid(c *Call, args []Value) Value {
-	s, code := ToText(args[0])
+	s, code := c.Text(args[0])
 	if code != 0 {
 		return ErrorValue(code)
 	}
@@ -164,7 +164,7 @@ func textMid(c *Call, args []Value) Value {
 }
 
 func textReplace(c *Call, args []Value) Value {
-	old, code := ToText(args[0])
+	old, code := c.Text(args[0])
 	if code != 0 {
 		return ErrorValue(code)
 	}
@@ -176,7 +176,7 @@ func textReplace(c *Call, args []Value) Value {
 	if code != 0 {
 		return ErrorValue(code)
 	}
-	repl, code := ToText(args[3])
+	repl, code := c.Text(args[3])
 	if code != 0 {
 		return ErrorValue(code)
 	}
@@ -191,7 +191,7 @@ func textReplace(c *Call, args []Value) Value {
 // to search from the start position on, with that position counted from 0.
 func (c *Call) findArguments(args []Value) (find, rest string, skipped int, failed ErrorCode) {
 	var within string
-	if code := textArgs(args, &find, &within); code != 0 {
+	if code := c.textArgs(args, &find, &within); code != 0 {
 		return "", "", 0, code
 	}
 	start := 1
@@ -239,7 +239,7 @@ func textSearch(c *Call, args []Value) Value {
 }
 
 func textRept(c *Call, args []Value) Value {
-	s, code := ToText(args[0])
+	s, code := c.Text(args[0])
 	if code != 0 {
 		return ErrorValue(code)
 	}
@@ -288,9 +288,9 @@ func proper(s string) string {
 	}, s)
 }
 
-func textExact(_ *Call, args []Value) Value {
+func textExact(c *Call, args []Value) Value {
 	var a, b string
-	if code := textArgs(args, &a, &b); code != 0 {
+	if code := c.textArgs(args, &a, &b); code != 0 {
 		return ErrorValue(code)
 	}
 	return BoolValue(a == b)
@@ -298,7 +298,7 @@ func textExact(_ *Call, args []Value) Value {
 
 func textSubstitute(c *Call, args []Value) Value {
 	var s, old, repl string
-	if code := textArgs(args, &s, &old, &repl); code != 0 {
+	if code := c.textArgs(args, &s, &old, &repl); code != 0 {
 		return ErrorValue(code)
 	}
 	which := 0
@@ -341,7 +341,7 @@ func textSubstitute(c *Call, args []Value) Value {
 func concatenate(c *Call, args []Value) Value {
 	var b strings.Builder
 	for _, a := range args {
-		s, code := ToText(a)
+		s, code := c.Text(a)
 		if code != 0 {
 			return ErrorValue(code)
 		}
@@ -355,14 +355,14 @@ func concatenate(c *Call, args []Value) Value {
 }
 
 // textList reads a delimiter argument: one text or an array of them.
-func textList(v Value) ([]string, ErrorCode) {
+func (c *Call) textList(v Value) ([]string, ErrorCode) {
 	values := []Value{v}
 	if a := v.Array(); a != nil {
 		values = a.data
 	}
 	out := make([]string, len(values))
 	for i, x := range values {
-		s, code := ToText(x)
+		s, code := c.Text(x)
 		if code != 0 {
 			return nil, code
 		}
@@ -374,7 +374,7 @@ func textList(v Value) ([]string, ErrorCode) {
 // textJoin is TEXTJOIN(delimiter, ignore_empty, text...). An array of
 // delimiters is used in turn.
 func textJoin(c *Call, args []Value) Value {
-	delimiters, failed := textList(args[0])
+	delimiters, failed := c.textList(args[0])
 	if failed != 0 {
 		return ErrorValue(failed)
 	}
@@ -385,7 +385,7 @@ func textJoin(c *Call, args []Value) Value {
 	var b strings.Builder
 	n, units := 0, 0
 	add := func(v Value) bool {
-		s, code := ToText(v)
+		s, code := c.Text(v)
 		if code != 0 {
 			failed = code
 			return false
@@ -444,8 +444,8 @@ func char(c *Call, args []Value) Value {
 
 // firstRune returns the first character of a text argument, which must not be
 // empty.
-func firstRune(v Value) (rune, ErrorCode) {
-	s, code := ToText(v)
+func (c *Call) firstRune(v Value) (rune, ErrorCode) {
+	s, code := c.Text(v)
 	if code != 0 {
 		return 0, code
 	}
@@ -456,8 +456,8 @@ func firstRune(v Value) (rune, ErrorCode) {
 	return r, 0
 }
 
-func codeFunc(_ *Call, args []Value) Value {
-	r, failed := firstRune(args[0])
+func codeFunc(c *Call, args []Value) Value {
+	r, failed := c.firstRune(args[0])
 	if failed != 0 {
 		return ErrorValue(failed)
 	}
@@ -487,16 +487,16 @@ func unichar(c *Call, args []Value) Value {
 	return TextValue(string(rune(n)))
 }
 
-func codePoint(_ *Call, args []Value) Value {
-	r, failed := firstRune(args[0])
+func codePoint(c *Call, args []Value) Value {
+	r, failed := c.firstRune(args[0])
 	if failed != 0 {
 		return ErrorValue(failed)
 	}
 	return NumberValue(float64(r))
 }
 
-func length(_ *Call, args []Value) Value {
-	s, code := ToText(args[0])
+func length(c *Call, args []Value) Value {
+	s, code := c.Text(args[0])
 	if code != 0 {
 		return ErrorValue(code)
 	}
@@ -508,7 +508,7 @@ func concat(c *Call, args []Value) Value {
 	var failed ErrorCode
 	units := 0
 	add := func(v Value) bool {
-		s, code := ToText(v)
+		s, code := c.Text(v)
 		if code != 0 {
 			failed = code
 			return false

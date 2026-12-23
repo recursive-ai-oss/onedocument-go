@@ -82,7 +82,7 @@ func (c *Call) database(args []Value, counting bool, f func(c *Call, found []Val
 	case v.kind == KindError:
 		return v
 	case v.kind == KindText:
-		if field = columnNamed(data, v.str); field < 0 {
+		if field = c.columnNamed(data, v.str); field < 0 {
 			return ErrorValue(ErrorValueError)
 		}
 	default:
@@ -111,9 +111,9 @@ func (c *Call) database(args []Value, counting bool, f func(c *Call, found []Val
 	return f(c, found)
 }
 
-func columnNamed(data *Array, name string) int {
+func (c *Call) columnNamed(data *Array, name string) int {
 	for i, v := range data.data[:data.cols] {
-		if text, code := ToText(v); code == 0 && v.kind != KindBlank && strings.EqualFold(text, name) {
+		if text, code := c.Text(v); code == 0 && v.kind != KindBlank && strings.EqualFold(text, name) {
 			return i
 		}
 	}
@@ -139,8 +139,8 @@ func (c *Call) databaseConditions(data, criteria *Array, place Area) [][]dbCondi
 	for col := range criteria.cols {
 		heading := criteria.data[col]
 		column := -1
-		if name, code := ToText(heading); code == 0 && heading.kind != KindBlank {
-			column = columnNamed(data, name)
+		if name, code := c.Text(heading); code == 0 && heading.kind != KindBlank {
+			column = c.columnNamed(data, name)
 		}
 		for row := range rows {
 			c.Step(1)

@@ -74,6 +74,11 @@ func (s *Sheet) comments() (*notes, error) {
 			return x
 		}
 		n.legacy, n.threads = read(relComments), read(relThreaded)
+		for _, c := range commentNodes(n.legacy) {
+			if _, err := ParseRef(attr(c, "ref")); err != nil {
+				s.defect("xlsx.comment-reference", diag.Dropped, "a comment names no cell and is left out", Ref{})
+			}
+		}
 		n.drawing = read(relVML)
 	})
 	return s.notes, s.notes.err

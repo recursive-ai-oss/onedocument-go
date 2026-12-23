@@ -2,6 +2,11 @@ package spreadsheet
 
 import (
 	"bytes"
+	"image"
+	"image/gif"
+	"image/jpeg"
+	"image/png"
+	"math"
 	"strconv"
 	"strings"
 
@@ -23,10 +28,44 @@ type Picture struct {
 	// such as "image/png" and "png". The image is not decoded.
 	Data                   []byte
 	ContentType, Extension string
-	// Width and Height are its size in EMUs, 914400 to the inch.
+	// Width and Height are its size in EMUs, 914400 to the inch. With both
+	// zero a PNG, JPEG or GIF is placed at its natural size, its pixels at 96
+	// to the inch; with one zero it follows the other in the picture's
+	// proportions.
 	Width, Height int64
 	// Description is the alternative text.
 	Description string
+}
+
+// size fills in a zero width or height from the pixels of the image. It does
+// nothing for one whose size cannot be read.
+func (p *Picture) size() {
+	var config image.Config
+	var err error
+	switch {
+	case bytes.HasPrefix(p.Data, []byte("\x89PNG")):
+		config, err = png.DecodeConfig(bytes.NewReader(p.Data))
+	case bytes.HasPrefix(p.Data, []byte("\xff\xd8")):
+		config, err = jpeg.DecodeConfig(bytes.NewReader(p.Data))
+	case bytes.HasPrefix(p.Data, []byte("GIF8")):
+		config, err = gif.DecodeConfig(bytes.NewReader(p.Data))
+	default:
+		return
+	}
+	if err != nil || config.Width <= 0 || config.Height <= 0 || p.Width < 0 || p.Height < 0 {
+		return
+	}
+	// Sizes are bounded so that the products below cannot overflow.
+	const most = 1 << 40
+	w, h := float64(config.Width), float64(config.Height)
+	switch {
+	case p.Width == 0 && p.Height == 0:
+		p.Width, p.Height = min(int64(config.Width), most/emuPixel)*emuPixel, min(int64(config.Height), most/emuPixel)*emuPixel
+	case p.Width == 0:
+		p.Width = int64(min(math.Round(float64(p.Height)*w/h), most))
+	default:
+		p.Height = int64(min(math.Round(float64(p.Width)*h/w), most))
+	}
 }
 
 // AddPicture puts a picture with its top-left corner at a cell. It moves with
@@ -35,6 +74,9 @@ type Picture struct {
 func (s *Sheet) AddPicture(at Ref, p Picture) error {
 	if err := s.Load(); err != nil {
 		return err
+	}
+	if p.Width == 0 || p.Height == 0 {
+		p.size()
 	}
 	if !at.Valid() || p.Width <= 0 || p.Height <= 0 || p.ContentType == "" || p.Extension == "" {
 		return invalid("xlsx.picture", "a picture needs a cell, a size and a type")

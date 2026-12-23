@@ -282,6 +282,9 @@ func (r *run) worker() *worker {
 	if r.cfg.registry != nil {
 		opts = append(opts, calc.WithFunctions(r.cfg.registry))
 	}
+	if r.cfg.locale != nil {
+		opts = append(opts, calc.WithLocale(r.cfg.locale))
+	}
 	if r.w.dates == numfmt.Date1904 {
 		opts = append(opts, calc.Date1904())
 	}

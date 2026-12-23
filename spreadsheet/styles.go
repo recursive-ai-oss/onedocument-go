@@ -1,6 +1,7 @@
 package spreadsheet
 
 import (
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -485,7 +486,12 @@ func (s *Styles) list(collection, item string) []markup.Node {
 func (s *Styles) read() {
 	s.numFmts = map[int]string{}
 	for _, n := range s.list("numFmts", "numFmt") {
-		s.numFmts[attrInt(n, "numFmtId", 0)] = attr(n, "formatCode")
+		id, code := attrInt(n, "numFmtId", -1), attr(n, "formatCode")
+		if id < 0 || code == "" {
+			s.defect("xlsx.number-format", diag.Dropped, "a number format without an id or a code is ignored")
+			continue
+		}
+		s.numFmts[id] = code
 	}
 	for _, n := range s.list("fonts", "font") {
 		s.fonts = append(s.fonts, parseFont(n))
@@ -502,6 +508,13 @@ func (s *Styles) read() {
 	for _, n := range s.list("cellStyleXfs", "xf") {
 		s.named = append(s.named, parseXf(n))
 	}
+	outside := func(i, n int) bool { return n > 0 && (i < 0 || i >= n) }
+	for _, x := range s.xfs {
+		if outside(x.font, len(s.fonts)) || outside(x.fill, len(s.fills)) || outside(x.border, len(s.borders)) {
+			s.defect("xlsx.style-reference", diag.Repaired, "a cell format names a font, fill or border that is not there")
+			break
+		}
+	}
 	s.names = map[int]string{}
 	for _, n := range s.list("cellStyles", "cellStyle") {
 		if attrInt(n, "builtinId", -1) != 0 {
@@ -514,6 +527,14 @@ func (s *Styles) read() {
 		if v, err := strconv.ParseUint(attr(n, "rgb"), 16, 32); err == nil && len(s.palette) < 256 {
 			s.palette = append(s.palette, uint32(v)&0xFFFFFF)
 		}
+	}
+}
+
+// defect records something wrong in the style sheet. A new workbook's own
+// style sheet has no part.
+func (s *Styles) defect(code string, sev diag.Severity, msg string) {
+	if s.stored {
+		s.wb.defect(code, sev, s.x.part.Name(), msg)
 	}
 }
 
@@ -582,6 +603,84 @@ func (s *Styles) style(x xf, name string) Style {
 		st.Border = s.borders[x.border]
 	}
 	return st
+}
+
+// NumberFormats returns the number formats the style sheet defines, by their
+// ids. Built-in formats that it does not spell out are not among them (see
+// [numfmt.BuiltInCode]).
+func (s *Styles) NumberFormats() map[int]string { return maps.Clone(s.numFmts) }
+
+// CellFormat is a cell format as the style sheet stores it (ECMA-376 Part 1,
+// 18.8.45): the ids of what it names. ParentID is the named cell style it is
+// based on.
+type CellFormat struct {
+	NumberFormatID, FontID, FillID, BorderID, ParentID int
+}
+
+// CellFormat returns cell format i as stored, and reports false when there is
+// none. [Styles.Style] gives what it resolves to.
+func (s *Styles) CellFormat(i int) (CellFormat, bool) {
+	if i < 0 || i >= len(s.xfs) {
+		return CellFormat{}, false
+	}
+	x := s.xfs[i]
+	return CellFormat{x.numFmt, x.font, x.fill, x.border, x.parent}, true
+}
+
+// StyleCounts is how many of each thing a style sheet holds.
+type StyleCounts struct {
+	Fonts, Fills, Borders int
+	// CellFormats are the formats cells refer to, StyleFormats those of the
+	// named cell styles, and DifferentialFormats those of conditional formats
+	// and table styles.
+	CellFormats, StyleFormats, DifferentialFormats int
+}
+
+// Counts returns the sizes of the style sheet's collections.
+func (s *Styles) Counts() StyleCounts {
+	return StyleCounts{Fonts: len(s.fonts), Fills: len(s.fills), Borders: len(s.borders), CellFormats: len(s.xfs),
+		StyleFormats: len(s.named), DifferentialFormats: len(s.list("dxfs", "dxf"))}
+}
+
+// TableStyle is a table or pivot table style the workbook defines itself
+// (ECMA-376 Part 1, 18.8.40).
+type TableStyle struct {
+	Name string
+	// Tables and Pivots say what the style is offered for.
+	Tables, Pivots bool
+	Elements       []TableStyleElement
+}
+
+// TableStyleElement formats one region of a table with a differential format.
+type TableStyleElement struct {
+	// Type is the region, such as "wholeTable" or "firstRowStripe" (18.18.77).
+	Type string
+	// Differential is the index [Styles.Differential] takes, -1 for none.
+	Differential int
+	// Size is the number of rows or columns in a stripe, 1 elsewhere.
+	Size int
+}
+
+// TableStyles returns the styles the style sheet defines, in its order. The
+// built-in ones are not among them (see [TableStyleNames]).
+func (s *Styles) TableStyles() []TableStyle {
+	var out []TableStyle
+	for _, n := range s.list("tableStyles", "tableStyle") {
+		t := TableStyle{Name: attr(n, "name"), Tables: attrBool(n, "table", true), Pivots: attrBool(n, "pivot", true)}
+		for e := range n.Elements() {
+			if e.Is(nsMain, "tableStyleElement") {
+				t.Elements = append(t.Elements, TableStyleElement{attr(e, "type"), attrInt(e, "dxfId", -1), attrInt(e, "size", 1)})
+			}
+		}
+		out = append(out, t)
+	}
+	return out
+}
+
+// DefaultTableStyle returns the name of the table style the workbook gives new
+// tables, "" when it names none.
+func (s *Styles) DefaultTableStyle() string {
+	return attr(s.x.root().Child(nsMain, "tableStyles"), "defaultTableStyle")
 }
 
 // code returns the format code of a number format id.
@@ -969,7 +1068,13 @@ func (c Cell) Style() Style {
 	if c.s == nil {
 		return Style{}
 	}
-	return c.s.wb.Styles().Style(c.StyleIndex())
+	st, i := c.s.wb.Styles(), c.StyleIndex()
+	if len(st.xfs) > 0 && (i < 0 || i >= len(st.xfs)) {
+		c.s.badStyle.Do(func() {
+			c.s.defect("xlsx.style-index", diag.Repaired, "a cell names a format that is not there", c.ref)
+		})
+	}
+	return st.Style(i)
 }
 
 // SetStyle gives the cell the format that looks as st does, reusing one the

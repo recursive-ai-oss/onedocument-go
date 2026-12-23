@@ -18,6 +18,11 @@ type Options struct {
 	// GeneralWidth is the number of characters General may use, not counting
 	// a minus sign. Zero or less means 11; a narrow column passes less.
 	GeneralWidth int
+	// MaxWidth, when positive, is the most characters a number may take, as
+	// in a column of that width: a longer text shows as MaxWidth # characters
+	// (at most 255) with the status [TooWide]. General narrows itself to fit first. Text
+	// values are not limited.
+	MaxWidth int
 	// Hints, if not nil, is the buffer [Result.Hints] is built in, to avoid
 	// an allocation when formatting repeatedly. Its contents are discarded.
 	Hints []Hint
@@ -39,6 +44,8 @@ const (
 	NotRepresentable
 	// TextTooLong means repeating a text with @ would exceed [MaxTextOutput].
 	TextTooLong
+	// TooWide means the number's text is longer than [Options.MaxWidth].
+	TooWide
 )
 
 // HintKind is the kind of a layout [Hint].
@@ -103,6 +110,17 @@ func (f *Format) AppendNumber(dst []byte, v float64, o Options) ([]byte, Result)
 		return append(dst, unshowable...), Result{Status: NotRepresentable}
 	}
 	color := s.color
+	if o.MaxWidth > 0 {
+		// The minus sign takes a character that General's width leaves out.
+		room := o.MaxWidth
+		if v < 0 {
+			room--
+		}
+		if o.GeneralWidth <= 0 {
+			o.GeneralWidth = 11
+		}
+		o.GeneralWidth = max(1, min(o.GeneralWidth, room))
+	}
 	if len(s.toks) == 0 && s.system == 0 && (s.hasColor || s.op != cmpNone) {
 		// Only a colour or a condition: the number shows as General.
 		s = &general.sections[0]
@@ -116,9 +134,27 @@ func (f *Format) AppendNumber(dst []byte, v float64, o Options) ([]byte, Result)
 		status = w.value(s, math.Abs(v), v < 0, sign)
 	}
 	if status != OK {
+		if o.MaxWidth > 0 {
+			if status == NotRepresentable && s.kind == kindGeneral {
+				status = TooWide
+			}
+			return appendHashes(dst, o.MaxWidth), Result{Status: status, Color: color}
+		}
 		return append(dst, unshowable...), Result{Status: status, Color: color}
 	}
+	if o.MaxWidth > 0 && utf8.RuneCount(w.dst[len(dst):]) > o.MaxWidth {
+		return appendHashes(w.dst[:len(dst)], o.MaxWidth), Result{Status: TooWide, Color: color}
+	}
 	return w.dst, Result{Color: color, Hints: w.result()}
+}
+
+// appendHashes appends the # characters that stand for a number wider than a
+// column. No column is wider than 255 characters, so the run stops there.
+func appendHashes(dst []byte, n int) []byte {
+	for range min(n, 255) {
+		dst = append(dst, '#')
+	}
+	return dst
 }
 
 // FormatText returns the text value s as f shows it. A format without a text

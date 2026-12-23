@@ -302,7 +302,7 @@ func dateDif(r *argReader) float64 {
 	if !r.ok() {
 		return 0
 	}
-	unit, code := ToText(r.args[2])
+	unit, code := r.c.Text(r.args[2])
 	if code != 0 {
 		r.fail(code)
 	}

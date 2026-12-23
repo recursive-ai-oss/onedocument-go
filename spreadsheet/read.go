@@ -6,6 +6,7 @@ import (
 	"io"
 	"slices"
 	"strconv"
+	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/limits"
@@ -22,6 +23,9 @@ type sheetReader struct {
 	text    []byte
 	cells   []cell
 	forms   []uint32
+	// orphans are the first cells of shared formula groups that have been
+	// seen without their text.
+	orphans map[int32]Ref
 }
 
 func (s *Sheet) defect(code string, sev diag.Severity, msg string, ref Ref) {
@@ -77,7 +81,7 @@ func (s *Sheet) read() error {
 		return err
 	}
 	s.frame = doc
-	s.cols = readColumns(doc.Root())
+	s.cols = s.readColumns(doc.Root())
 	if !sheetData {
 		n, err := insert(doc.Root(), worksheetOrder, el("sheetData"))
 		if err != nil {
@@ -87,6 +91,8 @@ func (s *Sheet) read() error {
 			return err
 		}
 	}
+	rd.lostFormulas()
+	s.checkRanges()
 	s.data.slab = nil
 	s.data.rows = slices.Clip(s.data.rows)
 	return nil
@@ -123,6 +129,13 @@ func (rd *sheetReader) sheetData(frame []byte) ([]byte, error) {
 			continue
 		}
 		if !r.Is(nsMain, "row") {
+			if unexpectedInRows(r) {
+				s.defect("xlsx.sheet-data-element", diag.Dropped, "the sheet data holds an element that is not a row", Ref{})
+				if err := r.Skip(); err != nil {
+					return nil, err
+				}
+				continue
+			}
 			n, err := r.Element()
 			if err != nil {
 				return nil, err
@@ -170,6 +183,7 @@ func (rd *sheetReader) sortRows() {
 		for i, c := range r.cells {
 			at, ok := t.find(int(c.col))
 			if ok {
+				rd.s.defect("xlsx.cell-duplicate", diag.Dropped, "a cell is given twice", Ref{int(t.num), int(c.col)})
 				d.count--
 			} else {
 				t.cells = slices.Insert(t.cells, at, c)
@@ -220,13 +234,13 @@ func (rd *sheetReader) row(last int) (row, error) {
 	out := row{num: int32(last + 1)}
 	var ext rowExt
 	var extra []byte
-	used, bad := false, false
+	used, unnumbered, badValue := false, false, false
 	rawAttrs(r.Raw(), func(name, value, whole []byte) {
 		switch string(name) {
 		case "r":
 			n, ok := parseUint(value)
 			if !ok || n < 1 || n > MaxRows {
-				bad = true
+				unnumbered = true
 				return
 			}
 			out.num = int32(n)
@@ -234,14 +248,20 @@ func (rd *sheetReader) row(last int) (row, error) {
 		case "s":
 			if n, ok := parseUint(value); ok {
 				ext.style, used = uint32(n), used || n != 0
+			} else {
+				badValue = true
 			}
 		case "ht":
 			if h, err := strconv.ParseFloat(string(value), 64); err == nil {
 				ext.height, ext.hasHeight, used = h, true, true
+			} else {
+				badValue = true
 			}
 		case "outlineLevel":
 			if n, ok := parseUint(value); ok && n < 256 {
 				ext.outline, used = uint8(n), used || n != 0
+			} else {
+				badValue = true
 			}
 		case "customHeight", "customFormat", "hidden", "collapsed", "thickTop", "thickBot", "ph":
 			on := isTrue(string(value))
@@ -266,10 +286,16 @@ func (rd *sheetReader) row(last int) (row, error) {
 			extra = append(extra, whole...)
 		}
 	})
-	if bad || int(out.num) > MaxRows {
+	if int(out.num) > MaxRows {
 		s.defect("xlsx.row-outside-sheet", diag.Dropped, "a row is outside the sheet", Ref{})
 		out.num = 0
 		return out, r.Skip()
+	}
+	if unnumbered {
+		s.defect("xlsx.row-index", diag.Repaired, "a row has no usable number and follows the one before it", Ref{Row: int(out.num), Col: 1})
+	}
+	if badValue {
+		s.defect("xlsx.attribute-value", diag.Repaired, "a row setting that is not a number is ignored", Ref{Row: int(out.num), Col: 1})
 	}
 	ext.attrs = string(extra)
 	used = used || len(extra) > 0
@@ -305,6 +331,9 @@ func (rd *sheetReader) row(last int) (row, error) {
 				continue
 			}
 			if int(c.col) <= col {
+				if int(c.col) < col && ordered {
+					s.defect("xlsx.cells-out-of-order", diag.Repaired, "cells are out of order", Ref{int(out.num), int(c.col)})
+				}
 				ordered = false
 			}
 			col = int(c.col)
@@ -327,7 +356,7 @@ func (rd *sheetReader) row(last int) (row, error) {
 		return out, err
 	}
 	if !ordered {
-		rd.sortCells()
+		rd.sortCells(int(out.num))
 	}
 	out.cells = s.data.load(rd.cells)
 	if hasFormula {
@@ -341,8 +370,7 @@ func (rd *sheetReader) row(last int) (row, error) {
 	return out, nil
 }
 
-func (rd *sheetReader) sortCells() {
-	rd.s.defect("xlsx.cells-out-of-order", diag.Repaired, "cells are out of order or repeated", Ref{})
+func (rd *sheetReader) sortCells(rowNum int) {
 	type both struct {
 		c cell
 		f uint32
@@ -355,6 +383,7 @@ func (rd *sheetReader) sortCells() {
 	rd.cells, rd.forms = rd.cells[:0], rd.forms[:0]
 	for i, x := range list {
 		if i+1 < len(list) && list[i+1].c.col == x.c.col {
+			rd.s.defect("xlsx.cell-duplicate", diag.Dropped, "a cell is given twice", Ref{rowNum, int(x.c.col)})
 			rd.s.data.count--
 			continue
 		}
@@ -393,19 +422,22 @@ func (rd *sheetReader) cell(rowNum, col int) (c cell, fid uint32, x cellExtra, e
 	r, s := rd.r, rd.s
 	var attrs []byte
 	typ := ""
-	bad := false
+	bad, badStyle, otherRow := false, false, false
 	rawAttrs(r.Raw(), func(name, value, whole []byte) {
 		switch string(name) {
 		case "r":
-			cl, _, rest := parseAddress(value)
+			cl, named, rest := parseAddress(value)
 			if cl <= 0 || len(rest) != 0 {
 				bad = true
 				return
 			}
 			col = cl
+			otherRow = named != rowNum
 		case "s":
 			if n, ok := parseUint(value); ok {
 				c.style = uint32(n)
+			} else {
+				badStyle = true
 			}
 		case "t":
 			switch string(value) {
@@ -428,6 +460,12 @@ func (rd *sheetReader) cell(rowNum, col int) (c cell, fid uint32, x cellExtra, e
 	}
 	c.col = uint16(col)
 	at := Ref{rowNum, col}
+	if otherRow {
+		s.defect("xlsx.cell-row-mismatch", diag.Repaired, "a cell names another row than the one it is in", at)
+	}
+	if badStyle {
+		s.defect("xlsx.attribute-value", diag.Repaired, "a cell format that is not a number is ignored", at)
+	}
 	var children []byte
 	var value []byte
 	hasValue := false
@@ -492,12 +530,17 @@ func (rd *sheetReader) cell(rowNum, col int) (c cell, fid uint32, x cellExtra, e
 		s.defect("xlsx.cell-value", diag.Dropped, "a shared string index is not a number", at)
 	case "b":
 		c.kind = kBool
-		if isTrue(string(bytes.TrimSpace(value))) {
+		if v := string(bytes.TrimSpace(value)); isTrue(v) {
 			c.bits = 1
+		} else if !isFalse(v) {
+			s.defect("xlsx.cell-value", diag.Repaired, "a logical cell holds something else and reads as FALSE", at)
 		}
 	case "e":
 		c.kind, c.bits = kError, s.data.addString(pooled{text: string(value)})
 	case "d":
+		if _, ok := isoSerial(string(value), s.wb.dates); !ok {
+			s.defect("xlsx.cell-value", diag.Repaired, "a date cell holds something else and reads as text", at)
+		}
 		c.kind, c.bits = kDate, s.data.addString(pooled{text: string(value)})
 	case "":
 		if f, ok := parseNumber(value); ok {
@@ -510,7 +553,11 @@ func (rd *sheetReader) cell(rowNum, col int) (c cell, fid uint32, x cellExtra, e
 		}
 	default:
 		if typ != "str" && typ != "inlineStr" {
-			s.defect("xlsx.cell-type", diag.Repaired, "unknown cell type read as text", at)
+			s.defect("xlsx.cell-type", diag.Repaired, "unknown cell type read by its value", at)
+			if f, ok := parseNumber(value); ok {
+				c.kind, c.bits = kNumber, float64bits(f)
+				return c, fid, x, nil
+			}
 		}
 		c.kind, c.bits = kStr, s.data.addString(pooled{text: decodeText(string(value))})
 	}
@@ -521,6 +568,7 @@ func (rd *sheetReader) formula(at Ref) (uint32, error) {
 	r, s := rd.r, rd.s
 	f := formula{si: -1}
 	var other []byte
+	unknown := false
 	rawAttrs(r.Raw(), func(name, value, whole []byte) {
 		switch string(name) {
 		case "t":
@@ -533,7 +581,7 @@ func (rd *sheetReader) formula(at Ref) (uint32, error) {
 				f.kind = DataTableFormula
 			case "normal":
 			default:
-				other = append(other, whole...)
+				unknown = true
 			}
 		case "ref":
 			f.ref = unescape(value)
@@ -546,6 +594,9 @@ func (rd *sheetReader) formula(at Ref) (uint32, error) {
 		}
 	})
 	f.attrs = string(other)
+	if unknown {
+		s.defect("xlsx.formula-type", diag.Repaired, "a formula of an unknown type reads as an ordinary one", at)
+	}
 	text, err := rd.content()
 	if err != nil {
 		return 0, err
@@ -566,6 +617,13 @@ func (rd *sheetReader) formula(at Ref) (uint32, error) {
 			if _, ok := s.anchors[f.si]; !ok {
 				s.anchors[f.si] = sharedAnchor{at, f.text}
 			}
+		} else if _, ok := s.anchors[f.si]; !ok {
+			if rd.orphans == nil {
+				rd.orphans = map[int32]Ref{}
+			}
+			if _, ok := rd.orphans[f.si]; !ok {
+				rd.orphans[f.si] = at
+			}
 		}
 	}
 	if f.kind == ArrayFormula || f.kind == DataTableFormula {
@@ -574,4 +632,86 @@ func (rd *sheetReader) formula(at Ref) (uint32, error) {
 		}
 	}
 	return s.data.intern(f), nil
+}
+
+// unexpectedInRows reports whether the element just started inside sheetData,
+// not a row, is one the markup of the format cannot hold there. Elements of
+// other namespaces are extensions and are kept.
+func unexpectedInRows(r *markup.Reader) bool {
+	return r.Space() == "" || r.Is(nsMain, string(r.Local()))
+}
+
+func isFalse(s string) bool { return s == "0" || s == "false" }
+
+// lostFormulas reports the shared formula groups none of whose cells holds the
+// text.
+func (rd *sheetReader) lostFormulas() {
+	var lost []Ref
+	for si, at := range rd.orphans {
+		if _, ok := rd.s.anchors[si]; !ok {
+			lost = append(lost, at)
+		}
+	}
+	slices.SortFunc(lost, func(a, b Ref) int { return cmp.Or(cmp.Compare(a.Row, b.Row), cmp.Compare(a.Col, b.Col)) })
+	for _, at := range lost {
+		rd.s.defect("xlsx.shared-formula", diag.Dropped, "no cell holds the text of a shared formula", at)
+	}
+	if len(lost) == 0 {
+		return
+	}
+	// The cells keep their values: a formula without text cannot be saved.
+	d := &rd.s.data
+	for _, r := range d.rows {
+		for i, id := range r.formulas {
+			if id == 0 {
+				continue
+			}
+			if f := d.formulas[id-1]; f.kind == SharedFormula {
+				if _, ok := rd.s.anchors[f.si]; !ok {
+					r.formulas[i] = 0
+				}
+			}
+		}
+	}
+}
+
+// checkRanges reports the elements of a sheet whose ranges cannot be read.
+// Merges and links without one are left out when the sheet is written again.
+// It runs while the sheet is being read, so it works on the frame alone.
+func (s *Sheet) checkRanges() {
+	items := func(parent markup.Node, name string) (out []markup.Node) {
+		for n := range parent.Elements() {
+			if n.Is(nsMain, name) {
+				out = append(out, n)
+			}
+		}
+		return out
+	}
+	root := s.frame.Root()
+	for _, list := range [...]struct{ list, item, code, msg string }{
+		{"mergeCells", "mergeCell", "xlsx.merge-range", "a merged range is not a range of the sheet"},
+		{"hyperlinks", "hyperlink", "xlsx.hyperlink-range", "a hyperlink has no range of the sheet"},
+	} {
+		for _, parent := range items(root, list.list) {
+			for _, n := range items(parent, list.item) {
+				if _, err := ParseRange(attr(n, "ref")); err != nil {
+					s.defect(list.code, diag.Dropped, list.msg, Ref{})
+					n.Remove()
+					recount(parent)
+				}
+			}
+		}
+	}
+	rules := items(root, "conditionalFormatting")
+	for _, parent := range items(root, "dataValidations") {
+		rules = append(rules, items(parent, "dataValidation")...)
+	}
+	for _, n := range rules {
+		for f := range strings.FieldsSeq(attr(n, "sqref")) {
+			if _, err := ParseRange(f); err != nil {
+				s.defect("xlsx.range-list", diag.Dropped, "a list of ranges holds something that is not one", Ref{})
+				break
+			}
+		}
+	}
 }

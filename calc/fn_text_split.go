@@ -52,8 +52,8 @@ type delimiterSet struct {
 	fold bool
 }
 
-func newDelimiters(v Value, fold bool) (delimiterSet, ErrorCode) {
-	texts, code := textList(v)
+func (c *Call) newDelimiters(v Value, fold bool) (delimiterSet, ErrorCode) {
+	texts, code := c.textList(v)
 	if code != 0 {
 		return delimiterSet{}, code
 	}
@@ -122,7 +122,7 @@ func textAround(after bool) func(*Call, []Value) Value {
 		if code := firstError(args, 5); code != 0 {
 			return ErrorValue(code)
 		}
-		s, code := ToText(args[0])
+		s, code := c.Text(args[0])
 		if code != 0 {
 			return ErrorValue(code)
 		}
@@ -138,7 +138,7 @@ func textAround(after bool) func(*Call, []Value) Value {
 		if code != 0 {
 			return ErrorValue(code)
 		}
-		d, code := newDelimiters(args[1], mode == 1)
+		d, code := c.newDelimiters(args[1], mode == 1)
 		if code != 0 {
 			return ErrorValue(code)
 		}
@@ -169,7 +169,7 @@ func textAround(after bool) func(*Call, []Value) Value {
 		default:
 			if len(args) > 5 && !args[5].missing {
 				// The value given for this case comes back as text.
-				if other, code := ToText(args[5]); code == 0 {
+				if other, code := c.Text(args[5]); code == 0 {
 					return TextValue(other)
 				}
 				return args[5]
@@ -206,7 +206,7 @@ func textSplit(c *Call, args []Value) Value {
 	if code := firstError(args, 5); code != 0 {
 		return ErrorValue(code)
 	}
-	s, code := ToText(args[0])
+	s, code := c.Text(args[0])
 	if code != 0 {
 		return ErrorValue(code)
 	}
@@ -223,7 +223,7 @@ func textSplit(c *Call, args []Value) Value {
 		if i+1 >= len(args) || args[i+1].missing {
 			continue
 		}
-		if sets[i], code = newDelimiters(args[i+1], mode == 1); code != 0 {
+		if sets[i], code = c.newDelimiters(args[i+1], mode == 1); code != 0 {
 			return ErrorValue(code)
 		}
 		if sets[i].empty() {

@@ -4,6 +4,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"recursiveai.org/go/onedocument/numfmt"
 )
@@ -39,14 +40,18 @@ func numberValue(c *Call, args []Value) Value {
 	if args[0].kind == KindBool {
 		return ErrorValue(ErrorValueError)
 	}
-	s, code := ToText(args[0])
+	s, code := c.Text(args[0])
 	if code != 0 {
 		return ErrorValue(code)
 	}
 	separators := [2]rune{'.', ','}
+	if l := c.e.locale; l != nil {
+		separators[0], _ = utf8.DecodeRuneInString(l.Decimal)
+		separators[1], _ = utf8.DecodeRuneInString(l.Group)
+	}
 	for i := range separators {
 		if i+1 < len(args) && !args[i+1].missing {
-			if separators[i], code = firstRune(args[i+1]); code != 0 {
+			if separators[i], code = c.firstRune(args[i+1]); code != 0 {
 				return ErrorValue(code)
 			}
 		}
@@ -99,7 +104,7 @@ func numberValue(c *Call, args []Value) Value {
 }
 
 func (c *Call) numberOptions() numfmt.Options {
-	o := numfmt.Options{}
+	o := numfmt.Options{Locale: c.e.locale}
 	if c.Date1904() {
 		o.DateSystem = numfmt.Date1904
 	}
@@ -111,7 +116,7 @@ func (c *Call) numberOptions() numfmt.Options {
 // values stay as they are.
 func textFormat(c *Call, args []Value) Value {
 	v := args[0]
-	code, failed := ToText(args[1])
+	code, failed := c.Text(args[1])
 	if failed != 0 {
 		return ErrorValue(failed)
 	}
@@ -119,7 +124,7 @@ func textFormat(c *Call, args []Value) Value {
 		return ErrorValue(ErrorValueError)
 	}
 	if v.kind == KindBool {
-		s, _ := ToText(v)
+		s, _ := c.Text(v)
 		return TextValue(s)
 	}
 	number, text := v.num, v.kind == KindText
@@ -252,7 +257,7 @@ func dollar(c *Call, args []Value) Value {
 
 // writeValue writes a value for VALUETOTEXT and ARRAYTOTEXT. The strict form
 // quotes text as a formula would write it.
-func writeValue(b *strings.Builder, v Value, strict bool) {
+func (c *Call) writeValue(b *strings.Builder, v Value, strict bool) {
 	switch {
 	case v.kind == KindError:
 		b.WriteString(v.code.String())
@@ -261,7 +266,7 @@ func writeValue(b *strings.Builder, v Value, strict bool) {
 		b.WriteString(strings.ReplaceAll(v.str, `"`, `""`))
 		b.WriteByte('"')
 	default:
-		s, _ := ToText(v)
+		s, _ := c.Text(v)
 		b.WriteString(s)
 	}
 }
@@ -275,7 +280,7 @@ func valueToText(c *Call, args []Value) Value {
 		return ErrorValue(code)
 	}
 	var b strings.Builder
-	writeValue(&b, args[0], strict == 1)
+	c.writeValue(&b, args[0], strict == 1)
 	c.Step(b.Len() / 64)
 	return textResult(b.String())
 }
@@ -309,7 +314,7 @@ func arrayToText(c *Call, args []Value) Value {
 		default:
 			b.WriteByte(',')
 		}
-		writeValue(&b, v, strict == 1)
+		c.writeValue(&b, v, strict == 1)
 		if b.Len() > 3*MaxTextLength {
 			return ErrorValue(ErrorValueError)
 		}

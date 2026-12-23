@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"recursiveai.org/go/onedocument/numfmt"
 )
 
 // NumberContext holds what conversion of text to a number depends on.
@@ -15,6 +17,9 @@ type NumberContext struct {
 	Now time.Time
 	// Date1904 selects the 1904 date system for dates.
 	Date1904 bool
+	// Locale supplies the decimal and thousands separators of numbers; nil
+	// is US English. Dates and currency are read as in US English either way.
+	Locale *numfmt.Locale
 }
 
 // ToNumber converts a scalar to a number as an arithmetic operator does:
@@ -166,7 +171,7 @@ func textLen(s string) int {
 }
 
 // ParseNumber reads text as Excel does when a formula needs a number from it,
-// with en-US conventions: plain and scientific numbers, thousands separators,
+// with en-US conventions unless ctx names other separators: plain and scientific numbers, thousands separators,
 // percent, a leading dollar sign, negative numbers in parentheses, fractions
 // written after a whole number ("1 1/2"), dates, times and a date followed by
 // a time. Surrounding spaces are ignored.
@@ -178,10 +183,45 @@ func ParseNumber(s string, ctx NumberContext) (float64, bool) {
 	if s == "" {
 		return 0, false
 	}
-	if f, ok := parseAmount(s); ok {
-		return f, true
+	amount, ok := s, true
+	if l := ctx.Locale; l != nil && l.Decimal != "." {
+		amount, ok = invariantAmount(s, l)
+	}
+	if ok {
+		if f, ok := parseAmount(amount); ok {
+			return f, true
+		}
 	}
 	return parseDateTime(s, ctx)
+}
+
+// invariantAmount rewrites a number written with the separators of l, which
+// has a decimal separator that is not a point, into the form with a point and
+// commas. It reports false for text holding a point or comma that is neither
+// separator of l.
+func invariantAmount(s string, l *numfmt.Locale) (string, bool) {
+	decimal, _ := utf8.DecodeRuneInString(l.Decimal)
+	group, _ := utf8.DecodeRuneInString(l.Group)
+	// A no-break space that groups digits is often typed as a plain one.
+	spaced := group == '\u00a0' || group == '\u202f'
+	var b strings.Builder
+	for i, r := range s {
+		switch {
+		case r == decimal:
+			b.WriteByte('.')
+		case r == group || spaced && (r == '\u00a0' || r == '\u202f' || r == ' ' && threeDigits(s[i+1:])):
+			b.WriteByte(',')
+		case r == '.' || r == ',':
+			return "", false
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String(), true
+}
+
+func threeDigits(s string) bool {
+	return len(s) >= 3 && isDigit(s[0]) && isDigit(s[1]) && isDigit(s[2]) && (len(s) == 3 || !isDigit(s[3]))
 }
 
 func isDigit(c byte) bool { return c >= '0' && c <= '9' }

@@ -76,6 +76,7 @@ func (s *source) ReadAt(p []byte, off int64) (int, error) {
 
 // Package is an open package.
 type Package struct {
+	edits   uint64 // parts added or replaced
 	lim     diag.Limits
 	log     *diag.Log
 	src     *source
@@ -340,6 +341,7 @@ func (p *Package) Add(name, contentType string, data []byte) (*Part, error) {
 	it := &item{data: data}
 	p.place(it, name, contentType)
 	it.part.modified = true
+	p.edits++
 	p.items = append(p.items, it)
 	p.types.set(name, contentType)
 	p.addFolders(key(name))
@@ -420,6 +422,11 @@ func (p *Package) Strict() bool {
 // [Package.WriteTo] then writes.
 func (p *Package) Flat() bool { return p.flat != nil }
 
+// Edits returns a count that grows each time a part is added or given new
+// content. A caller compares two counts to learn whether anything changed in
+// between, such as since it last wrote the package.
+func (p *Package) Edits() uint64 { return p.edits }
+
 // Modified reports whether the package has been changed since it was opened.
 func (p *Package) Modified() bool {
 	if p.changed {
@@ -464,6 +471,7 @@ func (q *Part) SetContentType(t string) error {
 		q.contentType = t
 		q.pkg.types.set(q.name, t)
 		q.pkg.changed = true
+		q.pkg.edits++
 	}
 	return nil
 }
@@ -509,6 +517,7 @@ func (q *Part) replace(data []byte, w io.WriterTo) {
 	}
 	if q.pkg != nil {
 		q.pkg.changed = true
+		q.pkg.edits++
 	}
 }
 

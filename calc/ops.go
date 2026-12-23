@@ -189,11 +189,11 @@ func (c *Call) scalarOp(op Op, x, y Value, outermost bool) Value {
 	case OpGe:
 		return BoolValue(Compare(x, y) >= 0)
 	case OpConcat:
-		s, code := ToText(x)
+		s, code := c.Text(x)
 		if code != 0 {
 			return ErrorValue(code)
 		}
-		t, code := ToText(y)
+		t, code := c.Text(y)
 		if code != 0 {
 			return ErrorValue(code)
 		}

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/docprops"
@@ -36,13 +37,16 @@ func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = 
 
 // Workbook is an open workbook.
 type Workbook struct {
-	pkg    *opc.Package
-	lim    diag.Limits
-	log    *diag.Log
-	book   *xpart
-	format format.Format
-	dates  numfmt.DateSystem
-	sheets []*Sheet
+	linksRead atomic.Bool // external link defects have been reported
+	// written is the package\'s count of edits when it was last written.
+	written uint64
+	pkg     *opc.Package
+	lim     diag.Limits
+	log     *diag.Log
+	book    *xpart
+	format  format.Format
+	dates   numfmt.DateSystem
+	sheets  []*Sheet
 
 	sstOnce sync.Once
 	sst     *sharedStrings
@@ -197,7 +201,10 @@ func open(p *opc.Package, c config) (*Workbook, error) {
 	if err != nil {
 		return nil, err
 	}
-	seen := map[string]bool{}
+	seen, names := map[string]bool{}, map[string]bool{}
+	if root.Child(nsMain, "sheets").IsZero() {
+		w.defect("xlsx.no-sheets", diag.Repaired, main.Name(), "the workbook lists no sheets")
+	}
 	for n := range root.Child(nsMain, "sheets").Elements() {
 		if !n.Is(nsMain, "sheet") {
 			continue
@@ -227,14 +234,71 @@ func open(p *opc.Package, c config) (*Workbook, error) {
 		if s.part != nil && seen[s.part.Name()] {
 			s.part = nil
 		}
+		if lower := strings.ToLower(s.name); names[lower] {
+			w.defect("xlsx.sheet-name-duplicate", diag.Repaired, main.Name(), "two sheets are called "+strconv.Quote(s.name))
+		} else {
+			names[lower] = true
+		}
 		if s.part == nil {
 			w.defect("xlsx.sheet-missing", diag.Dropped, main.Name(), "sheet "+strconv.Quote(s.name)+" has no part")
-		} else {
+			if s.kind == Worksheet {
+				if err := w.replaceSheet(s); err != nil {
+					return nil, err
+				}
+			}
+		}
+		if s.part != nil {
 			seen[s.part.Name()] = true
 		}
 		w.sheets = append(w.sheets, s)
 	}
+	for _, n := range w.nameNodes() {
+		if v, ok := n.Attr("", "localSheetId"); ok {
+			if i, err := strconv.Atoi(v); err != nil || i < 0 || i >= len(w.sheets) {
+				w.defect("xlsx.name-scope", diag.Repaired, main.Name(),
+					"the name "+strconv.Quote(attr(n, "name"))+" belongs to a sheet that is not there and reads as the workbook's")
+			}
+		}
+	}
+	w.written = p.Edits()
 	return w, nil
+}
+
+// replaceSheet gives a worksheet whose part is missing an empty one, so that
+// it reads as an empty sheet and the workbook can be saved as a valid file.
+func (w *Workbook) replaceSheet(s *Sheet) error {
+	part, err := w.newPart("worksheets/sheet#", ".xml", ctWorksheet, el("worksheet").add(el("sheetData")).document("", w.space()))
+	if err != nil {
+		return err
+	}
+	rel := w.main().Add(relType(w.pkg, relWorksheet), part)
+	if err := s.node.SetAttr(nsRel, "id", rel.ID); err != nil {
+		return err
+	}
+	w.book.touch()
+	s.part, s.relID = part, rel.ID
+	return nil
+}
+
+// Modified reports whether the workbook has changes that have not been written:
+// ones made since it was opened or made, or since the last successful write by
+// one of its methods. Changes made to the trees that Node methods return count
+// once the sheet is told of them with [Sheet.Touch].
+func (w *Workbook) Modified() bool {
+	w.writing.Lock()
+	defer w.writing.Unlock()
+	return w.pkg.Edits() != w.written
+}
+
+// wrote records that the workbook as it stands has been written.
+func (w *Workbook) wrote() {
+	w.writing.Lock()
+	defer w.writing.Unlock()
+	for _, s := range w.sheets {
+		// The next change marks the sheet, and so the workbook, again.
+		s.dirty = false
+	}
+	w.written = w.pkg.Edits()
 }
 
 // New returns a workbook with one empty sheet, "Sheet1". The same calls on it
@@ -355,7 +419,15 @@ func (w *Workbook) WriteToContext(ctx context.Context, out io.Writer) (int64, er
 	if err := w.prepare(); err != nil {
 		return 0, err
 	}
-	return w.pkg.WriteToContext(ctx, out)
+	return w.noteWrite(w.pkg.WriteToContext(ctx, out))
+}
+
+// noteWrite notes a successful write and passes its result on.
+func (w *Workbook) noteWrite(n int64, err error) (int64, error) {
+	if err == nil {
+		w.wrote()
+	}
+	return n, err
 }
 
 // prepare brings up to date what is only needed when writing.
@@ -381,6 +453,12 @@ func (w *Workbook) SaveFile(path string) error { return w.SaveFileContext(contex
 // done, with the context's error; an existing file is then left as it was and
 // no temporary file remains.
 func (w *Workbook) SaveFileContext(ctx context.Context, path string) (err error) {
+	// Deferred first, so that it runs once the content type is put back.
+	defer func() {
+		if err == nil {
+			w.wrote()
+		}
+	}()
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -547,7 +625,7 @@ func (w *Workbook) WriteFlatTo(out io.Writer) (int64, error) {
 	if err := w.prepare(); err != nil {
 		return 0, err
 	}
-	return w.pkg.WriteFlatTo(out)
+	return w.noteWrite(w.pkg.WriteFlatTo(out))
 }
 
 // WriteZipTo is [Workbook.WriteTo] in the ordinary ZIP form, whatever form the
@@ -556,5 +634,5 @@ func (w *Workbook) WriteZipTo(out io.Writer) (int64, error) {
 	if err := w.prepare(); err != nil {
 		return 0, err
 	}
-	return w.pkg.WriteZipTo(out)
+	return w.noteWrite(w.pkg.WriteZipTo(out))
 }

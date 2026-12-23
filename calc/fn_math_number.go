@@ -149,7 +149,7 @@ func base(x []float64) Value {
 }
 
 func decimalFunc(c *Call, args []Value) Value {
-	text, code := ToText(args[0])
+	text, code := c.Text(args[0])
 	if code != 0 {
 		return ErrorValue(code)
 	}

@@ -175,6 +175,7 @@ type section struct {
 	toks      []token
 	kind      sectionKind
 	op        compare
+	opAt      int // offset of the condition in the code
 	bound     float64
 	color     Color
 	tag       localeTag
@@ -266,7 +267,7 @@ func parse(code string, lenient bool) (*Format, error) {
 	if len(f.sections) == 4 {
 		textAt = 3
 		if f.sections[3].op != cmpNone {
-			return nil, p.fail(len(code), ConditionOnTextSection)
+			return nil, p.fail(f.sections[3].opAt, ConditionOnTextSection)
 		}
 	} else {
 		for i := range f.sections {
@@ -503,7 +504,7 @@ func (p *parser) bracket(s *section, body string, off int, add func(token), addL
 		if err != nil {
 			return p.fail(off, InvalidCondition)
 		}
-		s.op, s.bound = op, v
+		s.op, s.bound, s.opAt = op, v, off
 		return nil
 	}
 	for i, name := range colorNames {

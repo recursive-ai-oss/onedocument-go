@@ -1,6 +1,8 @@
 package spreadsheet
 
 import (
+	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -323,6 +325,54 @@ func (s *Sheet) AddConditionalFormat(ranges []Range, rules ...ConditionalRule) e
 	// Groups stand together, so a new one follows the last.
 	root := s.frame.Root()
 	if _, err := insert(root, worksheetOrder, e); err != nil {
+		return err
+	}
+	s.changed()
+	return nil
+}
+
+// SetConditionalPriority gives rule number rule of conditional format number
+// format, both counted from 0 as [Sheet.ConditionalFormats] lists them, the
+// priority it has among the rules of the sheet, 1 first. A rule that has that
+// priority already, and those after it, move down by one. The rules are
+// otherwise left as they are stored.
+func (s *Sheet) SetConditionalPriority(format, rule, priority int) error {
+	if err := s.Load(); err != nil {
+		return err
+	}
+	var rules []markup.Node
+	var target markup.Node
+	for i, g := range s.conditionalGroups() {
+		space := nsMain
+		if g.extended {
+			space = nsX14
+		}
+		n := 0
+		for e := range g.node.Elements() {
+			if !e.Is(space, "cfRule") {
+				continue
+			}
+			if i == format && n == rule {
+				target = e
+			} else {
+				rules = append(rules, e)
+			}
+			n++
+		}
+	}
+	if target.IsZero() || priority < 1 || priority > math.MaxInt32-len(rules) {
+		return invalid("xlsx.conditional-format", "there is no such rule or priority")
+	}
+	if slices.ContainsFunc(rules, func(n markup.Node) bool { return attrInt(n, "priority", 0) == priority }) {
+		for _, n := range rules {
+			if p := attrInt(n, "priority", 0); p >= priority && p < math.MaxInt32 {
+				if err := n.SetAttr("", "priority", strconv.Itoa(p+1)); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	if err := target.SetAttr("", "priority", strconv.Itoa(priority)); err != nil {
 		return err
 	}
 	s.changed()

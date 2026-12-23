@@ -11,6 +11,7 @@ import (
 	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/depgraph"
+	"recursiveai.org/go/onedocument/numfmt"
 )
 
 // Recalculation says what one [Workbook.Recalculate] did.
@@ -32,6 +33,7 @@ type Recalculation struct {
 }
 
 type calcConfig struct {
+	locale   *numfmt.Locale
 	full     bool
 	workers  int
 	registry *calc.Registry
@@ -84,6 +86,13 @@ func WithExternalWorkbooks(open func(ctx context.Context, target string) (*Workb
 // see. The default is time.Now, read once for each calculation.
 func WithClock(now func() time.Time) CalcOption {
 	return calcOption(func(c *calcConfig) { c.clock = now })
+}
+
+// WithLocale reads and writes numbers in text by the separators of l while
+// computing, as [calc.WithLocale] does. The formulas stored in the file do not
+// depend on it.
+func WithLocale(l *numfmt.Locale) CalcOption {
+	return calcOption(func(c *calcConfig) { c.locale = l })
 }
 
 // WithRandomSeed chooses the numbers of RAND, RANDBETWEEN and the other random

@@ -310,6 +310,9 @@ func (rs *RowStream) next() (*StreamRow, error) {
 			continue
 		}
 		if !r.Is(nsMain, "row") {
+			if unexpectedInRows(r) {
+				rs.s.defect("xlsx.sheet-data-element", diag.Dropped, "the sheet data holds an element that is not a row", Ref{})
+			}
 			if err := r.Skip(); err != nil {
 				return nil, unexpected(err)
 			}
@@ -371,9 +374,12 @@ func (rs *RowStream) readRow() (bool, error) {
 			}
 		}
 	})
-	if bad || row.Number > MaxRows {
+	if row.Number > MaxRows {
 		s.defect("xlsx.row-outside-sheet", diag.Dropped, "a row is outside the sheet", Ref{})
 		return false, r.Skip()
+	}
+	if bad {
+		s.defect("xlsx.row-index", diag.Repaired, "a row has no usable number and follows the one before it", Ref{Row: row.Number, Col: 1})
 	}
 	if custom {
 		row.Style = style
@@ -455,17 +461,23 @@ func (rs *RowStream) readCell(col int) (int, error) {
 		tUnknown
 	)
 	typ, style, bad := tNumber, 0, false
+	badStyle, otherRow := false, false
 	rawAttrs(r.Raw(), func(name, value, _ []byte) {
 		switch string(name) {
 		case "r":
-			c, _, rest := parseAddress(value)
+			c, named, rest := parseAddress(value)
 			if c <= 0 || len(rest) != 0 {
 				bad = true
 				return
 			}
 			col = c
+			otherRow = named != rs.row.Number
 		case "s":
-			style, _ = parseUint(value)
+			n, ok := parseUint(value)
+			style, badStyle = n, !ok
+			if !ok {
+				style = 0
+			}
 		case "t":
 			switch string(value) {
 			case "n":
@@ -490,6 +502,12 @@ func (rs *RowStream) readCell(col int) (int, error) {
 	if bad || col > MaxCols {
 		s.defect("xlsx.cell-outside-sheet", diag.Dropped, "a cell is outside the sheet", Ref{Row: rs.row.Number, Col: 1})
 		return 0, r.Skip()
+	}
+	if otherRow {
+		s.defect("xlsx.cell-row-mismatch", diag.Repaired, "a cell names another row than the one it is in", Ref{rs.row.Number, col})
+	}
+	if badStyle {
+		s.defect("xlsx.attribute-value", diag.Repaired, "a cell format that is not a number is ignored", Ref{rs.row.Number, col})
 	}
 	if rs.cfg.columns != nil && !slices.Contains(rs.cfg.columns, col) {
 		return col, r.Skip()
@@ -556,7 +574,11 @@ func (rs *RowStream) readCell(col int) (int, error) {
 		}
 		c.Type, c.String = String, ss.get(uint64(n)).text
 	case tBool:
-		c.Type, c.Bool = Bool, isTrue(string(bytes.TrimSpace(value)))
+		v := string(bytes.TrimSpace(value))
+		c.Type, c.Bool = Bool, isTrue(v)
+		if !c.Bool && !isFalse(v) {
+			s.defect("xlsx.cell-value", diag.Repaired, "a logical cell holds something else and reads as FALSE", c.Ref())
+		}
 	case tError:
 		c.Type, c.Bytes = Error, value
 	case tDate:
@@ -564,6 +586,7 @@ func (rs *RowStream) readCell(col int) (int, error) {
 			c.Type, c.Number = Number, serial
 			c.Date, _ = s.wb.dates.Time(serial)
 		} else {
+			s.defect("xlsx.cell-value", diag.Repaired, "a date cell holds something else and reads as text", c.Ref())
 			c.Type, c.Bytes = String, value
 		}
 	case tNumber:
@@ -578,7 +601,11 @@ func (rs *RowStream) readCell(col int) (int, error) {
 		}
 	default:
 		if typ == tUnknown {
-			s.defect("xlsx.cell-type", diag.Repaired, "unknown cell type read as text", c.Ref())
+			s.defect("xlsx.cell-type", diag.Repaired, "unknown cell type read by its value", c.Ref())
+			if f, ok := parseNumber(value); ok {
+				c.Type, c.Number = Number, f
+				return col, nil
+			}
 		}
 		c.Type, c.Bytes = String, unescapeText(value)
 	}
@@ -615,6 +642,7 @@ func (rs *RowStream) dated(style int) bool {
 func (rs *RowStream) formula(c *StreamCell) error {
 	r := rs.r
 	f := StreamFormula{Shared: -1}
+	unknown := false
 	rawAttrs(r.Raw(), func(name, value, _ []byte) {
 		switch string(name) {
 		case "t":
@@ -625,6 +653,9 @@ func (rs *RowStream) formula(c *StreamCell) error {
 				f.Kind = ArrayFormula
 			case "dataTable":
 				f.Kind = DataTableFormula
+			case "normal":
+			default:
+				unknown = true
 			}
 		case "ref":
 			f.Range = strings.Clone(unescape(value))
@@ -641,6 +672,9 @@ func (rs *RowStream) formula(c *StreamCell) error {
 	if len(text) > rs.s.wb.lim.MaxFormulaLength {
 		return limits.Exceeded("MaxFormulaLength", int64(rs.s.wb.lim.MaxFormulaLength),
 			diag.Location{Part: rs.s.part.Name(), Sheet: rs.s.name, Cell: c.Ref().String()})
+	}
+	if unknown {
+		rs.s.defect("xlsx.formula-type", diag.Repaired, "a formula of an unknown type reads as an ordinary one", c.Ref())
 	}
 	f.Text = text
 	c.HasFormula, c.Formula = true, f

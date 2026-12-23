@@ -32,7 +32,7 @@ func init() {
 					}
 				}
 				if name == "TRANSLATE" && args[0].kind != KindArray {
-					if s, _ := ToText(args[0]); s == "" {
+					if s, _ := c.Text(args[0]); s == "" {
 						return TextValue("")
 					}
 				}
@@ -79,7 +79,7 @@ func init() {
 func filterXML(c *Call, args []Value) Value {
 	var text [2]string
 	for i, a := range args {
-		s, code := ToText(a)
+		s, code := c.Text(a)
 		if code != 0 {
 			return ErrorValue(code)
 		}
@@ -158,7 +158,7 @@ func checkLanguages(args []Value) ErrorCode {
 }
 
 func detectLanguage(c *Call, args []Value) Value {
-	s, code := ToText(args[0])
+	s, code := c.Text(args[0])
 	if code != 0 {
 		return ErrorValue(code)
 	}

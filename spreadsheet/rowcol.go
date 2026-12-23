@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 
+	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/markup"
 )
 
@@ -25,8 +26,9 @@ type colRun struct {
 	extra       []string // other attributes, name and value
 }
 
-func readColumns(root markup.Node) []colRun {
+func (s *Sheet) readColumns(root markup.Node) []colRun {
 	var out []colRun
+	var invalid []markup.Node
 	for cols := range root.Elements() {
 		if !cols.Is(nsMain, "cols") {
 			continue
@@ -68,11 +70,20 @@ func readColumns(root markup.Node) []colRun {
 					c.extra = append(c.extra, a.Name.Local, a.Value)
 				}
 			}
-			c.min, c.max = max(c.min, 1), min(c.max, MaxCols)
-			if c.min <= c.max && len(out) < MaxCols {
+			if c.min < 1 || c.max > MaxCols || c.min > c.max {
+				s.defect("xlsx.column-range", diag.Dropped, "a column setting has no range of columns of the sheet", Ref{})
+				invalid = append(invalid, n)
+				continue
+			}
+			if len(out) < MaxCols {
 				out = append(out, c)
 			}
 		}
+	}
+	for _, n := range invalid {
+		parent := n.Parent()
+		n.Remove()
+		recount(parent)
 	}
 	slices.SortStableFunc(out, func(a, b colRun) int { return cmp.Compare(a.min, b.min) })
 	return out

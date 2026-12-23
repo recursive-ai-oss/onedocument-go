@@ -53,6 +53,13 @@ func (w *Workbook) readLinks() []*link {
 	var out []*link
 	rels := w.main()
 	index := 0
+	// The links are read again each time they are asked for, and reported once.
+	first := w.linksRead.CompareAndSwap(false, true)
+	defect := func(part, msg string) {
+		if first {
+			w.defect("xlsx.external-link", diag.Dropped, part, msg)
+		}
+	}
 	for n := range w.book.root().Child(nsMain, "externalReferences").Elements() {
 		if !n.Is(nsMain, "externalReference") {
 			continue
@@ -62,16 +69,17 @@ func (w *Workbook) readLinks() []*link {
 		out = append(out, l)
 		id, _ := n.Attr(nsRel, "id")
 		rel, ok := rels.ByID(id)
-		if !ok {
-			continue
+		var p *opc.Part
+		if ok {
+			p = rels.Part(rel)
 		}
-		p := rels.Part(rel)
 		if p == nil {
+			defect(w.book.part.Name(), "an external link has no part")
 			continue
 		}
 		x, err := w.xml(p)
 		if err != nil {
-			w.defect("xlsx.external-link", diag.Dropped, p.Name(), "an external link cannot be read")
+			defect(p.Name(), "an external link cannot be read")
 			continue
 		}
 		l.part = x

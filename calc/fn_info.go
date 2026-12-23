@@ -329,7 +329,7 @@ const standardWidth = 8.43
 // formula's own cell; Excel describes the cell changed last, which a file does
 // not record.
 func cellInfo(c *Call, args []Value) Value {
-	kind, code := ToText(args[0])
+	kind, code := c.Text(args[0])
 	if code != 0 {
 		return ErrorValue(code)
 	}
@@ -432,7 +432,7 @@ func cellInfo(c *Call, args []Value) Value {
 }
 
 func infoFunc(c *Call, args []Value) Value {
-	s, code := ToText(args[0])
+	s, code := c.Text(args[0])
 	if code != 0 {
 		return ErrorValue(code)
 	}

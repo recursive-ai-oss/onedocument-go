@@ -6,6 +6,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"recursiveai.org/go/onedocument/numfmt"
 )
 
 // Default limits of an [Evaluator].
@@ -35,6 +37,7 @@ type Evaluator struct {
 	date1904  bool
 	legacy    bool
 	seed      uint64 // of the random functions
+	locale    *numfmt.Locale
 
 	sheets   SheetResolver
 	extent   ExtentResolver
@@ -71,6 +74,16 @@ func MaxRecursion(n int) EvalOption { return evalOption(func(e *Evaluator) { e.m
 // The default is time.Now.
 func Clock(now func() time.Time) EvalOption {
 	return evalOption(func(e *Evaluator) { e.clock = now })
+}
+
+// WithLocale reads and writes numbers in text by the decimal and thousands
+// separators of l: "2,5"*2 is 5 under a comma decimal, and 5/2&"" is "2,5".
+// TEXT, FIXED, DOLLAR and the defaults of NUMBERVALUE use them too. Formulas
+// are unaffected: they are always written with a point, as are the format codes
+// of TEXT. Nil, the default, is US English. l must not be changed while the
+// evaluator is in use.
+func WithLocale(l *numfmt.Locale) EvalOption {
+	return evalOption(func(e *Evaluator) { e.locale = l })
 }
 
 // Date1904 selects the 1904 date system, in which day 0 is 1 January 1904.
@@ -208,7 +221,17 @@ func (c *Call) Date1904() bool { return c.e.date1904 }
 
 // NumberContext returns what [ParseNumber] needs.
 func (c *Call) NumberContext() NumberContext {
-	return NumberContext{Now: c.e.clock(), Date1904: c.e.date1904}
+	return NumberContext{Now: c.e.clock(), Date1904: c.e.date1904, Locale: c.e.locale}
+}
+
+// Text converts a scalar to text as the & operator does in this evaluation:
+// as [ToText], with the decimal separator of [WithLocale].
+func (c *Call) Text(v Value) (string, ErrorCode) {
+	s, code := ToText(v)
+	if v.kind == KindNumber && c.e.locale != nil && c.e.locale.Decimal != "." {
+		s = strings.Replace(s, ".", c.e.locale.Decimal, 1)
+	}
+	return s, code
 }
 
 // Step counts n units of work against the evaluation's limit and stops the

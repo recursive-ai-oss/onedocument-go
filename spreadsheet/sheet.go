@@ -46,6 +46,7 @@ type Sheet struct {
 
 	once      sync.Once
 	badString sync.Once
+	badStyle  sync.Once
 	err       error
 	frame     *markup.Document // the part without its rows
 	data      store
