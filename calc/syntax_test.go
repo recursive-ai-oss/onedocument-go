@@ -372,12 +372,13 @@ func TestEvalLimits(t *testing.T) {
 	if got := evalText(t, b, calc.Cell{}, "factr(5)", calc.MaxRecursion(3)); got != "#NUM!" {
 		t.Error("MaxRecursion:", got)
 	}
-	// Text longer than a cell holds is an error value.
+	// Text longer than a cell holds is never built.
 	long := `"` + strings.Repeat("x", 20000) + `"`
-	for _, formula := range []string{long + "&" + long, "CONCAT(" + long + "," + long + ")"} {
-		if got := evalText(t, nil, calc.Cell{}, formula); got != "#VALUE!" {
-			t.Error("text length:", got[:20])
-		}
+	if got := evalText(t, nil, calc.Cell{}, "LEN("+long+"&"+long+")"); got != "32767" {
+		t.Error("text length:", got)
+	}
+	if got := evalText(t, nil, calc.Cell{}, "CONCAT("+long+","+long+")"); got != "#CALC!" {
+		t.Error("text length:", got)
 	}
 }
 

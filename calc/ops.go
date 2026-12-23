@@ -4,6 +4,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 )
 
 func (c *Call) unary(n *UnaryNode) Value {
@@ -205,7 +206,9 @@ func (c *Call) scalarOp(op Op, x, y Value, outermost bool) Value {
 		if code != 0 {
 			return ErrorValue(code)
 		}
-		return c.text(s + t)
+		// The operator cuts a result too long for a cell off, as Excel does.
+		c.step((len(s) + len(t)) / 64)
+		return TextValue(cutText(s + t))
 	}
 	a, code := c.Number(x)
 	if code != 0 {
@@ -248,6 +251,21 @@ func (c *Call) text(s string) Value {
 		return ErrorValue(ErrorValueError)
 	}
 	return TextValue(s)
+}
+
+// cutText returns as much of s as a cell can hold, without splitting a
+// character.
+func cutText(s string) string {
+	if len(s) <= MaxTextLength {
+		return s
+	}
+	units := 0
+	for i, r := range s {
+		if units += utf16.RuneLen(r); units > MaxTextLength {
+			return s[:i]
+		}
+	}
+	return s
 }
 
 // Power raises a to the power b as the ^ operator does: 0^0 is #NUM!, 0 to a

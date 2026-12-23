@@ -342,7 +342,10 @@ func (e *exporter) IndexOfName(sheet calc.SheetSpec, name string) (int, bool) {
 	}
 	// Newer functions and the names bound in formulas are hidden names of the
 	// file ([MS-XLSB] 2.4.718, fFutureFunction).
-	if !hiddenName(0, name) {
+	// A call of PY names a script of a part that this format is not written
+	// with ([MS-XLSX] 2.2.2, py-params), and Excel does not open a file whose
+	// formula names a script that is not there.
+	if !hiddenName(0, name) || strings.EqualFold(name, "_xlfn._xlws.PY") {
 		return 0, false
 	}
 	flags := nameHidden | nameFunc | nameProc | nameFuture
@@ -386,6 +389,19 @@ func (e *exporter) IndexOfTable(name string) (int, []string, bool) {
 		}
 	}
 	return 0, nil, false
+}
+
+// IndexOfTableSheet numbers the entry of the extern sheet table that a
+// structured reference names: the sheet of the table. Excel does not open a
+// file in which it names another one.
+func (e *exporter) IndexOfTableSheet(id int) (int, bool) {
+	book := slices.Index(e.books, "")
+	for _, t := range e.tables {
+		if t.id == id && book >= 0 {
+			return e.xtiIndex(xti{book, t.sheet, t.sheet}), true
+		}
+	}
+	return 0, false
 }
 
 func (r rfx) holds(row, col int) bool {

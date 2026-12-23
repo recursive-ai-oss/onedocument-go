@@ -10,9 +10,9 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 )
 
-// Excel refuses to open a workbook whose validations or conditional formats
-// hold some forms of formula that cells accept. They are refused when added,
-// and reported when a file holds them.
+// Excel refuses some forms of formula that cells accept in validations and
+// conditional formats. They are refused when added. A file that holds one
+// reports it, unless Excel is known to open that file.
 
 // referenceFunctions are the functions whose call can be the source of a
 // list: they may return a reference.
@@ -73,7 +73,7 @@ func refusedAsList(text string) string {
 	switch n := bare(f.Root).(type) {
 	case *calc.CallNode:
 		if !slices.Contains(referenceFunctions, strings.ToUpper(n.Name)) {
-			return "a list made by " + strconv.Quote(strings.ToUpper(n.Name))
+			return listMadeBy(strings.ToUpper(n.Name))
 		}
 	case *calc.BinaryNode:
 		// A range with a function at one end, as in INDEX(A1:A3,1):A3.
@@ -95,6 +95,8 @@ func refusedAsList(text string) string {
 	}
 	return ""
 }
+
+func listMadeBy(function string) string { return "a list made by " + strconv.Quote(function) }
 
 // tableNames returns the names of the tables of the workbook.
 func (w *Workbook) tableNames() []string {
@@ -119,6 +121,11 @@ func (s *Sheet) reportRefusedRules() {
 			text := textOf(n)
 			if why = refusedInRule(text, nil); why == "" && list && (name == "formula1" || n.Parent().LocalName() == "formula1") {
 				why = refusedAsList(text)
+				// Excel refuses a list made by SUM only when it is typed: a
+				// file that holds one opens and keeps it.
+				if why == listMadeBy("SUM") {
+					why = ""
+				}
 			}
 		}
 		if why != "" {

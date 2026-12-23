@@ -369,3 +369,25 @@ func TestConversions(t *testing.T) {
 		}
 	}
 }
+
+// What a result too long for a cell (32,767 characters) gives depends on what
+// built it: Excel cuts off & and CONCATENATE, CONCAT and TEXTJOIN give #CALC!,
+// and REPT, REPLACE and SUBSTITUTE give #VALUE!.
+func TestTextLongerThanACell(t *testing.T) {
+	for formula, want := range map[string]string{
+		`LEN(REPT("a",32767)&"b")`:                         "32767",
+		`RIGHT(REPT("a",32766)&"bc")`:                      `"b"`,
+		`LEN(REPT("a",32766)&UNICHAR(128512))`:             "32766",
+		`LEN(CONCATENATE(REPT("a",32767),"b"))`:            "32767",
+		`CONCATENATE(REPT("a",32767),REPT("a",32767),1/0)`: "#DIV/0!",
+		`CONCAT(REPT("a",32767),"b")`:                      "#CALC!",
+		`TEXTJOIN("",TRUE,REPT("a",32767),"b")`:            "#CALC!",
+		`REPT("a",32768)`:                                  "#VALUE!",
+		`REPLACE(REPT("a",32767),1,0,"b")`:                 "#VALUE!",
+		`SUBSTITUTE(REPT("a",32767),"a","bb",1)`:           "#VALUE!",
+	} {
+		if got := evalText(t, testBook(), calc.Cell{Row: 9, Col: 9}, formula); got != want {
+			t.Errorf("%s = %.20s, want %s", formula, got, want)
+		}
+	}
+}

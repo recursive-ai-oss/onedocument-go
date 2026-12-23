@@ -255,3 +255,35 @@ func TestObjectAnchorCorners(t *testing.T) {
 		}
 	}
 }
+
+// Excel refuses a list made by SUM when it is typed, but opens a file that
+// holds one, so only adding it is refused.
+func TestListMadeBySumInAFileIsNotADefect(t *testing.T) {
+	w := spreadsheet.New()
+	area, err := spreadsheet.ParseRange("C2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rule := spreadsheet.Validation{Ranges: []spreadsheet.Range{area}, Type: "list", Formula1: "SUM($A$1:$A$4)"}
+	if err := w.SheetAt(0).AddValidation(rule); err == nil {
+		t.Error("a list made by SUM was added")
+	}
+	rule.Formula1 = "$A$1:$A$4"
+	if err := w.SheetAt(0).AddValidation(rule); err != nil {
+		t.Fatal(err)
+	}
+	r, err := spreadsheet.OpenBytes(withPart(t, fileOf(t, w), "xl/worksheets/sheet1.xml", func(x string) string {
+		return strings.Replace(x, "$A$1:$A$4", "SUM($A$1:$A$4)", 1)
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.SheetAt(0).Cell("A1").SetNumber(1); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range r.Defects() {
+		if d.Code == "xlsx.refused-formula" {
+			t.Errorf("defect: %v", d)
+		}
+	}
+}

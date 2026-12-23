@@ -430,8 +430,14 @@ func (e *tokenEncoder) table(n *TableNode, class byte) error {
 			use = 2
 		}
 	}
+	sheet := 0
+	if x, ok := e.cx.Index.(tableSheets); ok {
+		if sheet, ok = x.IndexOfTableSheet(id); !ok {
+			return tokenError("table %q is on no sheet", n.Table)
+		}
+	}
 	e.emit(ptgExtended, 0x19)
-	e.u16(0)
+	e.u16(sheet)
 	// The class of this token is in bits 10 and 11 of its flags.
 	e.u16(use | rows<<2 | int(class/0x20)<<10)
 	e.u32(id)

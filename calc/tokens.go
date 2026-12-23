@@ -86,6 +86,14 @@ type deletedSheets interface {
 	IndexOfDeletedSheet() (int, bool)
 }
 
+// tableSheets is what a [TokenIndex] also implements when its file says in a
+// structured reference which sheet the table is on: the number of the extern
+// sheet entry for the sheet of the table with that id ([MS-XLSB] 2.5.98.52,
+// ixti). Without it the number is 0.
+type tableSheets interface {
+	IndexOfTableSheet(id int) (int, bool)
+}
+
 // TokenContext is what reading or writing tokens depends on.
 type TokenContext struct {
 	Format TokenFormat

@@ -345,13 +345,13 @@ func concatenate(c *Call, args []Value) Value {
 		if code != 0 {
 			return ErrorValue(code)
 		}
-		if b.Len()+len(s) > 3*MaxTextLength {
-			return ErrorValue(ErrorValueError)
+		// What no cell could hold is not built, but a later error still counts.
+		if b.Len() <= 3*MaxTextLength {
+			b.WriteString(s)
 		}
-		b.WriteString(s)
 	}
 	c.Step(b.Len() / 64)
-	return textResult(b.String())
+	return TextValue(cutText(b.String()))
 }
 
 // textList reads a delimiter argument: one text or an array of them.
@@ -400,7 +400,7 @@ func textJoin(c *Call, args []Value) Value {
 		}
 		n++
 		if units += textLen(s); units > MaxTextLength {
-			failed = ErrorValueError
+			failed = ErrorCalc
 			return false
 		}
 		b.WriteString(s)
@@ -515,7 +515,7 @@ func concat(c *Call, args []Value) Value {
 		}
 		// Stop before building text that no cell could hold.
 		if units += textLen(s); units > MaxTextLength {
-			failed = ErrorValueError
+			failed = ErrorCalc
 			return false
 		}
 		b.WriteString(s)
