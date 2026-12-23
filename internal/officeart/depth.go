@@ -1,8 +1,11 @@
 package officeart
 
+import "recursiveai.org/go/onedocument/diag"
+
 // TooDeep reports whether the drawing holds groups nested further than
 // [Shapes] walks, so that some shapes are not in its answer.
-func TooDeep(b []byte) bool {
+func TooDeep(b []byte, lim diag.Limits) bool {
+	maxDepth := lim.Recursion(maxGroupDepth)
 	type level struct {
 		b     []byte
 		depth int
@@ -15,7 +18,7 @@ func TooDeep(b []byte) bool {
 			if r.Type != SpgrContainer {
 				continue
 			}
-			if l.depth >= maxGroupDepth {
+			if l.depth >= maxDepth {
 				return true
 			}
 			stack = append(stack, level{r.Data, l.depth + 1})

@@ -58,7 +58,7 @@ func OpenStream(r io.ReaderAt, size int64, opts ...Option) (*Stream, error) {
 	}
 	im := &importer{src: src, lim: c.lim, loss: &diag.LossReport{}, tables: map[int]tableInfo{}, current: -1,
 		origin: &origin{}}
-	data, err := main.Data()
+	data, err := im.data(main)
 	if err != nil {
 		return nil, err
 	}
@@ -182,7 +182,7 @@ func (s *Stream) readFormats(rels *opc.Relationships) error {
 		if p == nil || p.ContentType() != ms+"styles" {
 			continue
 		}
-		data, err := p.Data()
+		data, err := s.im.data(p)
 		if err != nil {
 			return err
 		}

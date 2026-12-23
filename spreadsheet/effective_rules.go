@@ -183,6 +183,7 @@ func (f *EffectiveFormats) loadRules() {
 	if s.wb.DateSystem() == numfmt.Date1904 {
 		options = append(options, calc.Date1904())
 	}
+	options = append(options, calc.MaxRecursion(f.s.wb.lim.Recursion(calc.DefaultMaxRecursion)))
 	f.eval = calc.NewEvaluator(f.reader, options...)
 }
 
@@ -267,7 +268,7 @@ func (f *EffectiveFormats) condition(r *effectiveRule) *calc.Formula {
 	if text == "" {
 		return nil
 	}
-	formula, err := calc.Parse(text)
+	formula, err := calc.Parse(text, calc.MaxDepth(f.s.wb.lim.MaxFormulaDepth))
 	if err != nil {
 		return nil
 	}
@@ -429,7 +430,7 @@ func (f *EffectiveFormats) threshold(r *effectiveRule, t Threshold) float64 {
 	}
 	x, err := strconv.ParseFloat(t.Value, 64)
 	if err != nil {
-		formula, err := calc.Parse(t.Value)
+		formula, err := calc.Parse(t.Value, calc.MaxDepth(f.s.wb.lim.MaxFormulaDepth))
 		if err != nil {
 			return math.NaN()
 		}

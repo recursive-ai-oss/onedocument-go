@@ -61,7 +61,8 @@ func (c *compiler) compile(src string, link bool) (*expr, error) {
 	if p := plainPath(src); p != nil {
 		return &expr{path: p}, nil
 	}
-	f, err := calc.Parse(src, calc.Templates(), calc.MaxLength(c.cfg.lim.File.MaxFormulaLength))
+	f, err := calc.Parse(src, calc.Templates(), calc.MaxLength(c.cfg.lim.File.MaxFormulaLength),
+		calc.MaxDepth(c.cfg.lim.File.MaxFormulaDepth))
 	if err != nil {
 		var le *calc.LimitError
 		if errors.As(err, &le) {
@@ -284,7 +285,8 @@ func (r *run) eval(e *expr, env *scope) outcome {
 		out.v = v
 		return out
 	}
-	opts := []calc.EvalOption{calc.WithFunctions(r.t.registry)}
+	opts := []calc.EvalOption{calc.WithFunctions(r.t.registry),
+		calc.MaxRecursion(r.t.cfg.lim.File.Recursion(calc.DefaultMaxRecursion))}
 	if r.t.cfg.clock != nil {
 		opts = append(opts, calc.Clock(r.t.cfg.clock))
 	}

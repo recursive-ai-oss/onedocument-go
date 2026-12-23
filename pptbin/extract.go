@@ -65,7 +65,7 @@ func (f *File) ExtractText() (string, error) {
 		return nil
 	}
 	page := func(data []byte, outline []*textBlock) error {
-		return walk(officeart.Shapes(child(child(data, rtDrawing), officeart.DgContainer)), outline)
+		return walk(officeart.Shapes(child(child(data, rtDrawing), officeart.DgContainer), f.lim), outline)
 	}
 	notes := map[uint32]uint32{} // by identifier
 	for _, n := range f.notes {

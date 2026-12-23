@@ -59,6 +59,14 @@ type Paragraph struct {
 	Properties drawing.RunProperties
 	// Align is "l", "ctr", "r" or "just"; "" when not stated.
 	Align string
+	// The typeface each run names, "" for the theme's, to measure the runs
+	// apart when no fonts are given.
+	faces []face
+}
+
+type face struct {
+	runes int
+	latin string
 }
 
 // Text returns the text of the shape, paragraphs joined by a line feed.
@@ -251,18 +259,28 @@ func (d *Diagram) LayoutContext(ctx context.Context, width, height layout.Length
 	if err != nil {
 		return nil, err
 	}
-	x := &expander{ctx: ctx, def: def, data: d.data}
-	root, err := x.run()
-	if err != nil {
-		return nil, err
+	frame := rect{w: toPoints(width), h: toPoints(height)}
+	// A second pass gives the nodes that may grow the height their text asked
+	// for in the first.
+	var grown map[string]float64
+	for {
+		x := &expander{ctx: ctx, def: def, data: d.data, grown: grown, frame: frame.h}
+		root, err := x.run()
+		if err != nil {
+			return nil, err
+		}
+		if err := x.place(root, frame); err != nil {
+			return nil, err
+		}
+		if err := x.connect(root); err != nil {
+			return nil, err
+		}
+		shapes, err := x.shapes(root, readStyling(d.parts.Colors, d.parts.Style), c)
+		if err != nil || grown != nil || len(x.needs) == 0 {
+			return shapes, err
+		}
+		grown = x.needs
 	}
-	if err := x.place(root, rect{w: toPoints(width), h: toPoints(height)}); err != nil {
-		return nil, err
-	}
-	if err := x.connect(root); err != nil {
-		return nil, err
-	}
-	return x.shapes(root, readStyling(d.parts.Colors, d.parts.Style), c)
 }
 
 type drawn struct {

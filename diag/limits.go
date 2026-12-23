@@ -45,6 +45,27 @@ type Limits struct {
 	// in bytes. Default 65,536, well above the 8,192 characters Excel lets a
 	// user type, which a file may spell out longer.
 	MaxFormulaLength int
+	// MaxFormulaDepth bounds how deep the parentheses, function calls and
+	// prefix operators of one formula of a workbook may nest when it is
+	// parsed. A deeper formula is one that cannot be read: it is not
+	// calculated, its stored value stands, and the defects say so where they
+	// report such formulas. Default 192.
+	MaxFormulaDepth int
+	// MaxRecursionDepth bounds the other nestings a file drives: lambda calls
+	// and defined names while calculating, the tree of a binary formula,
+	// groups of binary drawing shapes, groups of RTF, and block containers of
+	// Markdown. Zero, the default, leaves each its own bound: 1,024, 4,096,
+	// 32, 1,000 and 100. A value above 10,000 counts as 10,000, and Markdown
+	// never nests deeper than 100.
+	MaxRecursionDepth int
+	// MaxRecordCount bounds the records of one record stream of a binary
+	// file: the workbook stream of XLS, one part of XLSB or the document
+	// stream of PPT; a streaming read of XLS counts each sheet by itself.
+	// Default 100,000,000.
+	MaxRecordCount int
+	// MaxRecordSize bounds the data of one such record, in bytes; a record
+	// that only holds records is bounded by what is in it. Default 256 MiB.
+	MaxRecordSize int
 	// MaxSpinCount bounds the iterations of a password hash, which an
 	// encrypted or protected file declares itself. Default 10,000,000, the
 	// largest value the formats allow; Office writes 100,000.
@@ -65,6 +86,14 @@ type Limits struct {
 	// MaxRecords bounds the modules, and the references, that a macro project
 	// lists. Default 10,000.
 	MaxRecords int
+}
+
+// Recursion is the bound on a nesting whose own default is def.
+func (l Limits) Recursion(def int) int {
+	if l.MaxRecursionDepth <= 0 {
+		return def
+	}
+	return min(l.MaxRecursionDepth, 10_000)
 }
 
 // WithDefaults returns the limits with every unset field replaced by its
@@ -93,6 +122,9 @@ func (l Limits) WithDefaults() Limits {
 	def(&l.MaxGeometryItems, 100_000)
 	def(&l.MaxCells, 100_000_000)
 	def(&l.MaxFormulaLength, 64<<10)
+	def(&l.MaxFormulaDepth, 192)
+	def(&l.MaxRecordCount, 100_000_000)
+	def(&l.MaxRecordSize, 256<<20)
 	def(&l.MaxDefects, 10_000)
 	def(&l.MaxRecords, 10_000)
 	def(&l.MaxSpinCount, 10_000_000)

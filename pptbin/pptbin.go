@@ -21,6 +21,7 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/cfbio"
+	"recursiveai.org/go/onedocument/internal/officeart"
 	"recursiveai.org/go/onedocument/officecrypt"
 	"recursiveai.org/go/onedocument/presentation"
 )
@@ -171,6 +172,9 @@ func Open(r io.ReaderAt, size int64, opts ...Option) (*File, error) {
 			f.pictures = b
 		}
 	}
+	if err := bounded(f.stream, c.lim); err != nil {
+		return nil, err
+	}
 	if err := f.readEdits(user); err != nil {
 		return nil, err
 	}
@@ -178,6 +182,28 @@ func Open(r io.ReaderAt, size int64, opts ...Option) (*File, error) {
 		return nil, err
 	}
 	return f, nil
+}
+
+// bounded holds the records of the document stream to the limits, those inside
+// containers included, before anything is made from them.
+func bounded(stream []byte, lim diag.Limits) error {
+	n := 0
+	for stack := [][]byte{stream}; len(stack) > 0; {
+		b := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		for r := range officeart.Records(b) {
+			if n++; n > lim.MaxRecordCount {
+				return &diag.LimitError{Limit: "MaxRecordCount", Max: int64(lim.MaxRecordCount)}
+			}
+			// A container is as large as what it holds, which is checked itself.
+			if r.Container() {
+				stack = append(stack, r.Data)
+			} else if len(r.Data) > lim.MaxRecordSize {
+				return &diag.LimitError{Limit: "MaxRecordSize", Max: int64(lim.MaxRecordSize)}
+			}
+		}
+	}
+	return nil
 }
 
 // OpenBytes reads a file held in memory.

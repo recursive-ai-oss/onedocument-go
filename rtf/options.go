@@ -24,7 +24,8 @@ func (o option) apply(c *config) { o(c) }
 func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
 
 // WithMaxDepth sets the largest number of groups open at once. Zero or less
-// means [DefaultMaxDepth]; values above 10,000 are lowered to it.
+// means the MaxRecursionDepth of the limits, or else [DefaultMaxDepth];
+// values above 10,000 are lowered to it.
 func WithMaxDepth(n int) Option { return option(func(c *config) { c.depth = n }) }
 
 func newConfig(opts []Option) config {
@@ -34,7 +35,7 @@ func newConfig(opts []Option) config {
 	}
 	c.lim = c.lim.WithDefaults()
 	if c.depth <= 0 {
-		c.depth = DefaultMaxDepth
+		c.depth = c.lim.Recursion(DefaultMaxDepth)
 	}
 	c.depth = min(c.depth, 10_000)
 	return c

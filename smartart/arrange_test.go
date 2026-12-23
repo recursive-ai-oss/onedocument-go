@@ -102,3 +102,27 @@ func TestTreePacking(t *testing.T) {
 		"A": {203, 75, 120, 60}, "B": {353, 75, 120, 60}, "x": {128, 165, 120, 60}, "y": {278, 165, 120, 60},
 	})
 }
+
+// Nodes a rule lets grow are as high as the longest text needs at the size
+// that their widest word allows, and share both.
+func TestGrows(t *testing.T) {
+	def := definition(`<dgm:alg type="lin"/><dgm:constrLst>` +
+		`<dgm:constr type="w" for="ch" forName="node" refType="w" fact="0.3"/>` +
+		`<dgm:constr type="primFontSz" for="ch" forName="node" val="40"/>` +
+		`<dgm:constr type="h" for="ch" forName="node" refType="primFontSz" refFor="ch" refForName="node"/>` +
+		`</dgm:constrLst><dgm:ruleLst><dgm:rule type="primFontSz" for="ch" forName="node" val="5"/></dgm:ruleLst>` +
+		`<dgm:forEach axis="ch" ptType="node"><dgm:layoutNode name="node"><dgm:alg type="tx"/>` +
+		`<dgm:shape type="rect"/><dgm:presOf axis="self"/>` +
+		`<dgm:ruleLst><dgm:rule type="h" val="INF"/></dgm:ruleLst></dgm:layoutNode></dgm:forEach>`)
+	shapes, err := open(t, parts(data("one two three four five six", "a"), def)).Layout(layout.Pt(300), layout.Pt(400))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(shapes) != 2 {
+		t.Fatalf("%d shapes", len(shapes))
+	}
+	long, short := shapes[0], shapes[1]
+	if long.FontSize != 34 || short.FontSize != 34 || box(long)[3] != box(short)[3] || box(long)[3] <= 80 {
+		t.Errorf("sizes %v and %v in boxes %v and %v", long.FontSize, short.FontSize, box(long), box(short))
+	}
+}

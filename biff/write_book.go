@@ -476,6 +476,8 @@ func (e *exporter) IndexOfName(sheet calc.SheetSpec, name string) (int, bool) {
 	// LET and LAMBDA came after the format, and so did the names they bind.
 	// Other functions newer than 2007 are calls of a hidden name
 	// ([MS-XLS] 2.4.150).
+	// A function passed as a value is left out too: Excel 97 to 2003 files
+	// give no way to store it that Excel reads back.
 	if !strings.HasPrefix(name, "_xlfn.") || name == "_xlfn.LET" || name == "_xlfn.LAMBDA" || len(e.names) >= 0xFFFE {
 		return 0, false
 	}
@@ -521,7 +523,7 @@ func (e *exporter) IndexOfTable(string) (int, []string, bool) { return 0, nil, f
 
 // tokens encodes the text of a formula stored at row and col, both from 0.
 func (e *exporter) tokens(text string, use calc.TokenUse, row, col int) (rgce, extra []byte, err error) {
-	f, err := calc.Parse(text, calc.MaxLength(e.lim.MaxFormulaLength))
+	f, err := calc.Parse(text, calc.MaxLength(e.lim.MaxFormulaLength), calc.MaxDepth(e.lim.MaxFormulaDepth))
 	if err != nil {
 		return nil, nil, err
 	}

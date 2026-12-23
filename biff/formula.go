@@ -201,7 +201,8 @@ func (b *book) text(rgce, extra []byte, use calc.TokenUse, origin calc.Cell) (st
 	}
 	var n calc.Node
 	if err == nil {
-		n, err = calc.DecodeTokens(rgce, extra, calc.TokenContext{Format: calc.TokensBIFF8, Use: use, Origin: origin, Names: b})
+		n, err = calc.DecodeTokens(rgce, extra, calc.TokenContext{Format: calc.TokensBIFF8, Use: use, Origin: origin, Names: b,
+			MaxDepth: b.lim.Recursion(0)})
 	}
 	if err != nil {
 		b.defect("xls.formula", err.Error())
@@ -496,7 +497,8 @@ func (n *definedName) shown() string {
 // hidden reports whether a name only stands for a newer function or a name
 // bound inside a formula, and so is not one of the workbook's.
 func (n *definedName) hidden() bool {
-	return strings.HasPrefix(n.name, "_xlfn.") || strings.HasPrefix(n.name, "_xlpm.") || strings.HasPrefix(n.name, "_xlop.")
+	return strings.HasPrefix(n.name, "_xlfn.") || strings.HasPrefix(n.name, "_xlpm.") || strings.HasPrefix(n.name, "_xlop.") ||
+		strings.HasPrefix(n.name, "_xleta.")
 }
 
 func validName(s string) bool {

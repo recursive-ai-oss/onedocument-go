@@ -4,6 +4,8 @@
 package officeart
 
 import (
+	"recursiveai.org/go/onedocument/diag"
+
 	"encoding/binary"
 	"iter"
 	"unicode/utf16"
@@ -178,8 +180,10 @@ func (s *Shape) addProperties(r Record) {
 const maxGroupDepth = 32
 
 // Shapes returns the shapes of the data of a drawing container, those of a
-// group as children of the group's own shape.
-func Shapes(b []byte) []Shape {
+// group as children of the group's own shape. Groups nested further than
+// lim allows, 32 unless it says otherwise, are left out.
+func Shapes(b []byte, lim diag.Limits) []Shape {
+	maxDepth := lim.Recursion(maxGroupDepth)
 	var walk func(b []byte, depth int) []Shape
 	walk = func(b []byte, depth int) []Shape {
 		var out []Shape
@@ -188,7 +192,7 @@ func Shapes(b []byte) []Shape {
 			case SpContainer:
 				out = append(out, ReadShape(r.Data))
 			case SpgrContainer:
-				if depth >= maxGroupDepth {
+				if depth >= maxDepth {
 					continue
 				}
 				// The first shape of a group is the group itself; the

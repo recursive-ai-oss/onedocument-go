@@ -59,9 +59,9 @@ type TokenNames interface {
 type TokenIndex interface {
 	IndexOfSheet(SheetSpec) (int, bool)
 	// IndexOfName returns the position, from 1, of a defined name. It is also
-	// asked for names beginning "_xlfn." and "_xlpm.", which files hold as
-	// hidden names, and for functions that have no token of their own; the
-	// implementation adds those.
+	// asked for names beginning "_xlfn.", "_xlpm." and "_xleta." (a function
+	// passed as a value), which files hold as hidden names, and for functions
+	// that have no token of their own; the implementation adds those.
 	IndexOfName(sheet SheetSpec, name string) (int, bool)
 	IndexOfExternName(sheet SheetSpec, name string) (sheetIndex, nameIndex int, ok bool)
 	// IndexOfTable returns a table by name; "" asks for the table that holds
@@ -84,6 +84,9 @@ type TokenContext struct {
 	Origin Cell
 	Names  TokenNames // needed by DecodeTokens
 	Index  TokenIndex // needed by EncodeTokens
+	// MaxDepth bounds how deep the tree DecodeTokens builds may be; zero
+	// means 4,096, and more than 65,536 counts as 65,536.
+	MaxDepth int
 }
 
 // ErrTokens is matched by the errors of [DecodeTokens] and [EncodeTokens]:
@@ -347,7 +350,11 @@ func (d *tokenDecoder) pop(n int) ([]Node, int, error) {
 		depth = max(depth, v)
 	}
 	d.stack, d.depth = d.stack[:at], d.depth[:at]
-	if depth >= maxTokenDepth {
+	limit := maxTokenDepth
+	if d.cx.MaxDepth > 0 {
+		limit = min(d.cx.MaxDepth, 1<<16)
+	}
+	if depth >= limit {
 		return nil, 0, tokenError("the formula is nested too deeply")
 	}
 	return args, depth + 1, nil

@@ -116,7 +116,7 @@ func (im *importer) writeWorkbook(main *opc.Part) error {
 // name bound inside a formula, and so is not one of the workbook's.
 func hiddenName(flags int, name string) bool {
 	return flags&nameFuture != 0 || strings.HasPrefix(name, "_xlfn.") || strings.HasPrefix(name, "_xlpm.") ||
-		strings.HasPrefix(name, "_xlop.")
+		strings.HasPrefix(name, "_xlop.") || strings.HasPrefix(name, "_xleta.")
 }
 
 func (im *importer) definedNames(w *xmlWriter, part string) {
@@ -165,7 +165,7 @@ func (im *importer) externals(rels *opc.Relationships) error {
 		var book externBook
 		if rel, ok := rels.ByID(id); ok {
 			if p := rels.Part(rel); p != nil {
-				data, err := p.Data()
+				data, err := im.data(p)
 				if err != nil {
 					return err
 				}
@@ -405,7 +405,7 @@ func (im *importer) readTables(sheet *opc.Part) error {
 		if p == nil || p.ContentType() != ms+"table" {
 			continue
 		}
-		data, err := p.Data()
+		data, err := im.data(p)
 		if err != nil {
 			return err
 		}

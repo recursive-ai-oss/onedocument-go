@@ -218,9 +218,11 @@ func TestLimits(t *testing.T) {
 		file []byte
 		lim  diag.Limits
 	}{
-		"MaxPartSize":  {big, diag.Limits{MaxPartSize: 2048}},
-		"MaxParts":     {deck{slides: [][]byte{drawing(), drawing(), drawing()}}.bytes(), diag.Limits{MaxParts: 3}},
-		"MaxTotalSize": {repeated, diag.Limits{MaxTotalSize: 200_000}},
+		"MaxPartSize":    {big, diag.Limits{MaxPartSize: 2048}},
+		"MaxParts":       {deck{slides: [][]byte{drawing(), drawing(), drawing()}}.bytes(), diag.Limits{MaxParts: 3}},
+		"MaxTotalSize":   {repeated, diag.Limits{MaxTotalSize: 200_000}},
+		"MaxRecordCount": {big, diag.Limits{MaxRecordCount: 3}},
+		"MaxRecordSize":  {big, diag.Limits{MaxRecordSize: 1024}},
 	} {
 		if _, _, err := pptbin.ReadBytes(c.file, pptbin.WithLimits(c.lim)); !errors.Is(err, diag.ErrLimit) {
 			t.Errorf("%s: error %v", name, err)

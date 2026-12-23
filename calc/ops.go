@@ -91,6 +91,14 @@ func (c *Call) referenceOp(op Op, x, y Value) Value {
 	switch op {
 	case OpUnion:
 		c.step(len(a) + len(b))
+		// A union holds the areas of one sheet.
+		for _, list := range [][]Area{a, b} {
+			for _, r := range list {
+				if !strings.EqualFold(r.Sheet, a[0].Sheet) || r.Book != a[0].Book {
+					return ErrorValue(ErrorValueError)
+				}
+			}
+		}
 		return ReferenceValue(append(append(make([]Area, 0, len(a)+len(b)), a...), b...)...)
 	case OpRange:
 		out := a[0]

@@ -52,6 +52,12 @@ type expander struct {
 	custom map[presentation][]*custom
 	// The variables the data model stores for a point.
 	stored map[string]map[string]string
+	// The height that the text of nodes of a name asked for, of those a rule
+	// lets grow; nil on the first pass, which finds them.
+	grown map[string]float64
+	needs map[string]float64
+	// The height of the frame, the most a node may grow to.
+	frame float64
 }
 
 func (x *expander) spend(n int) error {

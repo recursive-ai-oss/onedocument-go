@@ -345,10 +345,23 @@ func (e *exporter) IndexOfName(sheet calc.SheetSpec, name string) (int, bool) {
 	if !hiddenName(0, name) {
 		return 0, false
 	}
-	e.names = append(e.names, exportName{flags: nameHidden | nameFunc | nameProc | nameFuture, sheet: -1, name: name,
+	flags := nameHidden | nameFunc | nameProc | nameFuture
+	if function, ok := strings.CutPrefix(name, "_xleta."); ok {
+		// A function passed as a value is a macro but no function, and one
+		// that sums up a range is marked as calculating (BrtName fCalcExp).
+		flags = nameHidden | nameProc | nameFuture
+		if slices.Contains(aggregates, function) {
+			flags |= nameCalcExp
+		}
+	}
+	e.names = append(e.names, exportName{flags: flags, sheet: -1, name: name,
 		rgce: []byte{0x1C, 0x1D}})
 	return len(e.names), true
 }
+
+// aggregates are the functions that take ranges and answer with one value.
+var aggregates = []string{"SUM", "AVERAGE", "COUNT", "COUNTA", "MAX", "MIN", "PRODUCT", "MEDIAN", "STDEV.S",
+	"STDEV.P", "VAR.S", "VAR.P", "MODE.SNGL"}
 
 func (e *exporter) IndexOfExternName(sheet calc.SheetSpec, name string) (int, int, bool) {
 	book, extern, ok := e.bookOf(sheet.Book)
@@ -381,7 +394,7 @@ func (r rfx) holds(row, col int) bool {
 
 // tokens encodes the text of a formula stored at row and col, both from 0.
 func (e *exporter) tokens(text string, use calc.TokenUse, row, col int) (rgce, extra []byte, err error) {
-	f, err := calc.Parse(text, calc.MaxLength(e.lim.MaxFormulaLength))
+	f, err := calc.Parse(text, calc.MaxLength(e.lim.MaxFormulaLength), calc.MaxDepth(e.lim.MaxFormulaDepth))
 	if err != nil {
 		return nil, nil, err
 	}

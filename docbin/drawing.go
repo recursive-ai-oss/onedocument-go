@@ -82,7 +82,7 @@ func (c *conversion) readDrawings() {
 				add(list[i].Children)
 			}
 		}
-		add(officeart.Shapes(r.Data))
+		add(officeart.Shapes(r.Data, c.f.lim))
 		b = b[1+n:]
 	}
 }

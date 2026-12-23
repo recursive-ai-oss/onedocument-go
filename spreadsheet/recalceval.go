@@ -286,6 +286,7 @@ func (r *run) worker() *worker {
 	if r.cfg.locale != nil {
 		opts = append(opts, calc.WithLocale(r.cfg.locale))
 	}
+	opts = append(opts, calc.MaxRecursion(r.w.lim.Recursion(calc.DefaultMaxRecursion)))
 	if r.w.dates == numfmt.Date1904 {
 		opts = append(opts, calc.Date1904())
 	}

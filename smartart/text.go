@@ -29,17 +29,28 @@ func fieldsOf(s string) []string { return strings.Fields(s) }
 
 func readParagraph(n markup.Node) Paragraph {
 	p := Paragraph{Text: paragraphText(n)}
+	first := true
 	for c := range n.Elements() {
 		switch c.LocalName() {
 		case "pPr":
 			p.Align = attr(c, "algn")
+		case "br":
+			p.faces = append(p.faces, face{runes: 1})
 		case "r", "fld":
+			f := face{}
 			for r := range c.Elements() {
-				if r.LocalName() == "rPr" {
-					p.Properties = drawing.ParseRunProperties(r)
-					return p
+				switch r.LocalName() {
+				case "rPr":
+					properties := drawing.ParseRunProperties(r)
+					f.latin = properties.Latin.Value.Typeface
+					if first {
+						p.Properties, first = properties, false
+					}
+				case "t":
+					f.runes += utf8.RuneCountInString(r.Text())
 				}
 			}
+			p.faces = append(p.faces, f)
 		}
 	}
 	return p
@@ -92,16 +103,7 @@ func textRect(s *Shape, box rect) rect {
 
 func (s *setting) style(p *Paragraph, size float64, color string) *layout.Style {
 	pr := p.Properties
-	family := pr.Latin.Value.Typeface
-	if family == "" {
-		family = "+mn-lt"
-	}
-	if strings.HasPrefix(family, "+") {
-		family = s.c.scheme.Typeface(family, "")
-	}
-	if family == "" {
-		family = "Calibri"
-	}
+	family := s.family(pr.Latin.Value.Typeface)
 	l := emu(size)
 	return &layout.Style{Font: family, EastAsiaFont: pr.EastAsian.Value.Typeface,
 		ComplexFont: pr.ComplexScript.Value.Typeface, Size: l, SizeComplex: l, Color: color,
@@ -109,9 +111,38 @@ func (s *setting) style(p *Paragraph, size float64, color string) *layout.Style 
 		Language: pr.Language.Value}
 }
 
-// calibri reports a paragraph set in the face [advances] has the widths of.
-func (s *setting) calibri(p *Paragraph) bool {
-	return s.style(p, 1, "").Font == "Calibri"
+// family is the typeface a name means, the theme's body face for "".
+func (s *setting) family(name string) string {
+	if name == "" {
+		name = "+mn-lt"
+	}
+	if strings.HasPrefix(name, "+") {
+		name = s.c.scheme.Typeface(name, "")
+	}
+	if name == "" {
+		return "Calibri"
+	}
+	return name
+}
+
+// calibri reports, for each character of a paragraph, whether it is set in the
+// face [advances] has the widths of.
+func (s *setting) calibri(p *Paragraph) []bool {
+	out := make([]bool, 0, len(p.Text))
+	for _, f := range p.faces {
+		is := s.family(f.latin) == "Calibri"
+		for range f.runes {
+			out = append(out, is)
+		}
+	}
+	// A paragraph that was not read from a file has the one face.
+	if p.faces == nil {
+		is := s.family(p.Properties.Latin.Value.Typeface) == "Calibri"
+		for range utf8.RuneCountInString(p.Text) {
+			out = append(out, is)
+		}
+	}
+	return out
 }
 
 // sizeAt is the size of a paragraph when the shape's text is size points.
@@ -211,37 +242,32 @@ var advances = [95]uint16{
 	1076, 1076, 714, 801, 686, 1076, 925, 1464, 887, 927, 809, 714, 941, 714, 1020,
 }
 
-// measure is the width of a text in the face of [advances]; any other
-// character is taken for half an em.
-func measure(text string, size float64) float64 {
-	units := 0
-	for _, r := range text {
-		if r >= ' ' && r <= '~' {
-			units += int(advances[r-' '])
-		} else {
-			units += 1024
-		}
-	}
-	return float64(float64(units)*size) / 2048
-}
-
-// estimate counts the lines of a text set in the face of [advances], or in
-// one of which only the size is known.
-func estimate(text string, size, width float64, proportional bool) (lines int, fits bool) {
+// estimate counts the lines of a text whose characters are set in the face of
+// [advances] where proportional says so, and otherwise in one of which only
+// the size is known: half an em for every character.
+func estimate(text string, size, width float64, proportional []bool) (lines int, fits bool) {
 	fits = true
-	width1 := measure
-	if !proportional {
-		// A face of unknown proportions: half an em for every character.
-		width1 = func(text string, size float64) float64 {
-			return float64(utf8.RuneCountInString(text)) * float64(size*0.5)
+	at := 0 // characters passed
+	next := func(word string) float64 {
+		units := 0
+		for _, r := range word {
+			if at < len(proportional) && proportional[at] && r >= ' ' && r <= '~' {
+				units += int(advances[r-' '])
+			} else {
+				units += 1024
+			}
+			at++
 		}
+		return float64(float64(units)*size) / 2048
 	}
-	space := width1(" ", size)
 	for part := range strings.SplitSeq(text, "\n") {
 		lines++
-		x := 0.0
+		x, space := 0.0, 0.0
 		for i, word := range strings.Split(part, " ") {
-			w := width1(word, size)
+			if i > 0 {
+				space = next(" ")
+			}
+			w := next(word)
 			if w > width {
 				fits = false
 			}
@@ -255,6 +281,7 @@ func estimate(text string, size, width float64, proportional bool) (lines int, f
 				x = w
 			}
 		}
+		at++ // the line feed
 	}
 	return lines, fits
 }
@@ -308,13 +335,20 @@ func (x *expander) typeset(all []drawn, c *config) error {
 		if smallest <= 0 {
 			smallest = defaultFontMin
 		}
+		// On the first pass a node that may grow is held by its width, and
+		// by the frame alone in height.
+		grows := x.grown == nil && it == d.it && it.grows()
 		hi := int(max(1, min(math.Floor(largest), 400)))
 		lo := int(max(1, min(math.Ceil(smallest), float64(hi))))
 		for lo < hi {
 			mid := (lo + hi + 1) / 2
 			in := areas[i].inner(float64(mid))
 			_, height, fits := s.set(sh, float64(mid), in.w, true, false)
-			if fits && height <= in.h+0.01 {
+			room := in.h
+			if grows {
+				room = max(room, x.frame)
+			}
+			if fits && height <= room+0.01 {
 				lo = mid
 			} else {
 				hi = mid - 1
@@ -352,6 +386,20 @@ func (x *expander) typeset(all []drawn, c *config) error {
 			sh.FontSize = v
 		}
 		in := areas[i].inner(sh.FontSize)
+		if x.grown == nil && d.text == d.it && d.text.grows() {
+			if _, chosen := sizes[d.text]; chosen {
+				s.budget = max(s.budget, 0) + utf8.RuneCountInString(sh.Text()) + len(sh.Paragraphs)
+				_, height, _ := s.set(sh, sh.FontSize, in.w, true, false)
+				// The margins, asked of an area too high to squeeze them.
+				tall := textArea{d.text, rect{w: d.text.box.w, h: 1e6}}.inner(sh.FontSize)
+				if need := height + 1e6 - tall.h; need > d.text.box.h+0.5 {
+					if x.needs == nil {
+						x.needs = map[string]float64{}
+					}
+					x.needs[d.text.name] = max(x.needs[d.text.name], need)
+				}
+			}
+		}
 		sh.TextBox = layout.Rect{X: emu(in.x) + c.x, Y: emu(in.y) + c.y, Width: emu(in.w), Height: emu(in.h)}
 		s.budget = max(s.budget, 0) + utf8.RuneCountInString(sh.Text()) + len(sh.Paragraphs)
 		lines, height, _ := s.set(sh, sh.FontSize, in.w, true, true)

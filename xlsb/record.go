@@ -104,14 +104,16 @@ func Records(part []byte) iter.Seq2[Record, error] {
 type Reader struct {
 	r   *bufio.Reader
 	buf []byte
-	max int64
+	lim diag.Limits
+	n   int
 	err error
 }
 
-// NewReader returns a Reader of the records in r. MaxPartSize of lim bounds
-// the size a record may declare; the zero Limits gives the default.
+// NewReader returns a Reader of the records in r. MaxRecordSize and
+// MaxPartSize of lim bound the size a record may declare, and MaxRecordCount
+// the records read; the zero Limits gives the defaults.
 func NewReader(r io.Reader, lim diag.Limits) *Reader {
-	return &Reader{r: bufio.NewReaderSize(r, 32<<10), max: lim.WithDefaults().MaxPartSize}
+	return &Reader{r: bufio.NewReaderSize(r, 32<<10), lim: lim.WithDefaults()}
 }
 
 // Next returns the next record, whose data is valid until the following call.
@@ -140,8 +142,12 @@ func (r *Reader) next() (Record, error) {
 		}
 		return Record{}, truncated()
 	}
-	if int64(size) > r.max {
-		return Record{}, limits.Exceeded("MaxPartSize", r.max, diag.Location{})
+	r.n++
+	if err := recordLimit(r.lim, r.n, size); err != nil {
+		return Record{}, err
+	}
+	if int64(size) > r.lim.MaxPartSize {
+		return Record{}, limits.Exceeded("MaxPartSize", r.lim.MaxPartSize, diag.Location{})
 	}
 	if _, err := r.r.Discard(n); err != nil {
 		return Record{}, err
@@ -303,3 +309,14 @@ func (b *body) nullable(s string) {
 }
 
 func (b *body) rfx(r rfx) { b.u32(r.r1, r.r2, r.c1, r.c2) }
+
+// recordLimit checks the n-th record of a stream, of size bytes of data.
+func recordLimit(lim diag.Limits, n, size int) error {
+	if n > lim.MaxRecordCount {
+		return limits.Exceeded("MaxRecordCount", int64(lim.MaxRecordCount), diag.Location{})
+	}
+	if size > lim.MaxRecordSize {
+		return limits.Exceeded("MaxRecordSize", int64(lim.MaxRecordSize), diag.Location{})
+	}
+	return nil
+}

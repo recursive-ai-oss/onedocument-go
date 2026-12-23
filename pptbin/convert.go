@@ -369,10 +369,10 @@ func (c *conversion) readOutline9() {
 // background.
 func (c *conversion) drawing(data []byte) (shapes []officeart.Shape, background *officeart.Shape, solver []byte) {
 	dg := child(child(data, rtDrawing), officeart.DgContainer)
-	if officeart.TooDeep(dg) {
+	if officeart.TooDeep(dg, c.f.lim) {
 		c.omit("ppt.shapes", "groups nested too deeply are left out")
 	}
-	shapes = officeart.Shapes(dg)
+	shapes = officeart.Shapes(dg, c.f.lim)
 	for i := range shapes {
 		if shapes[i].Flags&flagBackground != 0 {
 			background = &shapes[i]
@@ -940,7 +940,7 @@ func (c *conversion) footerShapes(b *strings.Builder, p *page, geom uint32) erro
 		{hfFooter, ptMasterFooter, placeholder{kind: "ftr", idx: 11, size: 2}, "Footer", metaChar{kind: rtFooterMC}},
 		{hfNumber, ptMasterNumber, placeholder{kind: "sldNum", idx: 12, size: 2}, "Slide Number", metaChar{kind: rtSlideNumberMC}},
 	} {
-		if f.flags&x.flag == 0 || p.used[x.ph.idx] || !masterHas(p.master, x.id) {
+		if f.flags&x.flag == 0 || p.used[x.ph.idx] || !masterHas(p.master, x.id, c.f.lim) {
 			continue
 		}
 		p.used[x.ph.idx] = true
@@ -960,9 +960,9 @@ func (c *conversion) omitsOnTitle() bool {
 	return len(atom) > 37 && atom[37] != 0
 }
 
-func masterHas(m *master, id int) bool {
+func masterHas(m *master, id int, lim diag.Limits) bool {
 	dg := child(child(m.data, rtDrawing), officeart.DgContainer)
-	shapes := officeart.Shapes(dg)
+	shapes := officeart.Shapes(dg, lim)
 	return slices.ContainsFunc(shapes, func(s officeart.Shape) bool {
 		d := child(child(s.Data, officeart.ClientData), rtPlaceholder)
 		return len(d) >= 5 && int(d[4]) == id

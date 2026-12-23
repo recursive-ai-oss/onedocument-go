@@ -216,7 +216,7 @@ func Parse(source []byte, opts ...Option) (*File, error) {
 	if !c.core && !c.noFrontMatter {
 		text = f.frontMatter(text)
 	}
-	p := &parser{core: c.core, maxDepth: min(lim.MaxXMLDepth, maxNesting), file: f,
+	p := &parser{core: c.core, maxDepth: min(lim.MaxXMLDepth, lim.Recursion(maxNesting), maxNesting), file: f,
 		refs: map[string]reference{}, notes: map[string]bool{}, expandable: max(len(text), 100_000)}
 	f.Root = p.blocks(text)
 	p.inlines(f.Root)

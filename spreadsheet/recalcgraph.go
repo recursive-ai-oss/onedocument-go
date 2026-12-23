@@ -235,7 +235,7 @@ func hasAttr(attrs, name string) bool {
 
 // template returns the template of the formula written in the cell at.
 func (b *builder) template(sheet int32, at Ref, text string, class formulaClass) (int32, bool) {
-	f, err := calc.Parse(text)
+	f, err := calc.Parse(text, calc.MaxDepth(b.w.lim.MaxFormulaDepth))
 	if err != nil {
 		return 0, false
 	}

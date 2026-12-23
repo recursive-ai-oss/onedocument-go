@@ -280,7 +280,22 @@ func read(open func() (*opc.Package, error), c config) (*spreadsheet.Workbook, *
 
 // data reads a part that is to be converted.
 func (im *importer) data(p *opc.Part) ([]byte, error) {
-	return p.Data()
+	data, err := p.Data()
+	if err != nil {
+		return nil, err
+	}
+	// The records are held to the limits before anything is made from them.
+	for b, n := data, 1; len(b) > 0; n++ {
+		_, size, head := header(b)
+		if head == 0 || size > len(b)-head {
+			break // damage, which the conversion reports
+		}
+		if err := recordLimit(im.lim, n, size); err != nil {
+			return nil, err
+		}
+		b = b[head+size:]
+	}
+	return data, nil
 }
 
 // xmlName is the name the XML form of a binary part has.
@@ -662,6 +677,7 @@ const (
 	nameProc    = 0x08
 	nameBuiltin = 0x20
 	nameFuture  = 0x20000
+	nameCalcExp = 0x10
 )
 
 // shown is the name as SpreadsheetML spells it.
@@ -694,7 +710,8 @@ func (im *importer) TokenTable(id int) (string, []string, bool) {
 
 // formula spells the tokens of a formula held at origin.
 func (im *importer) formula(rgce, extra []byte, use calc.TokenUse, origin calc.Cell) (string, error) {
-	n, err := calc.DecodeTokens(rgce, extra, calc.TokenContext{Use: use, Origin: origin, Names: im})
+	n, err := calc.DecodeTokens(rgce, extra, calc.TokenContext{Use: use, Origin: origin, Names: im,
+		MaxDepth: im.lim.Recursion(0)})
 	if err != nil {
 		return "", err
 	}

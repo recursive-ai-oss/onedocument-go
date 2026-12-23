@@ -26,6 +26,7 @@ type Reader struct {
 	r    io.Reader
 	lim  diag.Limits
 	read int64
+	n    int
 	err  error
 }
 
@@ -63,6 +64,10 @@ func (r *Reader) Next() (Record, error) {
 	n := int(le.Uint16(head[2:]))
 	if int64(n)+4 > r.lim.MaxTotalSize-r.read {
 		return fail(limits.Exceeded("MaxTotalSize", r.lim.MaxTotalSize, diag.Location{}))
+	}
+	r.n++
+	if err := recordLimit(r.lim, r.n, n); err != nil {
+		return fail(err)
 	}
 	data := make([]byte, n)
 	if _, err := io.ReadFull(r.r, data); err != nil {

@@ -1,6 +1,7 @@
 package smartart
 
 import (
+	"math"
 	"strconv"
 	"strings"
 
@@ -232,8 +233,13 @@ func (p *definitionParser) element(n markup.Node, depth int) (*element, error) {
 		e.kind = defRules
 		for c := range n.Elements() {
 			if c.LocalName() == "rule" && len(e.rules) < 256 {
+				// "INF" bounds nothing: as far as needed.
+				val := number(attr(c, "val"), -1)
+				if attr(c, "val") == "INF" {
+					val = math.Inf(1)
+				}
 				e.rules = append(e.rules, rule{typ: attr(c, "type"), target: readSelector(c, "for", "forName", "ptType"),
-					val: number(attr(c, "val"), -1)})
+					val: val})
 			}
 		}
 		return e, nil

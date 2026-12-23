@@ -406,7 +406,11 @@ func (x *expander) apply(it *item) error {
 				if t.placed && t != it {
 					continue
 				}
-				t.set(c.typ, v, tied)
+				if grown := x.grown[t.name]; c.typ == "h" && c.op != "lte" && grown > v {
+					t.set(c.typ, grown, tied)
+				} else {
+					t.set(c.typ, v, tied)
+				}
 				if c.typ == "h" && c.refTyp == "w" && c.op == "equ" && len(refs) == 1 && refs[0] == t && t.parent == it {
 					// A height bound to the width cannot pass the room there
 					// is: the width follows it down.
@@ -419,19 +423,37 @@ func (x *expander) apply(it *item) error {
 		}
 	}
 	for _, r := range it.rules {
-		if r.typ != "primFontSz" && r.typ != "secFontSz" || !(r.val > 0) {
+		if r.typ != "primFontSz" && r.typ != "secFontSz" || !(r.val > 0) || math.IsInf(r.val, 1) {
 			continue
 		}
 		targets, err := x.chosen(it, r.target)
 		if err != nil {
 			return err
 		}
+		// A rule that shrinks the text of several nodes shrinks it alike. Those
+		// that grow with their text have nothing else to size them together.
+		var together *constraint
+		if r.typ == "primFontSz" && (r.target.for_ == "ch" || r.target.for_ == "des") {
+			together = &constraint{}
+		}
 		for _, t := range targets {
+			if together != nil && t.fontGroup == nil && t.grows() {
+				t.fontGroup = together
+			}
 			t.fontMin = r.val
 			t.secondary = r.typ == "secFontSz"
 		}
 	}
 	return nil
+}
+
+// grows reports a node that a rule lets grow as high as its text needs: the
+// rule "h" with the value INF (ECMA-376 Part 1, 21.4.2.24).
+func (it *item) grows() bool {
+	return slices.ContainsFunc(it.rules, func(r rule) bool {
+		return r.typ == "h" && math.IsInf(r.val, 1) && r.target.forName == "" &&
+			(r.target.for_ == "" || r.target.for_ == "self")
+	})
 }
 
 // zeroed are the properties that a constraint naming nothing else sets to 0.

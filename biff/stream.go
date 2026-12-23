@@ -41,6 +41,7 @@ type Stream struct {
 	strings []string
 	dated   []int8 // by cell format: 1 shown as a date, -1 not
 	file    io.Closer
+	lim     diag.Limits
 }
 
 // OpenStream opens a binary workbook of BIFF2 to BIFF8 of the given size. r
@@ -52,7 +53,7 @@ func OpenStream(r io.ReaderAt, size int64, opts ...Option) (*Stream, error) {
 	if size > c.lim.MaxTotalSize {
 		return nil, limits.Exceeded("MaxTotalSize", c.lim.MaxTotalSize, diag.Location{})
 	}
-	s := &Stream{in: r, size: max(size, 0)}
+	s := &Stream{in: r, size: max(size, 0), lim: c.lim}
 	src := &source{cfg: c}
 	var head [8]byte
 	if n, err := r.ReadAt(head[:], 0); n < len(head) && err != io.EOF {
@@ -314,6 +315,7 @@ type recordReader struct {
 	in   *bufio.Reader
 	pos  int64
 	data []byte
+	n    int // records read
 }
 
 func (s *Stream) records(from int64) *recordReader {
@@ -334,6 +336,10 @@ func (r *recordReader) one(buf []byte) (typ uint16, data []byte, ok bool, err er
 	typ, n := le.Uint16(head), int(le.Uint16(head[2:]))
 	if int64(n) > r.s.size-r.pos-4 {
 		return 0, nil, false, nil
+	}
+	r.n++
+	if err := recordLimit(r.s.lim, r.n, n); err != nil {
+		return 0, nil, false, err
 	}
 	if _, err := r.in.Discard(4); err != nil {
 		return 0, nil, false, err

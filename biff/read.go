@@ -152,7 +152,36 @@ func load(r io.ReaderAt, size int64, c config) (*source, error) {
 			return nil, err
 		}
 	}
+	if err := src.bounded(); err != nil {
+		return nil, err
+	}
 	return src, src.start()
+}
+
+// bounded holds the records of the stream to the limits, before anything is
+// made from them.
+func (src *source) bounded() error {
+	c, lim := cursor{b: src.stream}, src.cfg.lim
+	for n := 1; ; n++ {
+		r, ok := c.one()
+		if !ok {
+			return nil
+		}
+		if err := recordLimit(lim, n, len(r.data)); err != nil {
+			return err
+		}
+	}
+}
+
+// recordLimit checks the n-th record of a stream, of size bytes of data.
+func recordLimit(lim diag.Limits, n, size int) error {
+	if n > lim.MaxRecordCount {
+		return limits.Exceeded("MaxRecordCount", int64(lim.MaxRecordCount), diag.Location{})
+	}
+	if size > lim.MaxRecordSize {
+		return limits.Exceeded("MaxRecordSize", int64(lim.MaxRecordSize), diag.Location{})
+	}
+	return nil
 }
 
 // bof reports the version and substream type of a BOF record.

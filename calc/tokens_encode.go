@@ -163,7 +163,14 @@ func (e *tokenEncoder) node(n Node, at operandClass) error {
 		case OpImplicit:
 			return e.byName("_xlfn.SINGLE", "SINGLE", []Node{n.X}, at)
 		case OpSpill:
-			return e.byName("_xlfn.ANCHORARRAY", "ANCHORARRAY", []Node{n.X}, at)
+			// A spill is a reference, and takes the class one would have here:
+			// classed as a value, Excel reads SUM(E2#) as SUM(@E2#).
+			if err := e.byName("_xlfn.ANCHORARRAY", "ANCHORARRAY", []Node{n.X}, at); err != nil {
+				return err
+			}
+			// The call ends in PtgFuncVar: its class, count and number.
+			e.code[len(e.code)-4] = ptgFuncVar + at.ref
+			return nil
 		}
 		t := slices.Index(tokenOps[:], n.Op)
 		if t < 0 {
@@ -338,6 +345,11 @@ func (e *tokenEncoder) name(n *NameNode, class byte) error {
 		name = "_xlpm." + name
 	}
 	if i, ok := e.cx.Index.IndexOfName(n.Sheet, name); ok {
+		// A function passed as a value is classed as a value wherever it
+		// stands, as Excel writes it.
+		if strings.HasPrefix(name, "_xleta.") {
+			class = classValue
+		}
 		e.emit(ptgName + class)
 		e.u32(i)
 		return nil
@@ -354,6 +366,15 @@ func (e *tokenEncoder) name(n *NameNode, class byte) error {
 	if n.Sheet.IsZero() && !e.biff8() {
 		if _, _, ok := e.cx.Index.IndexOfTable(n.Name); ok {
 			return e.table(&TableNode{Table: n.Name}, class)
+		}
+	}
+	// A function named without a call is the function passed as a value, which
+	// a file holds, like a newer function, as a hidden name: _xleta.SUM.
+	if upper := strings.ToUpper(n.Name); n.Sheet.IsZero() && name == n.Name && isExcelName(upper) {
+		if i, ok := e.cx.Index.IndexOfName(n.Sheet, "_xleta."+upper); ok {
+			e.emit(ptgName + classValue)
+			e.u32(i)
+			return nil
 		}
 	}
 	return tokenError("there is no name %q", n.Name)

@@ -1079,9 +1079,9 @@ func (r *reader) parseFormula(text string) (*calc.Formula, error) {
 	}
 	switch prefix {
 	case "of":
-		f, err = calc.ParseOpenFormula(rest)
+		f, err = calc.ParseOpenFormula(rest, calc.MaxDepth(r.c.lim.MaxFormulaDepth))
 	case "msoxl":
-		f, err = calc.Parse(rest)
+		f, err = calc.Parse(rest, calc.MaxDepth(r.c.lim.MaxFormulaDepth))
 	default:
 		err = diag.ErrUnsupported
 	}
