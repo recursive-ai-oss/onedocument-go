@@ -118,8 +118,10 @@ func (b *builder) headerPicture(p *plan, id string) *HeaderPicture {
 }
 
 // Shading is the Source of the block of a cell's fill that is more than one
-// colour: a pattern or a gradient. The block's fill is one colour that stands
-// for it, for a painter that draws nothing finer.
+// colour: a pattern or a gradient. Box is the whole cell or merged range, which
+// a gradient spans, and the block's clip the part that is printed on the page.
+// The block's fill is one colour that stands for it, for a painter that draws
+// nothing finer.
 type Shading struct {
 	Cell Cell
 	Box  layout.Rect

@@ -535,13 +535,18 @@ func (s *Sheet) shiftCells(e shift) {
 // inputs moves the input cells named by the attributes of a data table's
 // formula, which are on its own sheet, and marks as deleted those that were
 // (ECMA-376 Part 1, 18.3.1.40, del1 and del2).
-func (e shift) inputs(attrs string) string {
+func (e shift) inputs(attrs string) string { return rewriteInputs(attrs, e.ref) }
+
+// rewriteInputs replaces each input cell named by the attributes of a data
+// table's formula with what place gives for it, and marks as deleted those it
+// gives nothing for.
+func rewriteInputs(attrs string, place func(Ref) (Ref, bool)) string {
 	var out []byte
 	var deleted []string
 	rawAttrs([]byte("<f"+attrs+">"), func(name, value, whole []byte) {
 		if n := string(name); n == "r1" || n == "r2" {
 			if r, err := ParseRef(unescape(value)); err == nil && !hasTrue(attrs, "del"+n[1:]) {
-				if to, ok := e.ref(r); ok {
+				if to, ok := place(r); ok {
 					out = append(append(append(out, ' '), n+`="`...), to.String()+`"`...)
 					return
 				}

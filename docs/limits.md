@@ -39,6 +39,8 @@ The layout is this library's own, not that of Office.
   document was written with.
 - Some features are approximated or left out; `Result.Notes` and
   `Result.Conditions` say which.
+- ECMA-376 names the patterns of cell fills without picturing them: they are
+  drawn as tiles of this library's own, which may differ from Excel's.
 - SmartArt without a stored drawing is laid out here: simple layouts come close
   to Office, elaborate ones differ, and manual moves and resizes are not applied.
 - The units of an automatically scaled chart axis can differ from Excel's.

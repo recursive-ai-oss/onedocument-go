@@ -1,6 +1,7 @@
 package drawing
 
 import (
+	"iter"
 	"strconv"
 	"strings"
 
@@ -381,6 +382,30 @@ func cellMarker(n markup.Node) CellMarker {
 	colOff, _ := parseEMU(text("colOff"))
 	rowOff, _ := parseEMU(text("rowOff"))
 	return CellMarker{col, row, colOff, rowOff}
+}
+
+// officeConsumer reads Markup Compatibility as an application that knows the
+// namespaces of the standard and of Office's extensions to it.
+var officeConsumer = markup.Consumer{Understands: func(ns string) bool {
+	return strings.HasPrefix(ns, "http://schemas.openxmlformats.org/") ||
+		strings.HasPrefix(ns, "http://schemas.microsoft.com/office/")
+}}
+
+// SheetAnchors returns the anchors of a spreadsheet drawing, given its root
+// element (xdr:wsDr), in the order they are written, which is the order they
+// are painted in. An anchor inside mc:AlternateContent is read by the rules of
+// ECMA-376 Part 3: it is that of the first mc:Choice whose namespaces are all
+// among those of the standard and of Office's extensions, else that of
+// mc:Fallback; with neither there is none. The tree is not changed. An element
+// of the drawing namespace that is no anchor is not returned.
+func SheetAnchors(root markup.Node) iter.Seq[markup.Node] {
+	return func(yield func(markup.Node) bool) {
+		for n := range officeConsumer.Children(root) {
+			if anchorKinds[n.LocalName()] != 0 && n.Is(SheetDrawingNamespace, n.LocalName()) && !yield(n) {
+				return
+			}
+		}
+	}
 }
 
 // ParseSheetAnchor reads an anchor of a spreadsheet drawing; false for

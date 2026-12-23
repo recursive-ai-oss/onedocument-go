@@ -884,7 +884,7 @@ func (s *Sheet) arrangeDrawings(a *arrangement) {
 			}
 			return lo
 		}
-		for anchor := range x.root().Elements() {
+		for anchor := range everyAnchor(x.root()) {
 			from := anchor.Child(nsSD, "from").Child(nsSD, name)
 			if from.IsZero() {
 				continue

@@ -71,7 +71,7 @@ func (b *builder) readObjects(p *plan, root markup.Node) error {
 		b.note("layout.drawing")
 		return nil
 	}
-	for n := range consumer.Children(doc.Root()) {
+	for n := range drawing.SheetAnchors(doc.Root()) {
 		a, ok := drawing.ParseSheetAnchor(n)
 		if !ok || !a.PrintsWithSheet || hiddenObject(drawing.SheetObject(n)) {
 			continue
@@ -91,8 +91,6 @@ func (b *builder) readObjects(p *plan, root markup.Node) error {
 	}
 	return nil
 }
-
-var consumer markup.Consumer
 
 // hiddenObject reports the hidden attribute of an object's non-visual
 // properties (ECMA-376 Part 1, 20.1.2.2.8).

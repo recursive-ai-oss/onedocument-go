@@ -13,8 +13,10 @@ import (
 // does. Values, formats, formulas, merged cells, conditional formats,
 // validations, links and comments are copied, and what the destination held is
 // replaced. Relative references in the copied formulas move with them, so a
-// reference pushed off the sheet becomes #REF!. Whole rows take their heights
-// with them and whole columns their widths. A table in the range is copied as
+// reference pushed off the sheet becomes #REF!. The input cells of a copied
+// data table, which are relative references too, move in the same way; one
+// pushed off the sheet is marked deleted. Whole rows take
+// their heights with them and whole columns their widths. A table in the range is copied as
 // cells only.
 //
 // It refuses, changing nothing, to copy part of an array formula or of a
@@ -27,10 +29,14 @@ func (s *Sheet) CopyRange(g Range, to Cell) error { return s.transfer(g, to, fal
 // takes whole tables with it. Formulas keep referring to the same cells:
 // every reference in the workbook into g follows it, in formulas, names,
 // rules and charts, and a reference into cells that are written over becomes
-// #REF!. A range that only partly lies in g is left as it is.
+// #REF!. A range that only partly lies in g is left as it is. The input cells
+// of data tables follow in the same way, and one that is written over is marked
+// deleted.
 //
 // It refuses, changing nothing, what CopyRange refuses, moving part of the
-// header of a table, and writing over a whole table.
+// header of a table, writing over a whole table, taking a data table or an
+// input cell of one to another sheet without the other, and putting a data
+// table where it has no row above it or no column to its left.
 func (s *Sheet) MoveRange(g Range, to Cell) error { return s.transfer(g, to, true) }
 
 // move is one cut or copy of a block of cells.
@@ -203,6 +209,9 @@ func (m *transfer) check() ([]*Table, error) {
 			return refuse("xlsx.auto-filter", "a filtered range cannot be moved to another sheet")
 		}
 	}
+	if err := m.checkDataTables(); err != nil {
+		return nil, err
+	}
 	// Notes that go over need a destination whose notes can be read.
 	if slices.ContainsFunc(s.Comments(), func(c Comment) bool { return m.from.Contains(c.Ref) }) {
 		if _, err := d.comments(); err != nil {
@@ -302,6 +311,12 @@ func (m *transfer) gather() ([]carried, error) {
 				}
 			}
 			f.text = text
+			if f.kind == DataTableFormula {
+				f.attrs = rewriteInputs(f.attrs, func(in Ref) (Ref, bool) {
+					to, ok, _ := m.input(s, true, in)
+					return to, ok
+				})
+			}
 			if f.ref != "" {
 				if g, err := ParseRange(f.ref); err == nil {
 					f.ref = m.offset(g).stored()
@@ -419,6 +434,7 @@ func (m *transfer) run(moving []*Table) error {
 		// Tables leave first, so that their formulas are rewritten as ones
 		// that move and not as ones that stay.
 		m.liftTables(moving)
+		m.followInputs()
 		clearBlock(s, m.from)
 	}
 	clearBlock(d, m.to)
@@ -724,7 +740,7 @@ func (m *transfer) moveDrawings() {
 			continue
 		}
 		changed := false
-		for anchor := range x.root().Elements() {
+		for anchor := range everyAnchor(x.root()) {
 			from, to := anchor.Child(nsSD, "from"), anchor.Child(nsSD, "to")
 			if from.IsZero() || to.IsZero() {
 				continue

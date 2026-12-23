@@ -230,6 +230,9 @@ func (b *builder) page(number int, page *layout.Canvas) {
 				b.gradientBar(block, src)
 				continue
 			}
+		case *sheetlayout.Shading:
+			b.shading(block, src)
+			continue
 		case *sheetlayout.HeaderPicture:
 			// Headers and footers are decoration: no element is opened.
 			b.p.VML(&paint.Objects{Part: src.Part}, src.Shape, src.Box)

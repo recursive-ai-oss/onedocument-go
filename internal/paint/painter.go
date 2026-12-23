@@ -30,8 +30,10 @@ type Painter struct {
 	faces  map[*onefont.Face]*onerender.FontFace
 	cache  map[pictureKey]*picture
 	budget int // pixels still to be decoded
-	id     onerender.ItemID
-	found  map[Condition]bool
+	// patternRects is how many rectangles cell patterns may still add to the page.
+	patternRects int
+	id           onerender.ItemID
+	found        map[Condition]bool
 	// reported are the diagram frames recorded already.
 	reported map[markup.Node]bool
 	err      error
@@ -61,6 +63,7 @@ func (p *Painter) AddPage(width, height layout.Length) {
 		p.flush()
 	}
 	p.list = onerender.NewDisplayList()
+	p.patternRects = maxPatternRects
 	p.doc.Pages = append(p.doc.Pages, &Page{Width: width, Height: height, List: p.list})
 }
 

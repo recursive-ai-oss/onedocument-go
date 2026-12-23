@@ -95,7 +95,11 @@ func (p *Painter) pattern(a *area, pat *drawing.Pattern) {
 	if !ok {
 		bg = color.NRGBA{255, 255, 255, 255}
 	}
-	rows := patternRows(pat.Preset)
+	p.tile(a.path, a.rule, patternRows(pat.Preset), fg, bg)
+}
+
+// tile covers a path with a picture of one tile of a pattern, repeated.
+func (p *Painter) tile(path onerender.Path, rule onerender.FillRule, rows [8]byte, fg, bg color.NRGBA) {
 	pix := make([]byte, 8*8*4)
 	for y := range 8 {
 		for x := range 8 {
@@ -107,8 +111,8 @@ func (p *Painter) pattern(a *area, pat *drawing.Pattern) {
 		}
 	}
 	h := p.addPixels(Pixels{8, 8, pix})
-	bounds := a.path.Bounds()
-	p.clipped(a.path, a.rule, func() {
+	bounds := path.Bounds()
+	p.clipped(path, rule, func() {
 		tile := onerender.Rect{W: 8, H: 8}
 		p.list.DrawImage(p.next(), onerender.ImageData{Image: h, Sampling: onerender.SamplePixelated, Tiled: true, TileArea: bounds}, tile)
 	})

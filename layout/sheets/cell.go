@@ -83,11 +83,15 @@ func (b *builder) newStyle(style spreadsheet.Style) *cellStyle {
 	switch f := s.Fill; {
 	case f.Gradient != nil:
 		if len(f.Gradient.Stops) > 0 {
-			s.fill = b.color(f.Gradient.Stops[0].Color, "")
+			s.fill = b.color(f.Gradient.Stops[0].Color, "FFFFFF")
 		}
 	case f.Pattern == "" || f.Pattern == "none":
-	default:
+	case f.Pattern == "solid":
 		s.fill = b.color(f.Foreground, "")
+	default:
+		// A pattern that names no foreground has the automatic one, black: the
+		// paper stands for it better than that would.
+		s.fill = b.color(f.Foreground, b.color(f.Background, "FFFFFF"))
 	}
 	d := s.Border
 	for _, l := range []spreadsheet.BorderLine{d.Left, d.Right, d.Top, d.Bottom} {

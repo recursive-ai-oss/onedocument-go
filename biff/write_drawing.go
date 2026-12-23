@@ -11,6 +11,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/internal/officeart"
 	"recursiveai.org/go/onedocument/markup"
 )
@@ -114,7 +115,7 @@ func (e *exporter) pictures(s *outSheet, d *sheetDrawing) error {
 	if err != nil {
 		return err
 	}
-	for a := range root.Elements() {
+	for a := range drawing.SheetAnchors(root) {
 		pic := a.Child(nsDrawingSheet, "pic")
 		if pic.IsZero() {
 			if !a.Child(nsDrawingSheet, "graphicFrame").IsZero() {
