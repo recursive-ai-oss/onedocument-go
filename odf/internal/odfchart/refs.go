@@ -99,6 +99,35 @@ func quoteSheet(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
 }
 
+// formulaSheet writes a sheet name as a formula does. A name that a formula
+// would read as something else, one with a hyphen among them, is quoted
+// (ECMA-376 Part 1, 18.17.2.3).
+func formulaSheet(s string) string {
+	plain := s != "" && !strings.EqualFold(s, "TRUE") && !strings.EqualFold(s, "FALSE") && !looksR1C1(s)
+	for i, r := range s {
+		if !(unicode.IsLetter(r) || r == '_' || i > 0 && (unicode.IsDigit(r) || r == '.')) {
+			plain = false
+		}
+	}
+	if _, _, isCell := cellOf(s); plain && !isCell {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
+}
+
+// looksR1C1 reports whether s reads as a row, a column or a cell written R1C1.
+func looksR1C1(s string) bool {
+	digits := func(t string) string { return strings.TrimLeft(t, "0123456789") }
+	rest := strings.ToUpper(s)
+	if strings.HasPrefix(rest, "R") {
+		rest = digits(rest[1:])
+	}
+	if strings.HasPrefix(rest, "C") {
+		rest = digits(rest[1:])
+	}
+	return rest == ""
+}
+
 // parseRange reads two cells, the second of which may name the table again.
 func parseRange(table, s string, sep byte) (area, bool) {
 	first, second, two := strings.Cut(s, ":")
@@ -186,7 +215,7 @@ func addresses(s string) []string {
 
 // formulaOf writes an area as a reference of SpreadsheetML.
 func (a area) formula(sheet string) string {
-	out := quoteSheet(sheet) + "!$" + columnName(a.col) + "$" + strconv.Itoa(a.row)
+	out := formulaSheet(sheet) + "!$" + columnName(a.col) + "$" + strconv.Itoa(a.row)
 	if a.lastCol != a.col || a.lastRow != a.row {
 		out += ":$" + columnName(a.lastCol) + "$" + strconv.Itoa(a.lastRow)
 	}

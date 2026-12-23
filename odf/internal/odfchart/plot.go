@@ -265,7 +265,8 @@ func (w *writer) plot(groups []*chart.Group, series []*plotted, categoryAddress 
 	}
 	if main.ThreeD {
 		attrs = append(attrs, "chart:three-dimensional", "true")
-		if main.Type == chart.Surface {
+		// Columns with an axis of series stand one behind another.
+		if main.Type == chart.Surface || main.Type == chart.Column && main.Grouping == chart.Standard && primary.z != nil {
 			attrs = append(attrs, "chart:deep", "true")
 		}
 	}

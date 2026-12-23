@@ -169,3 +169,64 @@ func TestChartInPresentation(t *testing.T) {
 	}
 	wantChart(t, deck.Package(), "Sheet1!$C$2:$C$3")
 }
+
+// A sheet whose name has a hyphen is quoted in the formulas of the chart: a
+// reader takes the hyphen for a minus otherwise.
+func TestChartOfAQuotedSheet(t *testing.T) {
+	for name, want := range map[string]string{
+		"Data": "Data!", "North-South": "'North-South'!", "R2C3": "'R2C3'!", "AB12": "'AB12'!", "true": "'true'!",
+	} {
+		table := want[:len(want)-1]
+		sheet := `<table:table table:name="` + name + `"><table:shapes>` + chartFrame(table) + `</table:shapes>` +
+			`<table:table-row><table:table-cell/></table:table-row></table:table>`
+		wb, _, err := ods.Convert(flatDocument(t, "spreadsheet", sheet))
+		if err != nil {
+			t.Fatal(err)
+		}
+		charts, err := chart.Find(wb.Package())
+		if err != nil || len(charts) != 1 {
+			t.Fatalf("%s: %d charts, %v", name, len(charts), err)
+		}
+		if got := charts[0].Chart.Groups[0].Series[0].Values.Ref; got != want+"$B$2:$B$3" {
+			t.Errorf("%s: values from %q", name, got)
+		}
+	}
+}
+
+// Columns set one behind another stay so through OpenDocument.
+func TestChartColumnsInDepth(t *testing.T) {
+	frame := strings.Replace(chartFrame("local-table"), "<chart:plot-area>",
+		`<chart:plot-area chart:style-name="deep">`, 1)
+	frame = strings.Replace(frame, "<office:body><office:chart>", `<office:automatic-styles><style:style style:name="deep" style:family="chart">`+
+		`<style:chart-properties chart:three-dimensional="true" chart:deep="true"/></style:style></office:automatic-styles><office:body><office:chart>`, 1)
+	deck, _, err := odp.Convert(flatDocument(t, "presentation", "<draw:page>"+frame+"</draw:page>"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(pkg *opc.Package) {
+		t.Helper()
+		charts, err := chart.Find(pkg)
+		if err != nil || len(charts) != 1 {
+			t.Fatalf("%d charts, %v", len(charts), err)
+		}
+		data := string(charts[0].Chart.Bytes())
+		for _, want := range []string{"<c:bar3DChart>", `<c:grouping val="standard"/>`, "<c:serAx>"} {
+			if !strings.Contains(data, want) {
+				t.Errorf("no %s", want)
+			}
+		}
+	}
+	check(deck.Package())
+	var out bytes.Buffer
+	if _, err := odp.Write(&out, deck); err != nil {
+		t.Fatal(err)
+	}
+	p, err := odf.OpenBytes(out.Bytes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if deck, _, err = odp.Convert(p); err != nil {
+		t.Fatal(err)
+	}
+	check(deck.Package())
+}

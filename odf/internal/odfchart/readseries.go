@@ -440,7 +440,10 @@ func (r *reader) group(g *group, plot look, stock map[string]markup.Node, cats d
 		if horizontal {
 			direction = "bar"
 		}
-		if grouping == "standard" {
+		// Unstacked columns of a deep plot stand one behind another, which is
+		// the standard grouping of three-dimensional columns.
+		deep := threeD && !horizontal && grouping == "standard" && plot.chart["deep"] == "true"
+		if grouping == "standard" && !deep {
 			grouping = "clustered"
 		}
 		// A spacing is stated once, on an axis or the plot area.
@@ -474,6 +477,9 @@ func (r *reader) group(g *group, plot look, stock map[string]markup.Node, cats d
 			name, inner = "barChart", inner+gap+val("overlap", strconv.Itoa(max(-100, min(overlap, 100))))+lines
 		}
 		inner += ids
+		if deep {
+			inner, axes = inner+val("axId", "5"), 3
+		}
 	case "line":
 		inner = val("grouping", grouping) + vary + sers.String()
 		if threeD {
