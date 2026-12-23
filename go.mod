@@ -8,7 +8,7 @@ require (
 	recursiveai.org/go/onehtml v1.6.1
 	recursiveai.org/go/oneimage v1.1.0
 	recursiveai.org/go/onepdf v1.0.1 // indirect
-	recursiveai.org/go/onerender v1.5.0
+	recursiveai.org/go/onerender v1.5.1
 )
 
 // Not yet published under its own path.
