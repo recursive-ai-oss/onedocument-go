@@ -544,7 +544,9 @@ func (im *importer) table(part string, data []byte) ([]byte, error) {
 		headerRows = itoa(h.headerRows)
 	}
 	shown := ""
-	if h.flags&1 == 0 {
+	// A table with a totals row has shown it, whatever the flag says: Excel does
+	// not open one that claims otherwise.
+	if h.flags&1 == 0 && h.totals == 0 {
 		shown = "0"
 	}
 	w := newXML("table", "id", itoa(h.id), "name", h.name, "displayName", h.displayName, "comment", h.comment,
