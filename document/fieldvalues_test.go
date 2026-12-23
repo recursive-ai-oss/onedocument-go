@@ -48,7 +48,7 @@ func TestUpdateFieldValues(t *testing.T) {
 		{"REVNUM \\* Roman", "IV"},
 		{"DOCPROPERTY client", "Acme"},
 		{`CREATEDATE \@ "d MMMM yyyy"`, "4 March 2020"},
-		{"CREATEDATE", "3/4/2020 5:06 AM"},
+		{"CREATEDATE", "3/4/2020 5:06:00 AM"},
 		{`INFO Title`, "Plan"},
 		{"FILENAME", "plan.docx"},
 		{`IF 1=1 "yes" "no"`, "yes"},

@@ -90,7 +90,7 @@ const (
 )
 
 var myriadSystems = map[string]*myriads{
-	"chineseCountingThousand":   {[]rune("一二三四五六七八九"), "十", "百", "千", "万", "零", oneLeftOfTeens},
+	"chineseCountingThousand":   {[]rune("一二三四五六七八九"), "十", "百", "千", "万", "〇", oneLeftOfTeens},
 	"taiwaneseCountingThousand": {[]rune("一二三四五六七八九"), "十", "百", "千", "萬", "零", oneLeftOfTeens},
 	"chineseLegalSimplified":    {[]rune("壹贰叁肆伍陆柒捌玖"), "拾", "佰", "仟", "萬", "零", oneWritten},
 	"ideographLegalTraditional": {[]rune("壹貳叁肆伍陸柒捌玖"), "拾", "佰", "仟", "萬", "零", oneWritten},
@@ -208,7 +208,7 @@ func thaiNumeral(n int) string {
 		b.WriteString(thaiDigits[d] + "สิบ")
 	}
 	switch d := n % 10; {
-	case d == 1 && n%100 > 10:
+	case d == 1 && n > 10:
 		b.WriteString("เอ็ด")
 	case d > 0:
 		b.WriteString(thaiDigits[d])
@@ -232,7 +232,7 @@ func vietnameseNumeral(n int) string {
 		case t > 1:
 			words = append(words, vietnameseDigits[t], "mươi")
 		case u > 0 && (h > 0 || inner):
-			words = append(words, "linh")
+			words = append(words, "lẻ")
 		}
 		switch {
 		case u == 0:

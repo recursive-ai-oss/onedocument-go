@@ -136,9 +136,10 @@ func capitalize(s string) string {
 var Operators = []string{"<>", "<=", ">=", "=", "<", ">"}
 
 // Compare evaluates left op right. Two numbers compare as numbers, anything
-// else as text without regard to case. With = and <>, ? in right stands for
-// one character and * for any run of characters. It reports false for an
-// operator it does not know.
+// else as text. As in Word, = and <> tell capitals from small letters and the
+// ordering operators do not. With = and <>, ? in right stands for one character
+// and * for any run of characters; such a pattern takes either case. It reports
+// false for an operator it does not know.
 func Compare(left, op, right string) (result, ok bool) {
 	order := 0
 	a, x := ParseNumber(left)
@@ -154,6 +155,8 @@ func Compare(left, op, right string) (result, ok bool) {
 		if !wildcard([]rune(strings.ToLower(right)), []rune(strings.ToLower(left))) {
 			order = 1
 		}
+	case op == "=" || op == "<>":
+		order = strings.Compare(left, right)
 	default:
 		order = strings.Compare(strings.ToLower(left), strings.ToLower(right))
 	}

@@ -434,6 +434,10 @@ func (s *story) evaluate(f *field) (outcome, error) {
 		}
 		return text(wordfield.Number(float64(m.selected[s.pass.cursor] + 1))), nil
 	case "MERGESEQ":
+		// Blank where NEXT has gone past the last record, as MERGEREC is.
+		if _, has, _ := s.pass.record(); !has {
+			return outcome{}, nil
+		}
 		return text(wordfield.Number(float64(s.pass.sequence))), nil
 	case "SET", "ASK":
 		if len(c.args) == 0 || c.name == "SET" && len(c.args) < 2 {

@@ -220,13 +220,17 @@ type chainLink struct {
 }
 
 // chain returns the numbered paragraph and those it is under, outermost first.
+// For a paragraph without a number it returns those of the numbered paragraph
+// before it, which is where Word sees a relative reference from.
 func (e *fieldEngine) chain(p Paragraph) []chainLink {
 	if e.chains == nil {
 		e.chains = map[markup.Node][]chainLink{}
 		last := map[int]*[9]chainLink{}
+		var before []chainLink
 		for _, q := range e.paras {
 			l, ok := q.ListLabel()
 			if !ok || l.Level < 0 || l.Level > 8 {
+				e.chains[q.node] = before
 				continue
 			}
 			at := last[l.NumID]
@@ -243,6 +247,7 @@ func (e *fieldEngine) chain(p Paragraph) []chainLink {
 				}
 			}
 			e.chains[q.node] = chain
+			before = chain
 		}
 	}
 	return e.chains[p.node]

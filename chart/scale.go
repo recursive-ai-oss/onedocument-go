@@ -75,12 +75,13 @@ func round(v float64) float64 {
 // taken as they are. percentStacked is set for the axis of a 100 % stacked
 // group, whose data are fractions.
 //
-// The automatic bounds are those of Microsoft Knowledge Base article 101939:
-// the maximum is the first major unit above max + (max - min) / 20, and for
-// positive data the minimum is 0 when max - min is more than a sixth of max,
-// else the first major unit below min - (max - min) / 20. Negative data mirror
-// this. The major unit is the smallest of 1, 2 or 5 times a power of ten that
-// gives at most ten intervals.
+// The automatic bounds are those Excel gives, which Microsoft Knowledge Base
+// article 101939 describes: for positive data the minimum is 0 and the maximum
+// the first major unit above max * 1.05 when max - min is more than a sixth of
+// max. Otherwise the maximum is the first major unit above
+// max + (max - min) / 20 and the minimum the first one below
+// min - (max - min) / 2. Negative data mirror this. The major unit is the
+// smallest of 1, 2 or 5 times a power of ten that gives at most ten intervals.
 func ScaleAxis(a *Axis, dataMin, dataMax float64, percentStacked bool) Scale {
 	return scaleAxis(a, dataMin, dataMax, percentStacked, 10)
 }
@@ -128,16 +129,18 @@ func scaleAxis(a *Axis, lo, hi float64, percent bool, intervals int) Scale {
 			low, high = 0, float64(dhi*1.05)
 		case span == 0:
 			low, high = float64(dlo*1.05), 0
-		case dlo >= 0:
+		case dlo >= 0 && span <= dhi/6:
+			low, high = max(0, dlo-span/2), dhi+span/20
+		case dlo >= 0 && fixedMin:
 			low, high = 0, dhi+span/20
-			if span <= dhi/6 {
-				low = max(0, dlo-span/20)
-			}
-		case dhi <= 0:
+		case dlo >= 0:
+			low, high = 0, float64(dhi*1.05)
+		case dhi <= 0 && span <= -dlo/6:
+			low, high = dlo-span/20, min(0, dhi+span/2)
+		case dhi <= 0 && fixedMax:
 			low, high = dlo-span/20, 0
-			if span <= -dlo/6 {
-				high = min(0, dhi+span/20)
-			}
+		case dhi <= 0:
+			low, high = float64(dlo*1.05), 0
 		default:
 			low, high = dlo-span/20, dhi+span/20
 		}

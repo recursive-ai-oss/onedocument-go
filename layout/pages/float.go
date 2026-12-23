@@ -623,7 +623,7 @@ func free(list []exclusion, colX, width, y0, y1 layout.Length) (out []stretch, t
 }
 
 // minStretch is the narrowest room beside an object that takes text.
-const minStretch = 12 * layout.Point
+const minStretch = 18 * layout.Point
 
 // nextEdge is the first bottom of an exclusion below y.
 func nextEdge(list []exclusion, y layout.Length) layout.Length {

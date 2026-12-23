@@ -289,7 +289,7 @@ func (e *fieldEngine) information(code FieldCode) (wordfield.Value, bool) {
 		if !e.env.Time.IsZero() {
 			zone = e.env.Time.Location()
 		}
-		return moment(t.In(zone), "M/d/yyyy h:mm AM/PM"), true
+		return moment(t.In(zone), "M/d/yyyy h:mm:ss AM/PM"), true
 	}
 	// An argument replaces the property; nothing is written back.
 	replaced := func(field docprops.Field) (wordfield.Value, bool) {

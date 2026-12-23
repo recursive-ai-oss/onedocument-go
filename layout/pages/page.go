@@ -724,7 +724,8 @@ func (f *flow) paragraph(blocks []block, i int, p *paraBlock) {
 		}
 		if head {
 			need := f.chain(blocks[i:], f.width())
-			if f.y+f.gap(p)+need > f.bottom && need <= f.bottom-f.page.Content.Y {
+			// As in Word, a chain that no column holds starts a new one too.
+			if f.y+f.gap(p)+need > f.bottom {
 				f.newColumn(false)
 			}
 		}
@@ -801,6 +802,15 @@ func (f *flow) paragraph(blocks []block, i int, p *paraBlock) {
 			f.area, _ = f.reserve(f.area, fr.notes, f.bottom-y-fr.y-fr.h, true)
 		}
 		last := frags[k-1].line
+		// A page break that ends the paragraph keeps the paragraph mark: nothing
+		// of the paragraph follows on the new page.
+		if forced && last.Break == layout.PageBreak && all && k == len(frags)-1 && len(frags[k].line.Runs) == 0 &&
+			!f.b.settings.SplitPageBreak && len(pending) == 0 {
+			f.lines(p, frags[:k], y)
+			f.prev = spacingOf(p)
+			f.newPage(true)
+			break
+		}
 		done = all && k == len(frags) && !forced
 		if !done && len(pending) > 0 {
 			// Objects anchored further on go with their lines.

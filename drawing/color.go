@@ -442,9 +442,11 @@ func (t ColorTransform) apply(v rgba) rgba {
 	case OpInv:
 		channels(func(x float64) float64 { return encoded(clamp01(1 - linear(x))) })
 	case OpGray:
-		y := float64(0.2126*linear(v.r)) + float64(0.7152*linear(v.g))
-		y += float64(0.0722 * linear(v.b))
-		channels(func(float64) float64 { return encoded(clamp01(y)) })
+		// As PowerPoint computes it: the weights apply to the sRGB values, not
+		// to linear light.
+		y := float64(0.2126*v.r) + float64(0.7152*v.g)
+		y += float64(0.0722 * v.b)
+		channels(func(float64) float64 { return clamp01(y) })
 	case OpGamma:
 		channels(encoded)
 	case OpInvGamma:

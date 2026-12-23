@@ -23,6 +23,10 @@ type LayoutSettings struct {
 	// NoExpandBeforeBreak leaves a justified line that ends in a line break
 	// unspread (w:doNotExpandShiftReturn).
 	NoExpandBeforeBreak bool
+	// SplitPageBreak puts the mark of a paragraph that ends in a page break on
+	// the next page, as an empty line (w:splitPgBreakAndParaMark). Without it
+	// the mark stays with the break.
+	SplitPageBreak bool
 }
 
 // LayoutSettings returns the settings that change layout.
@@ -34,6 +38,7 @@ func (d *Document) LayoutSettings() LayoutSettings {
 		MirrorMargins:       onChild(root, "mirrorMargins"),
 		GutterAtTop:         onChild(root, "gutterAtTop"),
 		NoExpandBeforeBreak: onChild(compat, "doNotExpandShiftReturn"),
+		SplitPageBreak:      onChild(compat, "splitPgBreakAndParaMark"),
 	}
 	for c := range kids(compat) {
 		if isW(c, "compatSetting") && attrS(c, "name") == "compatibilityMode" {
