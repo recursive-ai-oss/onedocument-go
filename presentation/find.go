@@ -28,7 +28,8 @@ type searchedParagraph struct {
 }
 
 // searched lists the paragraphs of the parts asked for: slides in order, each
-// followed by its notes, then masters and their layouts.
+// followed by its notes, then masters and their layouts, then the notes master
+// (which belongs to MasterPart).
 func (p *Presentation) searched(parts []Part) []searchedParagraph {
 	var out []searchedParagraph
 	add := func(s Surface, where string) {
@@ -76,6 +77,11 @@ func (p *Presentation) searched(parts []Part) []searchedParagraph {
 			for l := range m.Layouts() {
 				add(l, "layout")
 			}
+		}
+	}
+	if slices.Contains(parts, MasterPart) {
+		if n := p.NotesMaster(); n != nil {
+			add(n, "notes master")
 		}
 	}
 	return out

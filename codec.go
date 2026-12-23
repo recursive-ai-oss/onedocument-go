@@ -58,7 +58,7 @@ var codecs = map[format.Format]codec{
 	format.XLSX: sheetCodec(format.XLSX), format.XLSM: sheetCodec(format.XLSM),
 	format.XLTX: sheetCodec(format.XLTX), format.XLTM: sheetCodec(format.XLTM),
 	format.XLAM: sheetCodec(format.XLAM), format.FlatXLSX: sheetCodec(format.FlatXLSX),
-	format.XLS:  {open: openXLS, save: saveXLS},
+	format.XLS: {open: openXLS, save: saveXLS}, format.XLSLegacy: {open: openXLS},
 	format.XLSB: {open: openXLSB, save: saveXLSB},
 
 	format.PPTX: slideCodec(format.PPTX), format.PPTM: slideCodec(format.PPTM),

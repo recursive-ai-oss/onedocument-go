@@ -47,20 +47,26 @@ func (p *Presentation) matchingLayout(from *Layout) *Layout {
 // InsertSlides adds copies of slides, in the order given, so that the first
 // lands at position at; a negative at appends. The slides are all of one
 // presentation: of this one, they are duplicated with their own layouts and
-// formatting is ignored.
-func (p *Presentation) InsertSlides(slides []*Slide, at int, formatting SlideFormatting) ([]*Slide, error) {
+// formatting is ignored. The result says what was added; after an error it
+// says what had been added by then.
+func (p *Presentation) InsertSlides(slides []*Slide, at int, formatting SlideFormatting) (out Insertion, err error) {
 	if at < 0 {
 		at = p.SlideCount()
 	}
 	if at > p.SlideCount() {
-		return nil, p.invalid("pptx.slide-index", "there is no slide position "+strconv.Itoa(at))
+		return out, p.invalid("pptx.slide-index", "there is no slide position "+strconv.Itoa(at))
 	}
 	for _, s := range slides {
 		if s == nil || s.p != slides[0].p {
-			return nil, p.invalid("pptx.import-source", "the slides are not of one presentation")
+			return out, p.invalid("pptx.import-source", "the slides are not of one presentation")
 		}
 	}
-	out := make([]*Slide, 0, len(slides))
+	before := p.carried()
+	out.Slides = make([]*Slide, 0, len(slides))
+	defer func() {
+		after := p.carried()
+		out.Masters, out.Layouts, out.Images = after.Masters-before.Masters, after.Layouts-before.Layouts, after.Images-before.Images
+	}()
 	for i, s := range slides {
 		var n *Slide
 		var err error
@@ -78,7 +84,7 @@ func (p *Presentation) InsertSlides(slides []*Slide, at int, formatting SlideFor
 		if err := p.MoveSlide(n, at+i); err != nil {
 			return out, err
 		}
-		out = append(out, n)
+		out.Slides = append(out.Slides, n)
 	}
 	return out, nil
 }

@@ -351,7 +351,7 @@ func TestAOneColumnFileIsReadByItsName(t *testing.T) {
 
 // What is read can be written back, but for the formats that are only read.
 func TestWhatIsReadIsWritten(t *testing.T) {
-	readOnly := []format.Format{format.DOC, format.XLS, format.PPT, format.WordML2003, format.SpreadsheetML2003}
+	readOnly := []format.Format{format.DOC, format.XLSLegacy, format.PPT, format.WordML2003, format.SpreadsheetML2003}
 	for f := range format.All() {
 		if onedocument.CanOpen(f) && !onedocument.CanSave(f) && !slices.Contains(readOnly, f) {
 			t.Errorf("%v is read and not written", f)
@@ -361,4 +361,16 @@ func TestWhatIsReadIsWritten(t *testing.T) {
 
 func encrypt(w *bytes.Buffer, data []byte, password string) error {
 	return officecrypt.Encrypt(w, bytes.NewReader(data), int64(len(data)), password, officecrypt.WithSpinCount(10))
+}
+
+// A sheet of Excel 4 and earlier is a bare record stream.
+func TestOpenBareWorkbookStream(t *testing.T) {
+	stream := []byte{0x09, 0, 4, 0, 0, 0, 0x10, 0, 0x0A, 0, 0, 0}
+	f, err := onedocument.OpenBytes(stream)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.Workbook() == nil {
+		t.Fatal("not read as a workbook")
+	}
 }

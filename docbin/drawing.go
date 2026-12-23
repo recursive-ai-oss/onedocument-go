@@ -299,6 +299,7 @@ func (s *story) objectWithoutPicture(number int) {
 	c := s.w.c
 	if !c.f.hasStorage(objectPath(number)) {
 		c.defect("doc.object", diag.Dropped, "ObjectPool", 0, "the storage of an embedded object is missing")
+		c.lose("doc.objects", diag.Omitted, "an embedded object whose storage is missing is left out")
 		return
 	}
 	c.lose("doc.objects", diag.Omitted, "an embedded object without a picture is left out")
@@ -313,6 +314,7 @@ func (s *story) object(number int, p *picture) (string, error) {
 	items, err := c.f.storageItems(path, &limit)
 	if errors.Is(err, fs.ErrNotExist) {
 		c.defect("doc.object", diag.Dropped, "ObjectPool", 0, "the storage of an embedded object is missing; only its picture is kept")
+		c.lose("doc.objects", diag.Omitted, "an embedded object is kept as its picture only")
 		return "", nil
 	}
 	if errors.Is(err, diag.ErrLimit) {
@@ -324,6 +326,7 @@ func (s *story) object(number int, p *picture) (string, error) {
 	}
 	if err != nil {
 		c.defect("doc.object", diag.Dropped, "ObjectPool", 0, "an embedded object cannot be read; only its picture is kept")
+		c.lose("doc.objects", diag.Omitted, "an embedded object is kept as its picture only")
 		return "", nil
 	}
 	if err := c.grow(data.Len()); err != nil {

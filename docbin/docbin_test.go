@@ -245,3 +245,15 @@ func FuzzStreams(f *testing.F) {
 		}
 	})
 }
+
+// An object whose storage is not in the ObjectPool is lost ([MS-DOC] 2.1.9),
+// and the loss report says so as well as the defects.
+func TestMissingObjectStorageIsALoss(t *testing.T) {
+	field := sprm(0x0855, 1)
+	mark := slices.Concat(field, sprm(0x080A, 1), sprm(0x0856, 1), sprm(0x6A03, 0x92, 0x10, 0, 0))
+	d, loss := saved(t, file{paras: []para{{runs: []textRun{{"\x13", field}, {text: " EMBED Package "}, {"\x14", mark},
+		{text: "kept"}, {"\x15", field}}, mark: '\r'}}}.bytes())
+	if loss.Lossless() || len(d.Defects()) == 0 {
+		t.Errorf("loss %v, defects %v", loss.Losses(), d.Defects())
+	}
+}

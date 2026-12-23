@@ -184,8 +184,12 @@ func (d *Document) Defects() []diag.Defect {
 
 func (d *Document) defect(code string, sev diag.Severity, subject, msg string) {
 	var at diag.Location
-	if strings.HasPrefix(subject, "/") {
+	switch {
+	case strings.HasPrefix(subject, "/"):
 		at.Part = subject
+	case strings.HasPrefix(code, "docx.header-") || strings.HasPrefix(code, "docx.section-"):
+		// Sections and their references are in the main part.
+		at.Part = d.main.Name()
 	}
 	d.log.Add(diag.Defect{Code: code, Severity: sev, Message: msg, Location: at})
 }
@@ -286,7 +290,13 @@ func (d *Document) root(p *opc.Part, local string) markup.Node {
 // one.
 func (d *Document) once(code, subject, msg string) {
 	if _, seen := d.reported.LoadOrStore([2]string{code, subject}, true); !seen {
-		d.defect(code, diag.Dropped, subject, msg)
+		sev := diag.Repaired
+		switch code {
+		case "docx.part-unreadable", "docx.part-missing", "docx.relationships-unreadable",
+			"docx.embedded-fonts-too-large", "docx.embedded-font-unreadable":
+			sev = diag.Dropped // something could not be used at all
+		}
+		d.defect(code, sev, subject, msg)
 	}
 }
 

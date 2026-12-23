@@ -141,7 +141,7 @@ func (d *Document) loadStyles() *styleSheet {
 			def.para = parseParagraphProperties(child(n, "pPr"))
 			def.run = parseRunProperties(child(n, "rPr"))
 			if def.id == "" || s.byID[def.id] != nil {
-				d.defect("docx.style-duplicate", diag.Dropped, "", "a style without an id of its own: "+def.name)
+				d.defect("docx.style-duplicate", diag.Repaired, "", "a style without an id of its own: "+def.name)
 				continue
 			}
 			s.byID[def.id] = def
