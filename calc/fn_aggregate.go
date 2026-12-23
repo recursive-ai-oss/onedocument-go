@@ -54,7 +54,7 @@ func (c *Call) Numbers(args []Value, visit func(float64)) ErrorCode {
 
 func sum(c *Call, args []Value) Value {
 	total := 0.0
-	if code := c.Numbers(args, func(f float64) { total = AddSnapped(total, f) }); code != 0 {
+	if code := c.Numbers(args, func(f float64) { total = addSnapped(total, f) }); code != 0 {
 		return ErrorValue(code)
 	}
 	return NumberValue(total)
@@ -62,7 +62,7 @@ func sum(c *Call, args []Value) Value {
 
 func average(c *Call, args []Value) Value {
 	total, n := 0.0, 0
-	if code := c.Numbers(args, func(f float64) { total = AddSnapped(total, f); n++ }); code != 0 {
+	if code := c.Numbers(args, func(f float64) { total = addSnapped(total, f); n++ }); code != 0 {
 		return ErrorValue(code)
 	}
 	if n == 0 {

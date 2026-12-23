@@ -202,7 +202,7 @@ func TestDimensionsAreNotTakenAtTheirWord(t *testing.T) {
 
 func TestRecords(t *testing.T) {
 	in := stream(t, Record{1, []byte("ab")}, Record{recContinue, nil})
-	r := NewReader(bytes.NewReader(in), diag.Limits{})
+	r := NewReader(bytes.NewReader(in))
 	var out []byte
 	for {
 		rec, err := r.Next()
@@ -217,7 +217,7 @@ func TestRecords(t *testing.T) {
 	if !bytes.Equal(in, out) {
 		t.Errorf("got %x, want %x", out, in)
 	}
-	if _, err := NewReader(bytes.NewReader(in[:3]), diag.Limits{}).Next(); !errors.Is(err, diag.ErrFormat) {
+	if _, err := NewReader(bytes.NewReader(in[:3])).Next(); !errors.Is(err, diag.ErrFormat) {
 		t.Errorf("cut header: %v", err)
 	}
 }

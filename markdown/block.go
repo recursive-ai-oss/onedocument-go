@@ -544,13 +544,12 @@ func (p *parser) listStart(container *Node, s string, closeUnmatched func()) *No
 
 func (p *parser) addLine(line string) {
 	p.line, p.offset, p.column, p.partialTab, p.spent = line, 0, 0, false, false
-	container := p.tip
 	// The blocks still open are the last children, from the root down.
 	root := p.tip
 	for root.parent != nil {
 		root = root.parent
 	}
-	container = root
+	container := root
 	for container.last != nil && container.last.b.open {
 		next := container.last
 		p.findNonspace()

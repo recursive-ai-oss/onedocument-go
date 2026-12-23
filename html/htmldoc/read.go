@@ -1,10 +1,17 @@
 package htmldoc
 
 import (
+	"bytes"
+	"context"
+	"io"
+
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/internal/flowdocx"
 	"recursiveai.org/go/onedocument/internal/htmlread"
+	"recursiveai.org/go/onedocument/internal/source"
+	"recursiveai.org/go/onedocument/internal/stop"
 )
 
 // Option changes how a page is read.
@@ -55,34 +62,108 @@ type File struct {
 	Defects []diag.Defect
 }
 
-// Read reads an HTML page or fragment. The encoding is that of the byte order
+// Read reads an HTML page of the given size in r into a document; what it left out is
+// in the report and in the document's Defects. [Parse] keeps the file beside
+// the document.
+func Read(r io.ReaderAt, size int64, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadContext(context.Background(), r, size, opts...)
+}
+
+// ReadContext is [Read] that ends with the error of ctx once ctx is done. What
+// it returns does not depend on ctx.
+func ReadContext(ctx context.Context, r io.ReaderAt, size int64, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	c := newConfig(opts)
+	c.Stop = stop.New(ctx)
+	if err := c.Stop.Err(); err != nil {
+		return nil, nil, err
+	}
+	data, err := source.ReadAll(r, size, c.Limits.WithDefaults().MaxPartSize)
+	if err != nil {
+		return nil, nil, err
+	}
+	f, err := parse(data, false, c)
+	if err != nil {
+		return stop.Result[*document.Document](c.Stop, nil, nil, err)
+	}
+	bridge.AddDocumentDefects(f.Document, f.Defects)
+	return stop.Result(c.Stop, f.Document, f.Loss, nil)
+}
+
+// ReadBytes is [Read] of a file held in memory.
+func ReadBytes(b []byte, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadContext(context.Background(), bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadBytesContext is [ReadBytes] under a context, as [ReadContext].
+func ReadBytesContext(ctx context.Context, b []byte, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadContext(ctx, bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadFile is [Read] of the file at path.
+func ReadFile(path string, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadFileContext(context.Background(), path, opts...)
+}
+
+// ReadFileContext is [ReadFile] under a context, as [ReadContext].
+func ReadFileContext(ctx context.Context, path string, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	b, err := source.File(path, newConfig(opts).Limits.WithDefaults().MaxPartSize)
+	if err != nil {
+		return nil, nil, err
+	}
+	return ReadContext(ctx, bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// Parse reads an HTML page or fragment. The encoding is that of the byte order
 // mark or a meta element; a page that declares none is read as UTF-8 if it is
 // valid UTF-8. Scripts, event handlers, forms, frames, media, SVG, MathML,
 // hidden content, linked style sheets and links that may not be followed are
 // left out and reported. A page beyond the limits is an error matching
 // diag.ErrLimit.
-func Read(data []byte, opts ...Option) (*File, error) {
-	return read(data, false, opts)
+func Parse(data []byte, opts ...Option) (*File, error) {
+	return ParseContext(context.Background(), data, opts...)
 }
 
-// ReadString is [Read] for a page held as text: its bytes are UTF-8 whatever
+// ParseContext is [Parse] that ends with the error of ctx once ctx is done.
+func ParseContext(ctx context.Context, data []byte, opts ...Option) (*File, error) {
+	return parseContext(ctx, data, false, opts)
+}
+
+// ParseString is [Parse] for a page held as text: its bytes are UTF-8 whatever
 // it declares.
-func ReadString(page string, opts ...Option) (*File, error) {
-	return read([]byte(page), true, opts)
+func ParseString(page string, opts ...Option) (*File, error) {
+	return parseContext(context.Background(), []byte(page), true, opts)
 }
 
-func read(data []byte, utf8 bool, opts []Option) (*File, error) {
-	o := htmlread.Options{UTF8: utf8}
-	for _, opt := range opts {
-		opt.apply(&o)
+func parseContext(ctx context.Context, data []byte, utf8 bool, opts []Option) (*File, error) {
+	c := newConfig(opts)
+	c.Stop = stop.New(ctx)
+	if err := c.Stop.Err(); err != nil {
+		return nil, err
 	}
+	f, err := parse(data, utf8, c)
+	if e := c.Stop.Err(); e != nil {
+		return nil, e
+	}
+	return f, err
+}
+
+func parse(data []byte, utf8 bool, o htmlread.Options) (*File, error) {
+	o.UTF8 = utf8
 	res, err := htmlread.Read(data, o)
 	if err != nil {
 		return nil, err
 	}
-	d, err := flowdocx.Build(res.Document, o.Limits)
+	d, err := flowdocx.Build(res.Document, o.Limits, o.Stop)
 	if err != nil {
 		return nil, err
 	}
 	return &File{Document: d, Loss: &res.Loss, Defects: res.Defects}, nil
+}
+
+func newConfig(opts []Option) htmlread.Options {
+	var o htmlread.Options
+	for _, opt := range opts {
+		opt.apply(&o)
+	}
+	return o
 }

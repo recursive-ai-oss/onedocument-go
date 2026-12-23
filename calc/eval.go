@@ -61,18 +61,18 @@ func WithFunctions(r *Registry) EvalOption {
 	return evalOption(func(e *Evaluator) { e.functions = r })
 }
 
-// MaxSteps changes the bound on the work of one evaluation.
-func MaxSteps(n int) EvalOption { return evalOption(func(e *Evaluator) { e.maxSteps = n }) }
+// WithMaxSteps changes the bound on the work of one evaluation.
+func WithMaxSteps(n int) EvalOption { return evalOption(func(e *Evaluator) { e.maxSteps = n }) }
 
-// MaxArrayCells changes the bound on the size of one array.
-func MaxArrayCells(n int) EvalOption { return evalOption(func(e *Evaluator) { e.maxCells = n }) }
+// WithMaxArrayCells changes the bound on the size of one array.
+func WithMaxArrayCells(n int) EvalOption { return evalOption(func(e *Evaluator) { e.maxCells = n }) }
 
-// MaxRecursion changes the bound on nested lambda calls and defined names.
-func MaxRecursion(n int) EvalOption { return evalOption(func(e *Evaluator) { e.maxRecur = n }) }
+// WithMaxRecursion changes the bound on nested lambda calls and defined names.
+func WithMaxRecursion(n int) EvalOption { return evalOption(func(e *Evaluator) { e.maxRecur = n }) }
 
-// Clock sets the time that TODAY, NOW and dates written without a year see.
+// WithClock sets the time that TODAY, NOW and dates written without a year see.
 // The default is time.Now.
-func Clock(now func() time.Time) EvalOption {
+func WithClock(now func() time.Time) EvalOption {
 	return evalOption(func(e *Evaluator) { e.clock = now })
 }
 
@@ -86,14 +86,14 @@ func WithLocale(l *numfmt.Locale) EvalOption {
 	return evalOption(func(e *Evaluator) { e.locale = l })
 }
 
-// Date1904 selects the 1904 date system, in which day 0 is 1 January 1904.
-func Date1904() EvalOption { return evalOption(func(e *Evaluator) { e.date1904 = true }) }
+// WithDate1904 selects the 1904 date system, in which day 0 is 1 January 1904.
+func WithDate1904() EvalOption { return evalOption(func(e *Evaluator) { e.date1904 = true }) }
 
-// ImplicitIntersection evaluates formulas as Excel did before dynamic
+// WithImplicitIntersection evaluates formulas as Excel did before dynamic
 // arrays: where one value is wanted, a range gives the cell in the formula's
 // own row or column instead of an array. It is for formulas of old files that
 // are not array formulas.
-func ImplicitIntersection() EvalOption { return evalOption(func(e *Evaluator) { e.legacy = true }) }
+func WithImplicitIntersection() EvalOption { return evalOption(func(e *Evaluator) { e.legacy = true }) }
 
 // NewEvaluator returns an evaluator over r. A nil resolver has no cells.
 func NewEvaluator(r Resolver, opts ...EvalOption) *Evaluator {

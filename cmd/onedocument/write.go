@@ -580,7 +580,7 @@ func recalcCommand(c *invocation, set *flag.FlagSet) func([]string) error {
 			opts = append(opts, spreadsheet.Full())
 		}
 		if *threads > 0 {
-			opts = append(opts, spreadsheet.Workers(*threads))
+			opts = append(opts, spreadsheet.WithWorkers(*threads))
 		}
 		result, err := wb.RecalculateContext(c.ctx, opts...)
 		if err != nil {

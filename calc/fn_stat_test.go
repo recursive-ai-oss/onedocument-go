@@ -83,7 +83,7 @@ func TestForecastETS(t *testing.T) {
 func TestRandomSeed(t *testing.T) {
 	at := calc.Cell{Sheet: "Sheet1", Row: 1, Col: 1}
 	draw := func(at calc.Cell, seed uint64) string {
-		return evalText(t, nil, at, "RAND()&\" \"&RAND()", calc.RandomSeed(seed))
+		return evalText(t, nil, at, "RAND()&\" \"&RAND()", calc.WithRandomSeed(seed))
 	}
 	first := draw(at, 1)
 	if first != draw(at, 1) {
@@ -96,7 +96,7 @@ func TestRandomSeed(t *testing.T) {
 		t.Error("two draws:", got)
 	}
 	for i := range 100 {
-		v := evalText(t, nil, at, "RANDBETWEEN(2,4)", calc.RandomSeed(uint64(i)))
+		v := evalText(t, nil, at, "RANDBETWEEN(2,4)", calc.WithRandomSeed(uint64(i)))
 		if n, err := strconv.ParseFloat(v, 64); err != nil || n < 2 || n > 4 || n != math.Trunc(n) {
 			t.Fatal("RANDBETWEEN(2,4) =", v)
 		}

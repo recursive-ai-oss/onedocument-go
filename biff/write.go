@@ -52,9 +52,9 @@ func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossRep
 	return loss, nil
 }
 
-// SaveFile is [Write] to a file, through a temporary file that is renamed over
+// WriteFile is [Write] to a file, through a temporary file that is renamed over
 // it.
-func SaveFile(name string, wb *spreadsheet.Workbook, opts ...Option) (loss *diag.LossReport, err error) {
+func WriteFile(name string, wb *spreadsheet.Workbook, opts ...Option) (loss *diag.LossReport, err error) {
 	f, err := os.CreateTemp(filepath.Dir(name), ".xls-*")
 	if err != nil {
 		return nil, err

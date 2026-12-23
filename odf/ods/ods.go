@@ -10,17 +10,19 @@ package ods
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"os"
 	"path/filepath"
-	"recursiveai.org/go/onedocument/officecrypt"
 	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/internal/bridge"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/odf"
 	"recursiveai.org/go/onedocument/odf/internal/origin"
+	"recursiveai.org/go/onedocument/officecrypt"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
@@ -33,6 +35,7 @@ type config struct {
 	passwordSet bool // WithPassword was given, if only to say none
 	encryption  []officecrypt.Option
 	format      format.Format
+	stop        *stop.Check // of a read under a context
 }
 
 type option func(*config)
@@ -81,33 +84,70 @@ func (c config) open() []odf.Option {
 // An encrypted document needs [WithPassword] and otherwise fails with
 // [diag.ErrPassword].
 func Read(r io.ReaderAt, size int64, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	return ReadContext(context.Background(), r, size, opts...)
+}
+
+// ReadContext is [Read] that ends with the error of ctx once ctx is done. What
+// it returns does not depend on ctx.
+func ReadContext(ctx context.Context, r io.ReaderAt, size int64, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
 	c := newConfig(opts)
-	p, err := odf.Open(r, size, c.open()...)
-	if err != nil {
+	c.stop = stop.New(ctx)
+	if err := c.stop.Err(); err != nil {
 		return nil, nil, err
 	}
-	return convert(p, c)
+	p, err := odf.Open(r, size, c.open()...)
+	if err != nil {
+		return stop.Result[*spreadsheet.Workbook](c.stop, nil, nil, err)
+	}
+	made, loss, err := convert(p, c)
+	return stop.Result(c.stop, made, loss, err)
 }
 
-// ReadBytes is [Read] of a document held in memory.
+// ReadBytes is [Read] of a file held in memory.
 func ReadBytes(b []byte, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
-	return Read(bytes.NewReader(b), int64(len(b)), opts...)
+	return ReadContext(context.Background(), bytes.NewReader(b), int64(len(b)), opts...)
 }
 
-// ReadFile is [Read] of a file.
+// ReadBytesContext is [ReadBytes] under a context, as [ReadContext].
+func ReadBytesContext(ctx context.Context, b []byte, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	return ReadContext(ctx, bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadFile is [Read] of the file at path.
 func ReadFile(path string, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	return ReadFileContext(context.Background(), path, opts...)
+}
+
+// ReadFileContext is [ReadFile] under a context, as [ReadContext].
+func ReadFileContext(ctx context.Context, path string, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
 	c := newConfig(opts)
+	c.stop = stop.New(ctx)
+	if err := c.stop.Err(); err != nil {
+		return nil, nil, err
+	}
 	p, err := odf.OpenFile(path, c.open()...)
 	if err != nil {
 		return nil, nil, err
 	}
 	defer p.Close()
-	return convert(p, c)
+	made, loss, err := convert(p, c)
+	return stop.Result(c.stop, made, loss, err)
 }
 
 // Convert is [Read] of a package that is already open.
 func Convert(p *odf.Package, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
 	return convert(p, newConfig(opts))
+}
+
+// ConvertContext is [Convert] that ends with the error of ctx once ctx is done.
+func ConvertContext(ctx context.Context, p *odf.Package, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	c := newConfig(opts)
+	c.stop = stop.New(ctx)
+	if err := c.stop.Err(); err != nil {
+		return nil, nil, err
+	}
+	made, loss, err := convert(p, c)
+	return stop.Result(c.stop, made, loss, err)
 }
 
 // Write writes a workbook as OpenDocument, in the format [WithFormat] chooses.

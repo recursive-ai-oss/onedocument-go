@@ -170,7 +170,7 @@ var (
 	textFlowWords = "lr-tb tb-rl bt-lr lr-tb-v tb-rl-v tb-lr-v"
 )
 
-var runTable, paragraphTable, tableTable, rowTable, cellTable, sectionTable, levelTable []elemSpec
+var runTable, paragraphTable, tableTable, rowTable, cellTable, sectionTable []elemSpec
 
 func borders(names ...string) func(w *writer, b *strings.Builder, n markup.Node) {
 	var table []elemSpec

@@ -182,6 +182,9 @@ func (s *story) pairFields() {
 // write writes the paragraphs that stand level tables deep.
 func (s *story) write(b *strings.Builder, paras []paragraph, level int) error {
 	for i := 0; i < len(paras); {
+		if err := s.w.c.f.stop.Step(); err != nil {
+			return err
+		}
 		if paras[i].depth <= level {
 			if err := s.paragraph(b, &paras[i]); err != nil {
 				return err

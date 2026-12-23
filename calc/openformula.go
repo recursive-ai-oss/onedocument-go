@@ -64,7 +64,7 @@ func ParseOpenFormula(text string, opts ...ParseOption) (*Formula, error) {
 		return nil, err
 	}
 	// The translation is at most a little longer than what it was made from.
-	f, err := Parse(a1, append(opts[:len(opts):len(opts)], Separators{}, MaxLength(2*cfg.maxLength))...)
+	f, err := Parse(a1, append(opts[:len(opts):len(opts)], Separators{}, WithMaxLength(2*cfg.maxLength))...)
 	if err != nil {
 		return nil, err
 	}

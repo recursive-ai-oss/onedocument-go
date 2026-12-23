@@ -10,8 +10,8 @@ import (
 	"recursiveai.org/go/onedocument/html/htmldoc"
 )
 
-func ExampleRead() {
-	file, err := htmldoc.Read([]byte(`<h1>Plan</h1><p>Ship <b>it</b>.</p><script>alert(1)</script>`))
+func ExampleParse() {
+	file, err := htmldoc.Parse([]byte(`<h1>Plan</h1><p>Ship <b>it</b>.</p><script>alert(1)</script>`))
 	if err != nil {
 		panic(err)
 	}
@@ -23,8 +23,8 @@ func ExampleRead() {
 	// Output: true false
 }
 
-func ExampleReadString() {
-	file, err := htmldoc.ReadString("<p>café</p>")
+func ExampleParseString() {
+	file, err := htmldoc.ParseString("<p>café</p>")
 	if err != nil {
 		panic(err)
 	}

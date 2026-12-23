@@ -106,16 +106,16 @@ type parseOption func(*parseConfig)
 
 func (o parseOption) applyParse(c *parseConfig) { o(c) }
 
-// Templates selects the template dialect, which adds two things to Excel's
+// WithTemplates selects the template dialect, which adds two things to Excel's
 // syntax: dotted member paths such as item.price (a *[PathNode]) and curly
 // double quotes around text. Cell formulas are never read in this dialect.
-func Templates() ParseOption { return parseOption(func(c *parseConfig) { c.template = true }) }
+func WithTemplates() ParseOption { return parseOption(func(c *parseConfig) { c.template = true }) }
 
-// MaxLength changes the longest text accepted, in bytes.
-func MaxLength(n int) ParseOption { return parseOption(func(c *parseConfig) { c.maxLength = n }) }
+// WithMaxLength changes the longest text accepted, in bytes.
+func WithMaxLength(n int) ParseOption { return parseOption(func(c *parseConfig) { c.maxLength = n }) }
 
-// MaxDepth changes the deepest nesting accepted.
-func MaxDepth(n int) ParseOption { return parseOption(func(c *parseConfig) { c.maxDepth = n }) }
+// WithMaxDepth changes the deepest nesting accepted.
+func WithMaxDepth(n int) ParseOption { return parseOption(func(c *parseConfig) { c.maxDepth = n }) }
 
 // Notation is an option of both [Parse] and [Formula.Format].
 type Notation interface {

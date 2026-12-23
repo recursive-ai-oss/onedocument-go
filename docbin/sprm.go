@@ -455,6 +455,9 @@ func (f *File) readRuns() error {
 		start = end
 	}
 	for cp, c := range f.text {
+		if f.stop.Stopped() {
+			return f.stop.Err()
+		}
 		switch {
 		case c == 0x0D, c == 0x07, c == 0x0C && ends[cp+1], f.storyEnd(cp + 1):
 			add(cp + 1)

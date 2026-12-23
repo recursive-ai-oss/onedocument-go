@@ -5,6 +5,7 @@ import (
 	"unicode/utf16"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 )
 
 // maxItems bounds the rules, links and validations of one sheet, which each
@@ -94,7 +95,7 @@ func (sb *sheetBuilder) rule(c *conditional, kind, operator int, dxf int, first,
 		if len(rgce) == 0 {
 			continue
 		}
-		text, err := sb.b.text(rgce, nil, calc.RuleTokens, c.origin)
+		text, err := sb.b.text(rgce, nil, tokens.RuleUse, c.origin)
 		if err != nil || text == "" {
 			return
 		}
@@ -265,7 +266,7 @@ func (sb *sheetBuilder) threshold(f *fields, c *conditional, gte bool) string {
 	n := f.u16()
 	value := ""
 	if n > 0 {
-		text, err := sb.b.text(f.take(min(n, f.left())), nil, calc.RuleTokens, c.origin)
+		text, err := sb.b.text(f.take(min(n, f.left())), nil, tokens.RuleUse, c.origin)
 		if err == nil {
 			value = text
 		}
@@ -462,7 +463,7 @@ func (sb *sheetBuilder) validation(f *fields) {
 			}
 			spelled = `"` + strings.ReplaceAll(strings.ReplaceAll(list, `"`, `""`), "\x00", ",") + `"`
 		} else {
-			spelled, _ = b.text(rgce, nil, calc.RuleTokens, origin)
+			spelled, _ = b.text(rgce, nil, tokens.RuleUse, origin)
 		}
 		if spelled != "" {
 			w.elem("formula"+itoa(i+1), spelled)

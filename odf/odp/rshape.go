@@ -232,6 +232,9 @@ func (t *tree) cNvPr(n markup.Node, id int64, kind string) (string, error) {
 
 // shape writes one drawing element and returns the box it takes.
 func (t *tree) shape(n markup.Node, depth int) (box, bool, error) {
+	if err := t.r.c.stop.Step(); err != nil {
+		return box{}, false, err
+	}
 	if depth > maxDepth {
 		return box{}, false, tooDeep()
 	}

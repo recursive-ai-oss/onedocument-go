@@ -31,7 +31,7 @@ func ExampleReadBytes() {
 }
 
 func ExampleNewReader() {
-	r := biff.NewReader(bytes.NewReader(file), diag.Limits{})
+	r := biff.NewReader(bytes.NewReader(file))
 	for {
 		rec, err := r.Next()
 		if err != nil {
@@ -66,7 +66,7 @@ func ExampleWrite() {
 	// Output: A1*21 true
 }
 
-func ExampleSaveFile() {
+func ExampleWriteFile() {
 	dir, err := os.MkdirTemp("", "xls")
 	if err != nil {
 		fmt.Println(err)
@@ -76,7 +76,7 @@ func ExampleSaveFile() {
 	wb := spreadsheet.New()
 	wb.SheetAt(0).Cell("A1").SetString("hello")
 	name := filepath.Join(dir, "book.xls")
-	if _, err := biff.SaveFile(name, wb); err != nil {
+	if _, err := biff.WriteFile(name, wb); err != nil {
 		fmt.Println(err)
 		return
 	}

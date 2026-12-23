@@ -3,11 +3,12 @@ package mdslides
 
 import (
 	"io"
-	"recursiveai.org/go/onedocument/internal/unseal"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/atomicfile"
 	"recursiveai.org/go/onedocument/internal/mdwrite"
 	"recursiveai.org/go/onedocument/internal/slideflow"
+	"recursiveai.org/go/onedocument/internal/unseal"
 	"recursiveai.org/go/onedocument/markdown"
 	"recursiveai.org/go/onedocument/presentation"
 )
@@ -31,4 +32,10 @@ func Write(w io.Writer, p *presentation.Presentation, opts ...markdown.WriteOpti
 		return nil, err
 	}
 	return loss, nil
+}
+
+// WriteFile is [Write] to the file at path, which is replaced in one step and
+// only when writing succeeds.
+func WriteFile(path string, p *presentation.Presentation, opts ...markdown.WriteOption) (*diag.LossReport, error) {
+	return atomicfile.WriteReport(path, func(w io.Writer) (*diag.LossReport, error) { return Write(w, p, opts...) })
 }

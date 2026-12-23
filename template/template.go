@@ -36,7 +36,7 @@ type Report struct {
 func (t *Template) compiler() *compiler { return &compiler{&t.cfg, t.registry} }
 
 func newTemplate(opts []Option) (*Template, error) {
-	t := &Template{cfg: config{delimiters: defaultDelimiters}, registry: calc.NewRegistry()}
+	t := &Template{cfg: config{delimiters: defaultDelimiters}}
 	for _, o := range opts {
 		o.apply(&t.cfg)
 	}
@@ -44,8 +44,8 @@ func newTemplate(opts []Option) (*Template, error) {
 	if !t.cfg.delimiters.valid() {
 		return nil, invalid("options.delimiters", "a delimiter is empty or one opening delimiter begins another")
 	}
-	if err := t.registry.Register(t.cfg.functions...); err != nil {
-		return nil, invalid("options.functions", err.Error())
+	if t.registry = t.cfg.functions; t.registry == nil {
+		t.registry = calc.NewRegistry()
 	}
 	return t, nil
 }

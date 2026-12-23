@@ -1,4 +1,4 @@
-package calc_test
+package tokens_test
 
 import (
 	"encoding/hex"
@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 )
 
 type addInBook struct{ tokenBook }
@@ -47,15 +48,15 @@ func TestTokenClasses(t *testing.T) {
 		{"IFERROR(A2,A2)", false, "23 01000000 44" + one + "24" + one + "4203 ff00"},
 	} {
 		book := &addInBook{}
-		cx := calc.TokenContext{Format: calc.TokensBIFF8, Origin: calc.Cell{Row: 1, Col: 4}, Index: book}
+		cx := tokens.Context{Format: tokens.BIFF8, Origin: calc.Cell{Row: 1, Col: 4}, Index: book}
 		if c.array {
-			cx.Use = calc.ArrayTokens
+			cx.Use = tokens.ArrayUse
 		}
 		f, err := calc.Parse(c.text)
 		if err != nil {
 			t.Fatal(err)
 		}
-		rgce, _, err := calc.EncodeTokens(f.Root, cx)
+		rgce, _, err := tokens.Encode(f.Root, cx)
 		if err != nil {
 			t.Errorf("%s: %v", c.text, err)
 			continue

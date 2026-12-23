@@ -212,7 +212,7 @@ func (r *Resolver) parse(text string) *calc.Formula {
 	defer r.mu.Unlock()
 	f, ok := r.parsed[text]
 	if !ok {
-		f, _ = calc.Parse(text, calc.MaxDepth(r.w.lim.MaxFormulaDepth))
+		f, _ = calc.Parse(text, calc.WithMaxDepth(r.w.lim.MaxFormulaDepth))
 		if r.parsed == nil {
 			r.parsed = map[string]*calc.Formula{}
 		}

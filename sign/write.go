@@ -33,6 +33,7 @@ type signOption func(*signing)
 func (o signOption) sign(s *signing) { o(s) }
 
 type signing struct {
+	ctx      context.Context // of signing macros
 	at       time.Time
 	hash     crypto.Hash
 	xades    bool
@@ -141,15 +142,21 @@ func SignContext(ctx context.Context, data []byte, key crypto.Signer, cert *x509
 // SignFile signs the file at path and writes the result to out, which may be
 // path. See [Sign].
 func SignFile(path, out string, key crypto.Signer, cert *x509.Certificate, opts ...SignOption) error {
+	return SignFileContext(context.Background(), path, out, key, cert, opts...)
+}
+
+// SignFileContext is [SignFile] under a context, as [SignContext]. Once ctx is
+// done, out is left as it was.
+func SignFileContext(ctx context.Context, path, out string, key crypto.Signer, cert *x509.Certificate, opts ...SignOption) error {
 	data, err := readFile(path, opts)
 	if err != nil {
 		return err
 	}
-	signed, err := Sign(data, key, cert, opts...)
+	signed, err := SignContext(ctx, data, key, cert, opts...)
 	if err != nil {
 		return err
 	}
-	return atomicfile.Write(context.Background(), out, nil, func(w io.Writer) error {
+	return atomicfile.Write(ctx, out, nil, func(w io.Writer) error {
 		_, err := w.Write(signed)
 		return err
 	})

@@ -1,6 +1,7 @@
 package onedocument
 
 import (
+	"context"
 	"io"
 	"os"
 	"path/filepath"
@@ -16,8 +17,8 @@ import (
 func TestLossesOfReading(t *testing.T) {
 	was := codecs[format.CSV]
 	defer func() { codecs[format.CSV] = was }()
-	codecs[format.CSV] = codec{save: was.save, open: func(f *File, r io.ReaderAt, size int64) error {
-		err := was.open(f, r, size)
+	codecs[format.CSV] = codec{save: was.save, open: func(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
+		err := was.open(ctx, f, r, size)
 		f.losses = &diag.LossReport{}
 		f.losses.Add("test.read", diag.Omitted, diag.Location{}, "left out")
 		return err

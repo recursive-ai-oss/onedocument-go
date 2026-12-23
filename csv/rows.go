@@ -65,11 +65,11 @@ func RowsOf[T any](in *Reader, opts ...spreadsheet.BindOption) iter.Seq2[T, erro
 	}
 }
 
-// ReadFile reads the rows of a CSV or TSV file as values of T. A path ending in
+// ReadRowsFile reads the rows of a CSV or TSV file as values of T. A path ending in
 // ".tsv" is read with tabs; otherwise the delimiter is detected. The first
 // record names the columns; the "col" tag of a field and the types it may have
 // are those of [spreadsheet.RowBinder].
-func ReadFile[T any](path string, opts ...spreadsheet.BindOption) ([]T, error) {
+func ReadRowsFile[T any](path string, opts ...spreadsheet.BindOption) ([]T, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -85,14 +85,14 @@ func ReadFile[T any](path string, opts ...spreadsheet.BindOption) ([]T, error) {
 	return out, nil
 }
 
-// Write writes rows to out with a header record, and flushes it. A date is written
+// WriteRows writes rows to out with a header record, and flushes it. A date is written
 // as yyyy-mm-dd, with " hh:mm:ss" when it has a time of day, a number in full.
-func Write[T any](out *Writer, rows []T, opts ...spreadsheet.BindOption) error {
-	return WriteSeq(out, slices.Values(rows), opts...)
+func WriteRows[T any](out *Writer, rows []T, opts ...spreadsheet.BindOption) error {
+	return WriteRowSeq(out, slices.Values(rows), opts...)
 }
 
-// WriteSeq is [Write] of a sequence, which is written as it is produced.
-func WriteSeq[T any](out *Writer, rows iter.Seq[T], opts ...spreadsheet.BindOption) error {
+// WriteRowSeq is [WriteRows] of a sequence, which is written as it is produced.
+func WriteRowSeq[T any](out *Writer, rows iter.Seq[T], opts ...spreadsheet.BindOption) error {
 	b, err := spreadsheet.NewRowBinder[T](opts...)
 	if err != nil {
 		return err
@@ -165,8 +165,8 @@ func WriteSeq[T any](out *Writer, rows iter.Seq[T], opts ...spreadsheet.BindOpti
 	return out.Flush()
 }
 
-// WriteFile is [Write] to a file, which is replaced only once all is written. A
+// WriteRowsFile is [WriteRows] to a file, which is replaced only once all is written. A
 // path ending in ".tsv" separates fields with tabs.
-func WriteFile[T any](path string, rows []T, opts ...spreadsheet.BindOption) error {
-	return replace(path, func(w io.Writer) error { return Write(NewWriter(w, forPath(path)...), rows, opts...) })
+func WriteRowsFile[T any](path string, rows []T, opts ...spreadsheet.BindOption) error {
+	return replace(path, func(w io.Writer) error { return WriteRows(NewWriter(w, forPath(path)...), rows, opts...) })
 }

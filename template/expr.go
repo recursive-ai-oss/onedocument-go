@@ -61,8 +61,8 @@ func (c *compiler) compile(src string, link bool) (*expr, error) {
 	if p := plainPath(src); p != nil {
 		return &expr{path: p}, nil
 	}
-	f, err := calc.Parse(src, calc.Templates(), calc.MaxLength(c.cfg.lim.File.MaxFormulaLength),
-		calc.MaxDepth(c.cfg.lim.File.MaxFormulaDepth))
+	f, err := calc.Parse(src, calc.WithTemplates(), calc.WithMaxLength(c.cfg.lim.File.MaxFormulaLength),
+		calc.WithMaxDepth(c.cfg.lim.File.MaxFormulaDepth))
 	if err != nil {
 		var le *calc.LimitError
 		if errors.As(err, &le) {
@@ -286,9 +286,9 @@ func (r *run) eval(e *expr, env *scope) outcome {
 		return out
 	}
 	opts := []calc.EvalOption{calc.WithFunctions(r.t.registry),
-		calc.MaxRecursion(r.t.cfg.lim.File.Recursion(calc.DefaultMaxRecursion))}
+		calc.WithMaxRecursion(r.t.cfg.lim.File.Recursion(calc.DefaultMaxRecursion))}
 	if r.t.cfg.clock != nil {
-		opts = append(opts, calc.Clock(r.t.cfg.clock))
+		opts = append(opts, calc.WithClock(r.t.cfg.clock))
 	}
 	seed := r.t.cfg.seed
 	if e.volatile {
@@ -297,7 +297,7 @@ func (r *run) eval(e *expr, env *scope) outcome {
 		r.draws++
 		seed += r.draws * 0x9e3779b97f4a7c15
 	}
-	opts = append(opts, calc.RandomSeed(seed))
+	opts = append(opts, calc.WithRandomSeed(seed))
 	result, err := calc.NewEvaluator(resolver{r, e, env, &out}, opts...).Eval(r.ctx, e.f, calc.Cell{})
 	if err != nil {
 		var le *calc.LimitError

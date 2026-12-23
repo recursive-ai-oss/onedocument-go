@@ -13,8 +13,8 @@ import (
 	"recursiveai.org/go/onedocument/rtf/rtfdoc"
 )
 
-func ExampleRead() {
-	file, err := rtfdoc.Read([]byte(`{\rtf1\ansi First line\par Second\par}`))
+func ExampleParse() {
+	file, err := rtfdoc.Parse([]byte(`{\rtf1\ansi First line\par Second\par}`))
 	if err != nil {
 		fmt.Println(err)
 		return
@@ -30,7 +30,7 @@ func ExampleRead() {
 
 func ExampleFile_Write() {
 	source := []byte(`{\rtf1{\*\generator Someone;}kept as it is\par}`)
-	file, _ := rtfdoc.Read(source)
+	file, _ := rtfdoc.Parse(source)
 	var out bytes.Buffer
 	file.Write(&out)
 	fmt.Println(bytes.Equal(out.Bytes(), source))
@@ -64,7 +64,7 @@ const rich = `{\rtf1\ansi\deff0{\fonttbl{\f0\froman Times New Roman;}{\f1\fchars
 
 // What is written after a change reads back with the same content.
 func TestRewrite(t *testing.T) {
-	first, err := rtfdoc.Read([]byte(rich))
+	first, err := rtfdoc.Parse([]byte(rich))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestRewrite(t *testing.T) {
 	for _, l := range loss.Losses() {
 		t.Errorf("lost: %s %s", l.Code, l.Message)
 	}
-	second, err := rtfdoc.Read(out.Bytes())
+	second, err := rtfdoc.Parse(out.Bytes())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,13 +132,13 @@ func text(t *testing.T, d *document.Document) string {
 }
 
 func TestLimits(t *testing.T) {
-	if _, err := rtfdoc.Read([]byte(`{\rtf1` + strings.Repeat("{", 5000))); !errors.Is(err, diag.ErrLimit) {
+	if _, err := rtfdoc.Parse([]byte(`{\rtf1` + strings.Repeat("{", 5000))); !errors.Is(err, diag.ErrLimit) {
 		t.Errorf("nesting: %v", err)
 	}
-	if _, err := rtfdoc.Read([]byte(`{\rtf1 x}`), rtfdoc.WithLimits(diag.Limits{MaxPartSize: 4})); !errors.Is(err, diag.ErrLimit) {
+	if _, err := rtfdoc.Parse([]byte(`{\rtf1 x}`), rtfdoc.WithLimits(diag.Limits{MaxPartSize: 4})); !errors.Is(err, diag.ErrLimit) {
 		t.Errorf("size: %v", err)
 	}
-	if _, err := rtfdoc.Read([]byte("plain")); !errors.Is(err, diag.ErrFormat) {
+	if _, err := rtfdoc.Parse([]byte("plain")); !errors.Is(err, diag.ErrFormat) {
 		t.Errorf("not RTF: %v", err)
 	}
 }
@@ -157,7 +157,7 @@ func TestHostile(t *testing.T) {
 		"wide merged rows":     `{\rtf1\trowd` + cells + `\pard\intbl` + strings.Repeat(row, 20) + `}`,
 		"many bookmarks":       `{\rtf1 ` + strings.Repeat(`{\*\bkmkstart a}text{\*\bkmkend a}`, 2000) + `}`,
 	} {
-		file, err := rtfdoc.Read([]byte(src))
+		file, err := rtfdoc.Parse([]byte(src))
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -171,7 +171,7 @@ func FuzzRead(f *testing.F) {
 	f.Add([]byte(rich))
 	f.Add([]byte(`{\rtf1{\field{\*\fldinst X}{\fldrslt a\par b}}\trowd\cellx-5\intbl\cell\row{\*\bkmkend q}{\*\atrfend 3}}`))
 	f.Fuzz(func(t *testing.T, data []byte) {
-		file, err := rtfdoc.Read(data, rtfdoc.WithLimits(diag.Limits{MaxPartSize: 1 << 20, MaxXMLNodes: 1 << 18}))
+		file, err := rtfdoc.Parse(data, rtfdoc.WithLimits(diag.Limits{MaxPartSize: 1 << 20, MaxXMLNodes: 1 << 18}))
 		if err != nil {
 			return
 		}

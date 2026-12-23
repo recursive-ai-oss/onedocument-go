@@ -14,6 +14,7 @@ import (
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/internal/rtfread"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/opc"
 )
 
@@ -104,10 +105,11 @@ func wrap(b *bytes.Buffer, name string, f func()) {
 }
 
 type builder struct {
-	m   *rtfread.Document
-	lim diag.Limits
-	pkg *opc.Package
-	err error
+	stop *stop.Check
+	m    *rtfread.Document
+	lim  diag.Limits
+	pkg  *opc.Package
+	err  error
 
 	main     *opc.Part
 	styleIDs map[[2]int]string // by character flag and number
@@ -166,9 +168,9 @@ func (x *builder) secondary(kind, root, inner string) *opc.Part {
 	return p
 }
 
-func build(m *rtfread.Document, lim diag.Limits) (*document.Document, error) {
+func build(m *rtfread.Document, lim diag.Limits, check *stop.Check) (*document.Document, error) {
 	lim = lim.WithDefaults()
-	x := &builder{m: m, lim: lim, pkg: opc.New(opc.WithLimits(lim)), styleIDs: map[[2]int]string{},
+	x := &builder{stop: check, m: m, lim: lim, pkg: opc.New(opc.WithLimits(lim)), styleIDs: map[[2]int]string{},
 		styles: map[[2]int]*rtfread.Style{}, lists: map[int]*rtfread.List{}, media: map[[32]byte]*opc.Part{},
 		marks: map[string]int{}, markEnds: map[string]bool{}, comDone: map[int]bool{}}
 	const name = "/word/document.xml"
@@ -289,6 +291,9 @@ func (x *builder) findMarks(blocks []rtfread.Block) {
 // otherwise.
 func (x *builder) blocks(b *bytes.Buffer, blocks []rtfread.Block, rels *partRels, sect string, inPara bool) {
 	for i, bl := range blocks {
+		if x.stop.Stopped() {
+			return
+		}
 		switch {
 		case bl.Table != nil:
 			x.table(b, bl.Table, rels)

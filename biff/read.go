@@ -2,6 +2,7 @@ package biff
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"os"
 
@@ -10,6 +11,7 @@ import (
 	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/internal/cfbio"
 	"recursiveai.org/go/onedocument/internal/limits"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/officecrypt"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
@@ -19,6 +21,7 @@ type config struct {
 	password    string
 	passwordSet bool
 	encryption  []officecrypt.Option
+	stop        *stop.Check // of a read under a context
 }
 
 // Option configures reading and writing.
@@ -60,24 +63,44 @@ func newConfig(opts []Option) config {
 // defects. A file that is no binary workbook is an error matching
 // [diag.ErrFormat]; a wrong password matches [diag.ErrPassword].
 func Read(r io.ReaderAt, size int64, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	return ReadContext(context.Background(), r, size, opts...)
+}
+
+// ReadContext is [Read] that ends with the error of ctx once ctx is done.
+func ReadContext(ctx context.Context, r io.ReaderAt, size int64, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
 	c := newConfig(opts)
+	c.stop = stop.New(ctx)
+	if err := c.stop.Err(); err != nil {
+		return nil, nil, err
+	}
 	if size > c.lim.MaxTotalSize {
 		return nil, nil, limits.Exceeded("MaxTotalSize", c.lim.MaxTotalSize, diag.Location{})
 	}
 	src, err := load(r, size, c)
 	if err != nil {
-		return nil, nil, err
+		return stop.Result[*spreadsheet.Workbook](c.stop, nil, nil, err)
 	}
-	return src.workbook()
+	wb, loss, err := src.workbook()
+	return stop.Result(c.stop, wb, loss, err)
 }
 
 // ReadBytes is [Read] of a file held in memory.
 func ReadBytes(b []byte, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
-	return Read(bytes.NewReader(b), int64(len(b)), opts...)
+	return ReadContext(context.Background(), bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadBytesContext is [ReadBytes] under a context, as [ReadContext].
+func ReadBytesContext(ctx context.Context, b []byte, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	return ReadContext(ctx, bytes.NewReader(b), int64(len(b)), opts...)
 }
 
 // ReadFile is [Read] of a file.
 func ReadFile(path string, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	return ReadFileContext(context.Background(), path, opts...)
+}
+
+// ReadFileContext is [ReadFile] under a context, as [ReadContext].
+func ReadFileContext(ctx context.Context, path string, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, nil, err
@@ -87,7 +110,7 @@ func ReadFile(path string, opts ...Option) (*spreadsheet.Workbook, *diag.LossRep
 	if err != nil {
 		return nil, nil, err
 	}
-	return Read(f, info.Size(), opts...)
+	return ReadContext(ctx, f, info.Size(), opts...)
 }
 
 func formatError(code, message string) error {
@@ -265,8 +288,9 @@ type rec struct {
 func (r rec) fields() fields { return fields{b: r.data, next: r.continued} }
 
 type cursor struct {
-	b   []byte
-	pos int
+	b    []byte
+	pos  int
+	stop *stop.Check // nil where the records are only looked at
 }
 
 // one returns the next record by itself. It is false at the end of the stream
@@ -286,6 +310,9 @@ func (c *cursor) one() (rec, bool) {
 
 // next returns the next record with its continuations.
 func (c *cursor) next() (rec, bool) {
+	if c.stop.Stopped() {
+		return rec{}, false
+	}
 	r, ok := c.one()
 	if !ok {
 		return r, false

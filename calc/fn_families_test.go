@@ -163,7 +163,7 @@ func TestLookupsReadLittle(t *testing.T) {
 	const n = 100_000
 	at := calc.Cell{Row: 1, Col: 4}
 	// No array of the range is ever built.
-	small := calc.MaxArrayCells(100)
+	small := calc.WithMaxArrayCells(100)
 
 	k := &keys{n: n}
 	for _, formula := range []string{
@@ -214,7 +214,7 @@ func TestLookupsReadLittle(t *testing.T) {
 	k.cache.Reset()
 	look(-1, "#N/A")
 
-	if _, err := calc.NewEvaluator(k, calc.MaxSteps(1000)).Eval(context.Background(), parsed(t, "MATCH(-1,A:A,0)"), at); err == nil {
+	if _, err := calc.NewEvaluator(k, calc.WithMaxSteps(1000)).Eval(context.Background(), parsed(t, "MATCH(-1,A:A,0)"), at); err == nil {
 		t.Error("a lookup ignored the step limit")
 	}
 }

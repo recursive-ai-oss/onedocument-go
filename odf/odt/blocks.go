@@ -130,6 +130,9 @@ func (s *story) paragraphProps(n markup.Node, at *listAt) (paraBlock, runState, 
 
 func (s *story) paragraph(n markup.Node, at *listAt) error {
 	r := s.r
+	if err := r.stop.Step(); err != nil {
+		return err
+	}
 	if s.sections != nil {
 		named, automatic := r.resolveStyle("paragraph", attr(n, odf.NSText, "style-name"), false)
 		if master := styleAttr(named, automatic, "master-page-name"); master != "" {

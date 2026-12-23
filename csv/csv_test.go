@@ -121,12 +121,15 @@ func TestWriteEncodingsAndEscaping(t *testing.T) {
 
 func TestWorkbookRoundTrip(t *testing.T) {
 	const in = "name,when,share\r\nAnn,2020-01-02,50%\r\n\r\n,,\"1,234\"\r\n"
-	wb, defects, err := csv.ReadWorkbook(strings.NewReader(in), csv.WithHeader())
-	if err != nil || len(defects) != 1 { // the empty line is ragged
-		t.Fatal(err, defects)
+	wb, _, err := csv.ReadBytes([]byte(in), csv.WithHeader())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if defects := wb.Defects(); len(defects) != 1 { // the empty line is ragged
+		t.Fatal(defects)
 	}
 	var b bytes.Buffer
-	loss, err := csv.WriteWorkbook(&b, wb, csv.NoByteOrderMark())
+	loss, err := csv.Write(&b, wb, csv.NoByteOrderMark())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +139,7 @@ func TestWorkbookRoundTrip(t *testing.T) {
 	if loss.Lossless() {
 		t.Error("cell styles are lost and were not reported")
 	}
-	if _, err := csv.WriteWorkbook(&b, spreadsheet.New()); err != nil {
+	if _, err := csv.Write(&b, spreadsheet.New()); err != nil {
 		t.Error(err)
 	}
 }
@@ -151,7 +154,7 @@ type order struct {
 func TestRows(t *testing.T) {
 	var b bytes.Buffer
 	want := []order{{ID: 1, Total: 2.5, Code: "+1"}, {ID: 9007199254740993, Code: "-1234567890123456"}}
-	if err := csv.Write(csv.NewWriter(&b), want); err != nil {
+	if err := csv.WriteRows(csv.NewWriter(&b), want); err != nil {
 		t.Fatal(err)
 	}
 	if got := b.String(); !strings.Contains(got, "1,,2.5,\"'+1\"\r\n9007199254740993,,0,") {

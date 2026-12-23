@@ -66,20 +66,20 @@ func (o calcOption) applyCalc(c *calcConfig) { o(c) }
 // Full computes every formula, not only those that depend on what changed.
 func Full() CalcOption { return calcOption(func(c *calcConfig) { c.full = true }) }
 
-// Workers sets the most goroutines that compute formulas at once. The default,
+// WithWorkers sets the most goroutines that compute formulas at once. The default,
 // and any number below 1, is [runtime.GOMAXPROCS]. The number never changes a
 // result.
-func Workers(n int) CalcOption { return calcOption(func(c *calcConfig) { c.workers = n }) }
+func WithWorkers(n int) CalcOption { return calcOption(func(c *calcConfig) { c.workers = n }) }
 
 // WithFunctions uses the functions of r, which may add to the built-in ones.
-// Functions are called from several goroutines unless [Workers] is 1.
+// Functions are called from several goroutines unless [WithWorkers] is 1.
 func WithFunctions(r *calc.Registry) CalcOption {
 	return calcOption(func(c *calcConfig) { c.registry = r })
 }
 
 // WithServices answers the functions that need a service, such as WEBSERVICE
 // and RTD. Without it they give error values: nothing is ever fetched by this
-// package. It is called from several goroutines unless [Workers] is 1.
+// package. It is called from several goroutines unless [WithWorkers] is 1.
 func WithServices(s calc.ServiceResolver) CalcOption {
 	return calcOption(func(c *calcConfig) { c.services = s })
 }

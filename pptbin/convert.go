@@ -2,7 +2,6 @@ package pptbin
 
 import (
 	"bytes"
-	"cmp"
 	"recursiveai.org/go/onedocument/officecrypt"
 	"slices"
 	"strconv"
@@ -251,6 +250,9 @@ func (c *conversion) convert() error {
 	}
 	comments := &commentAuthors{}
 	for i := range c.f.slides {
+		if err := c.f.stop.Err(); err != nil {
+			return err
+		}
 		if err := c.slide(main, i, notesMaster, comments); err != nil {
 			return err
 		}
@@ -1059,15 +1061,4 @@ func (c *conversion) customShows(b *strings.Builder, slideRel map[uint32]string)
 	if id > 0 {
 		b.WriteString("<p:custShowLst>" + out.String() + "</p:custShowLst>")
 	}
-}
-
-// sortedKeys returns the keys of a map in order, for output that does not
-// depend on the order of a map.
-func sortedKeys[K cmp.Ordered, V any](m map[K]V) []K {
-	out := make([]K, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	slices.Sort(out)
-	return out
 }

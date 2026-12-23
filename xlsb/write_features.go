@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/numfmt"
 )
@@ -239,7 +239,7 @@ func (e *exporter) autoFilter(n markup.Node, sheet string) records {
 // ruleFormula encodes a formula of a conditional format or validation, which
 // reads as it does in the first cell of its ranges.
 func (e *exporter) ruleFormula(text string, at rfx) ([]byte, []byte, error) {
-	return e.tokens(unescape(text), calc.RuleTokens, at.r1, at.c1)
+	return e.tokens(unescape(text), tokens.RuleUse, at.r1, at.c1)
 }
 
 func (e *exporter) conditionalFormat(r *records, sheet string, n markup.Node) {

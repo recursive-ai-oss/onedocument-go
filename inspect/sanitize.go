@@ -2,6 +2,7 @@ package inspect
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -13,6 +14,7 @@ import (
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/internal/leak"
 	"recursiveai.org/go/onedocument/internal/scrub"
+	"recursiveai.org/go/onedocument/internal/stop"
 )
 
 // Status is what became of a category.
@@ -82,12 +84,30 @@ type Report struct {
 // category is still found there and no [Kept] entry accounts for it, the
 // error matches [ErrNotVerified] and no file is returned.
 func Sanitize(data []byte, opts ...Option) ([]byte, *Report, error) {
+	return SanitizeContext(context.Background(), data, opts...)
+}
+
+// SanitizeContext is [Sanitize] that ends with the error of ctx once ctx is
+// done, with no file and no report.
+func SanitizeContext(ctx context.Context, data []byte, opts ...Option) ([]byte, *Report, error) {
 	c := newConfig(opts)
-	pkg, from, converted, losses, err := c.input(data)
+	c.stop = stop.New(ctx)
+	if err := c.stop.Err(); err != nil {
+		return nil, nil, err
+	}
+	out, r, err := c.sanitize(ctx, data)
+	if e := c.stop.Err(); e != nil {
+		return nil, nil, e
+	}
+	return out, r, err
+}
+
+func (c *config) sanitize(ctx context.Context, data []byte) ([]byte, *Report, error) {
+	pkg, from, converted, losses, err := c.input(ctx, data)
 	if err != nil {
 		return nil, nil, err
 	}
-	d, err := scrub.Open(pkg, c.lim)
+	d, err := c.open(pkg)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -107,7 +127,7 @@ func Sanitize(data []byte, opts ...Option) ([]byte, *Report, error) {
 		if accepted, err := acceptAll(pkg, c.lim); err != nil {
 			return nil, nil, err
 		} else {
-			if d, err = scrub.Open(accepted, c.lim); err != nil {
+			if d, err = c.open(accepted); err != nil {
 				return nil, nil, err
 			}
 			if items, err = scan(d); err != nil {
@@ -123,6 +143,9 @@ func Sanitize(data []byte, opts ...Option) ([]byte, *Report, error) {
 
 	var texts []removedText
 	for _, it := range items {
+		if err := c.stop.Err(); err != nil {
+			return nil, nil, err
+		}
 		if len(it.fns) == 0 || it.keep != "" || !c.selected(it.Category) || it.Category.ReportOnly() {
 			continue
 		}
@@ -151,10 +174,10 @@ func Sanitize(data []byte, opts ...Option) ([]byte, *Report, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := r.verify(&c, out, texts); err != nil {
+	if err := r.verify(c, out, texts); err != nil {
 		return nil, r, err
 	}
-	after, err := scrub.Open(out, c.lim)
+	after, err := c.open(out)
 	if err != nil {
 		return nil, r, err
 	}
@@ -173,7 +196,7 @@ func (r *Report) verify(c *config, out []byte, texts []removedText) error {
 		return err
 	}
 	r.OutputFormat = info.Format
-	d, err := scrub.Open(out, c.lim)
+	d, err := c.open(out)
 	if err != nil {
 		return err
 	}

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/internal/zipio"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
@@ -44,6 +45,7 @@ type Doc struct {
 	Pkg  *opc.Package
 	Kind Kind
 	Lim  diag.Limits
+	Stop *stop.Check // nil where nothing ends the work
 	xml  map[*opc.Part]*parsed
 }
 
@@ -94,6 +96,9 @@ func IsXML(q *opc.Part) bool {
 func (d *Doc) parse(q *opc.Part) *parsed {
 	if p := d.xml[q]; p != nil {
 		return p
+	}
+	if err := d.Stop.Err(); err != nil {
+		return &parsed{err: err}
 	}
 	p := &parsed{}
 	var data []byte

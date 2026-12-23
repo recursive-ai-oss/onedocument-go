@@ -2,7 +2,7 @@
 // document as RTF. Both directions return a report of what could not be
 // carried over.
 //
-// [Read] gives a [File]: the document, ready for everything the document
+// [Parse] gives a [File]: the document, ready for everything the document
 // package does, together with the bytes it was read from. Writing the File
 // back without having changed the document gives those bytes again. After a
 // change, and for any other document, [Write] writes new RTF.
@@ -10,19 +10,26 @@ package rtfdoc
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"io"
-	"recursiveai.org/go/onedocument/internal/unseal"
-	"recursiveai.org/go/onedocument/officecrypt"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/internal/rtfread"
+	"recursiveai.org/go/onedocument/internal/source"
+	"recursiveai.org/go/onedocument/internal/stop"
+	"recursiveai.org/go/onedocument/internal/unseal"
+	"recursiveai.org/go/onedocument/officecrypt"
 )
 
-type config struct{ lim diag.Limits }
+type config struct {
+	lim  diag.Limits
+	stop *stop.Check // of a read under a context
+}
 
-// Option configures [Read].
+// Option configures reading.
 type Option interface{ apply(*config) }
 
 type option func(*config)
@@ -48,20 +55,85 @@ type File struct {
 	before [sha256.Size]byte // of the document as it was read
 }
 
-// Read reads RTF. Input that is not RTF fails with an error matching
+// Read reads RTF of the given size in r into a document; what it left out is
+// in the report and in the document's Defects. [Parse] keeps the file beside
+// the document.
+func Read(r io.ReaderAt, size int64, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadContext(context.Background(), r, size, opts...)
+}
+
+// ReadContext is [Read] that ends with the error of ctx once ctx is done. What
+// it returns does not depend on ctx.
+func ReadContext(ctx context.Context, r io.ReaderAt, size int64, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	c := newConfig(opts)
+	c.stop = stop.New(ctx)
+	if err := c.stop.Err(); err != nil {
+		return nil, nil, err
+	}
+	data, err := source.ReadAll(r, size, c.lim.WithDefaults().MaxPartSize)
+	if err != nil {
+		return nil, nil, err
+	}
+	f, err := parse(data, c)
+	if err != nil {
+		return stop.Result[*document.Document](c.stop, nil, nil, err)
+	}
+	bridge.AddDocumentDefects(f.Document, f.Defects)
+	return stop.Result(c.stop, f.Document, f.Loss, nil)
+}
+
+// ReadBytes is [Read] of a file held in memory.
+func ReadBytes(b []byte, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadContext(context.Background(), bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadBytesContext is [ReadBytes] under a context, as [ReadContext].
+func ReadBytesContext(ctx context.Context, b []byte, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadContext(ctx, bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadFile is [Read] of the file at path.
+func ReadFile(path string, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadFileContext(context.Background(), path, opts...)
+}
+
+// ReadFileContext is [ReadFile] under a context, as [ReadContext].
+func ReadFileContext(ctx context.Context, path string, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	b, err := source.File(path, newConfig(opts).lim.WithDefaults().MaxPartSize)
+	if err != nil {
+		return nil, nil, err
+	}
+	return ReadContext(ctx, bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// Parse reads RTF. Input that is not RTF fails with an error matching
 // [diag.ErrFormat] and input over a limit with one matching [diag.ErrLimit];
 // other damage is read as far as it can be and listed in [File.Defects].
 // data is kept and must not be changed while the File is in use.
-func Read(data []byte, opts ...Option) (*File, error) {
-	var c config
-	for _, o := range opts {
-		o.apply(&c)
+func Parse(data []byte, opts ...Option) (*File, error) {
+	return ParseContext(context.Background(), data, opts...)
+}
+
+// ParseContext is [Parse] that ends with the error of ctx once ctx is done.
+func ParseContext(ctx context.Context, data []byte, opts ...Option) (*File, error) {
+	c := newConfig(opts)
+	c.stop = stop.New(ctx)
+	if err := c.stop.Err(); err != nil {
+		return nil, err
 	}
-	m, err := rtfread.Read(data, rtfread.Options{Limits: c.lim})
+	f, err := parse(data, c)
+	if e := c.stop.Err(); e != nil {
+		return nil, e
+	}
+	return f, err
+}
+
+func parse(data []byte, c config) (*File, error) {
+	m, err := rtfread.Read(data, rtfread.Options{Limits: c.lim, Stop: c.stop})
 	if err != nil {
 		return nil, err
 	}
-	d, err := build(m, c.lim)
+	d, err := build(m, c.lim, c.stop)
 	if err != nil {
 		return nil, err
 	}
@@ -97,4 +169,12 @@ func (f *File) Write(w io.Writer) (*diag.LossReport, error) {
 		return &diag.LossReport{}, err
 	}
 	return Write(w, f.Document)
+}
+
+func newConfig(opts []Option) config {
+	var c config
+	for _, o := range opts {
+		o.apply(&c)
+	}
+	return c
 }

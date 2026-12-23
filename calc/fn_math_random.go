@@ -4,18 +4,18 @@ import "math"
 
 // RAND and RANDBETWEEN.
 
-// RandomSeed chooses the numbers that RAND, RANDBETWEEN and the other random
+// WithRandomSeed chooses the numbers that RAND, RANDBETWEEN and the other random
 // functions give. A number depends only on the seed, on the cell the formula
 // is in and on how many the formula has drawn before it, so an evaluation can
 // be repeated and the order in which cells are computed does not matter. A
 // recalculation that should give new numbers uses a new seed. The default is
 // 0.
-func RandomSeed(seed uint64) EvalOption {
+func WithRandomSeed(seed uint64) EvalOption {
 	return evalOption(func(e *Evaluator) { e.seed = seed })
 }
 
 // Random returns the next random number of the evaluation, at least 0 and
-// less than 1. See [RandomSeed].
+// less than 1. See [WithRandomSeed].
 func (c *Call) Random() float64 {
 	h := mix(c.e.seed)
 	for i := range len(c.at.Sheet) {

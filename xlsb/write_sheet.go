@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/markup"
@@ -479,7 +479,7 @@ func (w *cellWriter) cell(row int, x xmlCell) error {
 		e.loss.Add("xlsb.formula", diag.Omitted, diag.Location{Sheet: w.sheet, Cell: ref},
 			"a formula is not written, and its cell keeps the value: "+err)
 	}
-	encode := func(text string, use calc.TokenUse) ([]byte, []byte, bool) {
+	encode := func(text string, use tokens.Use) ([]byte, []byte, bool) {
 		rgce, extra, err := e.tokens(unescape(text), use, row, x.col)
 		if err != nil {
 			fail(err.Error())
@@ -500,25 +500,25 @@ func (w *cellWriter) cell(row int, x xmlCell) error {
 			if area, ok := parseRFX(attr(f, "ref")); ok && text != "" && g == nil {
 				g = &sharedGroup{row: row, col: x.col, ref: area}
 				w.shared[si] = g
-				if tokens, more, ok := encode(text, calc.SharedTokens); ok {
+				if rpn, more, ok := encode(text, tokens.SharedUse); ok {
 					var b body
 					b.rfx(area)
-					b.parsed(tokens, more)
+					b.parsed(rpn, more)
 					after = &Record{rtShrFmla, b}
 					g.written = true
 				}
 			}
 			switch {
 			case g != nil && g.written && g.ref.holds(row, x.col) && (text == "" || after != nil):
-				rgce, extra = calc.AppendTokenExp(calc.TokensXLSB, nil, nil, g.row+1, g.col+1)
+				rgce, extra = tokens.AppendExp(tokens.XLSB, nil, nil, g.row+1, g.col+1)
 			case text != "":
-				rgce, extra, _ = encode(text, calc.CellTokens)
+				rgce, extra, _ = encode(text, tokens.CellUse)
 			default:
 				fail("its shared formula is missing")
 			}
 		case "array":
 			area := arrayRange(f, row, x.col)
-			if tokens, more, ok := encode(text, calc.ArrayTokens); ok {
+			if rpn, more, ok := encode(text, tokens.ArrayUse); ok {
 				var b body
 				b.rfx(area)
 				if always {
@@ -526,10 +526,10 @@ func (w *cellWriter) cell(row int, x xmlCell) error {
 				} else {
 					b.u8(0)
 				}
-				b.parsed(tokens, more)
+				b.parsed(rpn, more)
 				after = &Record{rtArrFmla, b}
 				w.arrays = append(w.arrays, arrayGroup{row, x.col, area})
-				rgce, extra = calc.AppendTokenExp(calc.TokensXLSB, nil, nil, row+1, x.col+1)
+				rgce, extra = tokens.AppendExp(tokens.XLSB, nil, nil, row+1, x.col+1)
 			}
 		case "dataTable":
 			area, ok := parseRFX(attr(f, "ref"))
@@ -552,12 +552,12 @@ func (w *cellWriter) cell(row int, x xmlCell) error {
 			b.u8(flags)
 			table = b
 		default:
-			rgce, extra, _ = encode(text, calc.CellTokens)
+			rgce, extra, _ = encode(text, tokens.CellUse)
 		}
 	} else {
 		for _, a := range w.arrays {
 			if a.ref.holds(row, x.col) {
-				rgce, extra = calc.AppendTokenExp(calc.TokensXLSB, nil, nil, a.row+1, a.col+1)
+				rgce, extra = tokens.AppendExp(tokens.XLSB, nil, nil, a.row+1, a.col+1)
 			}
 		}
 	}
@@ -638,7 +638,7 @@ func (w *cellWriter) filler(row, col int) {
 		if !a.ref.holds(row, col) {
 			continue
 		}
-		rgce, extra := calc.AppendTokenExp(calc.TokensXLSB, nil, nil, a.row+1, a.col+1)
+		rgce, extra := tokens.AppendExp(tokens.XLSB, nil, nil, a.row+1, a.col+1)
 		// An empty string still to be calculated: it reads back as no value.
 		b.wide("")
 		b.u16(2)

@@ -108,7 +108,7 @@ type config struct {
 	lim        Limits
 	strict     bool
 	includes   Includes
-	functions  []calc.Function
+	functions  *calc.Registry
 	delimiters Delimiters
 	clock      func() time.Time
 	seed       uint64
@@ -128,11 +128,11 @@ func Strict() Option { return option(func(c *config) { c.strict = true }) }
 // reads nothing and is reported.
 func WithIncludes(i Includes) Option { return option(func(c *config) { c.includes = i }) }
 
-// WithFunctions adds functions that expressions can call, beside those of
-// package calc. A function of the same name as a built-in one replaces it.
-func WithFunctions(f ...calc.Function) Option {
-	return option(func(c *config) { c.functions = append(c.functions, f...) })
-}
+// WithFunctions lets expressions call the functions of r, which holds those
+// of package calc and the ones registered with it. No function may be added to
+// r while the template is in use. The default, and a nil r, is the functions of
+// package calc.
+func WithFunctions(r *calc.Registry) Option { return option(func(c *config) { c.functions = r }) }
 
 // WithDelimiters changes the delimiters. None may be empty, and no opening one
 // may begin another.
@@ -142,8 +142,8 @@ func WithDelimiters(d Delimiters) Option { return option(func(c *config) { c.del
 // template that calls them renders differently from one day to another.
 func WithClock(now func() time.Time) Option { return option(func(c *config) { c.clock = now }) }
 
-// WithSeed chooses the numbers RAND and its relatives give. The default is 0.
-func WithSeed(seed uint64) Option { return option(func(c *config) { c.seed = seed }) }
+// WithRandomSeed chooses the numbers RAND and its relatives give. The default is 0.
+func WithRandomSeed(seed uint64) Option { return option(func(c *config) { c.seed = seed }) }
 
 // WithOutputFormat saves in another format of the template's family than the
 // template's own, such as [format.DOCX] for a DOTX template.

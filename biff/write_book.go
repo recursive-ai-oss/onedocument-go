@@ -7,6 +7,7 @@ import (
 	"unicode/utf16"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/cfbio"
 	"recursiveai.org/go/onedocument/markup"
@@ -424,7 +425,7 @@ func (e *exporter) xtiIndex(x xti) int {
 	return len(e.xtis) - 1
 }
 
-// IndexOfSheet implements [calc.TokenIndex].
+// IndexOfSheet implements [tokens.Index].
 func (e *exporter) IndexOfSheet(s calc.SheetSpec) (int, bool) {
 	if s.Path != "" {
 		return 0, false
@@ -456,7 +457,7 @@ func (e *exporter) IndexOfSheet(s calc.SheetSpec) (int, bool) {
 // IndexOfDeletedSheet numbers the references into sheets that are gone.
 func (e *exporter) IndexOfDeletedSheet() (int, bool) { return e.xtiIndex(xti{0, -1, -1}), true }
 
-// IndexOfName implements [calc.TokenIndex].
+// IndexOfName implements [tokens.Index].
 func (e *exporter) IndexOfName(sheet calc.SheetSpec, name string) (int, bool) {
 	if sheet.Book != "" || sheet.Path != "" || sheet.Last != "" {
 		return 0, false
@@ -493,7 +494,7 @@ func (e *exporter) IndexOfName(sheet calc.SheetSpec, name string) (int, bool) {
 	return len(e.names), true
 }
 
-// IndexOfExternName implements [calc.TokenIndex].
+// IndexOfExternName implements [tokens.Index].
 func (e *exporter) IndexOfExternName(sheet calc.SheetSpec, name string) (int, int, bool) {
 	if sheet.IsZero() {
 		return e.addIn(name)
@@ -526,16 +527,16 @@ func (e *exporter) addIn(name string) (int, int, bool) {
 }
 
 // tokens encodes the text of a formula stored at row and col, both from 0.
-func (e *exporter) tokens(text string, use calc.TokenUse, row, col int) (rgce, extra []byte, err error) {
-	e.at, e.naming = [2]int{row, col}, use == calc.NameTokens
-	f, err := calc.Parse(text, calc.MaxLength(e.lim.MaxFormulaLength), calc.MaxDepth(e.lim.MaxFormulaDepth))
+func (e *exporter) tokens(text string, use tokens.Use, row, col int) (rgce, extra []byte, err error) {
+	e.at, e.naming = [2]int{row, col}, use == tokens.NameUse
+	f, err := calc.Parse(text, calc.WithMaxLength(e.lim.MaxFormulaLength), calc.WithMaxDepth(e.lim.MaxFormulaDepth))
 	if err != nil {
 		return nil, nil, err
 	}
-	rgce, extra, err = calc.EncodeTokens(f.Root, calc.TokenContext{Format: calc.TokensBIFF8, Use: use,
+	rgce, extra, err = tokens.Encode(f.Root, tokens.Context{Format: tokens.BIFF8, Use: use,
 		Origin: calc.Cell{Row: row + 1, Col: col + 1}, Index: e})
 	if err == nil && len(rgce) > 0xFFFF {
-		err = calc.ErrTokens
+		err = tokens.ErrTokens
 	}
 	return rgce, extra, err
 }
@@ -825,7 +826,7 @@ func (e *exporter) stream() ([]byte, error) {
 			continue
 		}
 		e.current = n.sheet
-		rgce, extra, err := e.tokens(n.text, calc.NameTokens, 0, 0)
+		rgce, extra, err := e.tokens(n.text, tokens.NameUse, 0, 0)
 		n = &e.names[i]
 		if err != nil {
 			e.lose("xls.formula", "", "", "the defined name "+n.name+" is written as #NAME?: "+err.Error())
@@ -1069,7 +1070,7 @@ func (e *exporter) cache(r *records, book int) {
 func errorCode(text string) byte {
 	if f, err := calc.Parse(text); err == nil {
 		if lit, ok := f.Root.(*calc.ErrorLit); ok {
-			code, _ := calc.TokenErrorCode(lit.Code)
+			code, _ := tokens.ErrorByte(lit.Code)
 			return code
 		}
 	}

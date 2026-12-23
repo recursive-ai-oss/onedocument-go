@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
@@ -145,7 +146,7 @@ func (sb *sheetBuilder) endFeature() {
 		if options&(1<<7) != 0 {
 			rgce := f.take(f.u16())
 			c.array = options&(1<<8) != 0
-			text, err := b.text(rgce, nil, calc.CellTokens, calc.Cell{Row: t.at.r2 + 1, Col: t.at.c1 + i + 1})
+			text, err := b.text(rgce, nil, tokens.CellUse, calc.Cell{Row: t.at.r2 + 1, Col: t.at.c1 + i + 1})
 			if err != nil {
 				bad()
 				return

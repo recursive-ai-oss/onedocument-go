@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/opc"
@@ -359,7 +360,7 @@ func (s *sheetReader) endRow() {
 }
 
 func errorText(b byte) string {
-	if e, ok := calc.ErrorFromToken(b); ok {
+	if e, ok := tokens.ErrorOf(b); ok {
 		return e.String()
 	}
 	return "#VALUE!"
@@ -464,7 +465,7 @@ func (s *sheetReader) cellFormula(c *pendingCell, flags int, rgce, extra []byte)
 		c.fAttrs = []string{"ca", "1"}
 	}
 	at := calc.Cell{Row: s.row + 1, Col: c.col + 1}
-	if row, col, ok := calc.TokenExp(calc.TokensXLSB, rgce, extra); ok {
+	if row, col, ok := tokens.ParseExp(tokens.XLSB, rgce, extra); ok {
 		anchor := calc.Cell{Row: row, Col: col}
 		if g, ok := s.groups[anchor]; ok {
 			// The other cells of an array formula hold only values.
@@ -481,7 +482,7 @@ func (s *sheetReader) cellFormula(c *pendingCell, flags int, rgce, extra []byte)
 		s.unreadable(c.col, "a cell of a shared formula has no first cell")
 		return
 	}
-	text, err := s.im.formula(rgce, extra, calc.CellTokens, at)
+	text, err := s.im.formula(rgce, extra, tokens.CellUse, at)
 	if err != nil {
 		s.unreadable(c.col, err.Error())
 		return
@@ -508,9 +509,9 @@ func (s *sheetReader) groupFormula(typ int, f *fields) {
 	rgce := f.take(f.u32())
 	extra := f.take(f.u32())
 	at := calc.Cell{Row: s.row + 1, Col: s.cell.col + 1}
-	use := calc.SharedTokens
+	use := tokens.SharedUse
 	if typ == rtArrFmla {
-		use = calc.ArrayTokens
+		use = tokens.ArrayUse
 	}
 	text, err := s.im.formula(rgce, extra, use, at)
 	if err != nil || f.bad || !r.valid() || len(text) > s.im.lim.MaxFormulaLength {
@@ -799,7 +800,7 @@ func (s *sheetReader) validation(f *fields) bool {
 		if f.bad || len(rgce) == 0 {
 			continue
 		}
-		text, err := s.im.formula(rgce, extra, calc.RuleTokens, first)
+		text, err := s.im.formula(rgce, extra, tokens.RuleUse, first)
 		if err != nil {
 			s.im.defect("xlsb.formula-unreadable", s.part, "a validation formula cannot be read: "+err.Error())
 			continue

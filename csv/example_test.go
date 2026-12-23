@@ -46,8 +46,8 @@ func ExampleWriter() {
 	// -1.5
 }
 
-func ExampleReadWorkbook() {
-	wb, _, err := csv.ReadWorkbook(strings.NewReader("qty,when\n3,2020-01-02\n"))
+func ExampleReadBytes() {
+	wb, _, err := csv.ReadBytes([]byte("qty,when\n3,2020-01-02\n"))
 	if err != nil {
 		fmt.Println(err)
 		return

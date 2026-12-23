@@ -7,8 +7,8 @@ import (
 	"recursiveai.org/go/onedocument/markdown/mddoc"
 )
 
-func ExampleRead() {
-	file, err := mddoc.Read([]byte("Some *text*."))
+func ExampleParse() {
+	file, err := mddoc.Parse([]byte("Some *text*."))
 	if err != nil {
 		panic(err)
 	}

@@ -8,6 +8,7 @@ import (
 	"unicode/utf16"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/spreadsheet"
@@ -119,7 +120,7 @@ func (b *book) cellFormula(w *xmlWriter, s *sheet, c *cell) error {
 	rgce := c.formula.rgce
 	origin := calc.Cell{Row: c.row + 1, Col: c.col + 1}
 	if len(rgce) == 0 || rgce[0] != 0x01 && rgce[0] != 0x02 {
-		text, err := b.text(rgce, c.formula.extra, calc.CellTokens, origin)
+		text, err := b.text(rgce, c.formula.extra, tokens.CellUse, origin)
 		if err != nil || text == "" {
 			return err
 		}
@@ -149,7 +150,7 @@ func (b *book) cellFormula(w *xmlWriter, s *sheet, c *cell) error {
 		if g.failed {
 			return nil
 		}
-		text, err := b.text(g.rgce, g.extra, calc.SharedTokens, origin)
+		text, err := b.text(g.rgce, g.extra, tokens.SharedUse, origin)
 		if err != nil || text == "" {
 			g.failed = true
 			return err
@@ -163,7 +164,7 @@ func (b *book) cellFormula(w *xmlWriter, s *sheet, c *cell) error {
 			}
 			return nil
 		}
-		text, err := b.text(g.rgce, g.extra, calc.ArrayTokens, origin)
+		text, err := b.text(g.rgce, g.extra, tokens.ArrayUse, origin)
 		if err != nil || text == "" {
 			return err
 		}
@@ -191,7 +192,7 @@ func (b *book) cellFormula(w *xmlWriter, s *sheet, c *cell) error {
 
 // text spells the tokens of a formula held at origin. Tokens that cannot be
 // read give no text and a defect; the error is a limit.
-func (b *book) text(rgce, extra []byte, use calc.TokenUse, origin calc.Cell) (string, error) {
+func (b *book) text(rgce, extra []byte, use tokens.Use, origin calc.Cell) (string, error) {
 	if len(rgce) == 0 {
 		return "", nil
 	}
@@ -201,7 +202,7 @@ func (b *book) text(rgce, extra []byte, use calc.TokenUse, origin calc.Cell) (st
 	}
 	var n calc.Node
 	if err == nil {
-		n, err = calc.DecodeTokens(rgce, extra, calc.TokenContext{Format: calc.TokensBIFF8, Use: use, Origin: origin, Names: b,
+		n, err = tokens.Decode(rgce, extra, tokens.Context{Format: tokens.BIFF8, Use: use, Origin: origin, Names: b,
 			MaxDepth: b.lim.Recursion(0)})
 	}
 	if err != nil {
@@ -423,7 +424,7 @@ func (b *book) readCRN(f *fields) error {
 }
 
 func errorText(code byte) string {
-	if e, ok := calc.ErrorFromToken(code); ok {
+	if e, ok := tokens.ErrorOf(code); ok {
 		return e.String()
 	}
 	return "#VALUE!"

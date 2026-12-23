@@ -1,4 +1,4 @@
-package calc
+package tokens
 
 import (
 	"encoding/binary"
@@ -6,6 +6,9 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf16"
+
+	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/internal/funcnames"
 )
 
 // The classes of an operand ([MS-XLSB] 2.5.98.36), as added to the token.
@@ -18,18 +21,18 @@ const (
 const maxTokenBytes = 1 << 16
 
 type tokenEncoder struct {
-	cx          TokenContext
+	cx          Context
 	code, extra []byte
 	bound       []string
 	volatile    bool
 	depth       int
 }
 
-// EncodeTokens writes a formula as tokens (rgce) and the data that follows
+// Encode writes a formula as tokens (rgce) and the data that follows
 // them (rgcb). A formula naming a sheet, table or column that cx.Index does
 // not know, or using what tokens cannot say, gives an error matching
 // [ErrTokens].
-func EncodeTokens(n Node, cx TokenContext) (rgce, extra []byte, err error) {
+func Encode(n calc.Node, cx Context) (rgce, extra []byte, err error) {
 	if cx.Index == nil {
 		return nil, nil, tokenError("no index to number names with")
 	}
@@ -37,13 +40,13 @@ func EncodeTokens(n Node, cx TokenContext) (rgce, extra []byte, err error) {
 	e.cx.Origin.Row, e.cx.Origin.Col = max(cx.Origin.Row, 1), max(cx.Origin.Col, 1)
 	// The result of a formula is one value, of an array formula too.
 	at := valueOperand
-	if cx.Use == NameTokens {
+	if cx.Use == NameUse {
 		at = operandClass{ref: classRef, val: classRef}
 	}
 	if err := e.node(n, at); err != nil {
 		return nil, nil, err
 	}
-	if e.volatile && cx.Use != NameTokens {
+	if e.volatile && cx.Use != NameUse {
 		e.code = append([]byte{ptgAttr, attrSemi, 0, 0}, e.code...)
 	}
 	if len(e.code) >= maxTokenBytes {
@@ -52,7 +55,7 @@ func EncodeTokens(n Node, cx TokenContext) (rgce, extra []byte, err error) {
 	return e.code, e.extra, nil
 }
 
-func (e *tokenEncoder) biff8() bool { return e.cx.Format == TokensBIFF8 }
+func (e *tokenEncoder) biff8() bool { return e.cx.Format == BIFF8 }
 
 func (e *tokenEncoder) emit(b ...byte) { e.code = append(e.code, b...) }
 
@@ -93,13 +96,13 @@ func (e *tokenEncoder) str(b []byte, s string, short bool) ([]byte, error) {
 	return appendChars(b, u), nil
 }
 
-func (e *tokenEncoder) node(n Node, at operandClass) error {
+func (e *tokenEncoder) node(n calc.Node, at operandClass) error {
 	if e.depth++; e.depth > maxTokenDepth {
 		return tokenError("the formula is nested too deeply")
 	}
 	defer func() { e.depth-- }()
 	switch n := n.(type) {
-	case *NumberLit:
+	case *calc.NumberLit:
 		if v := n.Value; v >= 0 && v <= 0xFFFF && v == math.Trunc(v) && !math.Signbit(v) {
 			e.emit(ptgInt)
 			e.u16(int(v))
@@ -110,14 +113,14 @@ func (e *tokenEncoder) node(n Node, at operandClass) error {
 			e.emit(ptgNum)
 			e.code = binary.LittleEndian.AppendUint64(e.code, math.Float64bits(v))
 		}
-	case *TextLit:
+	case *calc.TextLit:
 		e.emit(ptgStr)
 		var err error
 		e.code, err = e.str(e.code, n.Value, true)
 		return err
-	case *BoolLit:
+	case *calc.BoolLit:
 		e.emit(ptgBool, boolByte(n.Value))
-	case *ErrorLit:
+	case *calc.ErrorLit:
 		if n.Cells != nil {
 			// A reference to a sheet that is gone keeps its cells
 			// ([MS-XLS] 2.5.344, itabFirst -1).
@@ -132,7 +135,7 @@ func (e *tokenEncoder) node(n Node, at operandClass) error {
 			return e.ref(n.Cells, at.ref, ixti)
 		}
 		if !n.Sheet.IsZero() {
-			if n.Code != ErrorRef {
+			if n.Code != calc.ErrorRef {
 				return tokenError("an error of a sheet other than #REF!")
 			}
 			ixti, err := e.sheet(n.Sheet)
@@ -144,28 +147,28 @@ func (e *tokenEncoder) node(n Node, at operandClass) error {
 			e.code = append(e.code, make([]byte, e.locSize())...)
 			return nil
 		}
-		b, ok := TokenErrorCode(n.Code)
+		b, ok := ErrorByte(n.Code)
 		if !ok {
 			return tokenError("the error value %s", n.Code)
 		}
 		e.emit(ptgErr, b)
-	case *ArrayLit:
+	case *calc.ArrayLit:
 		return e.array(n, at)
-	case *MissingNode:
+	case *calc.MissingNode:
 		e.emit(ptgMissArg)
-	case *ParenNode:
+	case *calc.ParenNode:
 		if err := e.node(n.X, at); err != nil {
 			return err
 		}
 		e.emit(ptgParen)
-	case *UnaryNode:
+	case *calc.UnaryNode:
 		switch n.Op {
-		case OpImplicit:
-			return e.byName("_xlfn.SINGLE", "SINGLE", []Node{n.X}, at)
-		case OpSpill:
+		case calc.OpImplicit:
+			return e.byName("_xlfn.SINGLE", "SINGLE", []calc.Node{n.X}, at)
+		case calc.OpSpill:
 			// A spill is a reference, and takes the class one would have here:
 			// classed as a value, Excel reads SUM(E2#) as SUM(@E2#).
-			if err := e.byName("_xlfn.ANCHORARRAY", "ANCHORARRAY", []Node{n.X}, at); err != nil {
+			if err := e.byName("_xlfn.ANCHORARRAY", "ANCHORARRAY", []calc.Node{n.X}, at); err != nil {
 				return err
 			}
 			// The call ends in PtgFuncVar: its class, count and number.
@@ -180,13 +183,13 @@ func (e *tokenEncoder) node(n Node, at operandClass) error {
 			return err
 		}
 		e.emit(byte(ptgAdd + t))
-	case *BinaryNode:
+	case *calc.BinaryNode:
 		t := slices.Index(tokenOps[:], n.Op)
 		if t < 0 {
 			return tokenError("unknown operator")
 		}
 		c := at.operator()
-		if n.Op == OpRange || n.Op == OpUnion || n.Op == OpIntersect {
+		if n.Op == calc.OpRange || n.Op == calc.OpUnion || n.Op == calc.OpIntersect {
 			c.ref = classRef
 		}
 		if err := e.node(n.X, c); err != nil {
@@ -196,15 +199,15 @@ func (e *tokenEncoder) node(n Node, at operandClass) error {
 			return err
 		}
 		e.emit(byte(ptgAdd + t))
-	case *RefNode:
+	case *calc.RefNode:
 		return e.ref(n, at.ref, -1)
-	case *NameNode:
+	case *calc.NameNode:
 		return e.name(n, at.ref)
-	case *TableNode:
+	case *calc.TableNode:
 		return e.table(n, at.ref)
-	case *CallNode:
+	case *calc.CallNode:
 		return e.call(n, at)
-	case *InvokeNode:
+	case *calc.InvokeNode:
 		if err := e.node(n.Fn, at.param(kindRef, false)); err != nil {
 			return err
 		}
@@ -222,7 +225,7 @@ func boolByte(b bool) byte {
 	return 0
 }
 
-func (e *tokenEncoder) sheet(s SheetSpec) (int, error) {
+func (e *tokenEncoder) sheet(s calc.SheetSpec) (int, error) {
 	ixti, ok := e.cx.Index.IndexOfSheet(s)
 	if !ok {
 		return 0, tokenError("there is no sheet %q", s.First)
@@ -238,7 +241,7 @@ func (e *tokenEncoder) locSize() int {
 }
 
 // fields returns the stored row and column of a corner.
-func (e *tokenEncoder) fields(c CellRef, offset bool) (row, col int, err error) {
+func (e *tokenEncoder) fields(c calc.CellRef, offset bool) (row, col int, err error) {
 	rows, cols, mask := 1<<20, 1<<14, 0x3FFF
 	if e.biff8() {
 		rows, cols, mask = 1<<16, 1<<8, 0xFF
@@ -271,8 +274,8 @@ func (e *tokenEncoder) row(v int) {
 	}
 }
 
-func (e *tokenEncoder) ref(n *RefNode, class byte, deleted int) error {
-	if n.Trim != TrimNone {
+func (e *tokenEncoder) ref(n *calc.RefNode, class byte, deleted int) error {
+	if n.Trim != calc.TrimNone {
 		return tokenError("a trimmed range")
 	}
 	rows, cols := 1<<20, 1<<14
@@ -281,17 +284,17 @@ func (e *tokenEncoder) ref(n *RefNode, class byte, deleted int) error {
 	}
 	from, to := n.From, n.To
 	switch n.Shape {
-	case RefCell:
+	case calc.RefCell:
 		to = from
-	case RefRows:
+	case calc.RefRows:
 		from.Col, from.AbsCol, to.Col, to.AbsCol = 1, true, cols, true
-	case RefColumns:
+	case calc.RefColumns:
 		from.Row, from.AbsRow, to.Row, to.AbsRow = 1, true, rows, true
 	}
 	offset := e.cx.Use.relative()
 	relative := !from.AbsRow || !from.AbsCol || !to.AbsRow || !to.AbsCol
 	t := byte(ptgRef)
-	if n.Shape != RefCell {
+	if n.Shape != calc.RefCell {
 		t = ptgArea
 	}
 	ixti := deleted
@@ -316,7 +319,7 @@ func (e *tokenEncoder) ref(n *RefNode, class byte, deleted int) error {
 	if err != nil {
 		return err
 	}
-	if n.Shape == RefCell {
+	if n.Shape == calc.RefCell {
 		e.row(r1)
 		e.u16(c1)
 		return nil
@@ -336,7 +339,7 @@ func (e *tokenEncoder) isBound(name string) bool {
 	return slices.ContainsFunc(e.bound, func(s string) bool { return strings.EqualFold(s, name) })
 }
 
-func (e *tokenEncoder) name(n *NameNode, class byte) error {
+func (e *tokenEncoder) name(n *calc.NameNode, class byte) error {
 	name := n.Name
 	switch {
 	case n.Optional:
@@ -365,12 +368,12 @@ func (e *tokenEncoder) name(n *NameNode, class byte) error {
 	// A table named on its own is its data rows.
 	if n.Sheet.IsZero() && !e.biff8() {
 		if _, _, ok := e.cx.Index.IndexOfTable(n.Name); ok {
-			return e.table(&TableNode{Table: n.Name}, class)
+			return e.table(&calc.TableNode{Table: n.Name}, class)
 		}
 	}
 	// A function named without a call is the function passed as a value, which
 	// a file holds, like a newer function, as a hidden name: _xleta.SUM.
-	if upper := strings.ToUpper(n.Name); n.Sheet.IsZero() && name == n.Name && isExcelName(upper) {
+	if upper := strings.ToUpper(n.Name); n.Sheet.IsZero() && name == n.Name && funcnames.Known(upper) {
 		if i, ok := e.cx.Index.IndexOfName(n.Sheet, "_xleta."+upper); ok {
 			e.emit(ptgName + classValue)
 			e.u32(i)
@@ -380,7 +383,7 @@ func (e *tokenEncoder) name(n *NameNode, class byte) error {
 	return tokenError("there is no name %q", n.Name)
 }
 
-func (e *tokenEncoder) table(n *TableNode, class byte) error {
+func (e *tokenEncoder) table(n *calc.TableNode, class byte) error {
 	if x, ok := e.cx.Index.(tableReferences); ok && e.biff8() && n.Sheet.IsZero() {
 		if ref, ok := x.TableReference(n); ok {
 			return e.ref(ref, class, -1)
@@ -394,19 +397,19 @@ func (e *tokenEncoder) table(n *TableNode, class byte) error {
 		return tokenError("there is no table %q", n.Table)
 	}
 	var rows, use, first, last int
-	if n.Items&TableAll != 0 {
+	if n.Items&calc.TableAll != 0 {
 		rows = tableAllRows
 	} else {
-		if n.Items&TableHeaders != 0 {
+		if n.Items&calc.TableHeaders != 0 {
 			rows |= tableHeadRow
 		}
-		if n.Items&TableTotals != 0 {
+		if n.Items&calc.TableTotals != 0 {
 			rows |= tableSumRow
 		}
-		if n.Items&TableThisRow != 0 {
+		if n.Items&calc.TableThisRow != 0 {
 			rows |= tableThisRow
 		}
-		if n.Items&TableData != 0 && rows != 0 {
+		if n.Items&calc.TableData != 0 && rows != 0 {
 			rows |= 0x04
 		}
 	}
@@ -446,9 +449,9 @@ func (e *tokenEncoder) table(n *TableNode, class byte) error {
 	return nil
 }
 
-func (e *tokenEncoder) call(n *CallNode, at operandClass) error {
+func (e *tokenEncoder) call(n *calc.CallNode, at operandClass) error {
 	upper := strings.ToUpper(n.Name)
-	prefix := StoragePrefix(upper)
+	prefix := calc.StoragePrefix(upper)
 	f := ftabByName[upper]
 	if f != nil && (prefix != "" || e.isBound(n.Name)) {
 		f = nil
@@ -465,10 +468,10 @@ func (e *tokenEncoder) call(n *CallNode, at operandClass) error {
 	}
 	// Binary formats also call by a future name the functions that the file's
 	// text writes plainly but that no number was given to.
-	if f == nil && prefix == "" && ftabByName[upper] == nil && isExcelName(upper) {
+	if f == nil && prefix == "" && ftabByName[upper] == nil && funcnames.Known(upper) {
 		prefix = "_xlfn."
 	}
-	if b := builtins[upper]; b != nil && (b.Volatile || markedVolatile[upper]) && !e.isBound(n.Name) {
+	if b, ok := builtins.Lookup(upper); ok && (b.Volatile || markedVolatile[upper]) && !e.isBound(n.Name) {
 		e.volatile = true
 	}
 	if f == nil {
@@ -486,14 +489,14 @@ func (e *tokenEncoder) call(n *CallNode, at operandClass) error {
 		return tokenError("%s with %d arguments", upper, len(n.Args))
 	}
 	arg := func(i int) operandClass {
-		return at.param(parameterKind(upper, f, i), e.cx.Use == ArrayTokens)
+		return at.param(parameterKind(upper, f, i), e.cx.Use == ArrayUse)
 	}
 	class := at.val
 	if at.ref == classRef && referenceFunctions[upper] {
 		class = classRef
 	}
 	if addIn {
-		sheet, i, ok := e.cx.Index.IndexOfExternName(SheetSpec{}, upper)
+		sheet, i, ok := e.cx.Index.IndexOfExternName(calc.SheetSpec{}, upper)
 		if !ok {
 			return tokenError("there is no add-in function %q", upper)
 		}
@@ -541,7 +544,7 @@ func (e *tokenEncoder) function(f *tokenFunc, n int, class byte) {
 }
 
 // sub encodes a node on its own, to measure it before it is placed.
-func (e *tokenEncoder) sub(n Node, at operandClass) ([]byte, error) {
+func (e *tokenEncoder) sub(n calc.Node, at operandClass) ([]byte, error) {
 	keep := e.code
 	e.code = nil
 	err := e.node(n, at)
@@ -555,7 +558,7 @@ func (e *tokenEncoder) sub(n Node, at operandClass) ([]byte, error) {
 
 // ifCall writes IF with the jumps that let a reader skip the branch not taken
 // ([MS-XLSB] 2.5.98.88, if-expression).
-func (e *tokenEncoder) ifCall(f *tokenFunc, args []Node, class byte, arg func(int) operandClass) error {
+func (e *tokenEncoder) ifCall(f *tokenFunc, args []calc.Node, class byte, arg func(int) operandClass) error {
 	var parts [3][]byte
 	for i, a := range args {
 		b, err := e.sub(a, arg(i))
@@ -585,7 +588,7 @@ func (e *tokenEncoder) ifCall(f *tokenFunc, args []Node, class byte, arg func(in
 	return nil
 }
 
-func (e *tokenEncoder) chooseCall(f *tokenFunc, args []Node, class byte, arg func(int) operandClass) error {
+func (e *tokenEncoder) chooseCall(f *tokenFunc, args []calc.Node, class byte, arg func(int) operandClass) error {
 	parts := make([][]byte, len(args))
 	total := 0
 	for i, a := range args {
@@ -626,7 +629,7 @@ func (e *tokenEncoder) chooseCall(f *tokenFunc, args []Node, class byte, arg fun
 // ifErrorCall writes IFERROR with the jumps over the second value
 // ([MS-XLSB] 2.5.98.37, PtgAttrIfError). The function token that ends the
 // expression is three bytes.
-func (e *tokenEncoder) ifErrorCall(f *tokenFunc, args []Node, class byte, arg func(int) operandClass) error {
+func (e *tokenEncoder) ifErrorCall(f *tokenFunc, args []calc.Node, class byte, arg func(int) operandClass) error {
 	if err := e.node(args[0], arg(0)); err != nil {
 		return err
 	}
@@ -645,8 +648,8 @@ func (e *tokenEncoder) ifErrorCall(f *tokenFunc, args []Node, class byte, arg fu
 
 // byName writes a call of something that has a name and no token. function
 // is the built-in function it is, if it is one.
-func (e *tokenEncoder) byName(name, function string, args []Node, at operandClass) error {
-	i, ok := e.cx.Index.IndexOfName(SheetSpec{}, name)
+func (e *tokenEncoder) byName(name, function string, args []calc.Node, at operandClass) error {
+	i, ok := e.cx.Index.IndexOfName(calc.SheetSpec{}, name)
 	if !ok {
 		return tokenError("there is no function %q", name)
 	}
@@ -655,7 +658,7 @@ func (e *tokenEncoder) byName(name, function string, args []Node, at operandClas
 	return e.userCall(function, args, at)
 }
 
-func (e *tokenEncoder) userCall(function string, args []Node, at operandClass) error {
+func (e *tokenEncoder) userCall(function string, args []calc.Node, at operandClass) error {
 	if len(args) >= 255 {
 		return tokenError("too many arguments")
 	}
@@ -664,7 +667,7 @@ func (e *tokenEncoder) userCall(function string, args []Node, at operandClass) e
 		if function != "" {
 			kind = parameterKind(function, ftabByName[function], i)
 		}
-		if err := e.node(a, at.param(kind, e.cx.Use == ArrayTokens)); err != nil {
+		if err := e.node(a, at.param(kind, e.cx.Use == ArrayUse)); err != nil {
 			return err
 		}
 	}
@@ -674,23 +677,23 @@ func (e *tokenEncoder) userCall(function string, args []Node, at operandClass) e
 }
 
 // scope writes LET or LAMBDA, whose names are hidden names of the file.
-func (e *tokenEncoder) scope(function string, args []Node, at operandClass) error {
+func (e *tokenEncoder) scope(function string, args []calc.Node, at operandClass) error {
 	mark := len(e.bound)
 	defer func() { e.bound = e.bound[:mark] }()
-	i, ok := e.cx.Index.IndexOfName(SheetSpec{}, StoragePrefix(function)+function)
+	i, ok := e.cx.Index.IndexOfName(calc.SheetSpec{}, calc.StoragePrefix(function)+function)
 	if !ok || len(args) >= 255 {
 		return tokenError("%s cannot be written", function)
 	}
 	e.emit(ptgName + classRef)
 	e.u32(i)
 	for i, a := range args {
-		name, isName := a.(*NameNode)
+		name, isName := a.(*calc.NameNode)
 		if isName && i < len(args)-1 && (function == "LAMBDA" || i%2 == 0) {
 			word := "_xlpm." + name.Name
 			if name.Optional {
 				word = "_xlop." + name.Name
 			}
-			j, ok := e.cx.Index.IndexOfName(SheetSpec{}, word)
+			j, ok := e.cx.Index.IndexOfName(calc.SheetSpec{}, word)
 			if !ok {
 				return tokenError("%s cannot be written", function)
 			}
@@ -701,12 +704,12 @@ func (e *tokenEncoder) scope(function string, args []Node, at operandClass) erro
 			}
 			continue
 		}
-		if err := e.node(a, at.param(kindRef, e.cx.Use == ArrayTokens)); err != nil {
+		if err := e.node(a, at.param(kindRef, e.cx.Use == ArrayUse)); err != nil {
 			return err
 		}
 		// A LET name is visible after its value.
 		if function == "LET" && i%2 == 1 {
-			if name, ok := args[i-1].(*NameNode); ok {
+			if name, ok := args[i-1].(*calc.NameNode); ok {
 				e.bound = append(e.bound, name.Name)
 			}
 		}
@@ -716,7 +719,7 @@ func (e *tokenEncoder) scope(function string, args []Node, at operandClass) erro
 	return nil
 }
 
-func (e *tokenEncoder) array(a *ArrayLit, at operandClass) error {
+func (e *tokenEncoder) array(a *calc.ArrayLit, at operandClass) error {
 	if a.Rows <= 0 || a.Cols <= 0 || len(a.Elems) != a.Rows*a.Cols || e.biff8() && (a.Cols > 256 || a.Rows > 1<<16) {
 		return tokenError("an array constant of the wrong shape")
 	}
@@ -736,17 +739,17 @@ func (e *tokenEncoder) array(a *ArrayLit, at operandClass) error {
 	}
 	for _, v := range a.Elems {
 		sign := 1.0
-		if u, ok := v.(*UnaryNode); ok && u.Op == OpNegate {
+		if u, ok := v.(*calc.UnaryNode); ok && u.Op == calc.OpNegate {
 			v, sign = u.X, -1
 		}
 		switch v := v.(type) {
-		case *NumberLit:
+		case *calc.NumberLit:
 			kind := byte(0)
 			if e.biff8() {
 				kind = 1
 			}
 			e.extra = binary.LittleEndian.AppendUint64(append(e.extra, kind), math.Float64bits(sign*v.Value))
-		case *TextLit:
+		case *calc.TextLit:
 			kind := byte(1)
 			if e.biff8() {
 				kind = 2
@@ -755,14 +758,14 @@ func (e *tokenEncoder) array(a *ArrayLit, at operandClass) error {
 			if e.extra, err = e.str(append(e.extra, kind), v.Value, false); err != nil {
 				return err
 			}
-		case *BoolLit:
+		case *calc.BoolLit:
 			if e.biff8() {
 				e.extra = append(e.extra, 4, boolByte(v.Value), 0, 0, 0, 0, 0, 0, 0)
 			} else {
 				e.extra = append(e.extra, 2, boolByte(v.Value))
 			}
-		case *ErrorLit:
-			b, ok := TokenErrorCode(v.Code)
+		case *calc.ErrorLit:
+			b, ok := ErrorByte(v.Code)
 			if !ok {
 				return tokenError("the error value %s", v.Code)
 			}

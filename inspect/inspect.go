@@ -17,6 +17,7 @@
 package inspect
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -25,6 +26,7 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/internal/scrub"
+	"recursiveai.org/go/onedocument/internal/stop"
 )
 
 // ErrNotVerified is returned by [Sanitize] when the written file still shows
@@ -51,10 +53,21 @@ type Converter interface {
 
 type config struct {
 	lim      diag.Limits
+	stop     *stop.Check // of work under a context
 	conv     Converter
 	only     []Category
 	all      bool
 	excluded []Category
+}
+
+// ContextConverter is a Converter that can be told to stop: the Context forms
+// of [Inspect] and [Sanitize] hand it their context. A Converter without it
+// runs to its end before they look at the context again.
+type ContextConverter interface {
+	Converter
+	// ConvertContext is Convert that ends with the error of ctx once ctx is
+	// done.
+	ConvertContext(ctx context.Context, data []byte, f format.Format, lim diag.Limits) ([]byte, *diag.LossReport, error)
 }
 
 // Option configures [Inspect] and [Sanitize].
@@ -105,9 +118,23 @@ func (c *config) selected(cat Category) bool {
 }
 
 // input returns data as a package, converting it when a converter is set.
-func (c *config) input(data []byte) (pkg []byte, from format.Format, converted bool, losses *diag.LossReport, err error) {
+// open reads a package to be examined under the context of c.
+func (c *config) open(pkg []byte) (*scrub.Doc, error) {
+	d, err := scrub.Open(pkg, c.lim)
+	if err != nil {
+		return nil, err
+	}
+	d.Stop = c.stop
+	return d, nil
+}
+
+func (c *config) input(ctx context.Context, data []byte) (pkg []byte, from format.Format, converted bool, losses *diag.LossReport, err error) {
 	var convert scrub.Convert
-	if c.conv != nil {
+	if with, ok := c.conv.(ContextConverter); ok {
+		convert = func(data []byte, f format.Format, lim diag.Limits) ([]byte, *diag.LossReport, error) {
+			return with.ConvertContext(ctx, data, f, lim)
+		}
+	} else if c.conv != nil {
 		convert = c.conv.Convert
 	}
 	return scrub.Input(data, c.lim, convert)
@@ -128,12 +155,29 @@ type Inspection struct {
 // Inspect reports the hidden and personal content of a file. It changes
 // nothing.
 func Inspect(data []byte, opts ...Option) (*Inspection, error) {
+	return InspectContext(context.Background(), data, opts...)
+}
+
+// InspectContext is [Inspect] that ends with the error of ctx once ctx is done.
+func InspectContext(ctx context.Context, data []byte, opts ...Option) (*Inspection, error) {
 	c := newConfig(opts)
-	pkg, from, converted, losses, err := c.input(data)
+	c.stop = stop.New(ctx)
+	if err := c.stop.Err(); err != nil {
+		return nil, err
+	}
+	found, err := c.inspect(ctx, data)
+	if e := c.stop.Err(); e != nil {
+		return nil, e
+	}
+	return found, err
+}
+
+func (c *config) inspect(ctx context.Context, data []byte) (*Inspection, error) {
+	pkg, from, converted, losses, err := c.input(ctx, data)
 	if err != nil {
 		return nil, err
 	}
-	d, err := scrub.Open(pkg, c.lim)
+	d, err := c.open(pkg)
 	if err != nil {
 		return nil, err
 	}
@@ -146,11 +190,16 @@ func Inspect(data []byte, opts ...Option) (*Inspection, error) {
 
 // InspectFile is [Inspect] on the file at path.
 func InspectFile(path string, opts ...Option) (*Inspection, error) {
+	return InspectFileContext(context.Background(), path, opts...)
+}
+
+// InspectFileContext is [InspectFile] under a context, as [InspectContext].
+func InspectFileContext(ctx context.Context, path string, opts ...Option) (*Inspection, error) {
 	data, err := readFile(path, opts)
 	if err != nil {
 		return nil, err
 	}
-	return Inspect(data, opts...)
+	return InspectContext(ctx, data, opts...)
 }
 
 func readFile(path string, opts []Option) ([]byte, error) {
@@ -168,11 +217,17 @@ func readFile(path string, opts []Option) ([]byte, error) {
 // SanitizeFile is [Sanitize] from the file at src to the file at dst, which is
 // replaced in one step and only when sanitising succeeds.
 func SanitizeFile(src, dst string, opts ...Option) (*Report, error) {
+	return SanitizeFileContext(context.Background(), src, dst, opts...)
+}
+
+// SanitizeFileContext is [SanitizeFile] under a context, as [SanitizeContext].
+// Once ctx is done, dst is left as it was.
+func SanitizeFileContext(ctx context.Context, src, dst string, opts ...Option) (*Report, error) {
 	data, err := readFile(src, opts)
 	if err != nil {
 		return nil, err
 	}
-	out, report, err := Sanitize(data, opts...)
+	out, report, err := SanitizeContext(ctx, data, opts...)
 	if err != nil {
 		return report, err
 	}

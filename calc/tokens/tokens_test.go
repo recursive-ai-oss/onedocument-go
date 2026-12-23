@@ -1,4 +1,4 @@
-package calc_test
+package tokens_test
 
 import (
 	"errors"
@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 )
 
 type tokenBook struct{ names []string }
@@ -56,24 +57,24 @@ var tokenFormulas = []string{
 }
 
 func TestTokensRoundTrip(t *testing.T) {
-	for _, format := range []calc.TokenFormat{calc.TokensXLSB, calc.TokensBIFF8} {
-		for _, use := range []calc.TokenUse{calc.CellTokens, calc.SharedTokens, calc.ArrayTokens} {
+	for _, format := range []tokens.Format{tokens.XLSB, tokens.BIFF8} {
+		for _, use := range []tokens.Use{tokens.CellUse, tokens.SharedUse, tokens.ArrayUse} {
 			for _, text := range tokenFormulas {
-				if format == calc.TokensBIFF8 && strings.Contains(text, "Stock") {
+				if format == tokens.BIFF8 && strings.Contains(text, "Stock") {
 					continue // BIFF8 has no token for structured references
 				}
 				book := &tokenBook{}
-				cx := calc.TokenContext{Format: format, Use: use, Origin: calc.Cell{Row: 5, Col: 4}, Names: book, Index: book}
+				cx := tokens.Context{Format: format, Use: use, Origin: calc.Cell{Row: 5, Col: 4}, Names: book, Index: book}
 				f, err := calc.Parse(text)
 				if err != nil {
 					t.Fatalf("%s: %v", text, err)
 				}
-				rgce, extra, err := calc.EncodeTokens(f.Root, cx)
+				rgce, extra, err := tokens.Encode(f.Root, cx)
 				if err != nil {
 					t.Errorf("format %d use %d %s: %v", format, use, text, err)
 					continue
 				}
-				n, err := calc.DecodeTokens(rgce, extra, cx)
+				n, err := tokens.Decode(rgce, extra, cx)
 				if err != nil {
 					t.Errorf("format %d use %d %s: %v", format, use, text, err)
 					continue
@@ -97,7 +98,7 @@ func TestTokensReportWhatTheyCannotSay(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, _, err := calc.EncodeTokens(f.Root, calc.TokenContext{Index: book}); !errors.Is(err, calc.ErrTokens) {
+		if _, _, err := tokens.Encode(f.Root, tokens.Context{Index: book}); !errors.Is(err, tokens.ErrTokens) {
 			t.Errorf("%s: got %v", text, err)
 		}
 	}
@@ -110,16 +111,16 @@ func FuzzDecodeTokens(f *testing.F) {
 			f.Fatal(err)
 		}
 		book := &tokenBook{}
-		if rgce, extra, err := calc.EncodeTokens(parsed.Root, calc.TokenContext{Index: book}); err == nil {
+		if rgce, extra, err := tokens.Encode(parsed.Root, tokens.Context{Index: book}); err == nil {
 			f.Add(rgce, extra, false)
 		}
 	}
 	f.Fuzz(func(t *testing.T, rgce, extra []byte, biff8 bool) {
-		cx := calc.TokenContext{Names: &tokenBook{names: []string{"Rate"}}}
+		cx := tokens.Context{Names: &tokenBook{names: []string{"Rate"}}}
 		if biff8 {
-			cx.Format = calc.TokensBIFF8
+			cx.Format = tokens.BIFF8
 		}
-		if n, err := calc.DecodeTokens(rgce, extra, cx); err == nil {
+		if n, err := tokens.Decode(rgce, extra, cx); err == nil {
 			_ = (&calc.Formula{Root: n}).Format(calc.Stored())
 		}
 	})

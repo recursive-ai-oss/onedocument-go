@@ -15,7 +15,7 @@ import (
 	"recursiveai.org/go/onedocument/numfmt"
 )
 
-// StreamRow is a row as a [RowStream] delivers it. The stream reuses it: it and
+// StreamRow is a row as a [SheetReader] delivers it. The stream reuses it: it and
 // everything it holds are valid only until the next row is read.
 type StreamRow struct {
 	Number int
@@ -31,7 +31,7 @@ type StreamRow struct {
 	Cells []StreamCell
 }
 
-// StreamCell is a cell as a [RowStream] delivers it.
+// StreamCell is a cell as a [SheetReader] delivers it.
 type StreamCell struct {
 	Row, Column int
 	Type        ValueType
@@ -127,8 +127,8 @@ func SelectColumns(columns ...int) StreamOption {
 	return streamOption(func(c *streamConfig) { c.columns = append(c.columns, columns...) })
 }
 
-// RowStream reads the rows of a worksheet front to back, without holding them.
-type RowStream struct {
+// SheetReader reads the rows of a worksheet front to back, without holding them.
+type SheetReader struct {
 	s       *Sheet
 	rc      io.ReadCloser
 	r       *markup.Reader
@@ -154,7 +154,7 @@ type RowStream struct {
 // Rows and cells come in the order the file stores them; where that is not
 // ascending a defect says so, whereas [Sheet.Cells] sorts them. The stream
 // must be closed.
-func (s *Sheet) Stream(opts ...StreamOption) (*RowStream, error) {
+func (s *Sheet) Stream(opts ...StreamOption) (*SheetReader, error) {
 	if s == nil {
 		return nil, diag.NewError(diag.ErrInvalid, "xlsx.no-sheet", diag.Location{}, "there is no such sheet")
 	}
@@ -162,7 +162,7 @@ func (s *Sheet) Stream(opts ...StreamOption) (*RowStream, error) {
 		return nil, diag.NewError(diag.ErrUnsupported, "xlsx.not-a-worksheet", diag.Location{Sheet: s.name},
 			"the sheet is not a worksheet")
 	}
-	rs := &RowStream{s: s}
+	rs := &SheetReader{s: s}
 	for _, o := range opts {
 		o.applyStream(&rs.cfg)
 	}
@@ -180,7 +180,7 @@ func (s *Sheet) Stream(opts ...StreamOption) (*RowStream, error) {
 }
 
 // head reads up to the start of the rows.
-func (rs *RowStream) head() error {
+func (rs *SheetReader) head() error {
 	r := rs.r
 	inCols := false
 	for {
@@ -235,7 +235,7 @@ func (rs *RowStream) head() error {
 }
 
 // Close releases the stream.
-func (rs *RowStream) Close() error {
+func (rs *SheetReader) Close() error {
 	rs.inData = false
 	if rs.rc == nil {
 		return nil
@@ -247,14 +247,14 @@ func (rs *RowStream) Close() error {
 
 // Dimension returns the used range the sheet declares, which a file may leave
 // out or state wrongly.
-func (rs *RowStream) Dimension() (Range, bool) { return rs.dim, rs.hasDim }
+func (rs *SheetReader) Dimension() (Range, bool) { return rs.dim, rs.hasDim }
 
 // Columns returns the column settings of the sheet.
-func (rs *RowStream) Columns() []ColumnRun { return slices.Clone(rs.cols) }
+func (rs *SheetReader) Columns() []ColumnRun { return slices.Clone(rs.cols) }
 
 // NumberFormat returns the number format of a cell format: its identifier and
 // its code.
-func (rs *RowStream) NumberFormat(style int) (id int, code string) {
+func (rs *SheetReader) NumberFormat(style int) (id int, code string) {
 	st := rs.s.wb.Styles()
 	if style >= 0 && style < len(st.xfs) {
 		id = st.xfs[style].numFmt
@@ -264,7 +264,7 @@ func (rs *RowStream) NumberFormat(style int) (id int, code string) {
 
 // Next returns the next row, or io.EOF after the last. The row is overwritten
 // by the following call.
-func (rs *RowStream) Next() (*StreamRow, error) {
+func (rs *SheetReader) Next() (*StreamRow, error) {
 	if rs.err != nil {
 		return nil, rs.err
 	}
@@ -281,7 +281,7 @@ func (rs *RowStream) Next() (*StreamRow, error) {
 
 // Rows iterates over the remaining rows. An error is yielded once, with a nil
 // row, and ends the iteration.
-func (rs *RowStream) Rows() iter.Seq2[*StreamRow, error] {
+func (rs *SheetReader) Rows() iter.Seq2[*StreamRow, error] {
 	return func(yield func(*StreamRow, error) bool) {
 		for {
 			row, err := rs.Next()
@@ -295,7 +295,7 @@ func (rs *RowStream) Rows() iter.Seq2[*StreamRow, error] {
 	}
 }
 
-func (rs *RowStream) next() (*StreamRow, error) {
+func (rs *SheetReader) next() (*StreamRow, error) {
 	r := rs.r
 	for rs.inData {
 		ev, err := r.Next()
@@ -342,7 +342,7 @@ func unexpected(err error) error {
 	return err
 }
 
-func (rs *RowStream) readRow() (bool, error) {
+func (rs *SheetReader) readRow() (bool, error) {
 	r, s := rs.r, rs.s
 	row := &rs.row
 	*row = StreamRow{Number: rs.last + 1, Style: -1, Cells: row.Cells[:0]}
@@ -423,7 +423,7 @@ func (rs *RowStream) readRow() (bool, error) {
 
 // content appends the character data of the element just started to the
 // arena, leaving out any elements inside it, and returns it.
-func (rs *RowStream) content() ([]byte, error) {
+func (rs *SheetReader) content() ([]byte, error) {
 	r := rs.r
 	from := len(rs.arena)
 	depth := r.Depth()
@@ -448,7 +448,7 @@ func (rs *RowStream) content() ([]byte, error) {
 
 // readCell reads a c element and returns its column, or 0 for a cell outside
 // the sheet. A cell that was not selected is skipped.
-func (rs *RowStream) readCell(col int) (int, error) {
+func (rs *SheetReader) readCell(col int) (int, error) {
 	r, s := rs.r, rs.s
 	const (
 		tNumber = iota
@@ -621,7 +621,7 @@ func unescapeText(b []byte) []byte {
 }
 
 // dated reports whether a cell format shows numbers as dates or times.
-func (rs *RowStream) dated(style int) bool {
+func (rs *SheetReader) dated(style int) bool {
 	st := rs.s.wb.Styles()
 	if style < 0 || style >= len(st.xfs) {
 		style = 0
@@ -639,7 +639,7 @@ func (rs *RowStream) dated(style int) bool {
 	return rs.isDate[style] > 0
 }
 
-func (rs *RowStream) formula(c *StreamCell) error {
+func (rs *SheetReader) formula(c *StreamCell) error {
 	r := rs.r
 	f := StreamFormula{Shared: -1}
 	unknown := false

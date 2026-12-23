@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/numfmt"
@@ -234,7 +235,7 @@ func (s *Stream) strings() ([]string, error) {
 			return nil, err
 		}
 		defer rc.Close()
-		r := NewReader(rc, s.im.lim)
+		r := NewReader(rc, WithLimits(s.im.lim))
 		total := int64(0)
 		var buf []byte
 		for {
@@ -304,7 +305,7 @@ func (s *Stream) Rows(sheet int, columns ...int) (*RowReader, error) {
 	if err != nil {
 		return nil, err
 	}
-	rr := &RowReader{s: s, idx: sheet, rc: rc, r: NewReader(rc, s.im.lim), part: part.Name(), wanted: columns,
+	rr := &RowReader{s: s, idx: sheet, rc: rc, r: NewReader(rc, WithLimits(s.im.lim)), part: part.Name(), wanted: columns,
 		groups: map[calc.Cell]int{}, last: -1}
 	if err := rr.start(); err != nil {
 		rc.Close()
@@ -361,6 +362,9 @@ func (rr *RowReader) Dimension() (spreadsheet.Range, bool) { return rr.dim, rr.h
 
 // Columns returns the column settings of the sheet.
 func (rr *RowReader) Columns() []spreadsheet.ColumnRun { return slices.Clone(rr.cols) }
+
+// NumberFormat is [Stream.NumberFormat] of the stream the rows come from.
+func (rr *RowReader) NumberFormat(style int) (id int, code string) { return rr.s.NumberFormat(style) }
 
 // Close releases the reader.
 func (rr *RowReader) Close() error {
@@ -480,7 +484,7 @@ func (rr *RowReader) body(keep bool) error {
 var errorBytes = func() map[byte][]byte {
 	m := map[byte][]byte{}
 	for b := range 0x2C {
-		if e, ok := calc.ErrorFromToken(byte(b)); ok {
+		if e, ok := tokens.ErrorOf(byte(b)); ok {
 			m[byte(b)] = []byte(e.String())
 		}
 	}
@@ -567,7 +571,7 @@ func (rr *RowReader) cell(rec Record) (bool, error) {
 		if rec.Type == rtFmlaString && len(c.Bytes) == 0 && flags&2 != 0 {
 			c.Type, c.Bytes = spreadsheet.Empty, nil // not calculated yet
 		}
-		switch row, column, exp := calc.TokenExp(calc.TokensXLSB, rgce, extra); {
+		switch row, column, exp := tokens.ParseExp(tokens.XLSB, rgce, extra); {
 		case f.bad:
 			rr.defect("xlsb.formula-unreadable", "a formula is cut short")
 		case exp:
@@ -581,7 +585,7 @@ func (rr *RowReader) cell(rec Record) (bool, error) {
 				anchor = row == c.Row && column == c.Column
 			}
 		default:
-			text, err := rr.s.formula(rr.idx, rgce, extra, calc.CellTokens, c.Row, c.Column)
+			text, err := rr.s.formula(rr.idx, rgce, extra, tokens.CellUse, c.Row, c.Column)
 			if err != nil {
 				rr.defect("xlsb.formula-unreadable", err.Error())
 			} else {
@@ -593,7 +597,7 @@ func (rr *RowReader) cell(rec Record) (bool, error) {
 	return anchor, nil
 }
 
-func (s *Stream) formula(sheet int, rgce, extra []byte, use calc.TokenUse, row, col int) (string, error) {
+func (s *Stream) formula(sheet int, rgce, extra []byte, use tokens.Use, row, col int) (string, error) {
 	s.im.current = sheet
 	return s.im.formula(rgce, extra, use, calc.Cell{Row: row, Col: col})
 }
@@ -606,10 +610,10 @@ func (rr *RowReader) group(rec Record) {
 	c := &rr.row.Cells[len(rr.row.Cells)-1]
 	f := fields{b: rec.Data}
 	r := f.rfx()
-	use, kind, si := calc.SharedTokens, spreadsheet.SharedFormula, rr.shared
+	use, kind, si := tokens.SharedUse, spreadsheet.SharedFormula, rr.shared
 	if rec.Type == rtArrFmla {
 		f.u8()
-		use, kind, si = calc.ArrayTokens, spreadsheet.ArrayFormula, -1
+		use, kind, si = tokens.ArrayUse, spreadsheet.ArrayFormula, -1
 	}
 	rgce := f.take(f.u32())
 	extra := f.take(f.u32())
@@ -628,6 +632,8 @@ func (rr *RowReader) group(rec Record) {
 	c.HasFormula = true
 	c.Formula = spreadsheet.StreamFormula{Kind: kind, Text: []byte(text), Range: r.String(), Shared: si}
 }
+
+var _ spreadsheet.RowReader = (*RowReader)(nil)
 
 // RowsOf reads the rows that remain as values of T, a struct bound as
 // [spreadsheet.RowsOf] binds it: by default the first row with content holds

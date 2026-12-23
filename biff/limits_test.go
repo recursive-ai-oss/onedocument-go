@@ -16,7 +16,7 @@ func TestRecordLimits(t *testing.T) {
 		if _, _, err := ReadBytes(b, WithLimits(lim)); !errors.As(err, &le) || le.Limit != name {
 			t.Errorf("Read with %s: %v", name, err)
 		}
-		r := NewReader(bytes.NewReader(b), lim)
+		r := NewReader(bytes.NewReader(b), WithLimits(lim))
 		var err error
 		for err == nil {
 			_, err = r.Next()

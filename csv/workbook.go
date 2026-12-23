@@ -1,24 +1,78 @@
 package csv
 
 import (
+	"bytes"
+	"context"
 	"io"
 	"os"
 	"path/filepath"
-	"recursiveai.org/go/onedocument/internal/unseal"
 	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/internal/limits"
+	"recursiveai.org/go/onedocument/internal/stop"
+	"recursiveai.org/go/onedocument/internal/unseal"
 	"recursiveai.org/go/onedocument/numfmt"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
-// ReadWorkbook reads delimited text into a new workbook of one worksheet, each
+// Read reads delimited text into a new workbook of one worksheet, each
 // field typed by the [ValueParser] of [WithValues] and given the number format
-// Excel would give it. An empty field makes no cell. It returns what was
-// repaired or dropped: records past row 1,048,576 and fields past column XFD
-// are left out. More cells than the MaxCells limit is an error.
-func ReadWorkbook(r io.Reader, opts ...Option) (*spreadsheet.Workbook, []diag.Defect, error) {
+// Excel would give it. An empty field makes no cell. Records past row 1,048,576
+// and fields past column XFD are left out. What was repaired or left out is in
+// the workbook's Defects; the report is what the workbook does not keep of
+// what was read, so it lists what was left out. More cells than the MaxCells
+// limit is an error. [NewReader] reads text that has no size.
+func Read(r io.ReaderAt, size int64, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	return ReadContext(context.Background(), r, size, opts...)
+}
+
+// ReadContext is [Read] that ends with the error of ctx once ctx is done. What
+// it returns does not depend on ctx.
+func ReadContext(ctx context.Context, r io.ReaderAt, size int64, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	if size < 0 {
+		return nil, nil, diag.NewError(diag.ErrInvalid, "csv.size", diag.Location{}, "the size is negative")
+	}
+	check := stop.New(ctx)
+	if err := check.Err(); err != nil {
+		return nil, nil, err
+	}
+	wb, loss, err := read(io.NewSectionReader(r, 0, size), check, opts)
+	return stop.Result(check, wb, loss, err)
+}
+
+// ReadBytes is [Read] of text held in memory.
+func ReadBytes(b []byte, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	return ReadContext(context.Background(), bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadBytesContext is [ReadBytes] under a context, as [ReadContext].
+func ReadBytesContext(ctx context.Context, b []byte, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	return ReadContext(ctx, bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadFile is [Read] of the file at path.
+func ReadFile(path string, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	return ReadFileContext(context.Background(), path, opts...)
+}
+
+// ReadFileContext is [ReadFile] under a context, as [ReadContext].
+func ReadFileContext(ctx context.Context, path string, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	check := stop.New(ctx)
+	if err := check.Err(); err != nil {
+		return nil, nil, err
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer f.Close()
+	wb, loss, err := read(f, check, opts)
+	return stop.Result(check, wb, loss, err)
+}
+
+func read(r io.Reader, check *stop.Check, opts []Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
 	c := newConfig(opts)
 	lim := c.lim.WithDefaults()
 	in := NewReader(r, opts...)
@@ -38,6 +92,9 @@ func ReadWorkbook(r io.Reader, opts ...Option) (*spreadsheet.Workbook, []diag.De
 	row, cells := 0, 0
 	dropped := false
 	for in.Next() {
+		if err := check.Step(); err != nil {
+			return nil, nil, err
+		}
 		if row++; row > spreadsheet.MaxRows {
 			dropped = true
 			break
@@ -95,11 +152,14 @@ func ReadWorkbook(r io.Reader, opts ...Option) (*spreadsheet.Workbook, []diag.De
 		return nil, nil, err
 	}
 	defects := in.Defects()
+	loss := &diag.LossReport{}
 	if dropped {
-		defects = append(defects, diag.Defect{Code: "csv.grid-exceeded", Severity: diag.Dropped,
-			Message: "records or fields that do not fit a worksheet were left out"})
+		const message = "records or fields that do not fit a worksheet were left out"
+		defects = append(defects, diag.Defect{Code: "csv.grid-exceeded", Severity: diag.Dropped, Message: message})
+		loss.Add("loss.grid", diag.Omitted, diag.Location{}, message)
 	}
-	return wb, defects, nil
+	bridge.AddDefects(wb, defects)
+	return wb, loss, nil
 }
 
 // WriteSheet writes the cells of a worksheet, from A1 to the last used row and
@@ -218,22 +278,26 @@ func firstSheet(wb *spreadsheet.Workbook) *spreadsheet.Sheet {
 	return nil
 }
 
-// WriteWorkbook is [WriteSheet] of the first visible worksheet.
-func WriteWorkbook(w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossReport, error) {
+// Write is [WriteSheet] of the first visible worksheet.
+func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...Option) (*diag.LossReport, error) {
 	if err := unseal.Refuse(wb.Encryption(), "delimited text"); err != nil {
 		return nil, err
 	}
 	return WriteSheet(w, firstSheet(wb), opts...)
 }
 
-// SaveFile writes the first visible worksheet to a file, through a temporary
-// file that is renamed over it. A path ending in ".tsv" separates fields with
-// tabs.
-func SaveFile(path string, wb *spreadsheet.Workbook, opts ...Option) error {
-	return replace(path, func(f io.Writer) error {
-		_, err := WriteWorkbook(f, wb, append(forPath(path), opts...)...)
+// WriteFile is [Write] to a file, through a temporary file that is renamed
+// over it. A path ending in ".tsv" separates fields with tabs.
+func WriteFile(path string, wb *spreadsheet.Workbook, opts ...Option) (loss *diag.LossReport, err error) {
+	err = replace(path, func(f io.Writer) error {
+		var err error
+		loss, err = Write(f, wb, append(forPath(path), opts...)...)
 		return err
 	})
+	if err != nil {
+		return nil, err
+	}
+	return loss, nil
 }
 
 func forPath(path string) []Option {

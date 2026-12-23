@@ -49,20 +49,20 @@ func ExampleParse() {
 	// B1*2
 }
 
-func ExampleTemplates() {
-	f, _ := calc.Parse("order.total*1.2", calc.Templates())
+func ExampleWithTemplates() {
+	f, _ := calc.Parse("order.total*1.2", calc.WithTemplates())
 	fmt.Println(f.Root.(*calc.BinaryNode).X.(*calc.PathNode).Parts)
 	// Output: [order total]
 }
 
-func ExampleMaxLength() {
-	_, err := calc.Parse("1+2+3", calc.MaxLength(3))
+func ExampleWithMaxLength() {
+	_, err := calc.Parse("1+2+3", calc.WithMaxLength(3))
 	fmt.Println(err)
 	// Output: calc: formula length exceeds the limit of 3
 }
 
-func ExampleMaxDepth() {
-	_, err := calc.Parse("((1))", calc.MaxDepth(1))
+func ExampleWithMaxDepth() {
+	_, err := calc.Parse("((1))", calc.WithMaxDepth(1))
 	fmt.Println(err)
 	// Output: calc: formula nesting exceeds the limit of 1
 }
@@ -148,34 +148,34 @@ func ExampleEvaluator_Eval() {
 	// {1,4,9}
 }
 
-func ExampleImplicitIntersection() {
-	fmt.Println(evaluate("A1:A3*10", calc.ImplicitIntersection()))
+func ExampleWithImplicitIntersection() {
+	fmt.Println(evaluate("A1:A3*10", calc.WithImplicitIntersection()))
 	// Output: 20
 }
 
-func ExampleClock() {
-	clock := calc.Clock(func() time.Time { return time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC) })
+func ExampleWithClock() {
+	clock := calc.WithClock(func() time.Time { return time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC) })
 	fmt.Println(evaluate(`"1/15"+0`, clock))
 	// Output: 47498
 }
 
-func ExampleDate1904() {
-	fmt.Println(evaluate("DATE(1904,1,2)", calc.Date1904()))
+func ExampleWithDate1904() {
+	fmt.Println(evaluate("DATE(1904,1,2)", calc.WithDate1904()))
 	// Output: 1
 }
 
-func ExampleMaxSteps() {
-	fmt.Println(evaluate("SUM(SEQUENCE(100))", calc.MaxSteps(50)))
+func ExampleWithMaxSteps() {
+	fmt.Println(evaluate("SUM(SEQUENCE(100))", calc.WithMaxSteps(50)))
 	// Output: "calc: evaluation steps exceeds the limit of 50"
 }
 
-func ExampleMaxArrayCells() {
-	fmt.Println(evaluate("SEQUENCE(100)", calc.MaxArrayCells(50)))
+func ExampleWithMaxArrayCells() {
+	fmt.Println(evaluate("SEQUENCE(100)", calc.WithMaxArrayCells(50)))
 	// Output: "calc: cells in an array exceeds the limit of 50"
 }
 
-func ExampleMaxRecursion() {
-	fmt.Println(evaluate("LET(f,LAMBDA(g,n,IF(n,g(g,n-1),0)),f(f,100))", calc.MaxRecursion(10)))
+func ExampleWithMaxRecursion() {
+	fmt.Println(evaluate("LET(f,LAMBDA(g,n,IF(n,g(g,n-1),0)),f(f,100))", calc.WithMaxRecursion(10)))
 	// Output: #NUM!
 }
 
@@ -240,17 +240,6 @@ func ExampleCompare() {
 	// 0
 }
 
-func ExamplePower() {
-	fmt.Println(calc.Power(-8, 1.0/3), calc.Power(0, 0))
-	// Output: -2 #NUM!
-}
-
-func ExampleAddSnapped() {
-	a, b := 1.1, -1.0
-	fmt.Println(calc.AddSnapped(a+b, -0.1))
-	// Output: 0
-}
-
 func ExampleArrayOf() {
 	a := calc.ArrayOf(2, calc.NumberValue(1), calc.NumberValue(2), calc.TextValue("x"), calc.BoolValue(false))
 	fmt.Println(calc.ArrayValue(a))
@@ -295,7 +284,7 @@ func ExampleResolver() {
 		"items.price": calc.ArrayValue(calc.ArrayOf(1, calc.NumberValue(10), calc.NumberValue(20))),
 		"items.qty":   calc.ArrayValue(calc.ArrayOf(1, calc.NumberValue(1), calc.NumberValue(3))),
 	}
-	f, _ := calc.Parse("Gross(SUM(items.price*items.qty))", calc.Templates())
+	f, _ := calc.Parse("Gross(SUM(items.price*items.qty))", calc.WithTemplates())
 	v, _ := calc.NewEvaluator(items).Eval(context.Background(), f, calc.Cell{})
 	fmt.Println(v)
 	// Output: 84

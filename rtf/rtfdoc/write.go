@@ -3,13 +3,14 @@ package rtfdoc
 import (
 	"bytes"
 	"io"
-	"recursiveai.org/go/onedocument/internal/unseal"
 	"slices"
 	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/internal/atomicfile"
+	"recursiveai.org/go/onedocument/internal/unseal"
 	"recursiveai.org/go/onedocument/rtf"
 )
 
@@ -97,6 +98,12 @@ func Write(w io.Writer, d *document.Document) (*diag.LossReport, error) {
 		e.lose("rtf.content-control", diag.Approximated, "a content control is written as its content")
 	}
 	return e.loss, nil
+}
+
+// WriteFile is [Write] to the file at path, which is replaced in one step and
+// only when writing succeeds.
+func WriteFile(path string, d *document.Document) (*diag.LossReport, error) {
+	return atomicfile.WriteReport(path, func(w io.Writer) (*diag.LossReport, error) { return Write(w, d) })
 }
 
 type exporter struct {

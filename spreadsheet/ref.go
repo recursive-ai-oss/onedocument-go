@@ -4,14 +4,15 @@ import (
 	"strconv"
 	"strings"
 
+	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/diag"
 )
 
 // The size of a worksheet (ECMA-376 Part 1, 18.3.1.73 and 18.3.1.4, and the
 // limits of Excel).
 const (
-	MaxRows = 1 << 20
-	MaxCols = 1 << 14
+	MaxRows = calc.MaxRows
+	MaxCols = calc.MaxCols
 )
 
 // Ref is the address of a cell. Row and Col count from 1.
@@ -51,7 +52,7 @@ func ColumnName(n int) string {
 	if n < 1 || n > MaxCols {
 		return ""
 	}
-	return string(appendColumn(nil, n))
+	return calc.ColumnName(n)
 }
 
 // ColumnNumber returns the number of a column given by its letters, in either

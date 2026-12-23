@@ -175,7 +175,7 @@ type Criteria struct {
 
 // ParseCriteria reads a condition. A value that is not text is looked for as
 // it is, and a blank counts as 0. The options say how numbers and dates
-// written in the text are read, as for [NewEvaluator]: [Clock], [Date1904] and
+// written in the text are read, as for [NewEvaluator]: [WithClock], [WithDate1904] and
 // [WithLocale].
 func ParseCriteria(v Value, opts ...EvalOption) Criteria {
 	e := NewEvaluator(nil, opts...)

@@ -9,9 +9,10 @@ import (
 	"unicode/utf16"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 )
 
-const calcName = calc.NameTokens
+const calcName = tokens.NameUse
 
 var firstCell = calc.Cell{Row: 1, Col: 1}
 
@@ -376,6 +377,9 @@ func (b *book) sheetData(w *xmlWriter, s *sheet) error {
 	w.open("sheetData")
 	cells, rows := s.cells, s.rows
 	for len(cells) > 0 || len(rows) > 0 {
+		if err := b.src.cfg.stop.Step(); err != nil {
+			return err
+		}
 		row := maxRow + 1
 		if len(cells) > 0 {
 			row = cells[0].row

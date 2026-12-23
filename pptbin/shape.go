@@ -322,6 +322,9 @@ func (c *conversion) tree(b *strings.Builder, p *page, shapes []officeart.Shape)
 }
 
 func (c *conversion) shape(b *strings.Builder, p *page, s *officeart.Shape) error {
+	if err := c.f.stop.Step(); err != nil {
+		return err
+	}
 	d := clientData(p, s)
 	if d.animated {
 		c.omit("ppt.animations", "animations are not converted")

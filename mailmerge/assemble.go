@@ -351,6 +351,9 @@ func (m *merger) run(emit func([]byte) error) error {
 				return err
 			}
 		}
+		if err := m.cfg.ctx.Err(); err != nil {
+			return err
+		}
 		p := &pass{start: cursor, cursor: cursor, sequence: sequence, m: m}
 		tree, err := m.parse(out.main.Name(), m.mainData)
 		if err != nil {

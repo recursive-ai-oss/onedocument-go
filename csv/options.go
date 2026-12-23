@@ -103,7 +103,7 @@ func WithMaxRecordSize(n int) Option {
 	})
 }
 
-// WithLimits sets the limits of a workbook built by [ReadWorkbook].
+// WithLimits sets the limits of a workbook built by [Read].
 func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
 
 // WithLineEnding sets what ends a written record; the default is "\r\n".
@@ -133,11 +133,11 @@ func NoByteOrderMark() Option { return option(func(c *config) { c.noBOM = true }
 // is written as its number format shows it.
 func Unformatted() Option { return option(func(c *config) { c.raw = true }) }
 
-// WithHeader makes [ReadWorkbook] keep the first record as text.
+// WithHeader makes [Read] keep the first record as text.
 func WithHeader() Option { return option(func(c *config) { c.header = true }) }
 
-// SheetName names the worksheet [ReadWorkbook] makes; the default is "Sheet1".
+// SheetName names the worksheet [Read] makes; the default is "Sheet1".
 func SheetName(name string) Option { return option(func(c *config) { c.sheetName = name }) }
 
-// WithValues sets how [ReadWorkbook] types fields.
+// WithValues sets how [Read] types fields.
 func WithValues(p ValueParser) Option { return option(func(c *config) { c.values = p }) }

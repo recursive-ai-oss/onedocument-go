@@ -67,6 +67,7 @@ const (
 )
 
 type config struct {
+	ctx        context.Context
 	mode       Mode
 	answers    map[string]string
 	maxRecords int
@@ -156,8 +157,13 @@ type Result struct {
 // Merge merges data into doc, which is not changed. The documents have the
 // format of doc, and are encrypted as it is (see [document.Document.Encryption]).
 func Merge(doc *document.Document, data any, opts ...Option) (*Result, error) {
+	return MergeContext(context.Background(), doc, data, opts...)
+}
+
+// MergeContext is [Merge] that ends with the error of ctx once ctx is done.
+func MergeContext(ctx context.Context, doc *document.Document, data any, opts ...Option) (*Result, error) {
 	out := &Result{}
-	defects, err := MergeFunc(doc, data, func(b []byte) error {
+	defects, err := MergeFuncContext(ctx, doc, data, func(b []byte) error {
 		out.Documents = append(out.Documents, b)
 		return nil
 	}, opts...)
@@ -172,10 +178,20 @@ func Merge(doc *document.Document, data any, opts ...Option) (*Result, error) {
 // need not be held at once. An error from emit stops the merge and is
 // returned.
 func MergeFunc(doc *document.Document, data any, emit func([]byte) error, opts ...Option) ([]diag.Defect, error) {
+	return MergeFuncContext(context.Background(), doc, data, emit, opts...)
+}
+
+// MergeFuncContext is [MergeFunc] that ends with the error of ctx once ctx is
+// done: emit is not called again, and the documents already handed over are
+// whole.
+func MergeFuncContext(ctx context.Context, doc *document.Document, data any, emit func([]byte) error, opts ...Option) ([]diag.Defect, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if doc == nil || emit == nil {
 		return nil, errors.New("onedocument: no document to merge or nowhere to put it")
 	}
-	cfg := config{maxRecords: DefaultMaxRecords, maxBytes: DefaultMaxOutputBytes}
+	cfg := config{ctx: ctx, maxRecords: DefaultMaxRecords, maxBytes: DefaultMaxOutputBytes}
 	for _, o := range opts {
 		o.apply(&cfg)
 	}
@@ -185,13 +201,13 @@ func MergeFunc(doc *document.Document, data any, emit func([]byte) error, opts .
 		plain := emit
 		emit = func(made []byte) error {
 			var sealed bytes.Buffer
-			if err := p.Seal(context.Background(), &sealed, made); err != nil {
+			if err := p.Seal(ctx, &sealed, made); err != nil {
 				return err
 			}
 			return plain(sealed.Bytes())
 		}
 	}
-	if _, err := doc.WriteToContext(context.Background(), &src, officecrypt.WithoutEncryption()); err != nil {
+	if _, err := doc.WriteToContext(ctx, &src, officecrypt.WithoutEncryption()); err != nil {
 		return nil, err
 	}
 	m, err := newMerger(src.Bytes(), data, cfg)

@@ -148,7 +148,7 @@ func evalText(t *testing.T, r calc.Resolver, at calc.Cell, text string, opts ...
 	var parse []calc.ParseOption
 	if strings.HasPrefix(text, "template:") {
 		text = strings.TrimPrefix(text, "template:")
-		parse = append(parse, calc.Templates())
+		parse = append(parse, calc.WithTemplates())
 	}
 	f, err := calc.Parse(text, parse...)
 	if err != nil {
@@ -278,13 +278,13 @@ func TestEvaluateOverResolver(t *testing.T) {
 func TestImplicitIntersectionMode(t *testing.T) {
 	b := testBook()
 	at := calc.Cell{Sheet: "Sheet1", Row: 3, Col: 3}
-	if got := evalText(t, b, at, "A1:A3*2", calc.ImplicitIntersection()); got != "6" {
+	if got := evalText(t, b, at, "A1:A3*2", calc.WithImplicitIntersection()); got != "6" {
 		t.Errorf("legacy formula: %s, want 6", got)
 	}
-	if got := evalText(t, b, calc.Cell{Sheet: "Sheet1", Row: 2, Col: 4}, "A1:A3", calc.ImplicitIntersection()); got != "2" {
+	if got := evalText(t, b, calc.Cell{Sheet: "Sheet1", Row: 2, Col: 4}, "A1:A3", calc.WithImplicitIntersection()); got != "2" {
 		t.Errorf("legacy range: %s, want 2", got)
 	}
-	if got := evalText(t, b, at, "{=A1:A3*2}", calc.ImplicitIntersection()); got != "{2;4;6}" {
+	if got := evalText(t, b, at, "{=A1:A3*2}", calc.WithImplicitIntersection()); got != "{2;4;6}" {
 		t.Errorf("legacy array formula: %s", got)
 	}
 }

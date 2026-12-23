@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/binarycrypt"
 	"recursiveai.org/go/onedocument/internal/cfbio"
@@ -457,6 +458,9 @@ func (rr *RowReader) Columns() []spreadsheet.ColumnRun {
 	return out
 }
 
+// NumberFormat is [Stream.NumberFormat] of the stream the rows come from.
+func (rr *RowReader) NumberFormat(style int) (id int, code string) { return rr.s.NumberFormat(style) }
+
 // Close ends the reading; further calls of Next report [io.EOF].
 func (rr *RowReader) Close() error {
 	if rr.err == nil {
@@ -731,7 +735,7 @@ func (rr *RowReader) formula(c *cell, to *spreadsheet.StreamCell) error {
 		to.Formula.Kind, to.Formula.Text = kind, []byte(text)
 	}
 	if len(rgce) == 0 || rgce[0] != 0x01 && rgce[0] != 0x02 {
-		text, err := b.text(rgce, c.formula.extra, calc.CellTokens, origin)
+		text, err := b.text(rgce, c.formula.extra, tokens.CellUse, origin)
 		if err != nil || text == "" {
 			return err
 		}
@@ -762,7 +766,7 @@ func (rr *RowReader) formula(c *cell, to *spreadsheet.StreamCell) error {
 		if g.failed {
 			return nil
 		}
-		text, err := b.text(g.rgce, g.extra, calc.SharedTokens, origin)
+		text, err := b.text(g.rgce, g.extra, tokens.SharedUse, origin)
 		if err != nil || text == "" {
 			g.failed = true
 			return err
@@ -777,7 +781,7 @@ func (rr *RowReader) formula(c *cell, to *spreadsheet.StreamCell) error {
 			}
 			return nil
 		}
-		text, err := b.text(g.rgce, g.extra, calc.ArrayTokens, origin)
+		text, err := b.text(g.rgce, g.extra, tokens.ArrayUse, origin)
 		if err != nil || text == "" {
 			return err
 		}
@@ -791,6 +795,8 @@ func (rr *RowReader) formula(c *cell, to *spreadsheet.StreamCell) error {
 	}
 	return nil
 }
+
+var _ spreadsheet.RowReader = (*RowReader)(nil)
 
 // RowsOf reads the rows that remain as values of T, a struct bound as
 // [spreadsheet.RowsOf] binds it: by default the first row with content holds

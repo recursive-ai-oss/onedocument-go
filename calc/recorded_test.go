@@ -268,7 +268,7 @@ func (sheets) Sheets() []string { return []string{"Sheet1", "Sheet2", "Sheet3", 
 func TestRecordedAnswers(t *testing.T) {
 	// The day the answers were recorded matters only to dates written
 	// without a year.
-	clock := calc.Clock(func() time.Time { return time.Date(2026, 11, 6, 12, 0, 0, 0, time.UTC) })
+	clock := calc.WithClock(func() time.Time { return time.Date(2026, 11, 6, 12, 0, 0, 0, time.UTC) })
 	functions := calc.NewRegistry()
 	files := recordedFiles(t)
 	names := make([]string, 0, len(files))

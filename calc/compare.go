@@ -218,6 +218,6 @@ func snap(a, b, r float64) float64 {
 	return r
 }
 
-// AddSnapped adds two numbers the way SUM accumulates: a result that is
+// addSnapped adds two numbers the way SUM accumulates: a result that is
 // almost zero compared with its terms is exactly zero.
-func AddSnapped(a, b float64) float64 { return snap(a, b, a+b) }
+func addSnapped(a, b float64) float64 { return snap(a, b, a+b) }

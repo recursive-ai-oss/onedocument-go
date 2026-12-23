@@ -24,12 +24,14 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/cfbio"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/officecrypt"
 )
 
 type config struct {
 	lim      diag.Limits
 	password string
+	stop     *stop.Check // of a read under a context
 }
 
 // Option configures how a file is opened.
@@ -79,6 +81,7 @@ type File struct {
 	encrypted bool
 	password  string            // as the caller gave it, when the file is encrypted
 	summaries map[string][]byte // decrypted property set streams
+	stop      *stop.Check       // nil unless [ReadContext] is reading
 }
 
 // Open reads the file of the given size in r. The whole of it that is used is
@@ -89,16 +92,24 @@ type File struct {
 // [diag.ErrFormat], an encrypted one without its password with
 // [diag.ErrPassword].
 func Open(r io.ReaderAt, size int64, opts ...Option) (*File, error) {
+	return open(r, size, newConfig(opts))
+}
+
+func newConfig(opts []Option) config {
 	var c config
 	for _, o := range opts {
 		o.apply(&c)
 	}
+	return c
+}
+
+func open(r io.ReaderAt, size int64, c config) (*File, error) {
 	c.lim = c.lim.WithDefaults()
 	compound, err := cfbio.NewReader(r, size, c.lim)
 	if err != nil {
 		return nil, err
 	}
-	f := &File{lim: c.lim, log: diag.NewLog(c.lim.MaxDefects), cfb: compound, codePage: 1252}
+	f := &File{stop: c.stop, lim: c.lim, log: diag.NewLog(c.lim.MaxDefects), cfb: compound, codePage: 1252}
 	for _, d := range compound.Defects() {
 		f.log.Add(d)
 	}

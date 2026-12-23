@@ -103,7 +103,7 @@ func (b *book) count(n int) error {
 }
 
 func (b *book) read() error {
-	c := cursor{b: b.src.stream}
+	c := cursor{b: b.src.stream, stop: b.src.cfg.stop}
 	c.next() // the BOF that start checked
 	if b.version <= 4 && b.src.substream != 0x0100 {
 		// One sheet, with what belongs to the workbook among its records.
@@ -149,7 +149,7 @@ func (b *book) boundSheets() error {
 			continue
 		}
 		b.current = i
-		c := cursor{b: b.src.stream, pos: s.position}
+		c := cursor{b: b.src.stream, pos: s.position, stop: b.src.cfg.stop}
 		var first rec
 		ok := !done[s.position]
 		if ok {

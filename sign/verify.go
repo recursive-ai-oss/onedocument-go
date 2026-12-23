@@ -150,11 +150,16 @@ func (v *verification) parseCRLs() error {
 
 // VerifyFile is [Verify] of the file at path.
 func VerifyFile(path string, opts ...VerifyOption) (*Report, error) {
+	return VerifyFileContext(context.Background(), path, opts...)
+}
+
+// VerifyFileContext is [VerifyFile] under a context, as [VerifyContext].
+func VerifyFileContext(ctx context.Context, path string, opts ...VerifyOption) (*Report, error) {
 	data, err := readFile(path, opts)
 	if err != nil {
 		return nil, err
 	}
-	return Verify(data, opts...)
+	return VerifyContext(ctx, data, opts...)
 }
 
 func readFile[O any](path string, opts []O) ([]byte, error) {

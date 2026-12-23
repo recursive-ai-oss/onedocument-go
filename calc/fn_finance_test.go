@@ -47,7 +47,7 @@ func TestFinanceDateDatabaseArguments(t *testing.T) {
 	g.put("B1", 39000.0)
 	g.put("B3", -5.0)
 	random := rand.New(rand.NewPCG(1, 2))
-	evaluator := calc.NewEvaluator(g, calc.MaxSteps(100_000), calc.MaxArrayCells(1000))
+	evaluator := calc.NewEvaluator(g, calc.WithMaxSteps(100_000), calc.WithMaxArrayCells(1000))
 	for _, name := range financeDateDatabase {
 		function, ok := calc.NewRegistry().Lookup(name)
 		if !ok {
@@ -79,7 +79,7 @@ func TestFinanceAndDates(t *testing.T) {
 	g.put("A2", 39813.0)
 	g.put("B1", -100.0)
 	g.put("B2", 50.0)
-	clock := calc.Clock(func() time.Time { return time.Date(2024, 3, 5, 18, 0, 0, 0, time.UTC) })
+	clock := calc.WithClock(func() time.Time { return time.Date(2024, 3, 5, 18, 0, 0, 0, time.UTC) })
 	for _, test := range []struct{ formula, want, in1904 string }{
 		{"TODAY()", "45356", "43894"},
 		{"NOW()-TODAY()", "0.75", "0.75"},
@@ -98,7 +98,7 @@ func TestFinanceAndDates(t *testing.T) {
 		if got := show(t, g, test.formula, clock); got != test.want {
 			t.Errorf("%s = %s, want %s", test.formula, got, test.want)
 		}
-		if got := show(t, g, test.formula, clock, calc.Date1904()); got != test.in1904 {
+		if got := show(t, g, test.formula, clock, calc.WithDate1904()); got != test.in1904 {
 			t.Errorf("%s in 1904 = %s, want %s", test.formula, got, test.in1904)
 		}
 	}

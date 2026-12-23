@@ -21,10 +21,15 @@ type converter struct{ opts []Option }
 // not encrypted, so that it can be read.
 func Converter(opts ...Option) inspect.Converter { return converter{opts} }
 
-func (v converter) Convert(data []byte, _ format.Format, lim diag.Limits) ([]byte, *diag.LossReport, error) {
+func (v converter) Convert(data []byte, from format.Format, lim diag.Limits) ([]byte, *diag.LossReport, error) {
+	return v.ConvertContext(context.Background(), data, from, lim)
+}
+
+// ConvertContext implements [inspect.ContextConverter].
+func (v converter) ConvertContext(ctx context.Context, data []byte, _ format.Format, lim diag.Limits) ([]byte, *diag.LossReport, error) {
 	c := newConfig(v.opts)
 	c.lim = lim
-	f, err := open(context.Background(), bytes.NewReader(data), int64(len(data)), c)
+	f, err := open(ctx, bytes.NewReader(data), int64(len(data)), c)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -42,10 +47,10 @@ func (v converter) Convert(data []byte, _ format.Format, lim diag.Limits) ([]byt
 		to = macros
 	}
 	var out bytes.Buffer
-	saved, err := f.write(context.Background(), &out, to, nil)
+	saved, err := f.write(ctx, &out, to, nil)
 	if errors.Is(err, diag.ErrUnsupported) {
 		out.Reset()
-		if s, e := f.write(context.Background(), &out, macros, nil); e == nil {
+		if s, e := f.write(ctx, &out, macros, nil); e == nil {
 			saved, err = s, nil
 		}
 	}
@@ -84,7 +89,12 @@ func packageName(path string) error {
 // conversion does not carry over is listed in the result's Losses and is not
 // examined. It takes a path; package inspect also takes the bytes of a file.
 func Inspect(path string, opts ...inspect.Option) (*inspect.Inspection, error) {
-	return inspect.InspectFile(path, withConverter(opts)...)
+	return InspectContext(context.Background(), path, opts...)
+}
+
+// InspectContext is [Inspect] that ends with the error of ctx once ctx is done.
+func InspectContext(ctx context.Context, path string, opts ...inspect.Option) (*inspect.Inspection, error) {
+	return inspect.InspectFileContext(ctx, path, withConverter(opts)...)
 }
 
 // Sanitize removes hidden and personal content from the file at in, in any
@@ -93,10 +103,16 @@ func Inspect(path string, opts ...inspect.Option) (*inspect.Inspection, error) {
 // is refused. It is [inspect.SanitizeFile] with [Converter]. Both arguments
 // are paths; [inspect.Sanitize] takes the bytes of a file.
 func Sanitize(in, out string, opts ...inspect.Option) (*inspect.Report, error) {
+	return SanitizeContext(context.Background(), in, out, opts...)
+}
+
+// SanitizeContext is [Sanitize] that ends with the error of ctx once ctx is
+// done, leaving out as it was.
+func SanitizeContext(ctx context.Context, in, out string, opts ...inspect.Option) (*inspect.Report, error) {
 	if err := packageName(out); err != nil {
 		return nil, err
 	}
-	return inspect.SanitizeFile(in, out, withConverter(opts)...)
+	return inspect.SanitizeFileContext(ctx, in, out, withConverter(opts)...)
 }
 
 // Redact removes what the plan names from the file at in, in any format [Open]
@@ -106,11 +122,17 @@ func Sanitize(in, out string, opts ...inspect.Option) (*inspect.Report, error) {
 // written when the result could not be verified, unless the plan allows it.
 // Both arguments are paths; [redact.Redact] takes the bytes of a file.
 func Redact(in, out string, plan redact.Plan) (*redact.Report, error) {
+	return RedactContext(context.Background(), in, out, plan)
+}
+
+// RedactContext is [Redact] that ends with the error of ctx once ctx is done,
+// leaving out as it was.
+func RedactContext(ctx context.Context, in, out string, plan redact.Plan) (*redact.Report, error) {
 	if err := packageName(out); err != nil {
 		return nil, err
 	}
 	if plan.Converter == nil {
 		plan.Converter = Converter()
 	}
-	return redact.RedactFile(in, out, plan)
+	return redact.RedactFileContext(ctx, in, out, plan)
 }

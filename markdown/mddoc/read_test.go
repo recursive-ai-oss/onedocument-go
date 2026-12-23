@@ -11,7 +11,7 @@ import (
 )
 
 func part(t *testing.T, source, name string) string {
-	file, err := mddoc.Read([]byte(source))
+	file, err := mddoc.Parse([]byte(source))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -14,6 +14,7 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/internal/limits"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
 )
@@ -72,6 +73,7 @@ func Reopen(lim diag.Limits) diag.Limits {
 
 // Conversion collects what one conversion has to say about its input.
 type Conversion struct {
+	Stop *stop.Check // nil where nothing ends the work
 	Lim  diag.Limits
 	Log  *diag.Log
 	Loss diag.LossReport

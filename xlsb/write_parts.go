@@ -9,6 +9,7 @@ import (
 	"unicode/utf16"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
@@ -649,7 +650,7 @@ func (e *exporter) tablePart(p *opc.Part, root markup.Node) records {
 			if n.IsZero() {
 				continue
 			}
-			rgce, extra, err := e.tokens(unescape(n.Text()), calc.CellTokens, f.row, ref.c1+i)
+			rgce, extra, err := e.tokens(unescape(n.Text()), tokens.CellUse, f.row, ref.c1+i)
 			if err != nil {
 				e.lose("xlsb.formula", p.Name(), "", "a table formula is not written: "+err.Error())
 				continue
@@ -844,7 +845,7 @@ func boolInt(b bool) int {
 func errorCode(text string) (byte, bool) {
 	for c := calc.ErrorNull; c <= calc.ErrorExternal; c++ {
 		if c.String() == text {
-			return calc.TokenErrorCode(c)
+			return tokens.ErrorByte(c)
 		}
 	}
 	return 0x0F, false

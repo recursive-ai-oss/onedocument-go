@@ -21,7 +21,7 @@ func init() {
 func percentOf(c *Call, args []Value) Value {
 	var sum [2]float64
 	for i := range sum {
-		if code := c.Numbers(args[i:i+1], func(f float64) { sum[i] = AddSnapped(sum[i], f) }); code != 0 {
+		if code := c.Numbers(args[i:i+1], func(f float64) { sum[i] = addSnapped(sum[i], f) }); code != 0 {
 			return ErrorValue(code)
 		}
 	}

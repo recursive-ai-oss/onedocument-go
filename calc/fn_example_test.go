@@ -8,14 +8,14 @@ import (
 )
 
 // The same seed gives the same numbers, so a result can be reproduced.
-func ExampleRandomSeed() {
+func ExampleWithRandomSeed() {
 	f, err := calc.Parse("RANDBETWEEN(1,1000000)")
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
 	draw := func(seed uint64) float64 {
-		v, _ := calc.NewEvaluator(nil, calc.RandomSeed(seed)).Eval(context.Background(), f, calc.Cell{})
+		v, _ := calc.NewEvaluator(nil, calc.WithRandomSeed(seed)).Eval(context.Background(), f, calc.Cell{})
 		return v.Num()
 	}
 	fmt.Println(draw(7) == draw(7), draw(7) == draw(8))

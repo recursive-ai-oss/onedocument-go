@@ -1,4 +1,6 @@
-package calc
+package tokens
+
+import "recursiveai.org/go/onedocument/calc"
 
 import "strings"
 
@@ -166,13 +168,30 @@ func parameterKind(name string, f *tokenFunc, i int) byte {
 		r := min(k.repeat, n)
 		return k.kinds[n-r+(i-n)%r]
 	}
-	switch b := builtins[name]; {
+	b, _ := builtins.Lookup(name)
+	switch {
 	case f != nil && f.addIn():
 		return kindScalarRef
 	case f != nil && f.class(i) == 'v':
 		return kindValue
-	case f == nil && b != nil && b.kind(i) == ArgScalar:
+	case f == nil && b != nil && argKind(b, i) == calc.ArgScalar:
 		return kindValue
 	}
 	return kindRef
+}
+
+// builtins finds the functions of package calc: a nil registry has no others.
+var builtins *calc.Registry
+
+// argKind is the kind of argument i of f: the last Repeat kinds repeat.
+func argKind(f *calc.Function, i int) calc.ArgKind {
+	n := len(f.Params)
+	switch {
+	case n == 0:
+		return calc.ArgScalar
+	case i < n:
+		return f.Params[i]
+	}
+	r := min(max(f.Repeat, 1), n)
+	return f.Params[n-r+(i-n)%r]
 }

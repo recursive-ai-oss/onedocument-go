@@ -182,9 +182,9 @@ func TestWorkersDoNotChangeResults(t *testing.T) {
 	for _, workers := range []int{1, 2, 7, 16} {
 		w, err := spreadsheet.OpenBytes(data)
 		ok(t, err)
-		recalculate(t, w, spreadsheet.Workers(workers), spreadsheet.WithRandomSeed(5))
+		recalculate(t, w, spreadsheet.WithWorkers(workers), spreadsheet.WithRandomSeed(5))
 		ok(t, w.SheetAt(0).Cell("A1").SetNumber(100))
-		recalculate(t, w, spreadsheet.Workers(workers), spreadsheet.WithRandomSeed(5))
+		recalculate(t, w, spreadsheet.WithWorkers(workers), spreadsheet.WithRandomSeed(5))
 		got := saved(t, w)
 		if first == nil {
 			first = got

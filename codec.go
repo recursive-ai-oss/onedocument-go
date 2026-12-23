@@ -32,7 +32,7 @@ import (
 // codec is how one format is read and written; either may be missing.
 type codec struct {
 	// open reads the input into f.model.
-	open func(f *File, r io.ReaderAt, size int64) error
+	open func(ctx context.Context, f *File, r io.ReaderAt, size int64) error
 	// save writes the model of f in this format. A model that the format
 	// cannot hold is an error matching diag.ErrUnsupported.
 	save func(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error)
@@ -86,7 +86,7 @@ func CanSave(f format.Format) bool { return codecs[f].save != nil }
 
 func wordCodec(to format.Format) codec {
 	return codec{
-		open: func(f *File, r io.ReaderAt, size int64) error {
+		open: func(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
 			d, err := document.Open(r, size, document.WithLimits(f.lim))
 			if err == nil {
 				f.model = d
@@ -106,68 +106,64 @@ func wordCodec(to format.Format) codec {
 	}
 }
 
-func openDOC(f *File, r io.ReaderAt, size int64) error {
+func openDOC(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
 	opts := []docbin.Option{docbin.WithLimits(f.lim)}
 	if f.password != "" {
 		opts = append(opts, docbin.WithPassword(f.password))
 	}
-	d, losses, err := docbin.Read(r, size, opts...)
+	d, losses, err := docbin.ReadContext(ctx, r, size, opts...)
 	if err == nil {
 		f.model, f.losses = d, losses
 	}
 	return err
 }
 
-func openXLS(f *File, r io.ReaderAt, size int64) error {
+func openXLS(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
 	opts := []biff.Option{biff.WithLimits(f.lim)}
 	if f.password != "" {
 		opts = append(opts, biff.WithPassword(f.password))
 	}
-	wb, losses, err := biff.Read(r, size, opts...)
+	wb, losses, err := biff.ReadContext(ctx, r, size, opts...)
 	if err == nil {
 		f.model, f.losses = wb, losses
 	}
 	return err
 }
 
-func openPPT(f *File, r io.ReaderAt, size int64) error {
+func openPPT(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
 	opts := []pptbin.Option{pptbin.WithLimits(f.lim)}
 	if f.password != "" {
 		opts = append(opts, pptbin.WithPassword(f.password))
 	}
-	p, losses, err := pptbin.Read(r, size, opts...)
+	p, losses, err := pptbin.ReadContext(ctx, r, size, opts...)
 	if err == nil {
 		f.model, f.losses = p, losses
 	}
 	return err
 }
 
-func openWordML2003(f *File, r io.ReaderAt, size int64) error {
-	log := diag.NewLog(f.lim.MaxDefects)
-	d, losses, err := wordml.Read(r, size, wordml.WithLimits(f.lim), wordml.WithDefects(log))
+func openWordML2003(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
+	d, losses, err := wordml.ReadContext(ctx, r, size, wordml.WithLimits(f.lim))
 	if err == nil {
 		f.model, f.losses = d, losses
-		f.defects = append(f.defects, log.Defects()...)
 	}
 	return err
 }
 
-func openSpreadsheetML2003(f *File, r io.ReaderAt, size int64) error {
-	log := diag.NewLog(f.lim.MaxDefects)
-	wb, losses, err := sheetml.Read(r, size, sheetml.WithLimits(f.lim), sheetml.WithDefects(log))
+func openSpreadsheetML2003(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
+	wb, losses, err := sheetml.ReadContext(ctx, r, size, sheetml.WithLimits(f.lim))
 	if err == nil {
 		f.model, f.losses = wb, losses
-		f.defects = append(f.defects, log.Defects()...)
 	}
 	return err
 }
 
-func openRTF(f *File, r io.ReaderAt, size int64) error {
+func openRTF(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
 	data := make([]byte, size)
 	if n, err := r.ReadAt(data, 0); n < len(data) {
 		return err
 	}
-	read, err := rtfdoc.Read(data, rtfdoc.WithLimits(f.lim))
+	read, err := rtfdoc.ParseContext(ctx, data, rtfdoc.WithLimits(f.lim))
 	if err != nil {
 		return err
 	}
@@ -190,12 +186,12 @@ func saveRTF(_ context.Context, f *File, w io.Writer) (*diag.LossReport, error) 
 // textCodec reads and writes an OpenDocument text format.
 func textCodec(to format.Format) codec {
 	return codec{
-		open: func(f *File, r io.ReaderAt, size int64) error {
+		open: func(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
 			p, err := odf.Open(r, size, odf.WithLimits(f.lim), odf.WithPassword(f.password))
 			if err != nil {
 				return err
 			}
-			d, losses, err := odt.Convert(p, odt.WithLimits(f.lim))
+			d, losses, err := odt.ConvertContext(ctx, p, odt.WithLimits(f.lim))
 			if err == nil {
 				f.model, f.losses = d, losses
 			}
@@ -214,12 +210,12 @@ func textCodec(to format.Format) codec {
 // odsCodec reads and writes an OpenDocument spreadsheet format.
 func odsCodec(to format.Format) codec {
 	return codec{
-		open: func(f *File, r io.ReaderAt, size int64) error {
+		open: func(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
 			p, err := odf.Open(r, size, odf.WithLimits(f.lim), odf.WithPassword(f.password))
 			if err != nil {
 				return err
 			}
-			wb, losses, err := ods.Convert(p, ods.WithLimits(f.lim))
+			wb, losses, err := ods.ConvertContext(ctx, p, ods.WithLimits(f.lim))
 			if err == nil {
 				f.model, f.losses = wb, losses
 			}
@@ -238,12 +234,12 @@ func odsCodec(to format.Format) codec {
 // odpCodec reads and writes an OpenDocument presentation format.
 func odpCodec(to format.Format) codec {
 	return codec{
-		open: func(f *File, r io.ReaderAt, size int64) error {
+		open: func(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
 			p, err := odf.Open(r, size, odf.WithLimits(f.lim), odf.WithPassword(f.password))
 			if err != nil {
 				return err
 			}
-			deck, losses, err := odp.Convert(p, odp.WithLimits(f.lim))
+			deck, losses, err := odp.ConvertContext(ctx, p, odp.WithLimits(f.lim))
 			if err == nil {
 				f.model, f.losses = deck, losses
 			}
@@ -259,8 +255,8 @@ func odpCodec(to format.Format) codec {
 	}
 }
 
-func openXLSB(f *File, r io.ReaderAt, size int64) error {
-	wb, losses, err := xlsb.Read(r, size, xlsb.WithLimits(f.lim))
+func openXLSB(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
+	wb, losses, err := xlsb.ReadContext(ctx, r, size, xlsb.WithLimits(f.lim))
 	if err == nil {
 		f.model, f.losses = wb, losses
 	}
@@ -285,7 +281,7 @@ func saveXLS(_ context.Context, f *File, w io.Writer) (*diag.LossReport, error) 
 
 func sheetCodec(to format.Format) codec {
 	return codec{
-		open: func(f *File, r io.ReaderAt, size int64) error {
+		open: func(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
 			wb, err := spreadsheet.Open(r, size, spreadsheet.WithLimits(f.lim))
 			if err == nil {
 				f.model = wb
@@ -307,7 +303,7 @@ func sheetCodec(to format.Format) codec {
 
 func slideCodec(to format.Format) codec {
 	return codec{
-		open: func(f *File, r io.ReaderAt, size int64) error {
+		open: func(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
 			p, err := presentation.Open(r, size, presentation.WithLimits(f.lim))
 			if err == nil {
 				f.model = p
@@ -357,16 +353,16 @@ func savePackage(ctx context.Context, w io.Writer, to, was format.Format, flat b
 
 func delimitedCodec(delimiter rune) codec {
 	return codec{
-		open: func(f *File, r io.ReaderAt, size int64) error {
+		open: func(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
 			opts := []csv.Option{csv.WithLimits(f.lim)}
 			if delimiter == '\t' {
 				opts = append(opts, csv.WithDelimiter(delimiter))
 			}
 			// The delimiter found here is the one the file is saved with.
 			f.delimiter = csv.NewReader(io.NewSectionReader(r, 0, size), opts...).Delimiter()
-			wb, defects, err := csv.ReadWorkbook(io.NewSectionReader(r, 0, size), opts...)
+			wb, losses, err := csv.ReadContext(ctx, r, size, opts...)
 			if err == nil {
-				f.model, f.defects = wb, append(f.defects, defects...)
+				f.model, f.losses = wb, losses
 			}
 			return err
 		},
@@ -379,7 +375,7 @@ func delimitedCodec(delimiter rune) codec {
 			if delimiter == ',' && f.format == format.CSV && f.delimiter != 0 {
 				use = f.delimiter
 			}
-			return csv.WriteWorkbook(w, wb, csv.WithDelimiter(use))
+			return csv.Write(w, wb, csv.WithDelimiter(use))
 		},
 	}
 }
@@ -402,17 +398,16 @@ func readAll(r io.ReaderAt, size, limit int64) ([]byte, error) {
 	return data, nil
 }
 
-func openHTML(f *File, r io.ReaderAt, size int64) error {
+func openHTML(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
 	data, err := readAll(r, size, f.lim.MaxPartSize)
 	if err != nil {
 		return err
 	}
-	read, err := htmldoc.Read(data, htmldoc.WithLimits(f.lim))
+	d, losses, err := htmldoc.ReadBytesContext(ctx, data, htmldoc.WithLimits(f.lim))
 	if err != nil {
 		return err
 	}
-	f.model, f.losses = read.Document, read.Loss
-	f.defects = append(f.defects, read.Defects...)
+	f.model, f.losses = d, losses
 	return nil
 }
 
@@ -428,17 +423,16 @@ func saveHTML(_ context.Context, f *File, w io.Writer) (*diag.LossReport, error)
 	return nil, unsupported(format.HTML, "written from a "+f.Kind().String()+" file")
 }
 
-func openMarkdown(f *File, r io.ReaderAt, size int64) error {
+func openMarkdown(ctx context.Context, f *File, r io.ReaderAt, size int64) error {
 	data, err := readAll(r, size, f.lim.MaxPartSize)
 	if err != nil {
 		return err
 	}
-	read, err := mddoc.Read(data, mddoc.WithLimits(f.lim))
+	d, losses, err := mddoc.ReadBytesContext(ctx, data, mddoc.WithLimits(f.lim))
 	if err != nil {
 		return err
 	}
-	f.model, f.losses = read.Document, read.Loss
-	f.defects = append(f.defects, read.Defects...)
+	f.model, f.losses = d, losses
 	return nil
 }
 

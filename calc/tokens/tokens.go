@@ -1,4 +1,8 @@
-package calc
+// Package tokens reads and writes the tokens of formulas, the form binary
+// workbooks store them in ([MS-XLSB] 2.5.98 and [MS-XLS] 2.5.198). Tokens are
+// one more spelling of the syntax tree of package calc: [Decode] gives the
+// [calc.Node] that [calc.Parse] would, and [Encode] is its reverse.
+package tokens
 
 import (
 	"encoding/binary"
@@ -8,62 +12,59 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf16"
+
+	"recursiveai.org/go/onedocument/calc"
 )
 
-// This file reads and writes the tokens of a formula, the form binary
-// workbooks store it in ([MS-XLSB] 2.5.98 and [MS-XLS] 2.5.198). Tokens are
-// one more spelling of the syntax tree: [DecodeTokens] gives the [Node] that
-// [Parse] would, and [EncodeTokens] is its reverse.
-
-// TokenFormat says which file format the tokens belong to. They differ in the
+// Format says which file format the tokens belong to. They differ in the
 // width of rows, columns and strings.
-type TokenFormat uint8
+type Format uint8
 
 // The token formats.
 const (
-	TokensXLSB TokenFormat = iota // BIFF12, the default
-	TokensBIFF8
+	XLSB Format = iota // BIFF12, the default
+	BIFF8
 )
 
-// TokenUse is where a formula is stored, which decides how its references and
+// Use is where a formula is stored, which decides how its references and
 // operands are written.
-type TokenUse uint8
+type Use uint8
 
 // The uses of a formula.
 const (
-	CellTokens   TokenUse = iota // the formula of one cell
-	ArrayTokens                  // an array formula, over a range
-	SharedTokens                 // a shared formula: relative references are offsets
-	NameTokens                   // a defined name: relative references are offsets from A1
-	RuleTokens                   // conditional formatting and validation: offsets
+	CellUse   Use = iota // the formula of one cell
+	ArrayUse             // an array formula, over a range
+	SharedUse            // a shared formula: relative references are offsets
+	NameUse              // a defined name: relative references are offsets from A1
+	RuleUse              // conditional formatting and validation: offsets
 )
 
-func (u TokenUse) relative() bool { return u >= SharedTokens }
+func (u Use) relative() bool { return u >= SharedUse }
 
-// TokenNames resolves the numbers tokens use for sheets, names and tables, for
+// Names resolves the numbers tokens use for sheets, names and tables, for
 // decoding. Each method reports false for a number that does not exist.
-type TokenNames interface {
+type Names interface {
 	// TokenSheet returns the sheets an index of the extern sheet table means.
-	TokenSheet(index int) (SheetSpec, bool)
+	TokenSheet(index int) (calc.SheetSpec, bool)
 	// TokenName returns a defined name by its position, from 1. The sheet is
 	// zero for a name of the workbook.
-	TokenName(index int) (SheetSpec, string, bool)
+	TokenName(index int) (calc.SheetSpec, string, bool)
 	// TokenExternName returns a name of another workbook or an add-in.
-	TokenExternName(sheet, index int) (SheetSpec, string, bool)
+	TokenExternName(sheet, index int) (calc.SheetSpec, string, bool)
 	// TokenTable returns a table's name and column names by its identifier.
 	TokenTable(id int) (name string, columns []string, ok bool)
 }
 
-// TokenIndex gives the numbers to write for sheets, names and tables, for
+// Index gives the numbers to write for sheets, names and tables, for
 // encoding. Each method reports false for something the file cannot name.
-type TokenIndex interface {
-	IndexOfSheet(SheetSpec) (int, bool)
+type Index interface {
+	IndexOfSheet(calc.SheetSpec) (int, bool)
 	// IndexOfName returns the position, from 1, of a defined name. It is also
 	// asked for names beginning "_xlfn.", "_xlpm." and "_xleta." (a function
 	// passed as a value), which files hold as hidden names, and for functions
 	// that have no token of their own; the implementation adds those.
-	IndexOfName(sheet SheetSpec, name string) (int, bool)
-	IndexOfExternName(sheet SheetSpec, name string) (sheetIndex, nameIndex int, ok bool)
+	IndexOfName(sheet calc.SheetSpec, name string) (int, bool)
+	IndexOfExternName(sheet calc.SheetSpec, name string) (sheetIndex, nameIndex int, ok bool)
 	// IndexOfTable returns a table by name; "" asks for the table that holds
 	// the formula's cell. BIFF8 has no token for structured references: an
 	// index for it that also has the method
@@ -72,21 +73,21 @@ type TokenIndex interface {
 	IndexOfTable(name string) (id int, columns []string, ok bool)
 }
 
-// tableReferences is what a [TokenIndex] also implements when its format has
+// tableReferences is what a [Index] also implements when its format has
 // no token for structured references: the reference to the cells that one
 // names, which is written instead. It reports false when there are none.
 type tableReferences interface {
-	TableReference(*TableNode) (*RefNode, bool)
+	TableReference(*calc.TableNode) (*calc.RefNode, bool)
 }
 
-// deletedSheets is what a [TokenIndex] also implements when its file can say
+// deletedSheets is what a [Index] also implements when its file can say
 // that a reference's sheet was deleted: the number of the entry of the extern
 // sheet table that means so.
 type deletedSheets interface {
 	IndexOfDeletedSheet() (int, bool)
 }
 
-// tableSheets is what a [TokenIndex] also implements when its file says in a
+// tableSheets is what a [Index] also implements when its file says in a
 // structured reference which sheet the table is on: the number of the extern
 // sheet entry for the sheet of the table with that id ([MS-XLSB] 2.5.98.52,
 // ixti). Without it the number is 0.
@@ -94,20 +95,20 @@ type tableSheets interface {
 	IndexOfTableSheet(id int) (int, bool)
 }
 
-// TokenContext is what reading or writing tokens depends on.
-type TokenContext struct {
-	Format TokenFormat
-	Use    TokenUse
+// Context is what reading or writing tokens depends on.
+type Context struct {
+	Format Format
+	Use    Use
 	// Origin is the cell that holds the formula, A1 when zero.
-	Origin Cell
-	Names  TokenNames // needed by DecodeTokens
-	Index  TokenIndex // needed by EncodeTokens
-	// MaxDepth bounds how deep the tree DecodeTokens builds may be; zero
+	Origin calc.Cell
+	Names  Names // needed by Decode
+	Index  Index // needed by Encode
+	// MaxDepth bounds how deep the tree Decode builds may be; zero
 	// means 4,096, and more than 65,536 counts as 65,536.
 	MaxDepth int
 }
 
-// ErrTokens is matched by the errors of [DecodeTokens] and [EncodeTokens]:
+// ErrTokens is matched by the errors of [Decode] and [Encode]:
 // tokens that are damaged or unknown, or a formula that has no token form.
 var ErrTokens = errors.New("calc: formula tokens")
 
@@ -210,16 +211,16 @@ const (
 )
 
 // The binary operators from ptgAdd, in token order.
-var tokenOps = [...]Op{OpAdd, OpSub, OpMul, OpDiv, OpPow, OpConcat, OpLt, OpLe, OpEq, OpGe, OpGt, OpNe,
-	OpIntersect, OpUnion, OpRange, OpPlus, OpNegate, OpPercent}
+var tokenOps = [...]calc.Op{calc.OpAdd, calc.OpSub, calc.OpMul, calc.OpDiv, calc.OpPow, calc.OpConcat, calc.OpLt, calc.OpLe, calc.OpEq, calc.OpGe, calc.OpGt, calc.OpNe,
+	calc.OpIntersect, calc.OpUnion, calc.OpRange, calc.OpPlus, calc.OpNegate, calc.OpPercent}
 
-var tokenErrors = map[byte]ErrorCode{0x00: ErrorNull, 0x07: ErrorDiv0, 0x0F: ErrorValueError, 0x17: ErrorRef,
-	0x1D: ErrorName, 0x24: ErrorNum, 0x2A: ErrorNA, 0x2B: ErrorGettingData}
+var tokenErrors = map[byte]calc.ErrorCode{0x00: calc.ErrorNull, 0x07: calc.ErrorDiv0, 0x0F: calc.ErrorValueError, 0x17: calc.ErrorRef,
+	0x1D: calc.ErrorName, 0x24: calc.ErrorNum, 0x2A: calc.ErrorNA, 0x2B: calc.ErrorGettingData}
 
-// TokenErrorCode returns the byte binary formats store an error value as
+// ErrorByte returns the byte binary formats store an error value as
 // ([MS-XLSB] 2.5.98.2). Newer errors have none, and report false with the byte
 // of #VALUE!.
-func TokenErrorCode(e ErrorCode) (byte, bool) {
+func ErrorByte(e calc.ErrorCode) (byte, bool) {
 	for b, v := range tokenErrors {
 		if v == e {
 			return b, true
@@ -228,8 +229,8 @@ func TokenErrorCode(e ErrorCode) (byte, bool) {
 	return 0x0F, false
 }
 
-// ErrorFromToken is the reverse of [TokenErrorCode].
-func ErrorFromToken(b byte) (ErrorCode, bool) {
+// ErrorOf is the reverse of [ErrorByte].
+func ErrorOf(b byte) (calc.ErrorCode, bool) {
 	e, ok := tokenErrors[b]
 	return e, ok
 }
@@ -241,15 +242,15 @@ const (
 	tableThisRow = 0x10
 )
 
-// TokenExp reports whether the tokens of a cell only point at the shared or
+// ParseExp reports whether the tokens of a cell only point at the shared or
 // array formula that starts in another cell, and returns that cell
 // ([MS-XLSB] 2.5.98.40). In XLSB the column is in extra; only the row is in
 // the tokens.
-func TokenExp(format TokenFormat, rgce, extra []byte) (row, col int, ok bool) {
+func ParseExp(format Format, rgce, extra []byte) (row, col int, ok bool) {
 	if len(rgce) < 5 || rgce[0] != ptgExp {
 		return 0, 0, false
 	}
-	if format == TokensBIFF8 {
+	if format == BIFF8 {
 		return int(binary.LittleEndian.Uint16(rgce[1:])) + 1, int(binary.LittleEndian.Uint16(rgce[3:])) + 1, true
 	}
 	if len(extra) < 4 {
@@ -258,11 +259,11 @@ func TokenExp(format TokenFormat, rgce, extra []byte) (row, col int, ok bool) {
 	return int(binary.LittleEndian.Uint32(rgce[1:])) + 1, int(binary.LittleEndian.Uint32(extra)) + 1, true
 }
 
-// AppendTokenExp appends the tokens of a cell of a shared or array formula
+// AppendExp appends the tokens of a cell of a shared or array formula
 // that starts at row and col.
-func AppendTokenExp(format TokenFormat, rgce, extra []byte, row, col int) ([]byte, []byte) {
+func AppendExp(format Format, rgce, extra []byte, row, col int) ([]byte, []byte) {
 	rgce = append(rgce, ptgExp)
-	if format == TokensBIFF8 {
+	if format == BIFF8 {
 		rgce = binary.LittleEndian.AppendUint16(rgce, uint16(row-1))
 		return binary.LittleEndian.AppendUint16(rgce, uint16(col-1)), extra
 	}
@@ -316,23 +317,23 @@ func (r *tokenReader) str8(n int) string {
 }
 
 type tokenDecoder struct {
-	cx          TokenContext
+	cx          Context
 	rows, cols  int
 	code, extra tokenReader
-	stack       []Node
+	stack       []calc.Node
 	depth       []int
 }
 
-// DecodeTokens reads the tokens of a formula (rgce) and the data that follows
+// Decode reads the tokens of a formula (rgce) and the data that follows
 // them (rgcb). Tokens that only point at a shared or array formula are an
-// error: see [TokenExp].
-func DecodeTokens(rgce, extra []byte, cx TokenContext) (Node, error) {
+// error: see [ParseExp].
+func Decode(rgce, extra []byte, cx Context) (calc.Node, error) {
 	if cx.Names == nil {
 		return nil, tokenError("no names to resolve them with")
 	}
 	d := &tokenDecoder{cx: cx, code: tokenReader{b: rgce}, extra: tokenReader{b: extra}}
 	d.rows, d.cols = 1<<20, 1<<14
-	if cx.Format == TokensBIFF8 {
+	if cx.Format == BIFF8 {
 		d.rows, d.cols = 1<<16, 1<<8
 	}
 	d.cx.Origin.Row, d.cx.Origin.Col = max(cx.Origin.Row, 1), max(cx.Origin.Col, 1)
@@ -350,14 +351,14 @@ func DecodeTokens(rgce, extra []byte, cx TokenContext) (Node, error) {
 	return d.stack[0], nil
 }
 
-func (d *tokenDecoder) push(n Node, depth int) {
+func (d *tokenDecoder) push(n calc.Node, depth int) {
 	d.stack = append(d.stack, n)
 	d.depth = append(d.depth, depth)
 }
 
 // pop removes the last n values and returns them with the depth of a node
 // that holds them.
-func (d *tokenDecoder) pop(n int) ([]Node, int, error) {
+func (d *tokenDecoder) pop(n int) ([]calc.Node, int, error) {
 	at := len(d.stack) - n
 	if at < 0 || n < 0 {
 		return nil, 0, tokenError("an operator lacks an operand")
@@ -381,14 +382,14 @@ func (d *tokenDecoder) pop(n int) ([]Node, int, error) {
 // column splits a column field into the column, from 0, and its flags.
 func (d *tokenDecoder) column(v int) (col int, colRel, rowRel bool) {
 	mask := 0x3FFF
-	if d.cx.Format == TokensBIFF8 {
+	if d.cx.Format == BIFF8 {
 		mask = 0xFF
 	}
 	return v & mask, v&0x4000 != 0, v&0x8000 != 0
 }
 
 func (d *tokenDecoder) row() int {
-	if d.cx.Format == TokensBIFF8 {
+	if d.cx.Format == BIFF8 {
 		return d.code.u16()
 	}
 	return d.code.u32()
@@ -396,9 +397,9 @@ func (d *tokenDecoder) row() int {
 
 // corner turns stored fields into a position. With offset set, the relative
 // halves count from the origin.
-func (d *tokenDecoder) corner(row, field int, offset bool) CellRef {
+func (d *tokenDecoder) corner(row, field int, offset bool) calc.CellRef {
 	col, colRel, rowRel := d.column(field)
-	c := CellRef{AbsRow: !rowRel, AbsCol: !colRel}
+	c := calc.CellRef{AbsRow: !rowRel, AbsCol: !colRel}
 	if offset && rowRel {
 		row = (d.cx.Origin.Row - 1 + row) % d.rows // row is a two's complement offset
 	}
@@ -409,25 +410,25 @@ func (d *tokenDecoder) corner(row, field int, offset bool) CellRef {
 	return c
 }
 
-func (d *tokenDecoder) ref(offset bool) *RefNode {
+func (d *tokenDecoder) ref(offset bool) *calc.RefNode {
 	row := d.row()
-	return &RefNode{Shape: RefCell, From: d.corner(row, d.code.u16(), offset)}
+	return &calc.RefNode{Shape: calc.RefCell, From: d.corner(row, d.code.u16(), offset)}
 }
 
-func (d *tokenDecoder) area(offset bool) *RefNode {
+func (d *tokenDecoder) area(offset bool) *calc.RefNode {
 	r1, r2 := d.row(), d.row()
 	f1, f2 := d.code.u16(), d.code.u16()
-	n := &RefNode{Shape: RefArea, From: d.corner(r1, f1, offset), To: d.corner(r2, f2, offset)}
+	n := &calc.RefNode{Shape: calc.RefArea, From: d.corner(r1, f1, offset), To: d.corner(r2, f2, offset)}
 	switch {
 	case n.From.Row == 1 && n.To.Row == d.rows && n.From.AbsRow && n.To.AbsRow:
-		n.Shape = RefColumns
+		n.Shape = calc.RefColumns
 	case n.From.Col == 1 && n.To.Col == d.cols && n.From.AbsCol && n.To.AbsCol:
-		n.Shape = RefRows
+		n.Shape = calc.RefRows
 	}
 	return n
 }
 
-func (d *tokenDecoder) sheet() (SheetSpec, error) {
+func (d *tokenDecoder) sheet() (calc.SheetSpec, error) {
 	i := d.code.u16()
 	s, ok := d.cx.Names.TokenSheet(i)
 	if !ok {
@@ -446,7 +447,7 @@ func (d *tokenDecoder) token() error {
 	case t == ptgExp || t == ptgTbl:
 		return tokenError("a shared formula or data table where an expression is expected")
 	case t >= ptgAdd && t < ptgMissArg:
-		var op Op
+		var op calc.Op
 		if t != ptgParen {
 			op = tokenOps[t-ptgAdd]
 		}
@@ -456,31 +457,31 @@ func (d *tokenDecoder) token() error {
 			if err != nil {
 				return err
 			}
-			d.push(&ParenNode{X: x[0]}, depth)
+			d.push(&calc.ParenNode{X: x[0]}, depth)
 		case t >= ptgUplus:
 			x, depth, err := d.pop(1)
 			if err != nil {
 				return err
 			}
-			d.push(&UnaryNode{Op: op, X: x[0]}, depth)
+			d.push(&calc.UnaryNode{Op: op, X: x[0]}, depth)
 		default:
 			x, depth, err := d.pop(2)
 			if err != nil {
 				return err
 			}
-			d.push(&BinaryNode{Op: op, X: x[0], Y: x[1]}, depth)
+			d.push(&calc.BinaryNode{Op: op, X: x[0], Y: x[1]}, depth)
 		}
 	case t == ptgMissArg:
-		d.push(&MissingNode{}, 1)
+		d.push(&calc.MissingNode{}, 1)
 	case t == ptgStr:
 		var s string
-		if d.cx.Format == TokensBIFF8 {
+		if d.cx.Format == BIFF8 {
 			n := d.code.u8()
 			s = d.code.str8(n)
 		} else {
 			s = d.code.chars(d.code.u16())
 		}
-		d.push(&TextLit{Value: s}, 1)
+		d.push(&calc.TextLit{Value: s}, 1)
 	case t == ptgExtended:
 		return d.extended()
 	case t == ptgAttr:
@@ -491,17 +492,17 @@ func (d *tokenDecoder) token() error {
 		if !ok {
 			return tokenError("unknown error value %#x", b)
 		}
-		d.push(&ErrorLit{Code: e}, 1)
+		d.push(&calc.ErrorLit{Code: e}, 1)
 	case t == ptgBool:
-		d.push(&BoolLit{Value: d.code.u8() != 0}, 1)
+		d.push(&calc.BoolLit{Value: d.code.u8() != 0}, 1)
 	case t == ptgInt:
-		d.push(&NumberLit{Value: float64(d.code.u16())}, 1)
+		d.push(&calc.NumberLit{Value: float64(d.code.u16())}, 1)
 	case t == ptgNum:
 		v := d.code.f64()
 		if math.IsNaN(v) || math.IsInf(v, 0) {
 			return tokenError("a constant is not a number")
 		}
-		d.push(&NumberLit{Value: v}, 1)
+		d.push(&calc.NumberLit{Value: v}, 1)
 	case t == ptgArray:
 		return d.array()
 	case t == ptgFunc:
@@ -528,7 +529,7 @@ func (d *tokenDecoder) token() error {
 		if !ok {
 			return tokenError("there is no name %d", i)
 		}
-		d.push(&NameNode{Sheet: sheet, Name: name}, 1)
+		d.push(&calc.NameNode{Sheet: sheet, Name: name}, 1)
 	case t == ptgNameX:
 		s := d.code.u16()
 		i := d.code.u32()
@@ -536,7 +537,7 @@ func (d *tokenDecoder) token() error {
 		if !ok {
 			return tokenError("there is no external name %d", i)
 		}
-		d.push(&NameNode{Sheet: sheet, Name: name}, 1)
+		d.push(&calc.NameNode{Sheet: sheet, Name: name}, 1)
 	case t == ptgRef:
 		d.push(d.ref(false), 1)
 	case t == ptgArea:
@@ -550,7 +551,7 @@ func (d *tokenDecoder) token() error {
 		if err != nil {
 			return err
 		}
-		var n *RefNode
+		var n *calc.RefNode
 		if t == ptgRef3d {
 			n = d.ref(d.cx.Use.relative())
 		} else {
@@ -560,35 +561,35 @@ func (d *tokenDecoder) token() error {
 		d.push(n, 1)
 	case t == ptgRefErr || t == ptgAreaErr:
 		size := 6
-		if d.cx.Format == TokensBIFF8 {
+		if d.cx.Format == BIFF8 {
 			size = 4
 		}
 		if t == ptgAreaErr {
 			size *= 2
 		}
 		d.code.take(size)
-		d.push(&ErrorLit{Code: ErrorRef}, 1)
+		d.push(&calc.ErrorLit{Code: calc.ErrorRef}, 1)
 	case t == ptgRefErr3 || t == ptgAreaErr3:
 		sheet, err := d.sheet()
 		if err != nil {
 			return err
 		}
 		size := 6
-		if d.cx.Format == TokensBIFF8 {
+		if d.cx.Format == BIFF8 {
 			size = 4
 		}
 		if t == ptgAreaErr3 {
 			size *= 2
 		}
 		d.code.take(size)
-		d.push(&ErrorLit{Sheet: sheet, Code: ErrorRef}, 1)
+		d.push(&calc.ErrorLit{Sheet: sheet, Code: calc.ErrorRef}, 1)
 	// The mem tokens announce a reference expression that follows; they only
 	// save the reader work.
 	case t == ptgMemArea:
 		d.code.take(4)
 		d.code.take(2)
 		var n int
-		if d.cx.Format == TokensBIFF8 {
+		if d.cx.Format == BIFF8 {
 			n = d.extra.u16() * 8
 		} else {
 			n = d.extra.u32() * 16
@@ -609,7 +610,7 @@ func (d *tokenDecoder) call(name string, n int) error {
 	if err != nil {
 		return err
 	}
-	d.push(&CallNode{Name: name, Args: args}, depth)
+	d.push(&calc.CallNode{Name: name, Args: args}, depth)
 	return nil
 }
 
@@ -623,14 +624,15 @@ func (d *tokenDecoder) userCall(n int) error {
 		return tokenError("a call names no function")
 	}
 	fn, args := args[0], args[1:]
-	name, ok := fn.(*NameNode)
+	name, ok := fn.(*calc.NameNode)
 	if !ok || !name.Sheet.IsZero() {
-		d.push(&InvokeNode{Fn: fn, Args: args}, depth)
+		d.push(&calc.InvokeNode{Fn: fn, Args: args}, depth)
 		return nil
 	}
 	word, prefix := name.Name, ""
 	for _, p := range [...]string{"_xlfn.", "_xlws.", "_xll."} {
-		if rest, ok := cutFoldPrefix(word, p); ok && rest != "" {
+		if len(word) > len(p) && strings.EqualFold(word[:len(p)], p) {
+			rest := word[len(p):]
 			prefix += word[:len(p)]
 			word = rest
 		}
@@ -638,20 +640,20 @@ func (d *tokenDecoder) userCall(n int) error {
 	if len(args) == 1 {
 		switch {
 		case strings.EqualFold(word, "SINGLE"):
-			d.push(&UnaryNode{Op: OpImplicit, X: args[0]}, depth)
+			d.push(&calc.UnaryNode{Op: calc.OpImplicit, X: args[0]}, depth)
 			return nil
 		case strings.EqualFold(word, "ANCHORARRAY"):
-			d.push(&UnaryNode{Op: OpSpill, X: args[0]}, depth)
+			d.push(&calc.UnaryNode{Op: calc.OpSpill, X: args[0]}, depth)
 			return nil
 		}
 	}
-	d.push(&CallNode{Name: word, Prefix: prefix, Args: args}, depth)
+	d.push(&calc.CallNode{Name: word, Prefix: prefix, Args: args}, depth)
 	return nil
 }
 
 func (d *tokenDecoder) extended() error {
 	kind := d.code.u8()
-	if kind != 0x19 || d.cx.Format == TokensBIFF8 {
+	if kind != 0x19 || d.cx.Format == BIFF8 {
 		return tokenError("unknown extended token %#x", kind)
 	}
 	// PtgList ([MS-XLSB] 2.5.98.52): a structured reference.
@@ -666,23 +668,23 @@ func (d *tokenDecoder) extended() error {
 	if !ok {
 		return tokenError("there is no table %d", id)
 	}
-	n := &TableNode{Table: name}
+	n := &calc.TableNode{Table: name}
 	rows := flags >> 2 & 0x1F
 	switch {
 	case rows == tableAllRows:
-		n.Items = TableAll
+		n.Items = calc.TableAll
 	default:
 		if rows&tableHeadRow != 0 {
-			n.Items |= TableHeaders
+			n.Items |= calc.TableHeaders
 		}
 		if rows&tableSumRow != 0 {
-			n.Items |= TableTotals
+			n.Items |= calc.TableTotals
 		}
 		if rows&tableThisRow != 0 {
-			n.Items |= TableThisRow
+			n.Items |= calc.TableThisRow
 		}
 		if rows&0x04 != 0 && n.Items != 0 {
-			n.Items |= TableData
+			n.Items |= calc.TableData
 		}
 	}
 	if use := flags & 3; use != 0 {
@@ -714,7 +716,7 @@ func (d *tokenDecoder) attr() error {
 
 func (d *tokenDecoder) array() error {
 	var rows, cols int
-	if d.cx.Format == TokensBIFF8 {
+	if d.cx.Format == BIFF8 {
 		d.code.take(7)
 		cols = d.extra.u8() + 1
 		rows = d.extra.u16() + 1
@@ -726,44 +728,44 @@ func (d *tokenDecoder) array() error {
 	if rows <= 0 || cols <= 0 || rows > len(d.extra.b) || cols > len(d.extra.b) || rows*cols > len(d.extra.b)/2 {
 		return tokenError("an array constant of %d by %d", rows, cols)
 	}
-	a := &ArrayLit{Rows: rows, Cols: cols, Elems: make([]Node, 0, rows*cols)}
+	a := &calc.ArrayLit{Rows: rows, Cols: cols, Elems: make([]calc.Node, 0, rows*cols)}
 	for range rows * cols {
 		kind := d.extra.u8()
-		var v Node
-		if d.cx.Format == TokensBIFF8 {
+		var v calc.Node
+		if d.cx.Format == BIFF8 {
 			switch kind {
 			case 0x00:
 				d.extra.take(8)
-				v = &TextLit{}
+				v = &calc.TextLit{}
 			case 0x01:
-				v = &NumberLit{Value: d.extra.f64()}
+				v = &calc.NumberLit{Value: d.extra.f64()}
 			case 0x02:
 				n := d.extra.u16()
-				v = &TextLit{Value: d.extra.str8(n)}
+				v = &calc.TextLit{Value: d.extra.str8(n)}
 			case 0x04:
-				v = &BoolLit{Value: d.extra.u8() != 0}
+				v = &calc.BoolLit{Value: d.extra.u8() != 0}
 				d.extra.take(7)
 			case 0x10:
-				v = &ErrorLit{Code: tokenErrors[byte(d.extra.u8())]}
+				v = &calc.ErrorLit{Code: tokenErrors[byte(d.extra.u8())]}
 				d.extra.take(7)
 			}
 		} else {
 			switch kind {
 			case 0:
-				v = &NumberLit{Value: d.extra.f64()}
+				v = &calc.NumberLit{Value: d.extra.f64()}
 			case 1:
-				v = &TextLit{Value: d.extra.chars(d.extra.u16())}
+				v = &calc.TextLit{Value: d.extra.chars(d.extra.u16())}
 			case 2:
-				v = &BoolLit{Value: d.extra.u8() != 0}
+				v = &calc.BoolLit{Value: d.extra.u8() != 0}
 			case 4:
-				v = &ErrorLit{Code: tokenErrors[byte(d.extra.u8())]}
+				v = &calc.ErrorLit{Code: tokenErrors[byte(d.extra.u8())]}
 				d.extra.take(3)
 			}
 		}
 		if v == nil {
 			return tokenError("an array constant holds an unknown value")
 		}
-		if e, ok := v.(*ErrorLit); ok && e.Code == 0 {
+		if e, ok := v.(*calc.ErrorLit); ok && e.Code == 0 {
 			return tokenError("an array constant holds an unknown error")
 		}
 		a.Elems = append(a.Elems, v)

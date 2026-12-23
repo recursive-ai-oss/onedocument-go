@@ -232,7 +232,7 @@ func valueIfs(aggregate aggregateIfs) func(*Call, []Value) Value {
 
 func sumIfs(c *Call, values conditionRange, list []condition, logicals bool) Value {
 	total := 0.0
-	if code := c.matching(values, list, logicals, func(f float64) { total = AddSnapped(total, f) }); code != 0 {
+	if code := c.matching(values, list, logicals, func(f float64) { total = addSnapped(total, f) }); code != 0 {
 		return ErrorValue(code)
 	}
 	return NumberValue(total)
@@ -240,7 +240,7 @@ func sumIfs(c *Call, values conditionRange, list []condition, logicals bool) Val
 
 func averageIfs(c *Call, values conditionRange, list []condition, logicals bool) Value {
 	total, n := 0.0, 0
-	if code := c.matching(values, list, logicals, func(f float64) { total = AddSnapped(total, f); n++ }); code != 0 {
+	if code := c.matching(values, list, logicals, func(f float64) { total = addSnapped(total, f); n++ }); code != 0 {
 		return ErrorValue(code)
 	}
 	if n == 0 {

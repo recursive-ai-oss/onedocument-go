@@ -133,6 +133,9 @@ func scan(d *scrub.Doc) ([]*item, error) {
 		if err := d.Err(q); err != nil && !strings.EqualFold(path.Ext(q.Name()), ".vml") {
 			return nil, err
 		}
+		if err := d.Stop.Err(); err != nil {
+			return nil, err
+		}
 	}
 	switch d.Kind {
 	case scrub.Word:

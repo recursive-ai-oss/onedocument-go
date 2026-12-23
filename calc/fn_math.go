@@ -116,7 +116,7 @@ func init() {
 			return NumberValue(math.Log(x[0]) / math.Log(b))
 		}),
 		numeric("PI", 0, 0, func([]float64) Value { return NumberValue(math.Pi) }),
-		numeric("POWER", 2, 2, func(x []float64) Value { return Power(x[0], x[1]) }),
+		numeric("POWER", 2, 2, func(x []float64) Value { return raise(x[0], x[1]) }),
 		numeric("DEGREES", 1, 1, func(x []float64) Value { return NumberValue(float64(x[0]*180) / math.Pi) }),
 		numeric("RADIANS", 1, 1, func(x []float64) Value { return NumberValue(float64(x[0]*math.Pi) / 180) }),
 		toolpak("QUOTIENT", 2, 2, func(x []float64) Value {

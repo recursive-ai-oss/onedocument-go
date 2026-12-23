@@ -61,11 +61,11 @@ func TestLocalLinks(t *testing.T) {
 				h, m = append(h, htmldoc.KeepLocalLinks()), append(m, mddoc.KeepLocalLinks())
 				write, md = append(write, html.KeepLocalLinks()), append(md, markdown.KeepLocalLinks())
 			}
-			fromHTML, err := htmldoc.Read(page, h...)
+			fromHTML, err := htmldoc.Parse(page, h...)
 			if err != nil {
 				t.Fatal(err)
 			}
-			fromMarkdown, err := mddoc.Read(source, m...)
+			fromMarkdown, err := mddoc.Parse(source, m...)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -134,7 +134,7 @@ func TestHostileInput(t *testing.T) {
 		"comments": fill("<!--"),
 	} {
 		start := time.Now()
-		if _, err := htmldoc.ReadString(source); err != nil {
+		if _, err := htmldoc.ParseString(source); err != nil {
 			t.Log(name, err)
 		}
 		if took := time.Since(start); took > 20*time.Second {
@@ -155,7 +155,7 @@ func FuzzRead(f *testing.F) {
 		f.Add([]byte(s))
 	}
 	f.Fuzz(func(t *testing.T, data []byte) {
-		read, err := htmldoc.Read(data)
+		read, err := htmldoc.Parse(data)
 		if err != nil {
 			return
 		}

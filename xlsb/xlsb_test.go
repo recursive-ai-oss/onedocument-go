@@ -179,7 +179,7 @@ func TestRecords(t *testing.T) {
 			t.Errorf("a cut record gave %v", err)
 		}
 	}
-	_, err = xlsb.NewReader(bytes.NewReader(b), diag.Limits{MaxPartSize: 100}).Next()
+	_, err = xlsb.NewReader(bytes.NewReader(b), xlsb.WithLimits(diag.Limits{MaxPartSize: 100})).Next()
 	if !errors.Is(err, diag.ErrLimit) {
 		t.Errorf("a record over the limit gave %v", err)
 	}

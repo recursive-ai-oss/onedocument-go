@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/opc"
 )
@@ -137,7 +138,7 @@ func (im *importer) definedNames(w *xmlWriter, part string) {
 		text := ""
 		if len(n.rgce) > 0 {
 			var err error
-			if text, err = im.formula(n.rgce, n.extra, calc.NameTokens, calc.Cell{Row: 1, Col: 1}); err != nil {
+			if text, err = im.formula(n.rgce, n.extra, tokens.NameUse, calc.Cell{Row: 1, Col: 1}); err != nil {
 				im.defect("xlsb.formula-unreadable", part, "the name "+strconv.Quote(n.name)+": "+err.Error())
 				text = "#REF!"
 			}
@@ -543,7 +544,7 @@ func (im *importer) table(part string, data []byte) ([]byte, error) {
 		if f.bad || !open {
 			return
 		}
-		text, err := im.formula(rgce, extra, calc.CellTokens, calc.Cell{Row: h.ref.r1 + h.headerRows + 1, Col: h.ref.c1 + count})
+		text, err := im.formula(rgce, extra, tokens.CellUse, calc.Cell{Row: h.ref.r1 + h.headerRows + 1, Col: h.ref.c1 + count})
 		if err != nil {
 			im.defect("xlsb.formula-unreadable", part, "a table formula: "+err.Error())
 			return

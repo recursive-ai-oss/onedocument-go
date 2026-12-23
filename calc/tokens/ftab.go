@@ -2,7 +2,7 @@
 // Except: the table prints LENB with the arguments of MIDB; it takes one; EXACT takes two, not one or two. CONVERT, function 468,
 // is missing from it.
 
-package calc
+package tokens
 
 // ftab lists the functions tokens call by number: the number, the name, the
 // fewest and most arguments, the class each argument is wanted in (r a

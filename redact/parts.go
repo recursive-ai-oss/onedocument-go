@@ -436,6 +436,9 @@ func (j *job) xml(d *scrub.Doc, q *opc.Part) (count int) {
 	}
 	var broken []markup.Node // formulas that cannot take a mark
 	for _, u := range units {
+		if j.stop.Stopped() {
+			return
+		}
 		if len(u.atoms) == 1 {
 			a := u.atoms[0]
 			if a.node.IsZero() || !scrub.Attached(a.node) {

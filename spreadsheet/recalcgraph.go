@@ -245,7 +245,7 @@ func (b *builder) template(sheet int32, at Ref, text string, class formulaClass)
 			return t, true
 		}
 	}
-	f, err := calc.Parse(text, calc.MaxDepth(b.w.lim.MaxFormulaDepth))
+	f, err := calc.Parse(text, calc.WithMaxDepth(b.w.lim.MaxFormulaDepth))
 	if err != nil {
 		return 0, false
 	}

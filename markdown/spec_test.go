@@ -10,11 +10,6 @@ import (
 	"testing"
 )
 
-// render prints a tree in the shape the examples of the specifications take.
-func render(b *strings.Builder, n *Node, tight bool) {
-	renderAs(b, n, tight, false)
-}
-
 // renderAs filters the raw HTML that GFM disallows where filter is set.
 func renderAs(b *strings.Builder, n *Node, tight, filter bool) {
 	esc := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;").Replace

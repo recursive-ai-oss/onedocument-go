@@ -2,9 +2,10 @@ package docbin
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
-	"recursiveai.org/go/onedocument/officecrypt"
+	"os"
 	"strconv"
 	"strings"
 	"unicode"
@@ -13,6 +14,8 @@ import (
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/internal/cfbio"
 	"recursiveai.org/go/onedocument/internal/lcid"
+	"recursiveai.org/go/onedocument/internal/stop"
+	"recursiveai.org/go/onedocument/officecrypt"
 	"recursiveai.org/go/onedocument/opc"
 )
 
@@ -20,29 +23,47 @@ import (
 // report says what the document could not carry; what was wrong with the file
 // is in [document.Document.Defects]. The errors are those of [Open].
 func Read(r io.ReaderAt, size int64, opts ...Option) (*document.Document, *diag.LossReport, error) {
-	f, err := Open(r, size, opts...)
-	if err != nil {
-		return nil, nil, err
-	}
-	return f.Document()
+	return ReadContext(context.Background(), r, size, opts...)
 }
 
-// ReadBytes converts a file held in memory.
+// ReadContext is [Read] that ends with the error of ctx once ctx is done. What
+// it returns does not depend on ctx.
+func ReadContext(ctx context.Context, r io.ReaderAt, size int64, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	c := newConfig(opts)
+	c.stop = stop.New(ctx)
+	if err := c.stop.Err(); err != nil {
+		return nil, nil, err
+	}
+	f, err := open(r, size, c)
+	if err != nil {
+		return stop.Result[*document.Document](c.stop, nil, nil, err)
+	}
+	d, loss, err := f.Document()
+	return stop.Result(c.stop, d, loss, err)
+}
+
+// ReadBytes is [Read] of a file held in memory.
 func ReadBytes(b []byte, opts ...Option) (*document.Document, *diag.LossReport, error) {
-	f, err := OpenBytes(b, opts...)
-	if err != nil {
-		return nil, nil, err
-	}
-	return f.Document()
+	return ReadContext(context.Background(), bytes.NewReader(b), int64(len(b)), opts...)
 }
 
-// ReadFile converts the file at path.
+// ReadBytesContext is [ReadBytes] under a context, as [ReadContext].
+func ReadBytesContext(ctx context.Context, b []byte, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadContext(ctx, bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadFile is [Read] of the file at path.
 func ReadFile(path string, opts ...Option) (*document.Document, *diag.LossReport, error) {
-	f, err := OpenFile(path, opts...)
+	return ReadFileContext(context.Background(), path, opts...)
+}
+
+// ReadFileContext is [ReadFile] under a context, as [ReadContext].
+func ReadFileContext(ctx context.Context, path string, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, nil, err
 	}
-	return f.Document()
+	return ReadBytesContext(ctx, b, opts...)
 }
 
 const (

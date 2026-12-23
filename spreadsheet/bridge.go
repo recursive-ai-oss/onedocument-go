@@ -7,6 +7,11 @@ import (
 )
 
 func init() {
+	bridge.AddDefects = func(v any, defects []diag.Defect) {
+		for _, d := range defects {
+			v.(*Workbook).log.Add(d)
+		}
+	}
 	bridge.Open = func(p *opc.Package, lim diag.Limits, defects []diag.Defect) (any, error) {
 		w, err := open(p, config{lim: lim.WithDefaults()})
 		if err != nil {

@@ -153,7 +153,9 @@ func ExampleWithFunctions() {
 		}
 		return calc.NumberValue(2 * f)
 	}}
-	t, _ := template.ParseText("{{ DOUBLE(21) }}", template.WithFunctions(double))
+	functions := calc.NewRegistry()
+	functions.Register(double)
+	t, _ := template.ParseText("{{ DOUBLE(21) }}", template.WithFunctions(functions))
 	t.Render(os.Stdout, nil)
 	// Output: 42
 }
@@ -180,9 +182,9 @@ func ExampleWithClock() {
 	// Output: 2024-03-09
 }
 
-func ExampleWithSeed() {
+func ExampleWithRandomSeed() {
 	render := func(seed uint64) string {
-		t, _ := template.ParseText("{{ RANDBETWEEN(1, 1000000) }}", template.WithSeed(seed))
+		t, _ := template.ParseText("{{ RANDBETWEEN(1, 1000000) }}", template.WithRandomSeed(seed))
 		var b strings.Builder
 		t.Render(&b, nil)
 		return b.String()

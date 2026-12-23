@@ -244,6 +244,9 @@ func (b *book) table(s *sheet, table markup.Node) error {
 	next := top
 	column := 0 // of s.columns, for the cells of a row
 	for e := range table.Elements() {
+		if err := b.c.Stop.Step(); err != nil {
+			return err
+		}
 		if e.LocalName() != "Row" || e.NamespaceURI() != Namespace {
 			continue
 		}
@@ -288,6 +291,9 @@ func (b *book) table(s *sheet, table markup.Node) error {
 		column = 0
 		col := left
 		for c := range e.Elements() {
+			if err := b.c.Stop.Step(); err != nil {
+				return err
+			}
 			if c.LocalName() != "Cell" || c.NamespaceURI() != Namespace {
 				continue
 			}

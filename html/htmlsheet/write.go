@@ -3,12 +3,13 @@ package htmlsheet
 
 import (
 	"io"
-	"recursiveai.org/go/onedocument/internal/unseal"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/html"
+	"recursiveai.org/go/onedocument/internal/atomicfile"
 	"recursiveai.org/go/onedocument/internal/htmlwrite"
 	"recursiveai.org/go/onedocument/internal/sheetflow"
+	"recursiveai.org/go/onedocument/internal/unseal"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
@@ -33,4 +34,10 @@ func Write(w io.Writer, wb *spreadsheet.Workbook, opts ...html.Option) (*diag.Lo
 		return nil, err
 	}
 	return loss, nil
+}
+
+// WriteFile is [Write] to the file at path, which is replaced in one step and
+// only when writing succeeds.
+func WriteFile(path string, wb *spreadsheet.Workbook, opts ...html.Option) (*diag.LossReport, error) {
+	return atomicfile.WriteReport(path, func(w io.Writer) (*diag.LossReport, error) { return Write(w, wb, opts...) })
 }

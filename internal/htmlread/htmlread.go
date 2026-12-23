@@ -15,16 +15,17 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"recursiveai.org/go/onehtml"
-
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/docflow"
 	"recursiveai.org/go/onedocument/internal/flow"
 	"recursiveai.org/go/onedocument/internal/safeout"
+	"recursiveai.org/go/onedocument/internal/stop"
+	"recursiveai.org/go/onehtml"
 )
 
 // Options say how a page is read.
 type Options struct {
+	Stop *stop.Check // nil where nothing ends the work
 	// Resolve gives the bytes of a picture the page links to. It is handed
 	// the address as written.
 	Resolve func(address string) ([]byte, bool)
@@ -678,6 +679,9 @@ func (r *reader) inertText(n onehtml.Node, ctx context) {
 // element reads one element. The recursion is as deep as the page is nested,
 // which the parser bounds.
 func (r *reader) element(n onehtml.Node, ctx context) {
+	if r.o.Stop.Stopped() {
+		return
+	}
 	name := n.Name()
 	if name == "head" && n.Namespace() == onehtml.HTML {
 		r.head(n)

@@ -239,7 +239,7 @@ func (c *Call) scalarOp(op Op, x, y Value, outermost bool) Value {
 		}
 		return NumberValue(a / b)
 	case OpPow:
-		return Power(a, b)
+		return raise(a, b)
 	}
 	return ErrorValue(ErrorValueError)
 }
@@ -268,10 +268,10 @@ func cutText(s string) string {
 	return s
 }
 
-// Power raises a to the power b as the ^ operator does: 0^0 is #NUM!, 0 to a
+// raise raises a to the power b as the ^ operator does: 0^0 is #NUM!, 0 to a
 // negative power is #DIV/0!, and a negative number has a root only for
 // exponents such as 1/3.
-func Power(a, b float64) Value {
+func raise(a, b float64) Value {
 	switch {
 	case a == 0:
 		if b == 0 {

@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 )
 
 // filterReader turns the records of an autoFilter (2.4.3) into its element.
@@ -177,7 +178,7 @@ func (c *cfReader) record(s *sheetReader, w *xmlWriter, typ int, f *fields) {
 		if size > 0 {
 			rgce := f.take(f.u32())
 			extra := f.take(f.u32())
-			text, err := s.im.formula(rgce, extra, calc.RuleTokens, c.anchor)
+			text, err := s.im.formula(rgce, extra, tokens.RuleUse, c.anchor)
 			if err != nil || f.bad {
 				s.im.defect("xlsb.formula-unreadable", s.part, "a conditional format threshold cannot be read")
 			}
@@ -216,7 +217,7 @@ func (c *cfReader) rule(s *sheetReader, w *xmlWriter, f *fields) {
 		if f.bad {
 			break
 		}
-		formula, err := s.im.formula(rgce, extra, calc.RuleTokens, c.anchor)
+		formula, err := s.im.formula(rgce, extra, tokens.RuleUse, c.anchor)
 		if err != nil {
 			s.im.defect("xlsb.formula-unreadable", s.part, "a conditional format formula cannot be read: "+err.Error())
 			continue

@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/markup"
@@ -424,7 +424,7 @@ func (w *sheetWriter) cell(row int, x xmlCell) error {
 		e.loss.Add("xls.formula", diag.Omitted, diag.Location{Sheet: w.name, Cell: ref},
 			"a formula is not written, and its cell keeps the value: "+err)
 	}
-	encode := func(text string, use calc.TokenUse) ([]byte, []byte, bool) {
+	encode := func(text string, use tokens.Use) ([]byte, []byte, bool) {
 		rgce, extra, err := e.tokens(unescape(text), use, row, col)
 		if err != nil {
 			fail(err.Error())
@@ -447,14 +447,14 @@ func (w *sheetWriter) cell(row int, x xmlCell) error {
 			started := false
 			if a, ok := parseArea(attr(f, "ref")); ok && text != "" && g == nil {
 				if a, ok = a.clip(); ok {
-					if tokens, more, ok := encode(text, calc.SharedTokens); ok {
+					if rpn, more, ok := encode(text, tokens.SharedUse); ok {
 						g = &writeGroup{row: row, col: col, ref: a}
 						w.shared[si], started = g, true
 						var b body
 						b.u16(a.r1, a.r2)
 						b.u8(a.c1, a.c2, 0, 0)
-						b.u16(len(tokens))
-						b.bytes(tokens)
+						b.u16(len(rpn))
+						b.bytes(rpn)
 						b.bytes(more)
 						after.put(recSharedFormula, b)
 					}
@@ -462,27 +462,27 @@ func (w *sheetWriter) cell(row int, x xmlCell) error {
 			}
 			switch {
 			case g != nil && g.ref.holds(row, col) && (text == "" || started):
-				rgce, extra = calc.AppendTokenExp(calc.TokensBIFF8, nil, nil, g.row+1, g.col+1)
+				rgce, extra = tokens.AppendExp(tokens.BIFF8, nil, nil, g.row+1, g.col+1)
 				shared = true
 			case text != "":
-				rgce, extra, _ = encode(text, calc.CellTokens)
+				rgce, extra, _ = encode(text, tokens.CellUse)
 			default:
 				fail("its shared formula is missing")
 			}
 		case "array":
 			a := rangeOf(f, row, col)
-			if tokens, more, ok := encode(text, calc.ArrayTokens); ok {
+			if rpn, more, ok := encode(text, tokens.ArrayUse); ok {
 				var b body
 				b.u16(a.r1, a.r2)
 				b.u8(a.c1, a.c2)
 				b.u16(boolInt(always))
 				b.u32(0)
-				b.u16(len(tokens))
-				b.bytes(tokens)
+				b.u16(len(rpn))
+				b.bytes(rpn)
 				b.bytes(more)
 				after.put(recArray, b)
 				w.arrays = append(w.arrays, writeGroup{row: row, col: col, ref: a})
-				rgce, extra = calc.AppendTokenExp(calc.TokensBIFF8, nil, nil, row+1, col+1)
+				rgce, extra = tokens.AppendExp(tokens.BIFF8, nil, nil, row+1, col+1)
 			}
 		case "dataTable":
 			a := rangeOf(f, row, col)
@@ -510,7 +510,7 @@ func (w *sheetWriter) cell(row int, x xmlCell) error {
 			w.arrays = append(w.arrays, writeGroup{row: row, col: col, ref: a, table: true})
 			rgce = tableTokens(row, col)
 		default:
-			rgce, extra, _ = encode(text, calc.CellTokens)
+			rgce, extra, _ = encode(text, tokens.CellUse)
 		}
 	} else {
 		rgce, extra = w.covering(row, col)
@@ -622,7 +622,7 @@ func (w *sheetWriter) covering(row, col int) (rgce, extra []byte) {
 		case a.table:
 			return tableTokens(a.row, a.col), nil
 		default:
-			return calc.AppendTokenExp(calc.TokensBIFF8, nil, nil, a.row+1, a.col+1)
+			return tokens.AppendExp(tokens.BIFF8, nil, nil, a.row+1, a.col+1)
 		}
 	}
 	return nil, nil

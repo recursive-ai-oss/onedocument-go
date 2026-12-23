@@ -80,7 +80,7 @@ func TestRefusals(t *testing.T) {
 
 func TestDefectsHaveAPlace(t *testing.T) {
 	log := diag.NewLog(0)
-	if _, _, err := wordml.ReadBytes(file(`<w:p><w:pPr><w:ind w:left="wide"/></w:pPr></w:p>`), wordml.WithDefects(log)); err != nil {
+	if _, _, err := wordml.ReadBytes(file(`<w:p><w:pPr><w:ind w:left="wide"/></w:pPr></w:p>`), wordml.WithDefectLog(log)); err != nil {
 		t.Fatal(err)
 	}
 	if d := log.Defects(); len(d) != 1 || d[0].Code != "xml2003.bad-value" || !d[0].Location.HasOffset {

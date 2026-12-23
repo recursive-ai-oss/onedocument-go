@@ -10,6 +10,7 @@ import (
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/internal/limits"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/odf"
 )
@@ -26,6 +27,7 @@ const (
 // package.
 type reader struct {
 	p        *odf.Package
+	stop     *stop.Check
 	styles   *odf.StyleSet
 	lim      diag.Limits
 	loss     diag.LossReport
@@ -132,7 +134,7 @@ func convert(p *odf.Package, c config) (*document.Document, *diag.LossReport, er
 		return nil, nil, err
 	}
 	r := &reader{
-		p: p, styles: styles, lim: c.lim, log: diag.NewLog(c.lim.MaxDefects),
+		p: p, stop: c.stop, styles: styles, lim: c.lim, log: diag.NewLog(c.lim.MaxDefects),
 		faces: map[string]string{}, ids: map[markup.Node]string{}, taken: map[string]bool{}, suffix: map[string]int{}, reported: map[string]bool{},
 		changes: map[string]*change{}, noteParts: map[string]*part{}, mediaByName: map[string]int{}, ends: map[string]bool{},
 	}

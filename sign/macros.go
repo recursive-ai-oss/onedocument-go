@@ -137,7 +137,16 @@ func macroProject(p *opc.Package) (*opc.Part, error) {
 // be judged at all. An encrypted file is not supported, except a binary
 // workbook in which a signature can be seen.
 func VerifyMacros(data []byte, opts ...VerifyOption) (*MacroReport, error) {
-	v := &verification{ctx: context.Background()}
+	return VerifyMacrosContext(context.Background(), data, opts...)
+}
+
+// VerifyMacrosContext is [VerifyMacros] that ends with the error of ctx, and
+// no report, once ctx is done.
+func VerifyMacrosContext(ctx context.Context, data []byte, opts ...VerifyOption) (*MacroReport, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	v := &verification{ctx: ctx}
 	for _, o := range opts {
 		o.verify(v)
 	}
@@ -154,6 +163,9 @@ func VerifyMacros(data []byte, opts ...VerifyOption) (*MacroReport, error) {
 		r, err = v.binaryMacros(data)
 	} else {
 		r, err = v.packageMacros(data)
+	}
+	if e := ctx.Err(); e != nil {
+		return nil, e
 	}
 	if err != nil {
 		return nil, err
@@ -186,6 +198,9 @@ func (v *verification) packageMacros(data []byte) (*MacroReport, error) {
 	}
 	seen := map[vba.SignatureKind]bool{}
 	for rel := range rels.All() {
+		if err := v.ctx.Err(); err != nil {
+			return nil, err
+		}
 		target := rels.Part(rel)
 		for _, k := range macroKinds {
 			if rel.Type != k.relation && (target == nil || target.ContentType() != k.content) {
@@ -237,6 +252,9 @@ func (v *verification) binaryMacros(data []byte) (*MacroReport, error) {
 		part = "/WordDocument"
 	}
 	for i, stored := range project.Signatures {
+		if err := v.ctx.Err(); err != nil {
+			return nil, err
+		}
 		// Signatures of one form are next to each other.
 		if i > 0 && stored.Kind == project.Signatures[i-1].Kind {
 			return nil, errMacroRepeated
@@ -389,7 +407,24 @@ func macroHash(f *ole.File, root string, kind vba.SignatureKind, algorithm crypt
 // A signature of the document covers the project's signatures too, so sign the
 // macros first.
 func SignMacros(data []byte, key crypto.Signer, cert *x509.Certificate, opts ...SignOption) ([]byte, error) {
-	s := &signing{hash: crypto.SHA256}
+	return SignMacrosContext(context.Background(), data, key, cert, opts...)
+}
+
+// SignMacrosContext is [SignMacros] that ends with the error of ctx, and no
+// document, once ctx is done.
+func SignMacrosContext(ctx context.Context, data []byte, key crypto.Signer, cert *x509.Certificate, opts ...SignOption) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	signed, err := signMacros(ctx, data, key, cert, opts)
+	if e := ctx.Err(); e != nil {
+		return nil, e
+	}
+	return signed, err
+}
+
+func signMacros(ctx context.Context, data []byte, key crypto.Signer, cert *x509.Certificate, opts []SignOption) ([]byte, error) {
+	s := &signing{hash: crypto.SHA256, ctx: ctx}
 	for _, o := range opts {
 		o.sign(s)
 	}
@@ -453,6 +488,9 @@ func SignMacros(data []byte, key crypto.Signer, cert *x509.Certificate, opts ...
 	}
 	folder := part.Name()[:strings.LastIndexByte(part.Name(), '/')+1]
 	for _, k := range macroKinds {
+		if err := s.ctx.Err(); err != nil {
+			return nil, err
+		}
 		if !slices.Contains(kinds, k.kind) {
 			continue
 		}
@@ -519,6 +557,9 @@ func (s *signing) signBinaryMacros(data []byte, key crypto.Signer, cert *x509.Ce
 	}
 	var signatures []vba.StoredSignature
 	for _, k := range macroKinds {
+		if err := s.ctx.Err(); err != nil {
+			return nil, err
+		}
 		if !slices.Contains(kinds, k.kind) {
 			continue
 		}

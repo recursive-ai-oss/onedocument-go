@@ -31,14 +31,14 @@ func FuzzParse(f *testing.F) {
 		f.Add(s)
 	}
 	origin := calc.R1C1(calc.Cell{Row: 3, Col: 3})
-	limits := []calc.ParseOption{calc.MaxLength(4096), calc.MaxDepth(64)}
+	limits := []calc.ParseOption{calc.WithMaxLength(4096), calc.WithMaxDepth(64)}
 	modes := []struct {
 		parse  []calc.ParseOption
 		format []calc.FormatOption
 	}{
 		{limits, []calc.FormatOption{calc.Stored()}},
 		{limits, nil},
-		{append(slices.Clone(limits), calc.Templates()), []calc.FormatOption{calc.Stored()}},
+		{append(slices.Clone(limits), calc.WithTemplates()), []calc.FormatOption{calc.Stored()}},
 		{append(slices.Clone(limits), origin), []calc.FormatOption{calc.Stored(), origin}},
 	}
 	f.Fuzz(func(t *testing.T, text string) {
@@ -109,12 +109,12 @@ func FuzzEval(f *testing.F) {
 	b := testBook()
 	b.Cells(calc.Area{}, func(int, int, calc.Value) bool { return true })
 	f.Fuzz(func(t *testing.T, text string) {
-		formula, err := calc.Parse(text, calc.MaxLength(1024))
+		formula, err := calc.Parse(text, calc.WithMaxLength(1024))
 		if err != nil {
 			return
 		}
 		b.read = b.read[:0]
-		e := calc.NewEvaluator(b, calc.MaxSteps(20_000), calc.MaxArrayCells(1000), calc.MaxRecursion(32))
+		e := calc.NewEvaluator(b, calc.WithMaxSteps(20_000), calc.WithMaxArrayCells(1000), calc.WithMaxRecursion(32))
 		v, err := e.Eval(context.Background(), formula, calc.Cell{Sheet: "Sheet1", Row: 2, Col: 3})
 		if err != nil && !errors.Is(err, calc.ErrLimit) {
 			t.Fatal(err)

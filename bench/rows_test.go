@@ -258,7 +258,7 @@ func init() {
 		}
 		return []contender{
 			{name: "ours", check: nonZero, run: func(any) (any, error) {
-				f, err := mddoc.Read(in)
+				f, err := mddoc.Parse(in)
 				if err != nil {
 					return nil, err
 				}

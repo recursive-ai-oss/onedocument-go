@@ -375,12 +375,12 @@ func TestProtectionFollows(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer wb.Close()
-	if err := csv.SaveFile(filepath.Join(dir, "a.csv"), wb); !errors.Is(err, diag.ErrUnsupported) {
+	if _, err := csv.WriteFile(filepath.Join(dir, "a.csv"), wb); !errors.Is(err, diag.ErrUnsupported) {
 		t.Error("csv:", err)
 	}
 	for name, save := range map[string]func(string) error{
-		"a.xls":  func(p string) error { _, err := biff.SaveFile(p, wb, biff.WithPassword("")); return err },
-		"a.xlsb": func(p string) error { _, err := xlsb.SaveFile(p, wb, xlsb.WithPassword("")); return err },
+		"a.xls":  func(p string) error { _, err := biff.WriteFile(p, wb, biff.WithPassword("")); return err },
+		"a.xlsb": func(p string) error { _, err := xlsb.WriteFile(p, wb, xlsb.WithPassword("")); return err },
 		"a.ods":  func(p string) error { _, err := ods.WriteFile(p, wb, ods.WithPassword("")); return err },
 	} {
 		path := filepath.Join(dir, name)
@@ -391,7 +391,7 @@ func TestProtectionFollows(t *testing.T) {
 			t.Error(name, "an empty password should write in the clear:", err)
 		}
 	}
-	binary, err := xlsb.SaveFile(filepath.Join(dir, "b.xlsb"), wb)
+	binary, err := xlsb.WriteFile(filepath.Join(dir, "b.xlsb"), wb)
 	if err != nil {
 		t.Fatal(binary, err)
 	}

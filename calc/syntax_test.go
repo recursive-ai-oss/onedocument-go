@@ -202,7 +202,7 @@ func TestSyntaxErrors(t *testing.T) {
 			t.Errorf("%q: error at %d (%s), want %d", in, e.Offset, e.Msg, offset)
 		}
 	}
-	if _, err := calc.Parse("a..b", calc.Templates()); !errors.Is(err, calc.ErrSyntax) {
+	if _, err := calc.Parse("a..b", calc.WithTemplates()); !errors.Is(err, calc.ErrSyntax) {
 		t.Errorf("empty path step: %v", err)
 	}
 }
@@ -314,10 +314,10 @@ func TestParseLimits(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	if _, err := calc.Parse("((1))", calc.MaxDepth(1)); !errors.Is(err, calc.ErrLimit) {
+	if _, err := calc.Parse("((1))", calc.WithMaxDepth(1)); !errors.Is(err, calc.ErrLimit) {
 		t.Error("MaxDepth:", err)
 	}
-	if _, err := calc.Parse("1+1", calc.MaxLength(2)); !errors.Is(err, calc.ErrLimit) {
+	if _, err := calc.Parse("1+1", calc.WithMaxLength(2)); !errors.Is(err, calc.ErrLimit) {
 		t.Error("MaxLength:", err)
 	}
 	// The longest chain the length allows nests deeply but parses, prints
@@ -350,11 +350,11 @@ func TestEvalLimits(t *testing.T) {
 	}{
 		{"SEQUENCE(1000000,1000)", nil},
 		{"MAKEARRAY(1000000,100,LAMBDA(r,c,1))", nil},
-		{"SEQUENCE(1,100)*SEQUENCE(100)", calc.MaxArrayCells(1000)},
-		{"REDUCE(0,SEQUENCE(1000),LAMBDA(a,b,a+b))", calc.MaxSteps(1000)},
-		{"SUM(A1:B3)", calc.MaxSteps(4)},
+		{"SEQUENCE(1,100)*SEQUENCE(100)", calc.WithMaxArrayCells(1000)},
+		{"REDUCE(0,SEQUENCE(1000),LAMBDA(a,b,a+b))", calc.WithMaxSteps(1000)},
+		{"SUM(A1:B3)", calc.WithMaxSteps(4)},
 		// Exponential work from a lambda that calls itself twice.
-		{"LET(f,LAMBDA(g,n,IF(n=0,0,g(g,n-1)+g(g,n-1))),f(f,60))", calc.MaxSteps(100000)},
+		{"LET(f,LAMBDA(g,n,IF(n=0,0,g(g,n-1)+g(g,n-1))),f(f,60))", calc.WithMaxSteps(100000)},
 	} {
 		var opts []calc.EvalOption
 		if tc.opt != nil {
@@ -369,7 +369,7 @@ func TestEvalLimits(t *testing.T) {
 	if got := evalText(t, nil, calc.Cell{}, f); got != "#NUM!" {
 		t.Errorf("%s = %s", f, got)
 	}
-	if got := evalText(t, b, calc.Cell{}, "factr(5)", calc.MaxRecursion(3)); got != "#NUM!" {
+	if got := evalText(t, b, calc.Cell{}, "factr(5)", calc.WithMaxRecursion(3)); got != "#NUM!" {
 		t.Error("MaxRecursion:", got)
 	}
 	// Text longer than a cell holds is never built.

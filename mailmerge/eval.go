@@ -516,11 +516,11 @@ func formula(instruction string) (float64, bool) {
 			return 0, false
 		}
 	}
-	parsed, err := calc.Parse(expr, calc.MaxDepth(32))
+	parsed, err := calc.Parse(expr, calc.WithMaxDepth(32))
 	if err != nil {
 		return 0, false
 	}
-	v, err := calc.NewEvaluator(nil, calc.MaxSteps(10_000), calc.MaxArrayCells(1000)).Eval(context.Background(), parsed, calc.Cell{})
+	v, err := calc.NewEvaluator(nil, calc.WithMaxSteps(10_000), calc.WithMaxArrayCells(1000)).Eval(context.Background(), parsed, calc.Cell{})
 	if err != nil {
 		return 0, false
 	}

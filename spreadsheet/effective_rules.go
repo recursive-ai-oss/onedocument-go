@@ -174,16 +174,16 @@ func (f *EffectiveFormats) loadRules() {
 	}
 	slices.SortStableFunc(f.rules, func(a, b *effectiveRule) int { return cmp.Compare(a.Priority, b.Priority) })
 	f.reader = &ruleReader{Resolver: s.wb.Resolver(), f: f}
-	options := []calc.EvalOption{calc.Clock(func() time.Time {
+	options := []calc.EvalOption{calc.WithClock(func() time.Time {
 		if f.now.IsZero() {
 			f.reader.clockless = true
 		}
 		return f.now
 	})}
 	if s.wb.DateSystem() == numfmt.Date1904 {
-		options = append(options, calc.Date1904())
+		options = append(options, calc.WithDate1904())
 	}
-	options = append(options, calc.MaxRecursion(f.s.wb.lim.Recursion(calc.DefaultMaxRecursion)))
+	options = append(options, calc.WithMaxRecursion(f.s.wb.lim.Recursion(calc.DefaultMaxRecursion)))
 	f.eval = calc.NewEvaluator(f.reader, options...)
 }
 
@@ -268,7 +268,7 @@ func (f *EffectiveFormats) condition(r *effectiveRule) *calc.Formula {
 	if text == "" {
 		return nil
 	}
-	formula, err := calc.Parse(text, calc.MaxDepth(f.s.wb.lim.MaxFormulaDepth))
+	formula, err := calc.Parse(text, calc.WithMaxDepth(f.s.wb.lim.MaxFormulaDepth))
 	if err != nil {
 		return nil
 	}
@@ -430,7 +430,7 @@ func (f *EffectiveFormats) threshold(r *effectiveRule, t Threshold) float64 {
 	}
 	x, err := strconv.ParseFloat(t.Value, 64)
 	if err != nil {
-		formula, err := calc.Parse(t.Value, calc.MaxDepth(f.s.wb.lim.MaxFormulaDepth))
+		formula, err := calc.Parse(t.Value, calc.WithMaxDepth(f.s.wb.lim.MaxFormulaDepth))
 		if err != nil {
 			return math.NaN()
 		}

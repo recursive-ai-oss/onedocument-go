@@ -258,7 +258,7 @@ func open(ctx context.Context, r io.ReaderAt, size int64, c config) (*File, erro
 		return nil, unsupported(f.format, "read")
 	}
 	f.password = c.password
-	err = codec.open(f, input, size)
+	err = codec.open(ctx, f, input, size)
 	f.password = ""
 	if e := ctx.Err(); e != nil {
 		return nil, e

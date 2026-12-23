@@ -649,6 +649,9 @@ func (c *cell) blank() bool {
 }
 
 func (r *reader) row(t *tableState, n markup.Node, level int, hidden bool) error {
+	if err := r.c.stop.Step(); err != nil {
+		return err
+	}
 	times := r.repeat(n, "number-rows-repeated")
 	first := t.row
 	if first > spreadsheet.MaxRows {
@@ -674,6 +677,9 @@ func (r *reader) row(t *tableState, n markup.Node, level int, hidden bool) error
 	var cells []cell
 	col := 1
 	for c := range n.Elements() {
+		if err := r.c.stop.Step(); err != nil {
+			return err
+		}
 		covered := c.Is(odf.NSTable, "covered-table-cell")
 		if !covered && !c.Is(odf.NSTable, "table-cell") {
 			continue
@@ -1079,9 +1085,9 @@ func (r *reader) parseFormula(text string) (*calc.Formula, error) {
 	}
 	switch prefix {
 	case "of":
-		f, err = calc.ParseOpenFormula(rest, calc.MaxDepth(r.c.lim.MaxFormulaDepth))
+		f, err = calc.ParseOpenFormula(rest, calc.WithMaxDepth(r.c.lim.MaxFormulaDepth))
 	case "msoxl":
-		f, err = calc.Parse(rest, calc.MaxDepth(r.c.lim.MaxFormulaDepth))
+		f, err = calc.Parse(rest, calc.WithMaxDepth(r.c.lim.MaxFormulaDepth))
 	default:
 		err = diag.ErrUnsupported
 	}

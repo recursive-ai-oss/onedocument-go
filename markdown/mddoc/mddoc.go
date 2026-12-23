@@ -3,23 +3,28 @@
 package mddoc
 
 import (
+	"bytes"
+	"context"
 	"io"
-	"recursiveai.org/go/onedocument/internal/unseal"
 	"slices"
 	"strconv"
 	"strings"
 	"unicode"
 
-	"recursiveai.org/go/onehtml"
-
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/internal/atomicfile"
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/internal/docflow"
 	"recursiveai.org/go/onedocument/internal/flow"
 	"recursiveai.org/go/onedocument/internal/flowdocx"
 	"recursiveai.org/go/onedocument/internal/htmlread"
 	"recursiveai.org/go/onedocument/internal/mdwrite"
+	"recursiveai.org/go/onedocument/internal/source"
+	"recursiveai.org/go/onedocument/internal/stop"
+	"recursiveai.org/go/onedocument/internal/unseal"
 	"recursiveai.org/go/onedocument/markdown"
+	"recursiveai.org/go/onehtml"
 )
 
 // Write writes d as Markdown (CommonMark with the GFM extensions and
@@ -45,6 +50,12 @@ func Write(w io.Writer, d *document.Document, opts ...markdown.WriteOption) (*di
 	return loss, nil
 }
 
+// WriteFile is [Write] to the file at path, which is replaced in one step and
+// only when writing succeeds.
+func WriteFile(path string, d *document.Document, opts ...markdown.WriteOption) (*diag.LossReport, error) {
+	return atomicfile.WriteReport(path, func(w io.Writer) (*diag.LossReport, error) { return Write(w, d, opts...) })
+}
+
 // Option changes how Markdown is read.
 type Option interface{ apply(*config) }
 
@@ -57,6 +68,7 @@ type config struct {
 	noFrontMatter bool
 	localLinks    bool
 	lim           diag.Limits
+	stop          *stop.Check // of a read under a context
 }
 
 // WithImageResolver gives the bytes of the pictures the source links to.
@@ -89,17 +101,82 @@ type File struct {
 	Defects []diag.Defect
 }
 
-// Read reads Markdown. Headings get the heading styles and a bookmark that
+// Read reads Markdown of the given size in r into a document; what it left out is
+// in the report and in the document's Defects. [Parse] keeps the file beside
+// the document.
+func Read(r io.ReaderAt, size int64, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadContext(context.Background(), r, size, opts...)
+}
+
+// ReadContext is [Read] that ends with the error of ctx once ctx is done. What
+// it returns does not depend on ctx.
+func ReadContext(ctx context.Context, r io.ReaderAt, size int64, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	c := newConfig(opts)
+	c.stop = stop.New(ctx)
+	if err := c.stop.Err(); err != nil {
+		return nil, nil, err
+	}
+	data, err := source.ReadAll(r, size, c.lim.WithDefaults().MaxPartSize)
+	if err != nil {
+		return nil, nil, err
+	}
+	f, err := parse(data, c)
+	if err != nil {
+		return stop.Result[*document.Document](c.stop, nil, nil, err)
+	}
+	bridge.AddDocumentDefects(f.Document, f.Defects)
+	return stop.Result(c.stop, f.Document, f.Loss, nil)
+}
+
+// ReadBytes is [Read] of a file held in memory.
+func ReadBytes(b []byte, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadContext(context.Background(), bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadBytesContext is [ReadBytes] under a context, as [ReadContext].
+func ReadBytesContext(ctx context.Context, b []byte, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadContext(ctx, bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadFile is [Read] of the file at path.
+func ReadFile(path string, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadFileContext(context.Background(), path, opts...)
+}
+
+// ReadFileContext is [ReadFile] under a context, as [ReadContext].
+func ReadFileContext(ctx context.Context, path string, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	b, err := source.File(path, newConfig(opts).lim.WithDefaults().MaxPartSize)
+	if err != nil {
+		return nil, nil, err
+	}
+	return ReadContext(ctx, bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// Parse reads Markdown. Headings get the heading styles and a bookmark that
 // "#slug" links lead to, quotations the style Quote, code a monospaced font,
 // footnotes become footnotes and front matter the properties of the document.
 // Raw HTML is read as package html/htmldoc reads it: nothing that runs is
 // kept. Targets with other schemes than the usual ones are not made links. A
 // source beyond the limits is an error matching diag.ErrLimit.
-func Read(source []byte, opts ...Option) (*File, error) {
-	var c config
-	for _, o := range opts {
-		o.apply(&c)
+func Parse(source []byte, opts ...Option) (*File, error) {
+	return ParseContext(context.Background(), source, opts...)
+}
+
+// ParseContext is [Parse] that ends with the error of ctx once ctx is done.
+func ParseContext(ctx context.Context, source []byte, opts ...Option) (*File, error) {
+	c := newConfig(opts)
+	c.stop = stop.New(ctx)
+	if err := c.stop.Err(); err != nil {
+		return nil, err
 	}
+	f, err := parse(source, c)
+	if e := c.stop.Err(); e != nil {
+		return nil, e
+	}
+	return f, err
+}
+
+func parse(source []byte, c config) (*File, error) {
 	parse := []markdown.Option{markdown.WithLimits(c.lim)}
 	if c.noFrontMatter {
 		parse = append(parse, markdown.NoFrontMatter())
@@ -139,7 +216,7 @@ func Read(source []byte, opts ...Option) (*File, error) {
 		r.blocks(&list, r.pending[i], place{}, 0)
 		r.out.Notes[i].Blocks = list
 	}
-	d, err := flowdocx.Build(r.out, lim)
+	d, err := flowdocx.Build(r.out, lim, c.stop)
 	if err != nil {
 		return nil, err
 	}
@@ -276,6 +353,9 @@ func (r *reader) paragraph(at *place) *flow.Block {
 // which the parser bounds.
 func (r *reader) blocks(dst *[]*flow.Block, n *markdown.Node, at place, depth int) {
 	for c := range n.Children() {
+		if r.c.stop.Stopped() {
+			return
+		}
 		switch c.Kind {
 		case markdown.Paragraph:
 			p := r.paragraph(&at)
@@ -653,4 +733,12 @@ func (r *reader) rawTag(p *flow.Block, source string, open []tag, f flow.Format,
 		return open
 	}
 	return append(open, t)
+}
+
+func newConfig(opts []Option) config {
+	var c config
+	for _, o := range opts {
+		o.apply(&c)
+	}
+	return c
 }

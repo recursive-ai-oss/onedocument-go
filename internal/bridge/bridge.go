@@ -21,4 +21,10 @@ var (
 	// PresentationOrigin is Origin for a *presentation.Presentation. Package
 	// presentation sets it.
 	PresentationOrigin func(presentation any) *any
+	// AddDefects adds what a reader of another format found wrong to those a
+	// *spreadsheet.Workbook reports.
+	AddDefects func(workbook any, defects []diag.Defect)
+	// AddDocumentDefects is AddDefects for a *document.Document. Package
+	// document sets it.
+	AddDocumentDefects func(document any, defects []diag.Defect)
 )

@@ -109,11 +109,12 @@ type Reader struct {
 	err error
 }
 
-// NewReader returns a Reader of the records in r. MaxRecordSize and
-// MaxPartSize of lim bound the size a record may declare, and MaxRecordCount
-// the records read; the zero Limits gives the defaults.
-func NewReader(r io.Reader, lim diag.Limits) *Reader {
-	return &Reader{r: bufio.NewReaderSize(r, 32<<10), lim: lim.WithDefaults()}
+// NewReader returns a Reader of the records in r. The MaxRecordSize and
+// MaxPartSize of [WithLimits] bound the size a record may declare, and
+// MaxRecordCount the records read; without it the defaults apply. The other
+// options change nothing here.
+func NewReader(r io.Reader, opts ...Option) *Reader {
+	return &Reader{r: bufio.NewReaderSize(r, 32<<10), lim: newConfig(opts).lim.WithDefaults()}
 }
 
 // Next returns the next record, whose data is valid until the following call.

@@ -17,10 +17,15 @@
 package wordml
 
 import (
+	"bytes"
+	"context"
 	"io"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/internal/bridge"
+	"recursiveai.org/go/onedocument/internal/source"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/xml2003/internal/common"
 )
@@ -36,8 +41,9 @@ const (
 )
 
 type config struct {
-	lim diag.Limits
-	log *diag.Log
+	lim  diag.Limits
+	log  *diag.Log
+	stop *stop.Check // of a read under a context
 }
 
 // Option configures reading.
@@ -51,9 +57,9 @@ func (o option) apply(c *config) { o(c) }
 // [diag.Limits], which takes every default.
 func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
 
-// WithDefects adds the defects met while converting to log. Without it they
+// WithDefectLog adds the defects met while converting to log. Without it they
 // are available only from [File.Defects].
-func WithDefects(log *diag.Log) Option { return option(func(c *config) { c.log = log }) }
+func WithDefectLog(log *diag.Log) Option { return option(func(c *config) { c.log = log }) }
 
 // File is a parsed Word 2003 XML file. It may be used by several goroutines
 // at once, except for [File.Document] and [File.Defects].
@@ -95,6 +101,7 @@ func (f *File) Defects() []diag.Defect { return append([]diag.Defect(nil), f.def
 // of what it could not carry. The document is a DOCX: saving it writes one.
 func (f *File) Document() (*document.Document, *diag.LossReport, error) {
 	c := common.NewConversion(f.cfg.lim)
+	c.Stop = f.cfg.stop
 	out, err := convert(c, f.tree.Root())
 	f.defects = c.Log.Defects()
 	for _, d := range f.defects {
@@ -110,24 +117,64 @@ func (f *File) Document() (*document.Document, *diag.LossReport, error) {
 	return d, &c.Loss, nil
 }
 
-// ReadBytes converts a Word 2003 XML file.
-func ReadBytes(b []byte, opts ...Option) (*document.Document, *diag.LossReport, error) {
-	f, err := Parse(b, opts...)
-	if err != nil {
-		return nil, nil, err
-	}
-	return f.Document()
+// Read converts a Word 2003 XML file of the given size. What was repaired or left
+// out is in the report and in the Defects of what it returns. [Parse] keeps the
+// file beside the conversion.
+func Read(r io.ReaderAt, size int64, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadContext(context.Background(), r, size, opts...)
 }
 
-// Read converts a Word 2003 XML file of the given size.
-func Read(r io.ReaderAt, size int64, opts ...Option) (*document.Document, *diag.LossReport, error) {
-	var cfg config
+// ReadContext is [Read] that ends with the error of ctx once ctx is done. What
+// it returns does not depend on ctx.
+func ReadContext(ctx context.Context, r io.ReaderAt, size int64, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	var c config
 	for _, o := range opts {
-		o.apply(&cfg)
+		o.apply(&c)
 	}
-	b, err := common.ReadAll(r, size, cfg.lim)
+	c.stop = stop.New(ctx)
+	if err := c.stop.Err(); err != nil {
+		return nil, nil, err
+	}
+	b, err := common.ReadAll(r, size, c.lim)
 	if err != nil {
 		return nil, nil, err
 	}
-	return ReadBytes(b, opts...)
+	f, err := Parse(b, opts...)
+	if err != nil {
+		return stop.Result[*document.Document](c.stop, nil, nil, err)
+	}
+	f.cfg.stop = c.stop
+	made, loss, err := f.Document()
+	if err == nil {
+		bridge.AddDocumentDefects(made, f.defects)
+	}
+	return stop.Result(c.stop, made, loss, err)
+}
+
+// ReadBytes is [Read] of a file held in memory.
+func ReadBytes(b []byte, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadContext(context.Background(), bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadBytesContext is [ReadBytes] under a context, as [ReadContext].
+func ReadBytesContext(ctx context.Context, b []byte, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadContext(ctx, bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadFile is [Read] of the file at path.
+func ReadFile(path string, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	return ReadFileContext(context.Background(), path, opts...)
+}
+
+// ReadFileContext is [ReadFile] under a context, as [ReadContext].
+func ReadFileContext(ctx context.Context, path string, opts ...Option) (*document.Document, *diag.LossReport, error) {
+	var c config
+	for _, o := range opts {
+		o.apply(&c)
+	}
+	b, err := source.File(path, c.lim.WithDefaults().MaxPartSize)
+	if err != nil {
+		return nil, nil, err
+	}
+	return ReadContext(ctx, bytes.NewReader(b), int64(len(b)), opts...)
 }

@@ -15,6 +15,7 @@ package redact
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -30,6 +31,7 @@ import (
 	"recursiveai.org/go/onedocument/inspect"
 	"recursiveai.org/go/onedocument/internal/leak"
 	"recursiveai.org/go/onedocument/internal/scrub"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/internal/zipio"
 	"recursiveai.org/go/onedocument/opc"
 )
@@ -146,6 +148,7 @@ func invalid(msg string) error {
 }
 
 type job struct {
+	stop    *stop.Check
 	plan    *Plan
 	lim     diag.Limits
 	res     []*regexp.Regexp
@@ -173,7 +176,26 @@ var ErrNotVerified = errors.New("onedocument: the redacted file failed verificat
 // report's Checked is false; a region that was not removed whole is still an
 // error.
 func Redact(data []byte, plan Plan) ([]byte, *Report, error) {
-	j := &job{plan: &plan, lim: plan.Limits.WithDefaults(), report: &Report{}, ids: map[string]string{}, items: map[[2]string]int{}}
+	return RedactContext(context.Background(), data, plan)
+}
+
+// RedactContext is [Redact] that ends with the error of ctx once ctx is done,
+// with no file and no report. A Converter of the plan that is an
+// [inspect.ContextConverter] is handed ctx.
+func RedactContext(ctx context.Context, data []byte, plan Plan) ([]byte, *Report, error) {
+	check := stop.New(ctx)
+	if err := check.Err(); err != nil {
+		return nil, nil, err
+	}
+	out, report, err := redact(ctx, check, data, plan)
+	if e := check.Err(); e != nil {
+		return nil, nil, e
+	}
+	return out, report, err
+}
+
+func redact(ctx context.Context, check *stop.Check, data []byte, plan Plan) ([]byte, *Report, error) {
+	j := &job{stop: check, plan: &plan, lim: plan.Limits.WithDefaults(), report: &Report{}, ids: map[string]string{}, items: map[[2]string]int{}}
 	if len(plan.Matches) == 0 && len(plan.Regions) == 0 {
 		return nil, nil, invalid("the plan removes nothing")
 	}
@@ -181,7 +203,11 @@ func Redact(data []byte, plan Plan) ([]byte, *Report, error) {
 		return nil, nil, err
 	}
 	var convert scrub.Convert
-	if plan.Converter != nil {
+	if with, ok := plan.Converter.(inspect.ContextConverter); ok {
+		convert = func(data []byte, f format.Format, lim diag.Limits) ([]byte, *diag.LossReport, error) {
+			return with.ConvertContext(ctx, data, f, lim)
+		}
+	} else if plan.Converter != nil {
 		convert = plan.Converter.Convert
 	}
 	pkg, from, converted, losses, err := scrub.Input(data, j.lim, convert)
@@ -247,6 +273,12 @@ var ErrSamePath = errors.New("onedocument: redaction does not write over its sou
 // replaced in one step and only when [Redact] succeeds. The source is never
 // changed: dst must be another file.
 func RedactFile(src, dst string, plan Plan) (*Report, error) {
+	return RedactFileContext(context.Background(), src, dst, plan)
+}
+
+// RedactFileContext is [RedactFile] under a context, as [RedactContext]. Once
+// ctx is done, dst is left as it was.
+func RedactFileContext(ctx context.Context, src, dst string, plan Plan) (*Report, error) {
 	in, err := os.Stat(src)
 	if err != nil {
 		return nil, err
@@ -261,7 +293,7 @@ func RedactFile(src, dst string, plan Plan) (*Report, error) {
 	if err != nil {
 		return nil, err
 	}
-	out, report, err := Redact(data, plan)
+	out, report, err := RedactContext(ctx, data, plan)
 	if err != nil {
 		return report, err
 	}
@@ -492,6 +524,7 @@ func (j *job) run(pkg []byte, outer bool) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	d.Stop = j.stop
 	if !j.plan.KeepThumbnails {
 		for _, rel := range slices.Collect(d.Pkg.Relationships().All()) {
 			if scrub.RelType(rel.Type) == "thumbnail" {
@@ -513,6 +546,9 @@ func (j *job) run(pkg []byte, outer bool) ([]byte, error) {
 		// What nothing refers to is left out of the written file, so it need
 		// not be edited, only counted as gone.
 		for _, q := range d.Parts() {
+			if err := j.stop.Err(); err != nil {
+				return nil, err
+			}
 			j.part(d, q)
 		}
 		j.relationships(d)
@@ -521,6 +557,9 @@ func (j *job) run(pkg []byte, outer bool) ([]byte, error) {
 }
 
 func (j *job) verify(out []byte) {
+	if j.stop.Stopped() || j.stop.Err() != nil {
+		return
+	}
 	needles := slices.Clone(j.needles)
 	for _, c := range j.copies {
 		needles = append(needles, leak.Needle{Literal: c})

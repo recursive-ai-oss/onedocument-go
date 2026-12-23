@@ -8,7 +8,7 @@
 // A [Reader] splits text into records and keeps every field as text. A
 // [ValueParser] says what a field would be in a spreadsheet. A [Writer] writes
 // records and, unless told otherwise, keeps text from being run as a formula.
-// [ReadWorkbook] and [WriteSheet] convert whole files.
+// [Read] and [WriteSheet] convert whole files.
 //
 // Unlike encoding/csv in the standard library, this package detects the
 // delimiter and the encoding, keeps empty lines, and never refuses a file for

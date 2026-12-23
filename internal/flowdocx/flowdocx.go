@@ -15,6 +15,7 @@ import (
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/internal/flow"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/opc"
 )
 
@@ -40,9 +41,10 @@ type story struct {
 }
 
 type builder struct {
-	d   *flow.Document
-	pkg *opc.Package
-	err error
+	stop *stop.Check
+	d    *flow.Document
+	pkg  *opc.Package
+	err  error
 
 	story     *story
 	note      bool // writing a note
@@ -79,9 +81,9 @@ type list struct {
 
 // Build makes a document of d. d.Styles gives the formatting of the styles the
 // blocks name; runs state only what differs from their paragraph's style.
-func Build(d *flow.Document, lim diag.Limits) (*document.Document, error) {
+func Build(d *flow.Document, lim diag.Limits, check *stop.Check) (*document.Document, error) {
 	lim = lim.WithDefaults()
-	b := &builder{d: d, pkg: opc.New(opc.WithLimits(lim)), styleIDs: map[string]string{}, ids: map[string]bool{},
+	b := &builder{stop: check, d: d, pkg: opc.New(opc.WithLimits(lim)), styleIDs: map[string]string{}, ids: map[string]bool{},
 		lists: map[int]*list{}, media: map[[32]byte]*opc.Part{}, noteID: make([]int, len(d.Notes)), names: map[string]bool{}}
 	for _, id := range []string{"Normal", "Hyperlink", "InlineCode", "TableGrid", "FootnoteText", "FootnoteReference",
 		"EndnoteText", "EndnoteReference"} {
@@ -525,6 +527,9 @@ func (b *builder) listOf(it *flow.Item) int {
 func (b *builder) blocks(w *bytes.Buffer, list []*flow.Block, depth int) {
 	table := false
 	for _, bl := range list {
+		if b.stop.Stopped() {
+			return
+		}
 		switch bl.Kind {
 		case flow.Paragraph:
 			b.paragraph(w, bl, "")

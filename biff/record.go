@@ -31,10 +31,10 @@ type Reader struct {
 }
 
 // NewReader reads records from r, a workbook stream taken out of its compound
-// file, or the whole of a BIFF2 to BIFF4 file. MaxTotalSize bounds the bytes
-// read.
-func NewReader(r io.Reader, lim diag.Limits) *Reader {
-	return &Reader{r: r, lim: lim.WithDefaults()}
+// file, or the whole of a BIFF2 to BIFF4 file. The MaxTotalSize of
+// [WithLimits] bounds the bytes read; the other options change nothing here.
+func NewReader(r io.Reader, opts ...Option) *Reader {
+	return &Reader{r: r, lim: newConfig(opts).lim.WithDefaults()}
 }
 
 // Next returns the next record, whose data is the caller's to keep. The error

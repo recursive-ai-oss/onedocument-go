@@ -4,7 +4,7 @@ import (
 	"errors"
 	"unicode/utf16"
 
-	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 )
 
 var errEarlyTokens = errors.New("biff: formula tokens that cannot be read")
@@ -12,7 +12,7 @@ var errEarlyTokens = errors.New("biff: formula tokens that cannot be read")
 // upgradeTokens rewrites the formula tokens of BIFF2 to BIFF5 as those of
 // BIFF8, which differ in the widths of functions, names, references and
 // strings (OpenOffice.org documentation of the file format, 3.9).
-func (b *book) upgradeTokens(rgce, extra []byte, use calc.TokenUse) ([]byte, []byte, error) {
+func (b *book) upgradeTokens(rgce, extra []byte, use tokens.Use) ([]byte, []byte, error) {
 	in := fields{b: rgce}
 	more := fields{b: extra}
 	var out, outExtra []byte
@@ -21,7 +21,7 @@ func (b *book) upgradeTokens(rgce, extra []byte, use calc.TokenUse) ([]byte, []b
 			out = le.AppendUint16(out, uint16(x))
 		}
 	}
-	offsets := use == calc.SharedTokens || use == calc.NameTokens || use == calc.RuleTokens
+	offsets := use == tokens.SharedUse || use == tokens.NameUse || use == tokens.RuleUse
 	// corner splits the row field of an address, which holds the flags, and
 	// gives the row and the column field of BIFF8.
 	corner := func(rowField, col int, relative bool) (int, int) {

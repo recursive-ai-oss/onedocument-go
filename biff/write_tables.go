@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/markup"
 )
@@ -95,7 +96,7 @@ func (e *exporter) tableNamed(name string) *outTable {
 	return nil
 }
 
-// IndexOfTable implements [calc.TokenIndex].
+// IndexOfTable implements [tokens.Index].
 func (e *exporter) IndexOfTable(name string) (int, []string, bool) {
 	if t := e.tableNamed(name); t != nil {
 		return t.id, t.columns, true
@@ -259,7 +260,7 @@ func (e *exporter) table(r *records, t *outTable) {
 			f := child(c, "totalsRowFormula")
 			array := attrBool(f, "array", false)
 			e.current = t.sheet
-			rgce, extra, err := e.tokens(unescape(f.Text()), calc.CellTokens, t.at.r2, t.at.c1+i)
+			rgce, extra, err := e.tokens(unescape(f.Text()), tokens.CellUse, t.at.r2, t.at.c1+i)
 			if f.IsZero() || err != nil || len(extra) > 0 && !array {
 				lose("a totals formula the format cannot express is not written; its cell keeps what was written for it")
 				function = 0

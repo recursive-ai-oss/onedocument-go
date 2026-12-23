@@ -14,6 +14,7 @@ package pptbin
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"maps"
 	"os"
@@ -22,6 +23,7 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/cfbio"
 	"recursiveai.org/go/onedocument/internal/officeart"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/officecrypt"
 	"recursiveai.org/go/onedocument/presentation"
 )
@@ -29,6 +31,7 @@ import (
 type config struct {
 	lim      diag.Limits
 	password string
+	stop     *stop.Check // of a read under a context
 }
 
 // Option configures how a file is opened.
@@ -89,9 +92,10 @@ type NotesEntry struct {
 // File is a PowerPoint binary file that has been read. It may be used by
 // several goroutines at once.
 type File struct {
-	lim diag.Limits
-	log *diag.Log
-	cfb *cfbio.Reader
+	lim  diag.Limits
+	stop *stop.Check // nil unless [ReadContext] is reading
+	log  *diag.Log
+	cfb  *cfbio.Reader
 
 	stream   []byte // "PowerPoint Document"
 	pictures []byte // "Pictures"
@@ -123,16 +127,24 @@ type File struct {
 // [diag.ErrFormat], an encrypted one without its password with
 // [diag.ErrPassword].
 func Open(r io.ReaderAt, size int64, opts ...Option) (*File, error) {
+	return open(r, size, newConfig(opts))
+}
+
+func newConfig(opts []Option) config {
 	var c config
 	for _, o := range opts {
 		o.apply(&c)
 	}
+	return c
+}
+
+func open(r io.ReaderAt, size int64, c config) (*File, error) {
 	c.lim = c.lim.WithDefaults()
 	compound, err := cfbio.NewReader(r, size, c.lim)
 	if err != nil {
 		return nil, err
 	}
-	f := &File{lim: c.lim, log: diag.NewLog(c.lim.MaxDefects), cfb: compound, persist: map[uint32]uint32{}}
+	f := &File{stop: c.stop, lim: c.lim, log: diag.NewLog(c.lim.MaxDefects), cfb: compound, persist: map[uint32]uint32{}}
 	for _, d := range compound.Defects() {
 		f.log.Add(d)
 	}
@@ -172,7 +184,7 @@ func Open(r io.ReaderAt, size int64, opts ...Option) (*File, error) {
 			f.pictures = b
 		}
 	}
-	if err := bounded(f.stream, c.lim); err != nil {
+	if err := bounded(f.stream, c.lim, c.stop); err != nil {
 		return nil, err
 	}
 	if err := f.readEdits(user); err != nil {
@@ -186,12 +198,15 @@ func Open(r io.ReaderAt, size int64, opts ...Option) (*File, error) {
 
 // bounded holds the records of the document stream to the limits, those inside
 // containers included, before anything is made from them.
-func bounded(stream []byte, lim diag.Limits) error {
+func bounded(stream []byte, lim diag.Limits, check *stop.Check) error {
 	n := 0
 	for stack := [][]byte{stream}; len(stack) > 0; {
 		b := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
 		for r := range officeart.Records(b) {
+			if err := check.Step(); err != nil {
+				return err
+			}
 			if n++; n > lim.MaxRecordCount {
 				return &diag.LimitError{Limit: "MaxRecordCount", Max: int64(lim.MaxRecordCount)}
 			}
@@ -224,25 +239,47 @@ func OpenFile(path string, opts ...Option) (*File, error) {
 // lists what the conversion dropped or approximated; damage is in the
 // presentation's Defects. The errors are those of [Open].
 func Read(r io.ReaderAt, size int64, opts ...Option) (*presentation.Presentation, *diag.LossReport, error) {
-	f, err := Open(r, size, opts...)
-	if err != nil {
-		return nil, nil, err
-	}
-	return f.Presentation()
+	return ReadContext(context.Background(), r, size, opts...)
 }
 
-// ReadBytes is [Read] for a file held in memory.
+// ReadContext is [Read] that ends with the error of ctx once ctx is done. What
+// it returns does not depend on ctx.
+func ReadContext(ctx context.Context, r io.ReaderAt, size int64, opts ...Option) (*presentation.Presentation, *diag.LossReport, error) {
+	c := newConfig(opts)
+	c.stop = stop.New(ctx)
+	if err := c.stop.Err(); err != nil {
+		return nil, nil, err
+	}
+	f, err := open(r, size, c)
+	if err != nil {
+		return stop.Result[*presentation.Presentation](c.stop, nil, nil, err)
+	}
+	p, loss, err := f.Presentation()
+	return stop.Result(c.stop, p, loss, err)
+}
+
+// ReadBytes is [Read] of a file held in memory.
 func ReadBytes(b []byte, opts ...Option) (*presentation.Presentation, *diag.LossReport, error) {
-	return Read(bytes.NewReader(b), int64(len(b)), opts...)
+	return ReadContext(context.Background(), bytes.NewReader(b), int64(len(b)), opts...)
 }
 
-// ReadFile is [Read] for the file at path.
+// ReadBytesContext is [ReadBytes] under a context, as [ReadContext].
+func ReadBytesContext(ctx context.Context, b []byte, opts ...Option) (*presentation.Presentation, *diag.LossReport, error) {
+	return ReadContext(ctx, bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadFile is [Read] of the file at path.
 func ReadFile(path string, opts ...Option) (*presentation.Presentation, *diag.LossReport, error) {
-	f, err := OpenFile(path, opts...)
+	return ReadFileContext(context.Background(), path, opts...)
+}
+
+// ReadFileContext is [ReadFile] under a context, as [ReadContext].
+func ReadFileContext(ctx context.Context, path string, opts ...Option) (*presentation.Presentation, *diag.LossReport, error) {
+	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, nil, err
 	}
-	return f.Presentation()
+	return ReadBytesContext(ctx, b, opts...)
 }
 
 // Streams returns the names of the streams and storages at the root of the

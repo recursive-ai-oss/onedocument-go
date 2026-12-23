@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
 )
@@ -409,13 +410,13 @@ func (r rfx) holds(row, col int) bool {
 }
 
 // tokens encodes the text of a formula stored at row and col, both from 0.
-func (e *exporter) tokens(text string, use calc.TokenUse, row, col int) (rgce, extra []byte, err error) {
-	f, err := calc.Parse(text, calc.MaxLength(e.lim.MaxFormulaLength), calc.MaxDepth(e.lim.MaxFormulaDepth))
+func (e *exporter) tokens(text string, use tokens.Use, row, col int) (rgce, extra []byte, err error) {
+	f, err := calc.Parse(text, calc.WithMaxLength(e.lim.MaxFormulaLength), calc.WithMaxDepth(e.lim.MaxFormulaDepth))
 	if err != nil {
 		return nil, nil, err
 	}
 	e.at = [2]int{row, col}
-	return calc.EncodeTokens(f.Root, calc.TokenContext{Use: use, Origin: calc.Cell{Row: row + 1, Col: col + 1}, Index: e})
+	return tokens.Encode(f.Root, tokens.Context{Use: use, Origin: calc.Cell{Row: row + 1, Col: col + 1}, Index: e})
 }
 
 // parsed appends a formula as the records hold it: the tokens and what follows
@@ -444,7 +445,7 @@ func (e *exporter) workbook(main *opc.Part) error {
 		if rgce == nil && n.text != "" {
 			e.current, e.table = -1, nil
 			var err error
-			if rgce, extra, err = e.tokens(n.text, calc.NameTokens, 0, 0); err != nil {
+			if rgce, extra, err = e.tokens(n.text, tokens.NameUse, 0, 0); err != nil {
 				e.lose("xlsb.formula", main.Name(), "", "the name "+strconv.Quote(n.name)+" is written as #REF!: "+err.Error())
 				rgce, extra = []byte{0x1C, 0x17}, nil
 			}

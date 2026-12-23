@@ -72,7 +72,6 @@ type writer struct {
 	notes     [2]strings.Builder // footnotes, endnotes
 	noteCount [2]int
 	headers   int
-	footers   int
 	side      map[string]*part // parts that many places write into
 }
 
@@ -230,6 +229,9 @@ func (s *story) blocks(n markup.Node, revs []*revision) {
 
 func (s *story) block(e markup.Node, revs []*revision) {
 	w := s.w
+	if w.c.Stop.Stopped() {
+		return
+	}
 	switch e.NamespaceURI() {
 	case Namespace:
 		switch e.LocalName() {

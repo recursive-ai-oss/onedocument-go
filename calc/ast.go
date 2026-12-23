@@ -172,7 +172,7 @@ type TableNode struct {
 }
 
 // PathNode is a dotted member path such as order.customer.name. It exists
-// only in the template dialect ([Templates]).
+// only in the template dialect ([WithTemplates]).
 type PathNode struct {
 	Pos
 	Parts []string

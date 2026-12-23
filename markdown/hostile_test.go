@@ -86,7 +86,7 @@ func TestHostileInput(t *testing.T) {
 				t.Fatal(err)
 			}
 			parsed := time.Since(start)
-			if _, err := mddoc.Read(s); err != nil {
+			if _, err := mddoc.Parse(s); err != nil {
 				t.Log(err) // a limit
 			}
 			if took := time.Since(start); took > 20*time.Second {
@@ -108,7 +108,7 @@ func FuzzParse(f *testing.F) {
 		if _, err := markdown.Parse(source); err != nil {
 			return
 		}
-		if _, err := mddoc.Read(source); err != nil {
+		if _, err := mddoc.Parse(source); err != nil {
 			t.Log(err)
 		}
 	})

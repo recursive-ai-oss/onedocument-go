@@ -1,6 +1,7 @@
 package spreadsheet
 
 import (
+	"context"
 	"encoding"
 	"io"
 	"iter"
@@ -13,6 +14,7 @@ import (
 
 	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/numfmt"
 )
 
@@ -649,6 +651,11 @@ func (b *RowBinder[T]) Append(dst []OutCell, row int, v *T) ([]OutCell, error) {
 // is the header. An error is yielded once, with the zero value, and ends the
 // iteration.
 func RowsOf[T any](w *Workbook, opts ...BindOption) iter.Seq2[T, error] {
+	return rowsOf[T](w, nil, opts)
+}
+
+// rowsOf is RowsOf that ends with the error of check's context once it is done.
+func rowsOf[T any](w *Workbook, check *stop.Check, opts []BindOption) iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {
 		var zero T
 		b, err := NewRowBinder[T](opts...)
@@ -682,6 +689,10 @@ func RowsOf[T any](w *Workbook, opts ...BindOption) iter.Seq2[T, error] {
 		header := b.HasHeader()
 		for row, err := range rs.Rows() {
 			if err != nil {
+				yield(zero, err)
+				return
+			}
+			if err := check.Step(); err != nil {
 				yield(zero, err)
 				return
 			}
@@ -734,17 +745,32 @@ func RowsOf[T any](w *Workbook, opts ...BindOption) iter.Seq2[T, error] {
 //
 //	orders, err := spreadsheet.ReadFile[Order]("orders.xlsx")
 func ReadFile[T any](path string, opts ...BindOption) ([]T, error) {
+	return ReadFileContext[T](context.Background(), path, opts...)
+}
+
+// ReadFileContext is [ReadFile] that ends with the error of ctx, and no rows,
+// once ctx is done. ctx is looked at before the file is opened and as the rows
+// are read; opening the workbook is not interrupted. What it returns does not
+// otherwise depend on ctx.
+func ReadFileContext[T any](ctx context.Context, path string, opts ...BindOption) ([]T, error) {
+	check := stop.New(ctx)
+	if err := check.Err(); err != nil {
+		return nil, err
+	}
 	w, err := OpenFile(path)
 	if err != nil {
 		return nil, err
 	}
 	defer w.Close()
 	var out []T
-	for v, err := range RowsOf[T](w, opts...) {
+	for v, err := range rowsOf[T](w, check, opts) {
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, v)
+	}
+	if err := check.Err(); err != nil {
+		return nil, err
 	}
 	return out, nil
 }

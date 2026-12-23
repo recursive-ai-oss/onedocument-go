@@ -2,6 +2,7 @@ package xlsb
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"errors"
 	"io"
@@ -12,9 +13,11 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/internal/limits"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/opc"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
@@ -23,6 +26,7 @@ type config struct {
 	lim         diag.Limits
 	password    string
 	passwordSet bool
+	stop        *stop.Check // of a read under a context
 }
 
 // WithPassword opens an encrypted workbook, which without it, or with a wrong
@@ -177,6 +181,7 @@ type importer struct {
 	loss     *diag.LossReport
 	defects  []diag.Defect
 	origin   *origin
+	stop     *stop.Check
 
 	sheets  []sheetInfo
 	names   []definedName
@@ -204,19 +209,39 @@ func (im *importer) defect(code, part, message string) {
 // The report lists what the workbook does not hold of the file, such as pivot
 // tables. Damaged content is left out and recorded in the workbook's defects.
 func Read(r io.ReaderAt, size int64, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	return ReadContext(context.Background(), r, size, opts...)
+}
+
+// ReadContext is [Read] that ends with the error of ctx once ctx is done. The
+// workbook it returns does not depend on ctx.
+func ReadContext(ctx context.Context, r io.ReaderAt, size int64, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
 	c := newConfig(opts)
-	return unsealed(r, size, c)
+	c.stop = stop.New(ctx)
+	if err := c.stop.Err(); err != nil {
+		return nil, nil, err
+	}
+	wb, loss, err := unsealed(r, size, c)
+	return stop.Result(c.stop, wb, loss, err)
 }
 
 // ReadBytes is [Read] of a file held in memory, which must not be changed
 // while the workbook is in use.
 func ReadBytes(b []byte, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
-	c := newConfig(opts)
-	return unsealed(bytes.NewReader(b), int64(len(b)), c)
+	return ReadContext(context.Background(), bytes.NewReader(b), int64(len(b)), opts...)
+}
+
+// ReadBytesContext is [ReadBytes] under a context, as [ReadContext].
+func ReadBytesContext(ctx context.Context, b []byte, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	return ReadContext(ctx, bytes.NewReader(b), int64(len(b)), opts...)
 }
 
 // ReadFile is [ReadBytes] of a file, which is read whole.
 func ReadFile(path string, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
+	return ReadFileContext(context.Background(), path, opts...)
+}
+
+// ReadFileContext is [ReadFile] under a context, as [ReadContext].
+func ReadFileContext(ctx context.Context, path string, opts ...Option) (*spreadsheet.Workbook, *diag.LossReport, error) {
 	c := newConfig(opts)
 	f, err := os.Open(path)
 	if err != nil {
@@ -230,7 +255,7 @@ func ReadFile(path string, opts ...Option) (*spreadsheet.Workbook, *diag.LossRep
 	if int64(len(b)) > c.lim.MaxTotalSize {
 		return nil, nil, limits.Exceeded("MaxTotalSize", c.lim.MaxTotalSize, diag.Location{})
 	}
-	return ReadBytes(b, opts...)
+	return ReadBytesContext(ctx, b, opts...)
 }
 
 // unsealed reads a file, decrypting it first if it is encrypted.
@@ -262,7 +287,7 @@ func read(open func() (*opc.Package, error), c config) (*spreadsheet.Workbook, *
 	}
 	im := &importer{src: src, dst: opc.New(opc.WithLimits(c.lim)), lim: c.lim, loss: &diag.LossReport{},
 		tables: map[int]tableInfo{}, current: -1,
-		origin: &origin{open: open, parts: map[string]originPart{}}}
+		origin: &origin{open: open, parts: map[string]originPart{}}, stop: c.stop}
 	if err := im.convert(main); err != nil {
 		return nil, nil, err
 	}
@@ -528,6 +553,9 @@ func (im *importer) part(p *opc.Part, kind partKind) error {
 // the walk; an error from visit ends it too.
 func (im *importer) records(part string, data []byte, visit func(typ int, f *fields) error) error {
 	for rec, err := range Records(data) {
+		if err := im.stop.Step(); err != nil {
+			return err
+		}
 		if err != nil {
 			im.defect("xlsb.record-truncated", part, "a record passes the end of its part")
 			return nil
@@ -709,8 +737,8 @@ func (im *importer) TokenTable(id int) (string, []string, bool) {
 }
 
 // formula spells the tokens of a formula held at origin.
-func (im *importer) formula(rgce, extra []byte, use calc.TokenUse, origin calc.Cell) (string, error) {
-	n, err := calc.DecodeTokens(rgce, extra, calc.TokenContext{Use: use, Origin: origin, Names: im,
+func (im *importer) formula(rgce, extra []byte, use tokens.Use, origin calc.Cell) (string, error) {
+	n, err := tokens.Decode(rgce, extra, tokens.Context{Use: use, Origin: origin, Names: im,
 		MaxDepth: im.lim.Recursion(0)})
 	if err != nil {
 		return "", err

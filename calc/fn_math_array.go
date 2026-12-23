@@ -112,7 +112,7 @@ func seriesSum(c *Call, args []Value) Value {
 		switch v.kind {
 		case KindNumber:
 			x, power := head[0], head[1]+float64(i*head[2])
-			switch p := Power(x, power); {
+			switch p := raise(x, power); {
 			case x == 0 && power < 0:
 				failed = numError
 				return false

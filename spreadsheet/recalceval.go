@@ -279,19 +279,19 @@ type worker struct {
 
 func (r *run) worker() *worker {
 	h := &host{Resolver: r.w.Resolver(), r: r}
-	opts := []calc.EvalOption{calc.Clock(r.cfg.clock), calc.RandomSeed(r.cfg.seed ^ (r.st.count * 0x9e3779b97f4a7c15))}
+	opts := []calc.EvalOption{calc.WithClock(r.cfg.clock), calc.WithRandomSeed(r.cfg.seed ^ (r.st.count * 0x9e3779b97f4a7c15))}
 	if r.cfg.registry != nil {
 		opts = append(opts, calc.WithFunctions(r.cfg.registry))
 	}
 	if r.cfg.locale != nil {
 		opts = append(opts, calc.WithLocale(r.cfg.locale))
 	}
-	opts = append(opts, calc.MaxRecursion(r.w.lim.Recursion(calc.DefaultMaxRecursion)))
+	opts = append(opts, calc.WithMaxRecursion(r.w.lim.Recursion(calc.DefaultMaxRecursion)))
 	if r.w.dates == numfmt.Date1904 {
-		opts = append(opts, calc.Date1904())
+		opts = append(opts, calc.WithDate1904())
 	}
 	return &worker{r: r, host: h, arrayed: calc.NewEvaluator(h, opts...),
-		plain: calc.NewEvaluator(h, append(opts, calc.ImplicitIntersection())...)}
+		plain: calc.NewEvaluator(h, append(opts, calc.WithImplicitIntersection())...)}
 }
 
 // merge takes over what a worker noted for the run as a whole.

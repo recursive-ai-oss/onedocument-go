@@ -220,6 +220,9 @@ func (t *text) paragraphs(out *strings.Builder, holder markup.Node, level int, l
 }
 
 func (t *text) paragraph(out *strings.Builder, n markup.Node, level int, in *item) error {
+	if err := t.t.r.c.stop.Step(); err != nil {
+		return err
+	}
 	r := t.t.r
 	master := t.t.master
 	level = min(level, 8)

@@ -5,6 +5,7 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/rtftext"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/rtf"
 )
 
@@ -21,6 +22,7 @@ type Options struct {
 	// MaxPicture and MaxPictures bound one picture and all of them together,
 	// in bytes. Zero means MaxPartSize and MaxTotalSize of the limits.
 	MaxPicture, MaxPictures int64
+	Stop                    *stop.Check // nil where nothing ends the work
 }
 
 // state is what a group inherits and restores.
@@ -353,6 +355,9 @@ func (r *reader) walk(g *rtf.Group, st *state) { r.walkNodes(g.Nodes, st, 0) }
 
 func (r *reader) walkNodes(nodes []rtf.Node, st *state, from int) {
 	for i := from; i < len(nodes); i++ {
+		if r.o.Stop.Stopped() {
+			return
+		}
 		if g := nodes[i].Group; g != nil {
 			r.text(st)
 			r.buf.Boundary()
