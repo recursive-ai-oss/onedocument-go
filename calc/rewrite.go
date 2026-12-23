@@ -289,6 +289,12 @@ func adjustRef(r *RefNode, host string, e Edit) Node {
 	case RenameSheet, DeleteSheet, MoveSheet, Externalize:
 		spec, ok := adjustSheet(r.Sheet, e)
 		if !ok {
+			// Excel keeps the cells of a reference whose sheet was deleted.
+			if _, deleted := e.(DeleteSheet); deleted && r.Sheet.Book == "" {
+				cells := *r
+				cells.Sheet = SheetSpec{}
+				return &ErrorLit{Pos: r.Pos, Code: ErrorRef, Cells: &cells}
+			}
 			return refError(r.Pos)
 		}
 		if spec == r.Sheet {

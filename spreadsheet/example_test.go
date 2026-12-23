@@ -108,7 +108,7 @@ func ExampleWorkbook_AddSheet() {
 	fmt.Println(f.Text, wb.NumSheets())
 	// Output:
 	// SUM('My data'!A:A)
-	// SUM(#REF!) 2
+	// SUM(#REF!A:A) 2
 }
 
 func ExampleSheet_AddTable() {

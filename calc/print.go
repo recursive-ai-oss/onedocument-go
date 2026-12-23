@@ -161,6 +161,9 @@ func (p *printer) print(n Node, min int) {
 	case *ErrorLit:
 		p.sheet(n.Sheet)
 		p.b.WriteString(n.Code.String())
+		if n.Cells != nil {
+			p.print(n.Cells, precPrimary)
+		}
 	case *ArrayLit:
 		p.b.WriteByte('{')
 		for i, e := range n.Elems {

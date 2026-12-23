@@ -266,7 +266,7 @@ func TestAdjust(t *testing.T) {
 		{"A1+B2+SUM(A1:B2)+A3+D4", calc.MoveCells{From: calc.Area{Sheet: "s", Row1: 1, Col1: 1, Row2: 2, Col2: 2}, ToRow: 4, ToCol: 4}, "D4+E5+SUM(D4:E5)+A3+#REF!"},
 		{"A1+s!A1+C1", calc.MoveCells{From: calc.Area{Sheet: "s", Row1: 1, Col1: 1, Row2: 1, Col2: 1}, ToSheet: "t", ToRow: 2, ToCol: 2}, "t!B2+t!B2+C1"},
 		{"Old!A1+SUM(Old:Mar!B2)+Old!Name", calc.RenameSheet{From: "old", To: "New name"}, "'New name'!A1+SUM('New name:Mar'!B2)+'New name'!Name"},
-		{"Jan!A1+SUM(Jan:Mar!A1)+Feb!A1", calc.DeleteSheet{Sheet: "Jan", Order: order}, "#REF!+SUM(Feb:Mar!A1)+Feb!A1"},
+		{"Jan!A1+SUM(Jan:Mar!A1)+Feb!A1", calc.DeleteSheet{Sheet: "Jan", Order: order}, "#REF!A1+SUM(Feb:Mar!A1)+Feb!A1"},
 		{"SUM(Feb:Mar!A1)+SUM(Jan:Mar!A1)", calc.DeleteSheet{Sheet: "Mar", Order: order}, "SUM(Feb!A1)+SUM(Jan:Feb!A1)"},
 		{"[1]s!A5+SUM(s:t!A5)+T[col]+Name", calc.InsertRows{Sheet: "s", Row: 1, Count: 1}, "[1]s!A5+SUM(s:t!A5)+T[col]+Name"},
 	} {

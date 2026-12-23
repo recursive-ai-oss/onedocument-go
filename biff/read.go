@@ -14,11 +14,12 @@ import (
 )
 
 type config struct {
-	lim      diag.Limits
-	password string
+	lim        diag.Limits
+	password   string
+	encryption []officecrypt.Option
 }
 
-// Option configures reading.
+// Option configures reading and writing.
 type Option interface{ apply(*config) }
 
 type option func(*config)
@@ -28,8 +29,9 @@ func (o option) apply(c *config) { o(c) }
 // WithLimits sets the resource limits; the default is the zero [diag.Limits].
 func WithLimits(l diag.Limits) Option { return option(func(c *config) { c.lim = l }) }
 
-// WithPassword gives the password of an encrypted workbook. Without one, the
-// password Excel uses by itself is tried.
+// WithPassword gives the password of an encrypted workbook; without one, the
+// password Excel uses by itself is tried. [Write] given a password encrypts the
+// file with it.
 func WithPassword(password string) Option {
 	return option(func(c *config) { c.password = password })
 }
@@ -226,12 +228,6 @@ type rec struct {
 }
 
 func (r rec) fields() fields { return fields{b: r.data, next: r.continued} }
-
-// all is the data of the record and its continuations together.
-func (r rec) all() []byte {
-	f := r.fields()
-	return f.rest()
-}
 
 type cursor struct {
 	b   []byte

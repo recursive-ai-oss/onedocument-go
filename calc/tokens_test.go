@@ -52,7 +52,7 @@ func (b *tokenBook) IndexOfTable(name string) (int, []string, bool) {
 var tokenFormulas = []string{
 	"A1+B2*3", "-A1%", `"a"&"é𝄞"`, "SUM($A$1:B2,C3)", "SUM(A1)", "IF(A1>1,2,3)", "IF(A1,1)", "CHOOSE(2,A1,B1,C1)",
 	"ROUND(A1/7,2)", "(A1:A3,C1)", "A1:C3 B2", "{1,2;\"x\",TRUE}", "Data!A1+SUM(Data!A:A)+SUM(Data!1:2)",
-	"#REF!+#N/A", "NOW()", "Rate*2", "SUM(Stock[Qty])", "COUNTA(Stock)", "_xlfn.CONCAT(A1,1.5,70000)", "IFERROR(1/0,)",
+	"#REF!+#N/A", "NOW()", "Rate*2", "SUM(Stock[Qty])", "COUNTA(Stock)", "_xlfn.CONCAT(A1,1.5,70000)", "IFERROR(1/0,)", "LENB(A1)", "IFERROR(IFERROR(A1,B1),SUM(A1))",
 }
 
 func TestTokensRoundTrip(t *testing.T) {

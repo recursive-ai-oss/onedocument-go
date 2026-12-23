@@ -569,9 +569,13 @@ func (sb *sheetBuilder) tooltip(f *fields) {
 		return
 	}
 	tip := terminated(f.rest())
-	// The record follows the link it belongs to.
-	if n := len(sb.s.links); n > 0 && sb.s.links[n-1].ref == ref {
-		sb.s.links[n-1].tooltip = tip
+	// The record follows the link of its range, at once or after the links of
+	// the sheet. The search is bounded, so that many records cost little.
+	for i := len(sb.s.links) - 1; i >= max(0, len(sb.s.links)-4096); i-- {
+		if sb.s.links[i].ref == ref {
+			sb.s.links[i].tooltip = tip
+			break
+		}
 	}
 }
 

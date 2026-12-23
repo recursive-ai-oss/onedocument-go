@@ -545,7 +545,14 @@ func (p *parser) primary() Node {
 		return p.number()
 	case c == '#':
 		code := p.errorLiteral()
-		return &ErrorLit{Pos: p.span(start), Code: code}
+		var cells *RefNode
+		if code == ErrorRef {
+			// #REF!A3 is a reference whose sheet was deleted.
+			if ref, ok := p.reference(SheetSpec{}, p.i); ok {
+				cells = ref
+			}
+		}
+		return &ErrorLit{Pos: p.span(start), Code: code, Cells: cells}
 	case c == '{':
 		return p.array()
 	case c == '(':

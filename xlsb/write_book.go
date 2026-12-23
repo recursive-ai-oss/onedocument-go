@@ -302,6 +302,15 @@ func (e *exporter) IndexOfSheet(s calc.SheetSpec) (int, bool) {
 	return e.xtiIndex(x), true
 }
 
+// IndexOfDeletedSheet numbers the references into sheets that are gone.
+func (e *exporter) IndexOfDeletedSheet() (int, bool) {
+	book, _, ok := e.bookOf("")
+	if !ok {
+		return 0, false
+	}
+	return e.xtiIndex(xti{book, -1, -1}), true
+}
+
 func (e *exporter) IndexOfName(sheet calc.SheetSpec, name string) (int, bool) {
 	if sheet.Book != "" || sheet.Path != "" || sheet.Last != "" {
 		return 0, false

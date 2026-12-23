@@ -525,8 +525,8 @@ func TestSheets(t *testing.T) {
 	must(t, r.RemoveSheet(r.Sheet("The Data")))
 	r = reopen(t, r)
 	check(t, "order", names(r), "[Copy My Sum]")
-	check(t, "removed reference", formula(r.SheetAt(1), "A1"), "#REF!+B1")
-	check(t, "name", name(r, "Total", ""), "#REF!")
+	check(t, "removed reference", formula(r.SheetAt(1), "A1"), "#REF!B6+B1")
+	check(t, "name", name(r, "Total", ""), "#REF!$B$6")
 	for part := range r.Package().Parts() {
 		if part.Name() == "/xl/worksheets/sheet1.xml" || part.Name() == "/xl/tables/table1.xml" {
 			t.Errorf("%s is still there", part.Name())

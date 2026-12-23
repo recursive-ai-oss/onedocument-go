@@ -69,6 +69,13 @@ type TokenIndex interface {
 	IndexOfTable(name string) (id int, columns []string, ok bool)
 }
 
+// deletedSheets is what a [TokenIndex] also implements when its file can say
+// that a reference's sheet was deleted: the number of the entry of the extern
+// sheet table that means so.
+type deletedSheets interface {
+	IndexOfDeletedSheet() (int, bool)
+}
+
 // TokenContext is what reading or writing tokens depends on.
 type TokenContext struct {
 	Format TokenFormat
@@ -127,6 +134,13 @@ func (f *tokenFunc) class(i int) byte {
 // userFunction is the function number of calls by name.
 const userFunction = 0x00FF
 
+// Functions from this number on came after BIFF8's table was laid down, apart
+// from RTD.
+const (
+	firstNewFunction = 0x0170
+	ftabRTD          = 0x017B
+)
+
 // Token numbers. Operand tokens are given with the reference class; the value
 // class adds 0x20 and the array class 0x40.
 const (
@@ -165,12 +179,13 @@ const (
 )
 
 const (
-	attrSemi   = 0x01
-	attrIf     = 0x02
-	attrChoose = 0x04
-	attrGoto   = 0x08
-	attrSum    = 0x10
-	attrSpace  = 0x40
+	attrSemi    = 0x01
+	attrIf      = 0x02
+	attrChoose  = 0x04
+	attrGoto    = 0x08
+	attrSum     = 0x10
+	attrSpace   = 0x40
+	attrIfError = 0x80
 )
 
 // The binary operators from ptgAdd, in token order.

@@ -61,11 +61,14 @@ type BoolLit struct {
 }
 
 // ErrorLit is an error constant. Sheet is set for references to deleted
-// cells of a named sheet, written Sheet1!#REF!.
+// cells of a named sheet, written Sheet1!#REF!. Cells is set for references
+// whose sheet was deleted, written #REF!A3: the cells pointed at, with a zero
+// Sheet. The value is the error either way.
 type ErrorLit struct {
 	Pos
 	Sheet SheetSpec
 	Code  ErrorCode
+	Cells *RefNode
 }
 
 // ArrayLit is an array constant such as {1,2;3,4}. Elems holds Rows*Cols

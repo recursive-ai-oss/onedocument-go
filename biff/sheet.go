@@ -113,7 +113,6 @@ type view struct {
 	paneTop, paneLeft    int
 	pane, activePane     int
 	activeRow, activeCol int
-	selected             string
 }
 
 // sheetBuilder reads the records of one sheet.

@@ -58,7 +58,7 @@ var codecs = map[format.Format]codec{
 	format.XLSX: sheetCodec(format.XLSX), format.XLSM: sheetCodec(format.XLSM),
 	format.XLTX: sheetCodec(format.XLTX), format.XLTM: sheetCodec(format.XLTM),
 	format.XLAM: sheetCodec(format.XLAM), format.FlatXLSX: sheetCodec(format.FlatXLSX),
-	format.XLS:  {open: openXLS},
+	format.XLS:  {open: openXLS, save: saveXLS},
 	format.XLSB: {open: openXLSB, save: saveXLSB},
 
 	format.PPTX: slideCodec(format.PPTX), format.PPTM: slideCodec(format.PPTM),
@@ -274,6 +274,14 @@ func saveXLSB(_ context.Context, f *File, w io.Writer) (*diag.LossReport, error)
 		return nil, unsupported(format.XLSB, "written from a "+f.Kind().String()+" file")
 	}
 	return xlsb.Write(w, wb, xlsb.WithLimits(f.lim))
+}
+
+func saveXLS(_ context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
+	wb := f.Workbook()
+	if wb == nil {
+		return nil, unsupported(format.XLS, "written from a "+f.Kind().String()+" file")
+	}
+	return biff.Write(w, wb, biff.WithLimits(f.lim))
 }
 
 func sheetCodec(to format.Format) codec {

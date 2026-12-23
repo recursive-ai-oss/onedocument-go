@@ -1,4 +1,6 @@
 // Code generated from the Ftab table of [MS-XLSB] 2.5.98.10. DO NOT EDIT.
+// Except: the table prints LENB with the arguments of MIDB; it takes one; EXACT takes two, not one or two. CONVERT, function 468,
+// is missing from it.
 
 package calc
 
@@ -122,7 +124,7 @@ var ftab = []tokenFunc{
 	{0x0072, "PROPER", 1, 1, "v", 0},
 	{0x0073, "LEFT", 1, 2, "vv", 0},
 	{0x0074, "RIGHT", 1, 2, "vv", 0},
-	{0x0075, "EXACT", 1, 2, "vv", 0},
+	{0x0075, "EXACT", 2, 2, "vv", 0},
 	{0x0076, "TRIM", 1, 1, "v", 0},
 	{0x0077, "REPLACE", 4, 4, "vvvv", 0},
 	{0x0078, "SUBSTITUTE", 3, 4, "vvvv", 0},
@@ -214,7 +216,7 @@ var ftab = []tokenFunc{
 	{0x00D0, "LEFTB", 1, 2, "vv", 0},
 	{0x00D1, "RIGHTB", 1, 2, "vv", 0},
 	{0x00D2, "MIDB", 3, 3, "vvv", 0},
-	{0x00D3, "LENB", 3, 3, "vvv", 0},
+	{0x00D3, "LENB", 1, 1, "v", 0},
 	{0x00D4, "ROUNDUP", 2, 2, "vv", 0},
 	{0x00D5, "ROUNDDOWN", 2, 2, "vv", 0},
 	{0x00D6, "ASC", 1, 1, "v", 0},
@@ -465,6 +467,7 @@ var ftab = []tokenFunc{
 	{0x01D1, "WEEKNUM", 1, 2, "xx", 0},
 	{0x01D2, "AMORDEGRC", 6, 7, "xxxxxxx", 0},
 	{0x01D3, "AMORLINC", 6, 7, "xxxxxxx", 0},
+	{0x01D4, "CONVERT", 3, 3, "xxx", 0},
 	{0x01D5, "ACCRINT", 6, 8, "xxxxxxx", 0},
 	{0x01D6, "ACCRINTM", 4, 5, "xxxxx", 0},
 	{0x01D7, "WORKDAY", 2, 3, "xxx", 0},

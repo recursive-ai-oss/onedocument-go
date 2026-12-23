@@ -231,7 +231,8 @@ func dropDeleted(n calc.Node) calc.Node {
 	switch v := n.(type) {
 	case *calc.RefNode:
 		if v.Sheet.First == deletedSheet {
-			return &calc.ErrorLit{Code: calc.ErrorRef}
+			v.Sheet = calc.SheetSpec{}
+			return &calc.ErrorLit{Code: calc.ErrorRef, Cells: v}
 		}
 	case *calc.UnaryNode:
 		v.X = dropDeleted(v.X)
