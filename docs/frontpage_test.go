@@ -45,7 +45,7 @@ func editAndRecalculate() error {
 		return err
 	}
 	defer wb.Close()
-	sales := wb.Sheet("Sales") // nil when there is no such sheet
+	sales := wb.Sheet("Sales") // if there is no such sheet, SetNumber says so
 	if err := sales.Cell("B2").SetNumber(1200); err != nil {
 		return err
 	}
