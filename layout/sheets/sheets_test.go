@@ -83,7 +83,7 @@ func ExampleLayout() {
 	}
 	// Output:
 	// page 1: "Total" at 51.9, 65.7
-	// page 1: "1200" at 122.2, 65.7
+	// page 1: "1200" at 127.1, 65.7
 }
 
 func TestValuesThatDoNotFit(t *testing.T) {
@@ -268,21 +268,25 @@ func rect(x, y, width, height float64) layout.Rect {
 	return layout.Rect{X: layout.Pt(x), Y: layout.Pt(y), Width: layout.Pt(width), Height: layout.Pt(height)}
 }
 
+// column is the printed width of a default column of the test font in points:
+// 64 pixels, each digit of 7 printing as 46 dots.
+var column = layout.Length((64*46*15240 + 3) / 7).Points()
+
 func TestDrawingObjects(t *testing.T) {
 	w, s := book(t)
 	s.Cell("B2").SetString("under")
 	drawn(t, w, s, between(marker("from", 1, 0, 1), marker("to", 3, 0, 4), "<pic/>")+
 		// Hidden objects do not print.
 		between(marker("from", 0, 0, 0), marker("to", 1, 0, 1), `<sp><nvSpPr><cNvPr id="3" name="h" hidden="1"/></nvSpPr></sp>`)+
-		// An offset stays within its column of 48 points.
+		// An offset stays within its column of 50.47 points.
 		between(marker("from", 0, 9000000, 5), marker("to", 2, 0, 6), "<sp/>"))
 	r := render(t, w)
 	if len(r.Pages) != 1 || len(r.Notes) != 0 {
 		t.Fatalf("%d pages, notes %v", len(r.Pages), r.Notes)
 	}
-	// From the corner of B2 to that of D5: two columns of 48 points and three
-	// rows of 15, inside margins of 50.4 and 54.
-	want := []layout.Rect{rect(98.4, 69, 96, 45), rect(98.4, 129, 48, 15)}
+	// From the corner of B2 to that of D5: two columns of 50.47 points and
+	// three rows of 15, inside margins of 50.4 and 54.
+	want := []layout.Rect{rect(50.4+column, 69, 2*column, 45), rect(50.4+column, 129, column, 15)}
 	if got := boxes(r.Pages[0]); !slices.Equal(got, want) {
 		t.Errorf("boxes %v, want %v", got, want)
 	}
@@ -329,11 +333,11 @@ func TestObjectOverLowRows(t *testing.T) {
 func TestObjectOnItsSide(t *testing.T) {
 	w, s := book(t)
 	// The cells of the anchor bound what a quarter turn shows: two columns by
-	// two rows, so the box before the turn is 30 wide and 96 high.
+	// two rows, so the box before the turn is 30 wide and 100.94 high.
 	drawn(t, w, s, between(marker("from", 1, 0, 4), marker("to", 3, 0, 6),
 		`<sp><spPr><a:xfrm rot="5400000"><a:off x="0" y="0"/><a:ext cx="1" cy="1"/></a:xfrm></spPr></sp>`))
 	r := render(t, w)
-	if got, want := boxes(r.Pages[0]), []layout.Rect{rect(131.4, 81, 30, 96)}; !slices.Equal(got, want) {
+	if got, want := boxes(r.Pages[0]), []layout.Rect{rect(35.4+2*column, 129-column, 30, 2*column)}; !slices.Equal(got, want) {
 		t.Errorf("boxes %v, want %v", got, want)
 	}
 }

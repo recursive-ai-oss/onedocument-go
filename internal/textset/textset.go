@@ -7,6 +7,7 @@ import (
 	"recursiveai.org/go/onedocument/internal/textcore"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/layout/mathbox"
+	"recursiveai.org/go/onefont"
 )
 
 // Setter shapes many paragraphs, remembering the fonts it has looked up. It is
@@ -68,4 +69,10 @@ func MathSpan(m *layout.MathSource, style *layout.Style, start int) layout.Span 
 // equation on a line of its own. It returns spans itself when there is none.
 func SplitDisplayMath(spans []layout.Span) []layout.Span {
 	return textcore.SplitDisplayMath(spans).([]layout.Span)
+}
+
+// FontMetrics returns the metrics of the face that f draws the family with, and
+// zeros when f has no font.
+func FontMetrics(f *layout.Fonts, family string, bold, italic bool) onefont.Metrics {
+	return textcore.FontMetrics(f, family, bold, italic).(onefont.Metrics)
 }

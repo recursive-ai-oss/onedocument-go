@@ -33,4 +33,5 @@ var (
 	SetMath          func(found, options, owner any) (any, error)
 	MathSpan         func(math, style any, start int) any
 	SplitDisplayMath func(spans any) any
+	FontMetrics      func(fonts any, family string, bold, italic bool) any
 )

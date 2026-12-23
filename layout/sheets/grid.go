@@ -8,8 +8,26 @@ import (
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
-// pixel is a pixel at 96 to the inch, the unit column widths are defined in.
+// pixel is a pixel at 96 to the inch.
 const pixel = layout.Point * 3 / 4
+
+// device is a dot of the 600 to the inch that Excel prints at.
+const device = layout.Point * 72 / 600
+
+// screen is how Excel measures a sheet: in the pixels of the display, which it
+// carries over to the printer in the widest digit of the normal font.
+type screen struct {
+	dpi   int // pixels to the inch of the display
+	digit int // the widest digit of the normal font, in those pixels
+	print int // the same digit in device dots
+}
+
+// across is the printed width of a number of screen pixels: as many of the
+// printer's digits as the pixels are of the screen's. It is not rounded to
+// dots: Excel rounds where a column starts, not how wide it is.
+func (s screen) across(px int) layout.Length {
+	return layout.Length((int64(px)*int64(s.print)*int64(device) + int64(s.digit/2)) / int64(s.digit))
+}
 
 // The padding of a cell: two pixels at the left, and two and the gridline at
 // the right (ECMA-376 Part 1, 18.3.1.13).
@@ -30,7 +48,7 @@ func (g *grid) height(r int) layout.Length { return g.y[r] - g.y[r-1] }
 // widths answers the width of any column of a sheet.
 type widths struct {
 	s     *spreadsheet.Sheet
-	mdw   int // the widest digit of the normal font, in pixels
+	px    screen
 	other layout.Length
 	cache []layout.Length // -1 where not yet asked
 }
@@ -42,7 +60,8 @@ func columnPixels(w float64, mdw int) int {
 	return int((float64(w*256) + float64(128/mdw)) / 256 * float64(mdw))
 }
 
-func newWidths(s *spreadsheet.Sheet, mdw int) *widths {
+func newWidths(s *spreadsheet.Sheet, on screen) *widths {
+	mdw := on.digit
 	format := s.Node().Child(nsMain, "sheetFormatPr")
 	var px int
 	if w := number(format, "defaultColWidth", 0); w > 0 {
@@ -57,7 +76,7 @@ func newWidths(s *spreadsheet.Sheet, mdw int) *widths {
 		}
 		px = (base*mdw + 2*((mdw+3)/4) + 1 + 7) / 8 * 8
 	}
-	return &widths{s: s, mdw: mdw, other: layout.Length(px) * pixel}
+	return &widths{s: s, px: on, other: on.across(px)}
 }
 
 func (w *widths) of(c int) layout.Length {
@@ -68,7 +87,7 @@ func (w *widths) of(c int) layout.Length {
 		column := w.s.Column(c)
 		v := w.other
 		if stored, ok := column.WidthChars(); ok {
-			v = layout.Length(columnPixels(stored, w.mdw)) * pixel
+			v = w.px.across(columnPixels(stored, w.px.digit))
 		}
 		if column.Hidden() {
 			v = 0

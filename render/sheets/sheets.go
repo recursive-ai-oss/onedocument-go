@@ -63,7 +63,8 @@ func PaintContext(ctx context.Context, w *spreadsheet.Workbook, options ...rende
 		return nil, err
 	}
 	settings := []sheetlayout.Option{sheetlayout.WithFonts(c.Fonts), sheetlayout.WithMaxPages(c.MaxPages),
-		sheetlayout.WithTime(c.Time), sheetlayout.WithSheets(c.Sheets...), sheetlayout.WithFileName(c.FileName)}
+		sheetlayout.WithTime(c.Time), sheetlayout.WithSheets(c.Sheets...), sheetlayout.WithFileName(c.FileName),
+		sheetlayout.WithDisplayScale(c.DisplayScale)}
 	if c.Hidden {
 		settings = append(settings, sheetlayout.WithHiddenSheets())
 	}

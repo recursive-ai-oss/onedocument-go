@@ -123,7 +123,7 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 	p := &plan{s: s, setup: readSetup(s.Node(), s.PageSetup()), cells: map[int][]int{}, merging: map[int][]int{}, texts: map[spreadsheet.Ref]*cellText{},
 		looks: map[spreadsheet.Ref]*cellStyle{}, scale: 100}
 	b.blackAndWhite, b.errors = p.setup.blackAndWhite, p.setup.errors
-	p.widths = newWidths(s, b.mdw)
+	p.widths = newWidths(s, b.screen)
 	options := []spreadsheet.FormatOption{spreadsheet.WithFormatContext(b.ctx)}
 	if !b.config.now.IsZero() {
 		options = append(options, spreadsheet.WithToday(b.config.now))
@@ -144,7 +144,11 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 		}
 		ref := c.Ref()
 		if c.Type() == spreadsheet.Empty && !b.look(p, ref).shows() {
-			continue
+			// A formula without a stored value prints blank, but it is part
+			// of what Excel prints of the sheet.
+			if _, ok := c.Formula(); !ok {
+				continue
+			}
 		}
 		p.cells[ref.Row] = append(p.cells[ref.Row], ref.Column)
 		grow(ref.Row, ref.Column)
@@ -272,7 +276,7 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 		for n := lastRow; n >= 1000; n /= 10 {
 			digits++
 		}
-		p.headWidth = layout.Length(digits*b.mdw+5) * pixel
+		p.headWidth = b.screen.across(digits*b.screen.digit + 5)
 		p.headHeight = b.defaultHeight(p)
 	}
 	b.scalePages(p, areas)
@@ -285,18 +289,6 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 		return nil, err
 	}
 	return p, b.remarks(p, maxPages)
-}
-
-func (b *builder) defaultHeight(p *plan) layout.Length {
-	if h := number(p.s.Node().Child(nsMain, "sheetFormatPr"), "defaultRowHeight", 0); h > 0 {
-		return layout.Pt(min(h, 409.5))
-	}
-	size := b.normal.SizePoints
-	if !(size > 0) {
-		size = 11
-	}
-	// Excel gives an 11 point font rows of 15 points.
-	return layout.Length(int(min(size, 409)*20/11+0.5)) * pixel
 }
 
 // rowHeights fills in where each row ends. A row that records no height grows
@@ -318,7 +310,9 @@ func (b *builder) rowHeights(p *plan, last int) error {
 		if n > last {
 			break
 		}
-		if h, ok := row.HeightPoints(); ok {
+		// Excel fits a row anew on a display of another scaling, unless its
+		// height was set by hand.
+		if h, ok := row.HeightPoints(); ok && (b.screen.dpi == 96 || row.CustomHeight()) {
 			heights[n], recorded[n] = layout.Pt(max(0, min(h, 409.5))), true
 		} else if standard == 0 {
 			heights[n] = b.defaultHeight(p)
@@ -405,9 +399,14 @@ func (b *builder) scalePages(p *plan, areas []spreadsheet.Range) {
 // something on them, in the page order of the sheet.
 func (b *builder) cut(p *plan, areas []spreadsheet.Range, maxPages int) error {
 	width, height := p.room(p.scale)
+	// A sheet fitted to a number of pages across or down ignores the manual
+	// breaks of that direction, and keeps those of one left free.
 	rowBreaks, colBreaks := p.setup.rowBreaks, p.setup.columnBreaks
-	if p.setup.fit {
-		rowBreaks, colBreaks = nil, nil
+	if p.setup.fit && p.setup.fitHeight > 0 {
+		rowBreaks = nil
+	}
+	if p.setup.fit && p.setup.fitWidth > 0 {
+		colBreaks = nil
 	}
 	work := 0
 	for _, g := range areas {
@@ -421,8 +420,18 @@ func (b *builder) cut(p *plan, areas []spreadsheet.Range, maxPages int) error {
 			if r.from > r.to || c.from > c.to {
 				return nil
 			}
-			for i := chunkOf(rows, r.from); i >= 0 && i < len(rows) && rows[i].from <= r.to; i++ {
-				for j := chunkOf(cols, c.from); j >= 0 && j < len(cols) && cols[j].from <= c.to; j++ {
+			// What a repeated title shows is on every page that repeats it, so
+			// such a page prints even when its own cells are empty.
+			first, last := chunkOf(rows, r.from), r.to
+			if r.from >= p.titleRows.from && r.from <= p.titleRows.to {
+				last = g.To.Row
+			}
+			firstColumn, lastColumn := chunkOf(cols, c.from), c.to
+			if c.from >= p.titleCols.from && c.from <= p.titleCols.to {
+				lastColumn = g.To.Column
+			}
+			for i := first; i >= 0 && i < len(rows) && rows[i].from <= last; i++ {
+				for j := firstColumn; j >= 0 && j < len(cols) && cols[j].from <= lastColumn; j++ {
 					if work++; work > maxPlaced {
 						return limitError("the sheet spreads over more pages than layout follows")
 					}

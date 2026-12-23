@@ -72,6 +72,7 @@ type config struct {
 	now      time.Time
 	sheets   []string
 	fileName string
+	display  int // percent; 0 for 100
 }
 
 // Option configures [Layout].
@@ -109,6 +110,16 @@ func WithSheets(names ...string) Option { return option(func(c *config) { c.shee
 // &Z, the folder, empty. An empty name is that of the file the workbook was
 // opened from.
 func WithFileName(name string) Option { return option(func(c *config) { c.fileName = name }) }
+
+// WithDisplayScale lays out as Excel does on a screen with this display
+// scaling, in percent. Excel measures rows and columns in the pixels of the
+// screen it runs on and prints them from there, so where a workbook breaks into
+// pages depends on that setting. Without it, and with zero or less, the scaling
+// is 100, or 96 pixels to the inch; other values are held between 100 and 500.
+//
+// At a scaling other than 100, a row whose height was not set by hand is fitted
+// anew, as Excel does, and the height the file records for it is not used.
+func WithDisplayScale(percent int) Option { return option(func(c *config) { c.display = percent }) }
 
 // Result is a laid-out workbook. It is not changed after it is returned.
 type Result struct {

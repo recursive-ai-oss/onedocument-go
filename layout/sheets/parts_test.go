@@ -48,13 +48,13 @@ func TestRightToLeft(t *testing.T) {
 	page := r.Pages[0]
 	// Column A is at the right margin, column B to its left.
 	right := page.Width - layout.Pt(50.4)
-	if got, want := boxes(page), []layout.Rect{{X: right - layout.Pt(48), Y: layout.Pt(69), Width: layout.Pt(48), Height: layout.Pt(15)}}; !slices.Equal(got, want) {
+	if got, want := boxes(page), []layout.Rect{{X: right - layout.Pt(column), Y: layout.Pt(69), Width: layout.Pt(column), Height: layout.Pt(15)}}; !slices.Equal(got, want) {
 		t.Errorf("box %v, want %v", got, want)
 	}
 	first, _ := at(t, page, "first")
 	next, _ := at(t, page, "next and wider than its cell")
 	before, _ := at(t, plain, "first")
-	if first <= next || first <= before || first < right-layout.Pt(48) || first > right {
+	if first <= next || first <= before || first < right-layout.Pt(column) || first > right {
 		t.Errorf("first at %v (%v from left to right), next at %v", first, before, next)
 	}
 }

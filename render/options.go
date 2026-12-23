@@ -134,6 +134,13 @@ func WithFonts(f *layout.Fonts) Option { return option(func(c *paint.Config) { c
 // WithLimits sets the limits for what painting reads from the file.
 func WithLimits(l diag.Limits) Option { return option(func(c *paint.Config) { c.Limits = l }) }
 
+// WithDisplayScale prints a workbook as Excel does on a screen with this
+// display scaling, in percent, as in the layout/sheets package. Zero or less
+// means 100. Documents and slides do not depend on it.
+func WithDisplayScale(percent int) Option {
+	return option(func(c *paint.Config) { c.DisplayScale = percent })
+}
+
 // WithMaxPages stops after n pages; zero or less means [DefaultMaxPages].
 func WithMaxPages(n int) Option { return option(func(c *paint.Config) { c.MaxPages = n }) }
 

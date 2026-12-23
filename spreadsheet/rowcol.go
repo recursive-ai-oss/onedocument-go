@@ -361,6 +361,11 @@ func (r Row) HeightPoints() (float64, bool) {
 	return e.height, e.hasHeight
 }
 
+// CustomHeight reports whether the height of the row was set by hand, so that
+// it stands whatever the row holds. A height without it is one a program fitted
+// to the row, and may fit again.
+func (r Row) CustomHeight() bool { return r.ext().customHeight }
+
 // SetHeightPoints sets the height, at most 409.5 points.
 func (r Row) SetHeightPoints(h float64) error {
 	if !(h >= 0 && h <= 409.5) || math.IsNaN(h) {

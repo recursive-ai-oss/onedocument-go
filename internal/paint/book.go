@@ -139,6 +139,7 @@ type Config struct {
 	Outputs            []Output
 	PerPage            int
 	UpdateFields       bool
+	DisplayScale       int
 	NoEmbeddedFonts    bool
 	Autofit            layout.Autofit
 	Time               time.Time

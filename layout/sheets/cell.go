@@ -23,10 +23,10 @@ type builder struct {
 
 	formats map[string]*numfmt.Format
 	cells   map[int]*cellStyle
-	// normal is the font of the workbook's normal style, mdw the widest of its
-	// digits in pixels and space the width of its space.
+	// normal is the font of the workbook's normal style, screen how its digits
+	// measure columns and space the width of its space.
 	normal spreadsheet.Font
-	mdw    int
+	screen screen
 	space  layout.Length
 	placed int
 	rows   int // those of the sheets planned so far
@@ -58,16 +58,7 @@ func newBuilder(ctx context.Context, w *spreadsheet.Workbook, c config) *builder
 		formats: map[string]*numfmt.Format{}, cells: map[int]*cellStyle{},
 	}
 	b.normal = b.styles.Style(0).Font
-	b.mdw, b.space = 7, 3*layout.Point
-	// Without a font the usual figures of an 11 point font stand, and the
-	// first text reports what is missing.
-	st := b.font(b.normal, "")
-	if digit, err := b.measure("0000000000", st); err == nil && digit > 0 {
-		b.mdw = max(1, min(int((digit/10+pixel/2)/pixel), 1000))
-		if with, err := b.measure("0 0", st); err == nil {
-			b.space = with - digit/5
-		}
-	}
+	b.measureNormal()
 	return b
 }
 
@@ -226,13 +217,17 @@ func (b *builder) display(c spreadsheet.Cell, st *cellStyle, room layout.Length)
 	switch v.Type {
 	case spreadsheet.Number:
 		if st.NumberFormat == "" {
-			digit := layout.Length(b.mdw) * pixel
+			digit := layout.Length(b.screen.print) * device
 			if size := st.Font.SizePoints; size > 0 && b.normal.SizePoints > 0 {
 				digit = layout.Length(float64(digit) * min(size, 409) / b.normal.SizePoints)
 			}
 			// The room counts in digits, the minus sign of a negative number
-			// among them.
-			options.MaxWidth = int(max(1, min(room/max(digit, 1), 1000)))
+			// among them. Excel counts them on the screen, where the padding
+			// of a cell is two pixels and a gridline at 96 to the inch and
+			// grows with the digit (18.3.1.13).
+			fits := room + padLeft + padRight - b.screen.across(2*((b.screen.digit+3)/4)+1)
+			// A few units make up for widths rounded to whole ones.
+			options.MaxWidth = int(max(1, min((fits+8)/max(digit, 1), 1000)))
 		}
 		text, res = f.FormatNumber(v.Number, options)
 	case spreadsheet.String:
