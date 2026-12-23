@@ -13,9 +13,9 @@ import (
 var (
 	// ErrUnsigned means the document has no signature.
 	ErrUnsigned = errors.New("sign: the document is not signed")
-	// ErrInvalid means a signature is broken: what it signed has changed or is
-	// gone, or it does not sign the document as the format requires.
-	ErrInvalid = errors.New("sign: a signature is invalid")
+	// ErrBadSignature means a signature is broken: what it signed has changed
+	// or is gone, or it does not sign the document as the format requires.
+	ErrBadSignature = errors.New("sign: a signature is invalid")
 	// ErrUnchecked means a signature could not be judged: its certificate is
 	// not trusted, expired, revoked or of unknown revocation status, or it
 	// uses something that is not supported or not accepted. It is not evidence
@@ -178,8 +178,8 @@ type Report struct {
 // Err returns nil when the document is signed, every signature is valid and
 // each covers the whole document, apart from document properties; see the
 // package documentation. Otherwise the error matches [ErrUnsigned],
-// [ErrInvalid], [ErrUnchecked] or [ErrPartial], the first that applies in that
-// order. A nil Report is ErrUnsigned.
+// [ErrBadSignature], [ErrUnchecked] or [ErrPartial], the first that applies
+// in that order. A nil Report is ErrUnsigned.
 func (r *Report) Err() error {
 	if r == nil || len(r.Signatures) == 0 {
 		return ErrUnsigned
@@ -191,7 +191,7 @@ func (r *Report) Err() error {
 			}
 			base := ErrUnchecked
 			if want == Invalid {
-				base = ErrInvalid
+				base = ErrBadSignature
 			}
 			if s.Reason != nil {
 				return fmt.Errorf("%w: %s: %w", base, s.Part, s.Reason)

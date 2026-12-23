@@ -762,25 +762,25 @@ func (v ExcelClientData) EachVScroll() iter.Seq[schema.BoolElement] {
 	return schema.Views[schema.BoolElement](v.Node, NSExcel, "VScroll")
 }
 
-// ValidIds returns the first x:ValidIds child, zero if there is none.
-func (v ExcelClientData) ValidIds() schema.BoolElement {
+// ValidIDs returns the first x:ValidIds child, zero if there is none.
+func (v ExcelClientData) ValidIDs() schema.BoolElement {
 	return schema.BoolElement{Node: v.Node.Child(NSExcel, "ValidIds")}
 }
 
-// EnsureValidIds returns the first x:ValidIds child, inserting one if there is none.
-func (v ExcelClientData) EnsureValidIds() (schema.BoolElement, error) {
+// EnsureValidIDs returns the first x:ValidIds child, inserting one if there is none.
+func (v ExcelClientData) EnsureValidIDs() (schema.BoolElement, error) {
 	n, err := schema.Ensure(v.Node, &tExcelClientData, 30)
 	return schema.BoolElement{Node: n}, err
 }
 
-// AddValidIds inserts a new x:ValidIds child after those there are.
-func (v ExcelClientData) AddValidIds() (schema.BoolElement, error) {
+// AddValidIDs inserts a new x:ValidIds child after those there are.
+func (v ExcelClientData) AddValidIDs() (schema.BoolElement, error) {
 	n, err := schema.Insert(v.Node, &tExcelClientData, 30)
 	return schema.BoolElement{Node: n}, err
 }
 
-// EachValidIds iterates over the x:ValidIds children.
-func (v ExcelClientData) EachValidIds() iter.Seq[schema.BoolElement] {
+// EachValidIDs iterates over the x:ValidIds children.
+func (v ExcelClientData) EachValidIDs() iter.Seq[schema.BoolElement] {
 	return schema.Views[schema.BoolElement](v.Node, NSExcel, "ValidIds")
 }
 

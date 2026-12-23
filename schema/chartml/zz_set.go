@@ -12,7 +12,7 @@ var set = &schema.Set{
 		&tBoolean,
 		&tDouble,
 		&tUnsignedInt,
-		&tRelId,
+		&tRelID,
 		&tExtension,
 		&tExtensionList,
 		&tNumVal,

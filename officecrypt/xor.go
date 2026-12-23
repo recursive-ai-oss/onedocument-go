@@ -8,13 +8,13 @@ import (
 // XORCipher is XOR obfuscation ([MS-OFFCRYPTO] 2.3.7). It hides nothing from anyone
 // who looks: the key can be recovered from the file, and only the first 15
 // bytes of a password count.
-type XORCipher struct {
+type xorCipher struct {
 	array         [16]byte
 	key, verifier uint16 // method 1, of workbooks
 }
 
 // Info says that the file is obfuscated.
-func (x *XORCipher) Info() Info { return Info{Scheme: XOR, Cipher: "XOR", KeyBits: 16} }
+func (x *xorCipher) Info() Info { return Info{Scheme: XOR, Cipher: "XOR", KeyBits: 16} }
 
 var xorPad = [15]byte{0xBB, 0xFF, 0xFF, 0xBA, 0xFF, 0xFF, 0xB9, 0x80, 0x00, 0xBE, 0x0F, 0x00, 0xBF, 0x0F, 0x00}
 
@@ -108,8 +108,8 @@ func xorKey(pw []byte) uint16 {
 }
 
 // newXOR1 makes the array of method 1 (2.3.7.2) for 1 to 15 bytes.
-func newXOR1(pw []byte) *XORCipher {
-	x := &XORCipher{key: xorKey(pw), verifier: verifier16(pw)}
+func newXOR1(pw []byte) *xorCipher {
+	x := &xorCipher{key: xorKey(pw), verifier: verifier16(pw)}
 	for i := range x.array {
 		var b byte
 		if i < len(pw) {
@@ -135,9 +135,9 @@ func key32(pw []byte) uint32 {
 }
 
 // newXOR2 makes the array of method 2 (2.3.7.5) for 1 to 15 bytes.
-func newXOR2(pw []byte) *XORCipher {
+func newXOR2(pw []byte) *xorCipher {
 	key := key32(pw)
-	x := &XORCipher{}
+	x := &xorCipher{}
 	for i := range x.array {
 		var b byte
 		if i < len(pw) {

@@ -7,14 +7,14 @@
 
 package smlext
 
-// X14OlapSlicerCacheSortOrder is the enumeration x14:ST_OlapSlicerCacheSortOrder.
-type X14OlapSlicerCacheSortOrder string
+// X14OLAPSlicerCacheSortOrder is the enumeration x14:ST_OlapSlicerCacheSortOrder.
+type X14OLAPSlicerCacheSortOrder string
 
-// The values of [X14OlapSlicerCacheSortOrder].
+// The values of [X14OLAPSlicerCacheSortOrder].
 const (
-	X14OlapSlicerCacheSortOrderNatural    X14OlapSlicerCacheSortOrder = "natural"
-	X14OlapSlicerCacheSortOrderAscending  X14OlapSlicerCacheSortOrder = "ascending"
-	X14OlapSlicerCacheSortOrderDescending X14OlapSlicerCacheSortOrder = "descending"
+	X14OLAPSlicerCacheSortOrderNatural    X14OLAPSlicerCacheSortOrder = "natural"
+	X14OLAPSlicerCacheSortOrderAscending  X14OLAPSlicerCacheSortOrder = "ascending"
+	X14OLAPSlicerCacheSortOrderDescending X14OLAPSlicerCacheSortOrder = "descending"
 )
 
 // X14TabularSlicerCacheSortOrder is the enumeration x14:ST_TabularSlicerCacheSortOrder.

@@ -213,13 +213,13 @@ func (v Line) SetPrint(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, "", "print", x)
 }
 
-// OSpid returns the o:spid attribute.
-func (v Line) OSpid() (string, bool) {
+// OSpID returns the o:spid attribute.
+func (v Line) OSpID() (string, bool) {
 	return v.Node.Attr(NSOffice, "spid")
 }
 
-// SetOSpid sets the o:spid attribute.
-func (v Line) SetOSpid(x string) error {
+// SetOSpID sets the o:spid attribute.
+func (v Line) SetOSpID(x string) error {
 	return schema.SetAttr(v.Node, NSOffice, "spid", x)
 }
 
@@ -233,13 +233,13 @@ func (v Line) SetOOned(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, NSOffice, "oned", x)
 }
 
-// ORegroupid returns the o:regroupid attribute. Text outside the schema's type reads as absent.
-func (v Line) ORegroupid() (int64, bool) {
+// ORegroupID returns the o:regroupid attribute. Text outside the schema's type reads as absent.
+func (v Line) ORegroupID() (int64, bool) {
 	return schema.Restrict(rXsdInteger, v.Node, NSOffice, "regroupid", schema.Int)
 }
 
-// SetORegroupid sets the o:regroupid attribute.
-func (v Line) SetORegroupid(x int64) error {
+// SetORegroupID sets the o:regroupid attribute.
+func (v Line) SetORegroupID(x int64) error {
 	return rXsdInteger.Set(v.Node, NSOffice, "regroupid", strconv.FormatInt(x, 10))
 }
 
@@ -602,13 +602,13 @@ func (v Line) SetOOleicon(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, NSOffice, "oleicon", x)
 }
 
-// OOle returns the o:ole attribute. Text outside the schema's type reads as absent.
-func (v Line) OOle() (bool, bool) {
+// OOLE returns the o:ole attribute. Text outside the schema's type reads as absent.
+func (v Line) OOLE() (bool, bool) {
 	return schema.Restrict(rSTrueFalseBlank, v.Node, NSOffice, "ole", schema.Bool)
 }
 
-// SetOOle sets the o:ole attribute.
-func (v Line) SetOOle(x bool) error {
+// SetOOLE sets the o:ole attribute.
+func (v Line) SetOOLE(x bool) error {
 	return rSTrueFalseBlank.SetBool(v.Node, NSOffice, "ole", x)
 }
 
@@ -1365,13 +1365,13 @@ func (v Oval) SetPrint(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, "", "print", x)
 }
 
-// OSpid returns the o:spid attribute.
-func (v Oval) OSpid() (string, bool) {
+// OSpID returns the o:spid attribute.
+func (v Oval) OSpID() (string, bool) {
 	return v.Node.Attr(NSOffice, "spid")
 }
 
-// SetOSpid sets the o:spid attribute.
-func (v Oval) SetOSpid(x string) error {
+// SetOSpID sets the o:spid attribute.
+func (v Oval) SetOSpID(x string) error {
 	return schema.SetAttr(v.Node, NSOffice, "spid", x)
 }
 
@@ -1385,13 +1385,13 @@ func (v Oval) SetOOned(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, NSOffice, "oned", x)
 }
 
-// ORegroupid returns the o:regroupid attribute. Text outside the schema's type reads as absent.
-func (v Oval) ORegroupid() (int64, bool) {
+// ORegroupID returns the o:regroupid attribute. Text outside the schema's type reads as absent.
+func (v Oval) ORegroupID() (int64, bool) {
 	return schema.Restrict(rXsdInteger, v.Node, NSOffice, "regroupid", schema.Int)
 }
 
-// SetORegroupid sets the o:regroupid attribute.
-func (v Oval) SetORegroupid(x int64) error {
+// SetORegroupID sets the o:regroupid attribute.
+func (v Oval) SetORegroupID(x int64) error {
 	return rXsdInteger.Set(v.Node, NSOffice, "regroupid", strconv.FormatInt(x, 10))
 }
 
@@ -1754,13 +1754,13 @@ func (v Oval) SetOOleicon(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, NSOffice, "oleicon", x)
 }
 
-// OOle returns the o:ole attribute. Text outside the schema's type reads as absent.
-func (v Oval) OOle() (bool, bool) {
+// OOLE returns the o:ole attribute. Text outside the schema's type reads as absent.
+func (v Oval) OOLE() (bool, bool) {
 	return schema.Restrict(rSTrueFalseBlank, v.Node, NSOffice, "ole", schema.Bool)
 }
 
-// SetOOle sets the o:ole attribute.
-func (v Oval) SetOOle(x bool) error {
+// SetOOLE sets the o:ole attribute.
+func (v Oval) SetOOLE(x bool) error {
 	return rSTrueFalseBlank.SetBool(v.Node, NSOffice, "ole", x)
 }
 
@@ -2499,13 +2499,13 @@ func (v PolyLine) SetPrint(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, "", "print", x)
 }
 
-// OSpid returns the o:spid attribute.
-func (v PolyLine) OSpid() (string, bool) {
+// OSpID returns the o:spid attribute.
+func (v PolyLine) OSpID() (string, bool) {
 	return v.Node.Attr(NSOffice, "spid")
 }
 
-// SetOSpid sets the o:spid attribute.
-func (v PolyLine) SetOSpid(x string) error {
+// SetOSpID sets the o:spid attribute.
+func (v PolyLine) SetOSpID(x string) error {
 	return schema.SetAttr(v.Node, NSOffice, "spid", x)
 }
 
@@ -2519,13 +2519,13 @@ func (v PolyLine) SetOOned(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, NSOffice, "oned", x)
 }
 
-// ORegroupid returns the o:regroupid attribute. Text outside the schema's type reads as absent.
-func (v PolyLine) ORegroupid() (int64, bool) {
+// ORegroupID returns the o:regroupid attribute. Text outside the schema's type reads as absent.
+func (v PolyLine) ORegroupID() (int64, bool) {
 	return schema.Restrict(rXsdInteger, v.Node, NSOffice, "regroupid", schema.Int)
 }
 
-// SetORegroupid sets the o:regroupid attribute.
-func (v PolyLine) SetORegroupid(x int64) error {
+// SetORegroupID sets the o:regroupid attribute.
+func (v PolyLine) SetORegroupID(x int64) error {
 	return rXsdInteger.Set(v.Node, NSOffice, "regroupid", strconv.FormatInt(x, 10))
 }
 
@@ -2888,13 +2888,13 @@ func (v PolyLine) SetOOleicon(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, NSOffice, "oleicon", x)
 }
 
-// OOle returns the o:ole attribute. Text outside the schema's type reads as absent.
-func (v PolyLine) OOle() (bool, bool) {
+// OOLE returns the o:ole attribute. Text outside the schema's type reads as absent.
+func (v PolyLine) OOLE() (bool, bool) {
 	return schema.Restrict(rSTrueFalseBlank, v.Node, NSOffice, "ole", schema.Bool)
 }
 
-// SetOOle sets the o:ole attribute.
-func (v PolyLine) SetOOle(x bool) error {
+// SetOOLE sets the o:ole attribute.
+func (v PolyLine) SetOOLE(x bool) error {
 	return rSTrueFalseBlank.SetBool(v.Node, NSOffice, "ole", x)
 }
 
@@ -3663,13 +3663,13 @@ func (v Rect) SetPrint(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, "", "print", x)
 }
 
-// OSpid returns the o:spid attribute.
-func (v Rect) OSpid() (string, bool) {
+// OSpID returns the o:spid attribute.
+func (v Rect) OSpID() (string, bool) {
 	return v.Node.Attr(NSOffice, "spid")
 }
 
-// SetOSpid sets the o:spid attribute.
-func (v Rect) SetOSpid(x string) error {
+// SetOSpID sets the o:spid attribute.
+func (v Rect) SetOSpID(x string) error {
 	return schema.SetAttr(v.Node, NSOffice, "spid", x)
 }
 
@@ -3683,13 +3683,13 @@ func (v Rect) SetOOned(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, NSOffice, "oned", x)
 }
 
-// ORegroupid returns the o:regroupid attribute. Text outside the schema's type reads as absent.
-func (v Rect) ORegroupid() (int64, bool) {
+// ORegroupID returns the o:regroupid attribute. Text outside the schema's type reads as absent.
+func (v Rect) ORegroupID() (int64, bool) {
 	return schema.Restrict(rXsdInteger, v.Node, NSOffice, "regroupid", schema.Int)
 }
 
-// SetORegroupid sets the o:regroupid attribute.
-func (v Rect) SetORegroupid(x int64) error {
+// SetORegroupID sets the o:regroupid attribute.
+func (v Rect) SetORegroupID(x int64) error {
 	return rXsdInteger.Set(v.Node, NSOffice, "regroupid", strconv.FormatInt(x, 10))
 }
 
@@ -4052,13 +4052,13 @@ func (v Rect) SetOOleicon(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, NSOffice, "oleicon", x)
 }
 
-// OOle returns the o:ole attribute. Text outside the schema's type reads as absent.
-func (v Rect) OOle() (bool, bool) {
+// OOLE returns the o:ole attribute. Text outside the schema's type reads as absent.
+func (v Rect) OOLE() (bool, bool) {
 	return schema.Restrict(rSTrueFalseBlank, v.Node, NSOffice, "ole", schema.Bool)
 }
 
-// SetOOle sets the o:ole attribute.
-func (v Rect) SetOOle(x bool) error {
+// SetOOLE sets the o:ole attribute.
+func (v Rect) SetOOLE(x bool) error {
 	return rSTrueFalseBlank.SetBool(v.Node, NSOffice, "ole", x)
 }
 
@@ -4796,13 +4796,13 @@ func (v RoundRect) SetPrint(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, "", "print", x)
 }
 
-// OSpid returns the o:spid attribute.
-func (v RoundRect) OSpid() (string, bool) {
+// OSpID returns the o:spid attribute.
+func (v RoundRect) OSpID() (string, bool) {
 	return v.Node.Attr(NSOffice, "spid")
 }
 
-// SetOSpid sets the o:spid attribute.
-func (v RoundRect) SetOSpid(x string) error {
+// SetOSpID sets the o:spid attribute.
+func (v RoundRect) SetOSpID(x string) error {
 	return schema.SetAttr(v.Node, NSOffice, "spid", x)
 }
 
@@ -4816,13 +4816,13 @@ func (v RoundRect) SetOOned(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, NSOffice, "oned", x)
 }
 
-// ORegroupid returns the o:regroupid attribute. Text outside the schema's type reads as absent.
-func (v RoundRect) ORegroupid() (int64, bool) {
+// ORegroupID returns the o:regroupid attribute. Text outside the schema's type reads as absent.
+func (v RoundRect) ORegroupID() (int64, bool) {
 	return schema.Restrict(rXsdInteger, v.Node, NSOffice, "regroupid", schema.Int)
 }
 
-// SetORegroupid sets the o:regroupid attribute.
-func (v RoundRect) SetORegroupid(x int64) error {
+// SetORegroupID sets the o:regroupid attribute.
+func (v RoundRect) SetORegroupID(x int64) error {
 	return rXsdInteger.Set(v.Node, NSOffice, "regroupid", strconv.FormatInt(x, 10))
 }
 
@@ -5185,13 +5185,13 @@ func (v RoundRect) SetOOleicon(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, NSOffice, "oleicon", x)
 }
 
-// OOle returns the o:ole attribute. Text outside the schema's type reads as absent.
-func (v RoundRect) OOle() (bool, bool) {
+// OOLE returns the o:ole attribute. Text outside the schema's type reads as absent.
+func (v RoundRect) OOLE() (bool, bool) {
 	return schema.Restrict(rSTrueFalseBlank, v.Node, NSOffice, "ole", schema.Bool)
 }
 
-// SetOOle sets the o:ole attribute.
-func (v RoundRect) SetOOle(x bool) error {
+// SetOOLE sets the o:ole attribute.
+func (v RoundRect) SetOOLE(x bool) error {
 	return rSTrueFalseBlank.SetBool(v.Node, NSOffice, "ole", x)
 }
 

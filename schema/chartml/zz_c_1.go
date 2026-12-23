@@ -78,23 +78,23 @@ func (v UnsignedInt) SetVal(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
-var tRelId = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RelId"}, View: "RelId",
+var tRelID = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RelId"}, View: "RelID",
 	Attributes: []schema.Attribute{
 		{Space: nsR, Local: "id", Type: "r:ST_RelationshipId", Required: true},
 	},
 }
 
-// RelId is a view of an element of the schema's c:CT_RelId, the type of c:chart among others
+// RelID is a view of an element of the schema's c:CT_RelId, the type of c:chart among others
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
-type RelId struct{ Node markup.Node }
+type RelID struct{ Node markup.Node }
 
 // RID returns the r:id attribute.
-func (v RelId) RID() (string, bool) {
+func (v RelID) RID() (string, bool) {
 	return v.Node.Attr(nsR, "id")
 }
 
 // SetRID sets the r:id attribute.
-func (v RelId) SetRID(x string) error {
+func (v RelID) SetRID(x string) error {
 	return schema.SetAttr(v.Node, nsR, "id", x)
 }
 
@@ -109,13 +109,13 @@ var tExtension = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Extension"}
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type Extension struct{ Node markup.Node }
 
-// Uri returns the uri attribute.
-func (v Extension) Uri() (string, bool) {
+// URI returns the uri attribute.
+func (v Extension) URI() (string, bool) {
 	return v.Node.Attr("", "uri")
 }
 
-// SetUri sets the uri attribute.
-func (v Extension) SetUri(x string) error {
+// SetURI sets the uri attribute.
+func (v Extension) SetURI(x string) error {
 	return schema.SetAttr(v.Node, "", "uri", x)
 }
 
@@ -4428,25 +4428,25 @@ func (v LineChart) EnsureSmooth() (Boolean, error) {
 	return Boolean{n}, err
 }
 
-// AxId returns the first c:axId child, zero if there is none.
-func (v LineChart) AxId() UnsignedInt {
+// AxID returns the first c:axId child, zero if there is none.
+func (v LineChart) AxID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "axId")}
 }
 
-// EnsureAxId returns the first c:axId child, inserting one if there is none.
-func (v LineChart) EnsureAxId() (UnsignedInt, error) {
+// EnsureAxID returns the first c:axId child, inserting one if there is none.
+func (v LineChart) EnsureAxID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tLineChart, 9)
 	return UnsignedInt{n}, err
 }
 
-// AddAxId inserts a new c:axId child after those there are.
-func (v LineChart) AddAxId() (UnsignedInt, error) {
+// AddAxID inserts a new c:axId child after those there are.
+func (v LineChart) AddAxID() (UnsignedInt, error) {
 	n, err := schema.Insert(v.Node, &tLineChart, 9)
 	return UnsignedInt{n}, err
 }
 
-// EachAxId iterates over the c:axId children.
-func (v LineChart) EachAxId() iter.Seq[UnsignedInt] {
+// EachAxID iterates over the c:axId children.
+func (v LineChart) EachAxID() iter.Seq[UnsignedInt] {
 	return schema.Views[UnsignedInt](v.Node, NS, "axId")
 }
 
@@ -4555,25 +4555,25 @@ func (v Line3DChart) EnsureGapDepth() (GapAmount, error) {
 	return GapAmount{n}, err
 }
 
-// AxId returns the first c:axId child, zero if there is none.
-func (v Line3DChart) AxId() UnsignedInt {
+// AxID returns the first c:axId child, zero if there is none.
+func (v Line3DChart) AxID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "axId")}
 }
 
-// EnsureAxId returns the first c:axId child, inserting one if there is none.
-func (v Line3DChart) EnsureAxId() (UnsignedInt, error) {
+// EnsureAxID returns the first c:axId child, inserting one if there is none.
+func (v Line3DChart) EnsureAxID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tLine3DChart, 6)
 	return UnsignedInt{n}, err
 }
 
-// AddAxId inserts a new c:axId child after those there are.
-func (v Line3DChart) AddAxId() (UnsignedInt, error) {
+// AddAxID inserts a new c:axId child after those there are.
+func (v Line3DChart) AddAxID() (UnsignedInt, error) {
 	n, err := schema.Insert(v.Node, &tLine3DChart, 6)
 	return UnsignedInt{n}, err
 }
 
-// EachAxId iterates over the c:axId children.
-func (v Line3DChart) EachAxId() iter.Seq[UnsignedInt] {
+// EachAxID iterates over the c:axId children.
+func (v Line3DChart) EachAxID() iter.Seq[UnsignedInt] {
 	return schema.Views[UnsignedInt](v.Node, NS, "axId")
 }
 
@@ -4670,25 +4670,25 @@ func (v StockChart) EnsureUpDownBars() (UpDownBars, error) {
 	return UpDownBars{n}, err
 }
 
-// AxId returns the first c:axId child, zero if there is none.
-func (v StockChart) AxId() UnsignedInt {
+// AxID returns the first c:axId child, zero if there is none.
+func (v StockChart) AxID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "axId")}
 }
 
-// EnsureAxId returns the first c:axId child, inserting one if there is none.
-func (v StockChart) EnsureAxId() (UnsignedInt, error) {
+// EnsureAxID returns the first c:axId child, inserting one if there is none.
+func (v StockChart) EnsureAxID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tStockChart, 5)
 	return UnsignedInt{n}, err
 }
 
-// AddAxId inserts a new c:axId child after those there are.
-func (v StockChart) AddAxId() (UnsignedInt, error) {
+// AddAxID inserts a new c:axId child after those there are.
+func (v StockChart) AddAxID() (UnsignedInt, error) {
 	n, err := schema.Insert(v.Node, &tStockChart, 5)
 	return UnsignedInt{n}, err
 }
 
-// EachAxId iterates over the c:axId children.
-func (v StockChart) EachAxId() iter.Seq[UnsignedInt] {
+// EachAxID iterates over the c:axId children.
+func (v StockChart) EachAxID() iter.Seq[UnsignedInt] {
 	return schema.Views[UnsignedInt](v.Node, NS, "axId")
 }
 
@@ -4796,25 +4796,25 @@ func (v ScatterChart) EnsureDLbls() (DLbls, error) {
 	return DLbls{n}, err
 }
 
-// AxId returns the first c:axId child, zero if there is none.
-func (v ScatterChart) AxId() UnsignedInt {
+// AxID returns the first c:axId child, zero if there is none.
+func (v ScatterChart) AxID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "axId")}
 }
 
-// EnsureAxId returns the first c:axId child, inserting one if there is none.
-func (v ScatterChart) EnsureAxId() (UnsignedInt, error) {
+// EnsureAxID returns the first c:axId child, inserting one if there is none.
+func (v ScatterChart) EnsureAxID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tScatterChart, 4)
 	return UnsignedInt{n}, err
 }
 
-// AddAxId inserts a new c:axId child after those there are.
-func (v ScatterChart) AddAxId() (UnsignedInt, error) {
+// AddAxID inserts a new c:axId child after those there are.
+func (v ScatterChart) AddAxID() (UnsignedInt, error) {
 	n, err := schema.Insert(v.Node, &tScatterChart, 4)
 	return UnsignedInt{n}, err
 }
 
-// EachAxId iterates over the c:axId children.
-func (v ScatterChart) EachAxId() iter.Seq[UnsignedInt] {
+// EachAxID iterates over the c:axId children.
+func (v ScatterChart) EachAxID() iter.Seq[UnsignedInt] {
 	return schema.Views[UnsignedInt](v.Node, NS, "axId")
 }
 
@@ -4922,25 +4922,25 @@ func (v RadarChart) EnsureDLbls() (DLbls, error) {
 	return DLbls{n}, err
 }
 
-// AxId returns the first c:axId child, zero if there is none.
-func (v RadarChart) AxId() UnsignedInt {
+// AxID returns the first c:axId child, zero if there is none.
+func (v RadarChart) AxID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "axId")}
 }
 
-// EnsureAxId returns the first c:axId child, inserting one if there is none.
-func (v RadarChart) EnsureAxId() (UnsignedInt, error) {
+// EnsureAxID returns the first c:axId child, inserting one if there is none.
+func (v RadarChart) EnsureAxID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tRadarChart, 4)
 	return UnsignedInt{n}, err
 }
 
-// AddAxId inserts a new c:axId child after those there are.
-func (v RadarChart) AddAxId() (UnsignedInt, error) {
+// AddAxID inserts a new c:axId child after those there are.
+func (v RadarChart) AddAxID() (UnsignedInt, error) {
 	n, err := schema.Insert(v.Node, &tRadarChart, 4)
 	return UnsignedInt{n}, err
 }
 
-// EachAxId iterates over the c:axId children.
-func (v RadarChart) EachAxId() iter.Seq[UnsignedInt] {
+// EachAxID iterates over the c:axId children.
+func (v RadarChart) EachAxID() iter.Seq[UnsignedInt] {
 	return schema.Views[UnsignedInt](v.Node, NS, "axId")
 }
 
@@ -5153,25 +5153,25 @@ func (v BarChart) EachSerLines() iter.Seq[ChartLines] {
 	return schema.Views[ChartLines](v.Node, NS, "serLines")
 }
 
-// AxId returns the first c:axId child, zero if there is none.
-func (v BarChart) AxId() UnsignedInt {
+// AxID returns the first c:axId child, zero if there is none.
+func (v BarChart) AxID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "axId")}
 }
 
-// EnsureAxId returns the first c:axId child, inserting one if there is none.
-func (v BarChart) EnsureAxId() (UnsignedInt, error) {
+// EnsureAxID returns the first c:axId child, inserting one if there is none.
+func (v BarChart) EnsureAxID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tBarChart, 8)
 	return UnsignedInt{n}, err
 }
 
-// AddAxId inserts a new c:axId child after those there are.
-func (v BarChart) AddAxId() (UnsignedInt, error) {
+// AddAxID inserts a new c:axId child after those there are.
+func (v BarChart) AddAxID() (UnsignedInt, error) {
 	n, err := schema.Insert(v.Node, &tBarChart, 8)
 	return UnsignedInt{n}, err
 }
 
-// EachAxId iterates over the c:axId children.
-func (v BarChart) EachAxId() iter.Seq[UnsignedInt] {
+// EachAxID iterates over the c:axId children.
+func (v BarChart) EachAxID() iter.Seq[UnsignedInt] {
 	return schema.Views[UnsignedInt](v.Node, NS, "axId")
 }
 
@@ -5304,25 +5304,25 @@ func (v Bar3DChart) EnsureShape() (Shape, error) {
 	return Shape{n}, err
 }
 
-// AxId returns the first c:axId child, zero if there is none.
-func (v Bar3DChart) AxId() UnsignedInt {
+// AxID returns the first c:axId child, zero if there is none.
+func (v Bar3DChart) AxID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "axId")}
 }
 
-// EnsureAxId returns the first c:axId child, inserting one if there is none.
-func (v Bar3DChart) EnsureAxId() (UnsignedInt, error) {
+// EnsureAxID returns the first c:axId child, inserting one if there is none.
+func (v Bar3DChart) EnsureAxID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tBar3DChart, 8)
 	return UnsignedInt{n}, err
 }
 
-// AddAxId inserts a new c:axId child after those there are.
-func (v Bar3DChart) AddAxId() (UnsignedInt, error) {
+// AddAxID inserts a new c:axId child after those there are.
+func (v Bar3DChart) AddAxID() (UnsignedInt, error) {
 	n, err := schema.Insert(v.Node, &tBar3DChart, 8)
 	return UnsignedInt{n}, err
 }
 
-// EachAxId iterates over the c:axId children.
-func (v Bar3DChart) EachAxId() iter.Seq[UnsignedInt] {
+// EachAxID iterates over the c:axId children.
+func (v Bar3DChart) EachAxID() iter.Seq[UnsignedInt] {
 	return schema.Views[UnsignedInt](v.Node, NS, "axId")
 }
 
@@ -5419,25 +5419,25 @@ func (v AreaChart) EnsureDropLines() (ChartLines, error) {
 	return ChartLines{n}, err
 }
 
-// AxId returns the first c:axId child, zero if there is none.
-func (v AreaChart) AxId() UnsignedInt {
+// AxID returns the first c:axId child, zero if there is none.
+func (v AreaChart) AxID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "axId")}
 }
 
-// EnsureAxId returns the first c:axId child, inserting one if there is none.
-func (v AreaChart) EnsureAxId() (UnsignedInt, error) {
+// EnsureAxID returns the first c:axId child, inserting one if there is none.
+func (v AreaChart) EnsureAxID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tAreaChart, 5)
 	return UnsignedInt{n}, err
 }
 
-// AddAxId inserts a new c:axId child after those there are.
-func (v AreaChart) AddAxId() (UnsignedInt, error) {
+// AddAxID inserts a new c:axId child after those there are.
+func (v AreaChart) AddAxID() (UnsignedInt, error) {
 	n, err := schema.Insert(v.Node, &tAreaChart, 5)
 	return UnsignedInt{n}, err
 }
 
-// EachAxId iterates over the c:axId children.
-func (v AreaChart) EachAxId() iter.Seq[UnsignedInt] {
+// EachAxID iterates over the c:axId children.
+func (v AreaChart) EachAxID() iter.Seq[UnsignedInt] {
 	return schema.Views[UnsignedInt](v.Node, NS, "axId")
 }
 
@@ -5546,25 +5546,25 @@ func (v Area3DChart) EnsureGapDepth() (GapAmount, error) {
 	return GapAmount{n}, err
 }
 
-// AxId returns the first c:axId child, zero if there is none.
-func (v Area3DChart) AxId() UnsignedInt {
+// AxID returns the first c:axId child, zero if there is none.
+func (v Area3DChart) AxID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "axId")}
 }
 
-// EnsureAxId returns the first c:axId child, inserting one if there is none.
-func (v Area3DChart) EnsureAxId() (UnsignedInt, error) {
+// EnsureAxID returns the first c:axId child, inserting one if there is none.
+func (v Area3DChart) EnsureAxID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tArea3DChart, 6)
 	return UnsignedInt{n}, err
 }
 
-// AddAxId inserts a new c:axId child after those there are.
-func (v Area3DChart) AddAxId() (UnsignedInt, error) {
+// AddAxID inserts a new c:axId child after those there are.
+func (v Area3DChart) AddAxID() (UnsignedInt, error) {
 	n, err := schema.Insert(v.Node, &tArea3DChart, 6)
 	return UnsignedInt{n}, err
 }
 
-// EachAxId iterates over the c:axId children.
-func (v Area3DChart) EachAxId() iter.Seq[UnsignedInt] {
+// EachAxID iterates over the c:axId children.
+func (v Area3DChart) EachAxID() iter.Seq[UnsignedInt] {
 	return schema.Views[UnsignedInt](v.Node, NS, "axId")
 }
 
@@ -6111,25 +6111,25 @@ func (v BubbleChart) EnsureSizeRepresents() (SizeRepresents, error) {
 	return SizeRepresents{n}, err
 }
 
-// AxId returns the first c:axId child, zero if there is none.
-func (v BubbleChart) AxId() UnsignedInt {
+// AxID returns the first c:axId child, zero if there is none.
+func (v BubbleChart) AxID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "axId")}
 }
 
-// EnsureAxId returns the first c:axId child, inserting one if there is none.
-func (v BubbleChart) EnsureAxId() (UnsignedInt, error) {
+// EnsureAxID returns the first c:axId child, inserting one if there is none.
+func (v BubbleChart) EnsureAxID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tBubbleChart, 7)
 	return UnsignedInt{n}, err
 }
 
-// AddAxId inserts a new c:axId child after those there are.
-func (v BubbleChart) AddAxId() (UnsignedInt, error) {
+// AddAxID inserts a new c:axId child after those there are.
+func (v BubbleChart) AddAxID() (UnsignedInt, error) {
 	n, err := schema.Insert(v.Node, &tBubbleChart, 7)
 	return UnsignedInt{n}, err
 }
 
-// EachAxId iterates over the c:axId children.
-func (v BubbleChart) EachAxId() iter.Seq[UnsignedInt] {
+// EachAxID iterates over the c:axId children.
+func (v BubbleChart) EachAxID() iter.Seq[UnsignedInt] {
 	return schema.Views[UnsignedInt](v.Node, NS, "axId")
 }
 
@@ -6267,25 +6267,25 @@ func (v SurfaceChart) EnsureBandFmts() (BandFmts, error) {
 	return BandFmts{n}, err
 }
 
-// AxId returns the first c:axId child, zero if there is none.
-func (v SurfaceChart) AxId() UnsignedInt {
+// AxID returns the first c:axId child, zero if there is none.
+func (v SurfaceChart) AxID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "axId")}
 }
 
-// EnsureAxId returns the first c:axId child, inserting one if there is none.
-func (v SurfaceChart) EnsureAxId() (UnsignedInt, error) {
+// EnsureAxID returns the first c:axId child, inserting one if there is none.
+func (v SurfaceChart) EnsureAxID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tSurfaceChart, 3)
 	return UnsignedInt{n}, err
 }
 
-// AddAxId inserts a new c:axId child after those there are.
-func (v SurfaceChart) AddAxId() (UnsignedInt, error) {
+// AddAxID inserts a new c:axId child after those there are.
+func (v SurfaceChart) AddAxID() (UnsignedInt, error) {
 	n, err := schema.Insert(v.Node, &tSurfaceChart, 3)
 	return UnsignedInt{n}, err
 }
 
-// EachAxId iterates over the c:axId children.
-func (v SurfaceChart) EachAxId() iter.Seq[UnsignedInt] {
+// EachAxID iterates over the c:axId children.
+func (v SurfaceChart) EachAxID() iter.Seq[UnsignedInt] {
 	return schema.Views[UnsignedInt](v.Node, NS, "axId")
 }
 
@@ -6358,25 +6358,25 @@ func (v Surface3DChart) EnsureBandFmts() (BandFmts, error) {
 	return BandFmts{n}, err
 }
 
-// AxId returns the first c:axId child, zero if there is none.
-func (v Surface3DChart) AxId() UnsignedInt {
+// AxID returns the first c:axId child, zero if there is none.
+func (v Surface3DChart) AxID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "axId")}
 }
 
-// EnsureAxId returns the first c:axId child, inserting one if there is none.
-func (v Surface3DChart) EnsureAxId() (UnsignedInt, error) {
+// EnsureAxID returns the first c:axId child, inserting one if there is none.
+func (v Surface3DChart) EnsureAxID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tSurface3DChart, 3)
 	return UnsignedInt{n}, err
 }
 
-// AddAxId inserts a new c:axId child after those there are.
-func (v Surface3DChart) AddAxId() (UnsignedInt, error) {
+// AddAxID inserts a new c:axId child after those there are.
+func (v Surface3DChart) AddAxID() (UnsignedInt, error) {
 	n, err := schema.Insert(v.Node, &tSurface3DChart, 3)
 	return UnsignedInt{n}, err
 }
 
-// EachAxId iterates over the c:axId children.
-func (v Surface3DChart) EachAxId() iter.Seq[UnsignedInt] {
+// EachAxID iterates over the c:axId children.
+func (v Surface3DChart) EachAxID() iter.Seq[UnsignedInt] {
 	return schema.Views[UnsignedInt](v.Node, NS, "axId")
 }
 
@@ -6973,13 +6973,13 @@ var tCatAx = schema.Type{Name: markup.Name{Space: NS, Local: "CT_CatAx"}, View: 
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type CatAx struct{ Node markup.Node }
 
-// AxId returns the first c:axId child, zero if there is none.
-func (v CatAx) AxId() UnsignedInt {
+// AxID returns the first c:axId child, zero if there is none.
+func (v CatAx) AxID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "axId")}
 }
 
-// EnsureAxId returns the first c:axId child, inserting one if there is none.
-func (v CatAx) EnsureAxId() (UnsignedInt, error) {
+// EnsureAxID returns the first c:axId child, inserting one if there is none.
+func (v CatAx) EnsureAxID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tCatAx, 0)
 	return UnsignedInt{n}, err
 }
@@ -7259,13 +7259,13 @@ var tDateAx = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DateAx"}, View
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type DateAx struct{ Node markup.Node }
 
-// AxId returns the first c:axId child, zero if there is none.
-func (v DateAx) AxId() UnsignedInt {
+// AxID returns the first c:axId child, zero if there is none.
+func (v DateAx) AxID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "axId")}
 }
 
-// EnsureAxId returns the first c:axId child, inserting one if there is none.
-func (v DateAx) EnsureAxId() (UnsignedInt, error) {
+// EnsureAxID returns the first c:axId child, inserting one if there is none.
+func (v DateAx) EnsureAxID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tDateAx, 0)
 	return UnsignedInt{n}, err
 }
@@ -7551,13 +7551,13 @@ var tSerAx = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SerAx"}, View: 
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type SerAx struct{ Node markup.Node }
 
-// AxId returns the first c:axId child, zero if there is none.
-func (v SerAx) AxId() UnsignedInt {
+// AxID returns the first c:axId child, zero if there is none.
+func (v SerAx) AxID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "axId")}
 }
 
-// EnsureAxId returns the first c:axId child, inserting one if there is none.
-func (v SerAx) EnsureAxId() (UnsignedInt, error) {
+// EnsureAxID returns the first c:axId child, inserting one if there is none.
+func (v SerAx) EnsureAxID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tSerAx, 0)
 	return UnsignedInt{n}, err
 }
@@ -7790,13 +7790,13 @@ var tValAx = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ValAx"}, View: 
 // (ECMA-376 Part 1, transitional/dml-chart.xsd).
 type ValAx struct{ Node markup.Node }
 
-// AxId returns the first c:axId child, zero if there is none.
-func (v ValAx) AxId() UnsignedInt {
+// AxID returns the first c:axId child, zero if there is none.
+func (v ValAx) AxID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "axId")}
 }
 
-// EnsureAxId returns the first c:axId child, inserting one if there is none.
-func (v ValAx) EnsureAxId() (UnsignedInt, error) {
+// EnsureAxID returns the first c:axId child, inserting one if there is none.
+func (v ValAx) EnsureAxID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tValAx, 0)
 	return UnsignedInt{n}, err
 }

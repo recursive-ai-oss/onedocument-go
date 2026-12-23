@@ -171,7 +171,7 @@ func (v W14RelativeRect) SetB(x schema.Percent) error {
 	return rAPercentage.SetPercent(v.Node, NSW14, "b", x)
 }
 
-var tW14SRgbColor = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_SRgbColor"}, View: "W14SRgbColor",
+var tW14SRGBColor = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_SRgbColor"}, View: "W14SRGBColor",
 	Attributes: []schema.Attribute{
 		{Space: NSW14, Local: "val", Type: "w:ST_HexColorRGB", Required: true},
 	},
@@ -189,237 +189,237 @@ var tW14SRgbColor = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_SRgbC
 	},
 }
 
-// W14SRgbColor is a view of an element of the schema's w14:CT_SRgbColor, the type of w14:srgbClr
+// W14SRGBColor is a view of an element of the schema's w14:CT_SRgbColor, the type of w14:srgbClr
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
-type W14SRgbColor struct{ Node markup.Node }
+type W14SRGBColor struct{ Node markup.Node }
 
 // Val returns the w14:val attribute. Text outside the schema's type reads as absent.
-func (v W14SRgbColor) Val() (string, bool) {
+func (v W14SRGBColor) Val() (string, bool) {
 	return schema.Restrict(rWHexColorRGB, v.Node, NSW14, "val", markup.Node.Attr)
 }
 
 // SetVal sets the w14:val attribute.
-func (v W14SRgbColor) SetVal(x string) error {
+func (v W14SRGBColor) SetVal(x string) error {
 	return rWHexColorRGB.Set(v.Node, NSW14, "val", x)
 }
 
 // Tint returns the first w14:tint child, zero if there is none.
-func (v W14SRgbColor) Tint() W14PositiveFixedPercentage {
+func (v W14SRGBColor) Tint() W14PositiveFixedPercentage {
 	return W14PositiveFixedPercentage{v.Node.Child(NSW14, "tint")}
 }
 
 // EnsureTint returns the first w14:tint child, inserting one if there is none.
-func (v W14SRgbColor) EnsureTint() (W14PositiveFixedPercentage, error) {
-	n, err := schema.Ensure(v.Node, &tW14SRgbColor, 0)
+func (v W14SRGBColor) EnsureTint() (W14PositiveFixedPercentage, error) {
+	n, err := schema.Ensure(v.Node, &tW14SRGBColor, 0)
 	return W14PositiveFixedPercentage{n}, err
 }
 
 // AddTint inserts a new w14:tint child after those there are.
-func (v W14SRgbColor) AddTint() (W14PositiveFixedPercentage, error) {
-	n, err := schema.Insert(v.Node, &tW14SRgbColor, 0)
+func (v W14SRGBColor) AddTint() (W14PositiveFixedPercentage, error) {
+	n, err := schema.Insert(v.Node, &tW14SRGBColor, 0)
 	return W14PositiveFixedPercentage{n}, err
 }
 
 // EachTint iterates over the w14:tint children.
-func (v W14SRgbColor) EachTint() iter.Seq[W14PositiveFixedPercentage] {
+func (v W14SRGBColor) EachTint() iter.Seq[W14PositiveFixedPercentage] {
 	return schema.Views[W14PositiveFixedPercentage](v.Node, NSW14, "tint")
 }
 
 // Shade returns the first w14:shade child, zero if there is none.
-func (v W14SRgbColor) Shade() W14PositiveFixedPercentage {
+func (v W14SRGBColor) Shade() W14PositiveFixedPercentage {
 	return W14PositiveFixedPercentage{v.Node.Child(NSW14, "shade")}
 }
 
 // EnsureShade returns the first w14:shade child, inserting one if there is none.
-func (v W14SRgbColor) EnsureShade() (W14PositiveFixedPercentage, error) {
-	n, err := schema.Ensure(v.Node, &tW14SRgbColor, 1)
+func (v W14SRGBColor) EnsureShade() (W14PositiveFixedPercentage, error) {
+	n, err := schema.Ensure(v.Node, &tW14SRGBColor, 1)
 	return W14PositiveFixedPercentage{n}, err
 }
 
 // AddShade inserts a new w14:shade child after those there are.
-func (v W14SRgbColor) AddShade() (W14PositiveFixedPercentage, error) {
-	n, err := schema.Insert(v.Node, &tW14SRgbColor, 1)
+func (v W14SRGBColor) AddShade() (W14PositiveFixedPercentage, error) {
+	n, err := schema.Insert(v.Node, &tW14SRGBColor, 1)
 	return W14PositiveFixedPercentage{n}, err
 }
 
 // EachShade iterates over the w14:shade children.
-func (v W14SRgbColor) EachShade() iter.Seq[W14PositiveFixedPercentage] {
+func (v W14SRGBColor) EachShade() iter.Seq[W14PositiveFixedPercentage] {
 	return schema.Views[W14PositiveFixedPercentage](v.Node, NSW14, "shade")
 }
 
 // Alpha returns the first w14:alpha child, zero if there is none.
-func (v W14SRgbColor) Alpha() W14PositiveFixedPercentage {
+func (v W14SRGBColor) Alpha() W14PositiveFixedPercentage {
 	return W14PositiveFixedPercentage{v.Node.Child(NSW14, "alpha")}
 }
 
 // EnsureAlpha returns the first w14:alpha child, inserting one if there is none.
-func (v W14SRgbColor) EnsureAlpha() (W14PositiveFixedPercentage, error) {
-	n, err := schema.Ensure(v.Node, &tW14SRgbColor, 2)
+func (v W14SRGBColor) EnsureAlpha() (W14PositiveFixedPercentage, error) {
+	n, err := schema.Ensure(v.Node, &tW14SRGBColor, 2)
 	return W14PositiveFixedPercentage{n}, err
 }
 
 // AddAlpha inserts a new w14:alpha child after those there are.
-func (v W14SRgbColor) AddAlpha() (W14PositiveFixedPercentage, error) {
-	n, err := schema.Insert(v.Node, &tW14SRgbColor, 2)
+func (v W14SRGBColor) AddAlpha() (W14PositiveFixedPercentage, error) {
+	n, err := schema.Insert(v.Node, &tW14SRGBColor, 2)
 	return W14PositiveFixedPercentage{n}, err
 }
 
 // EachAlpha iterates over the w14:alpha children.
-func (v W14SRgbColor) EachAlpha() iter.Seq[W14PositiveFixedPercentage] {
+func (v W14SRGBColor) EachAlpha() iter.Seq[W14PositiveFixedPercentage] {
 	return schema.Views[W14PositiveFixedPercentage](v.Node, NSW14, "alpha")
 }
 
 // HueMod returns the first w14:hueMod child, zero if there is none.
-func (v W14SRgbColor) HueMod() W14PositivePercentage {
+func (v W14SRGBColor) HueMod() W14PositivePercentage {
 	return W14PositivePercentage{v.Node.Child(NSW14, "hueMod")}
 }
 
 // EnsureHueMod returns the first w14:hueMod child, inserting one if there is none.
-func (v W14SRgbColor) EnsureHueMod() (W14PositivePercentage, error) {
-	n, err := schema.Ensure(v.Node, &tW14SRgbColor, 3)
+func (v W14SRGBColor) EnsureHueMod() (W14PositivePercentage, error) {
+	n, err := schema.Ensure(v.Node, &tW14SRGBColor, 3)
 	return W14PositivePercentage{n}, err
 }
 
 // AddHueMod inserts a new w14:hueMod child after those there are.
-func (v W14SRgbColor) AddHueMod() (W14PositivePercentage, error) {
-	n, err := schema.Insert(v.Node, &tW14SRgbColor, 3)
+func (v W14SRGBColor) AddHueMod() (W14PositivePercentage, error) {
+	n, err := schema.Insert(v.Node, &tW14SRGBColor, 3)
 	return W14PositivePercentage{n}, err
 }
 
 // EachHueMod iterates over the w14:hueMod children.
-func (v W14SRgbColor) EachHueMod() iter.Seq[W14PositivePercentage] {
+func (v W14SRGBColor) EachHueMod() iter.Seq[W14PositivePercentage] {
 	return schema.Views[W14PositivePercentage](v.Node, NSW14, "hueMod")
 }
 
 // Sat returns the first w14:sat child, zero if there is none.
-func (v W14SRgbColor) Sat() W14Percentage {
+func (v W14SRGBColor) Sat() W14Percentage {
 	return W14Percentage{v.Node.Child(NSW14, "sat")}
 }
 
 // EnsureSat returns the first w14:sat child, inserting one if there is none.
-func (v W14SRgbColor) EnsureSat() (W14Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tW14SRgbColor, 4)
+func (v W14SRGBColor) EnsureSat() (W14Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tW14SRGBColor, 4)
 	return W14Percentage{n}, err
 }
 
 // AddSat inserts a new w14:sat child after those there are.
-func (v W14SRgbColor) AddSat() (W14Percentage, error) {
-	n, err := schema.Insert(v.Node, &tW14SRgbColor, 4)
+func (v W14SRGBColor) AddSat() (W14Percentage, error) {
+	n, err := schema.Insert(v.Node, &tW14SRGBColor, 4)
 	return W14Percentage{n}, err
 }
 
 // EachSat iterates over the w14:sat children.
-func (v W14SRgbColor) EachSat() iter.Seq[W14Percentage] {
+func (v W14SRGBColor) EachSat() iter.Seq[W14Percentage] {
 	return schema.Views[W14Percentage](v.Node, NSW14, "sat")
 }
 
 // SatOff returns the first w14:satOff child, zero if there is none.
-func (v W14SRgbColor) SatOff() W14Percentage {
+func (v W14SRGBColor) SatOff() W14Percentage {
 	return W14Percentage{v.Node.Child(NSW14, "satOff")}
 }
 
 // EnsureSatOff returns the first w14:satOff child, inserting one if there is none.
-func (v W14SRgbColor) EnsureSatOff() (W14Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tW14SRgbColor, 5)
+func (v W14SRGBColor) EnsureSatOff() (W14Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tW14SRGBColor, 5)
 	return W14Percentage{n}, err
 }
 
 // AddSatOff inserts a new w14:satOff child after those there are.
-func (v W14SRgbColor) AddSatOff() (W14Percentage, error) {
-	n, err := schema.Insert(v.Node, &tW14SRgbColor, 5)
+func (v W14SRGBColor) AddSatOff() (W14Percentage, error) {
+	n, err := schema.Insert(v.Node, &tW14SRGBColor, 5)
 	return W14Percentage{n}, err
 }
 
 // EachSatOff iterates over the w14:satOff children.
-func (v W14SRgbColor) EachSatOff() iter.Seq[W14Percentage] {
+func (v W14SRGBColor) EachSatOff() iter.Seq[W14Percentage] {
 	return schema.Views[W14Percentage](v.Node, NSW14, "satOff")
 }
 
 // SatMod returns the first w14:satMod child, zero if there is none.
-func (v W14SRgbColor) SatMod() W14Percentage {
+func (v W14SRGBColor) SatMod() W14Percentage {
 	return W14Percentage{v.Node.Child(NSW14, "satMod")}
 }
 
 // EnsureSatMod returns the first w14:satMod child, inserting one if there is none.
-func (v W14SRgbColor) EnsureSatMod() (W14Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tW14SRgbColor, 6)
+func (v W14SRGBColor) EnsureSatMod() (W14Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tW14SRGBColor, 6)
 	return W14Percentage{n}, err
 }
 
 // AddSatMod inserts a new w14:satMod child after those there are.
-func (v W14SRgbColor) AddSatMod() (W14Percentage, error) {
-	n, err := schema.Insert(v.Node, &tW14SRgbColor, 6)
+func (v W14SRGBColor) AddSatMod() (W14Percentage, error) {
+	n, err := schema.Insert(v.Node, &tW14SRGBColor, 6)
 	return W14Percentage{n}, err
 }
 
 // EachSatMod iterates over the w14:satMod children.
-func (v W14SRgbColor) EachSatMod() iter.Seq[W14Percentage] {
+func (v W14SRGBColor) EachSatMod() iter.Seq[W14Percentage] {
 	return schema.Views[W14Percentage](v.Node, NSW14, "satMod")
 }
 
 // Lum returns the first w14:lum child, zero if there is none.
-func (v W14SRgbColor) Lum() W14Percentage {
+func (v W14SRGBColor) Lum() W14Percentage {
 	return W14Percentage{v.Node.Child(NSW14, "lum")}
 }
 
 // EnsureLum returns the first w14:lum child, inserting one if there is none.
-func (v W14SRgbColor) EnsureLum() (W14Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tW14SRgbColor, 7)
+func (v W14SRGBColor) EnsureLum() (W14Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tW14SRGBColor, 7)
 	return W14Percentage{n}, err
 }
 
 // AddLum inserts a new w14:lum child after those there are.
-func (v W14SRgbColor) AddLum() (W14Percentage, error) {
-	n, err := schema.Insert(v.Node, &tW14SRgbColor, 7)
+func (v W14SRGBColor) AddLum() (W14Percentage, error) {
+	n, err := schema.Insert(v.Node, &tW14SRGBColor, 7)
 	return W14Percentage{n}, err
 }
 
 // EachLum iterates over the w14:lum children.
-func (v W14SRgbColor) EachLum() iter.Seq[W14Percentage] {
+func (v W14SRGBColor) EachLum() iter.Seq[W14Percentage] {
 	return schema.Views[W14Percentage](v.Node, NSW14, "lum")
 }
 
 // LumOff returns the first w14:lumOff child, zero if there is none.
-func (v W14SRgbColor) LumOff() W14Percentage {
+func (v W14SRGBColor) LumOff() W14Percentage {
 	return W14Percentage{v.Node.Child(NSW14, "lumOff")}
 }
 
 // EnsureLumOff returns the first w14:lumOff child, inserting one if there is none.
-func (v W14SRgbColor) EnsureLumOff() (W14Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tW14SRgbColor, 8)
+func (v W14SRGBColor) EnsureLumOff() (W14Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tW14SRGBColor, 8)
 	return W14Percentage{n}, err
 }
 
 // AddLumOff inserts a new w14:lumOff child after those there are.
-func (v W14SRgbColor) AddLumOff() (W14Percentage, error) {
-	n, err := schema.Insert(v.Node, &tW14SRgbColor, 8)
+func (v W14SRGBColor) AddLumOff() (W14Percentage, error) {
+	n, err := schema.Insert(v.Node, &tW14SRGBColor, 8)
 	return W14Percentage{n}, err
 }
 
 // EachLumOff iterates over the w14:lumOff children.
-func (v W14SRgbColor) EachLumOff() iter.Seq[W14Percentage] {
+func (v W14SRGBColor) EachLumOff() iter.Seq[W14Percentage] {
 	return schema.Views[W14Percentage](v.Node, NSW14, "lumOff")
 }
 
 // LumMod returns the first w14:lumMod child, zero if there is none.
-func (v W14SRgbColor) LumMod() W14Percentage {
+func (v W14SRGBColor) LumMod() W14Percentage {
 	return W14Percentage{v.Node.Child(NSW14, "lumMod")}
 }
 
 // EnsureLumMod returns the first w14:lumMod child, inserting one if there is none.
-func (v W14SRgbColor) EnsureLumMod() (W14Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tW14SRgbColor, 9)
+func (v W14SRGBColor) EnsureLumMod() (W14Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tW14SRGBColor, 9)
 	return W14Percentage{n}, err
 }
 
 // AddLumMod inserts a new w14:lumMod child after those there are.
-func (v W14SRgbColor) AddLumMod() (W14Percentage, error) {
-	n, err := schema.Insert(v.Node, &tW14SRgbColor, 9)
+func (v W14SRGBColor) AddLumMod() (W14Percentage, error) {
+	n, err := schema.Insert(v.Node, &tW14SRGBColor, 9)
 	return W14Percentage{n}, err
 }
 
 // EachLumMod iterates over the w14:lumMod children.
-func (v W14SRgbColor) EachLumMod() iter.Seq[W14Percentage] {
+func (v W14SRGBColor) EachLumMod() iter.Seq[W14Percentage] {
 	return schema.Views[W14Percentage](v.Node, NSW14, "lumMod")
 }
 
@@ -686,15 +686,15 @@ var tW14Color = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_Color"}, 
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14Color struct{ Node markup.Node }
 
-// SrgbClr returns the first w14:srgbClr child, zero if there is none.
-func (v W14Color) SrgbClr() W14SRgbColor {
-	return W14SRgbColor{v.Node.Child(NSW14, "srgbClr")}
+// SRGBClr returns the first w14:srgbClr child, zero if there is none.
+func (v W14Color) SRGBClr() W14SRGBColor {
+	return W14SRGBColor{v.Node.Child(NSW14, "srgbClr")}
 }
 
-// EnsureSrgbClr returns the first w14:srgbClr child, inserting one if there is none.
-func (v W14Color) EnsureSrgbClr() (W14SRgbColor, error) {
+// EnsureSRGBClr returns the first w14:srgbClr child, inserting one if there is none.
+func (v W14Color) EnsureSRGBClr() (W14SRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tW14Color, 0)
-	return W14SRgbColor{n}, err
+	return W14SRGBColor{n}, err
 }
 
 // SchemeClr returns the first w14:schemeClr child, zero if there is none.
@@ -732,15 +732,15 @@ func (v W14GradientStop) SetPos(x schema.Percent) error {
 	return rAPositiveFixedPercentage.SetPercent(v.Node, NSW14, "pos", x)
 }
 
-// SrgbClr returns the first w14:srgbClr child, zero if there is none.
-func (v W14GradientStop) SrgbClr() W14SRgbColor {
-	return W14SRgbColor{v.Node.Child(NSW14, "srgbClr")}
+// SRGBClr returns the first w14:srgbClr child, zero if there is none.
+func (v W14GradientStop) SRGBClr() W14SRGBColor {
+	return W14SRGBColor{v.Node.Child(NSW14, "srgbClr")}
 }
 
-// EnsureSrgbClr returns the first w14:srgbClr child, inserting one if there is none.
-func (v W14GradientStop) EnsureSrgbClr() (W14SRgbColor, error) {
+// EnsureSRGBClr returns the first w14:srgbClr child, inserting one if there is none.
+func (v W14GradientStop) EnsureSRGBClr() (W14SRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tW14GradientStop, 0)
-	return W14SRgbColor{n}, err
+	return W14SRGBColor{n}, err
 }
 
 // SchemeClr returns the first w14:schemeClr child, zero if there is none.
@@ -862,15 +862,15 @@ var tW14SolidColorFillProperties = schema.Type{Name: markup.Name{Space: NSW14, L
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14SolidColorFillProperties struct{ Node markup.Node }
 
-// SrgbClr returns the first w14:srgbClr child, zero if there is none.
-func (v W14SolidColorFillProperties) SrgbClr() W14SRgbColor {
-	return W14SRgbColor{v.Node.Child(NSW14, "srgbClr")}
+// SRGBClr returns the first w14:srgbClr child, zero if there is none.
+func (v W14SolidColorFillProperties) SRGBClr() W14SRGBColor {
+	return W14SRGBColor{v.Node.Child(NSW14, "srgbClr")}
 }
 
-// EnsureSrgbClr returns the first w14:srgbClr child, inserting one if there is none.
-func (v W14SolidColorFillProperties) EnsureSrgbClr() (W14SRgbColor, error) {
+// EnsureSRGBClr returns the first w14:srgbClr child, inserting one if there is none.
+func (v W14SolidColorFillProperties) EnsureSRGBClr() (W14SRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tW14SolidColorFillProperties, 0)
-	return W14SRgbColor{n}, err
+	return W14SRGBColor{n}, err
 }
 
 // SchemeClr returns the first w14:schemeClr child, zero if there is none.
@@ -1142,15 +1142,15 @@ func (v W14Glow) SetRad(x schema.EMU) error {
 	return rAPositiveCoordinate.Set(v.Node, NSW14, "rad", strconv.FormatInt(int64(x), 10))
 }
 
-// SrgbClr returns the first w14:srgbClr child, zero if there is none.
-func (v W14Glow) SrgbClr() W14SRgbColor {
-	return W14SRgbColor{v.Node.Child(NSW14, "srgbClr")}
+// SRGBClr returns the first w14:srgbClr child, zero if there is none.
+func (v W14Glow) SRGBClr() W14SRGBColor {
+	return W14SRGBColor{v.Node.Child(NSW14, "srgbClr")}
 }
 
-// EnsureSrgbClr returns the first w14:srgbClr child, inserting one if there is none.
-func (v W14Glow) EnsureSrgbClr() (W14SRgbColor, error) {
+// EnsureSRGBClr returns the first w14:srgbClr child, inserting one if there is none.
+func (v W14Glow) EnsureSRGBClr() (W14SRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tW14Glow, 0)
-	return W14SRgbColor{n}, err
+	return W14SRGBColor{n}, err
 }
 
 // SchemeClr returns the first w14:schemeClr child, zero if there is none.
@@ -1265,15 +1265,15 @@ func (v W14Shadow) SetAlgn(x W14RectAlignment) error {
 	return rW14RectAlignment.Set(v.Node, NSW14, "algn", string(x))
 }
 
-// SrgbClr returns the first w14:srgbClr child, zero if there is none.
-func (v W14Shadow) SrgbClr() W14SRgbColor {
-	return W14SRgbColor{v.Node.Child(NSW14, "srgbClr")}
+// SRGBClr returns the first w14:srgbClr child, zero if there is none.
+func (v W14Shadow) SRGBClr() W14SRGBColor {
+	return W14SRGBColor{v.Node.Child(NSW14, "srgbClr")}
 }
 
-// EnsureSrgbClr returns the first w14:srgbClr child, inserting one if there is none.
-func (v W14Shadow) EnsureSrgbClr() (W14SRgbColor, error) {
+// EnsureSRGBClr returns the first w14:srgbClr child, inserting one if there is none.
+func (v W14Shadow) EnsureSRGBClr() (W14SRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tW14Shadow, 0)
-	return W14SRgbColor{n}, err
+	return W14SRGBColor{n}, err
 }
 
 // SchemeClr returns the first w14:schemeClr child, zero if there is none.
@@ -1871,23 +1871,23 @@ func (v W14StylisticSets) EachStyleSet() iter.Seq[W14StyleSet] {
 	return schema.Views[W14StyleSet](v.Node, NSW14, "styleSet")
 }
 
-var tW14DefaultImageDpi = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_DefaultImageDpi"}, View: "W14DefaultImageDpi",
+var tW14DefaultImageDPI = schema.Type{Name: markup.Name{Space: NSW14, Local: "CT_DefaultImageDpi"}, View: "W14DefaultImageDPI",
 	Attributes: []schema.Attribute{
 		{Space: NSW14, Local: "val", Type: "w:ST_DecimalNumber", Required: true},
 	},
 }
 
-// W14DefaultImageDpi is a view of an element of the schema's w14:CT_DefaultImageDpi, the type of w14:defaultImageDpi
+// W14DefaultImageDPI is a view of an element of the schema's w14:CT_DefaultImageDpi, the type of w14:defaultImageDpi
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
-type W14DefaultImageDpi struct{ Node markup.Node }
+type W14DefaultImageDPI struct{ Node markup.Node }
 
 // Val returns the w14:val attribute. Text outside the schema's type reads as absent.
-func (v W14DefaultImageDpi) Val() (int64, bool) {
+func (v W14DefaultImageDPI) Val() (int64, bool) {
 	return schema.Restrict(rWDecimalNumber, v.Node, NSW14, "val", schema.Int)
 }
 
 // SetVal sets the w14:val attribute.
-func (v W14DefaultImageDpi) SetVal(x int64) error {
+func (v W14DefaultImageDPI) SetVal(x int64) error {
 	return rWDecimalNumber.Set(v.Node, NSW14, "val", strconv.FormatInt(x, 10))
 }
 
@@ -2297,34 +2297,34 @@ func (v W14RPrOpenType) EnsureCntxtAlts() (W14OnOff, error) {
 	return W14OnOff{n}, err
 }
 
-var tW14Parids = schema.Type{Name: markup.Name{Space: NSW14, Local: "AG_Parids"}, View: "W14Parids",
+var tW14ParIDs = schema.Type{Name: markup.Name{Space: NSW14, Local: "AG_Parids"}, View: "W14ParIDs",
 	Attributes: []schema.Attribute{
 		{Space: NSW14, Local: "paraId", Type: "w:ST_LongHexNumber"},
 		{Space: NSW14, Local: "textId", Type: "w:ST_LongHexNumber"},
 	},
 }
 
-// W14Parids is a view of an element of the schema's w14:AG_Parids
+// W14ParIDs is a view of an element of the schema's w14:AG_Parids
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
-type W14Parids struct{ Node markup.Node }
+type W14ParIDs struct{ Node markup.Node }
 
-// ParaId returns the w14:paraId attribute. Text outside the schema's type reads as absent.
-func (v W14Parids) ParaId() (string, bool) {
+// ParaID returns the w14:paraId attribute. Text outside the schema's type reads as absent.
+func (v W14ParIDs) ParaID() (string, bool) {
 	return schema.Restrict(rWLongHexNumber, v.Node, NSW14, "paraId", markup.Node.Attr)
 }
 
-// SetParaId sets the w14:paraId attribute.
-func (v W14Parids) SetParaId(x string) error {
+// SetParaID sets the w14:paraId attribute.
+func (v W14ParIDs) SetParaID(x string) error {
 	return rWLongHexNumber.Set(v.Node, NSW14, "paraId", x)
 }
 
-// TextId returns the w14:textId attribute. Text outside the schema's type reads as absent.
-func (v W14Parids) TextId() (string, bool) {
+// TextID returns the w14:textId attribute. Text outside the schema's type reads as absent.
+func (v W14ParIDs) TextID() (string, bool) {
 	return schema.Restrict(rWLongHexNumber, v.Node, NSW14, "textId", markup.Node.Attr)
 }
 
-// SetTextId sets the w14:textId attribute.
-func (v W14Parids) SetTextId(x string) error {
+// SetTextID sets the w14:textId attribute.
+func (v W14ParIDs) SetTextID(x string) error {
 	return rWLongHexNumber.Set(v.Node, NSW14, "textId", x)
 }
 
@@ -2339,13 +2339,13 @@ var tW14Attributes = schema.Type{Name: markup.Name{Space: NSW14, Local: "Attribu
 // (a Microsoft extension, microsoft/MS-DOCX/01-word-2010-wordml.xsd).
 type W14Attributes struct{ Node markup.Node }
 
-// AnchorId returns the w14:anchorId attribute. Text outside the schema's type reads as absent.
-func (v W14Attributes) AnchorId() (string, bool) {
+// AnchorID returns the w14:anchorId attribute. Text outside the schema's type reads as absent.
+func (v W14Attributes) AnchorID() (string, bool) {
 	return schema.Restrict(rWLongHexNumber, v.Node, NSW14, "anchorId", markup.Node.Attr)
 }
 
-// SetAnchorId sets the w14:anchorId attribute.
-func (v W14Attributes) SetAnchorId(x string) error {
+// SetAnchorID sets the w14:anchorId attribute.
+func (v W14Attributes) SetAnchorID(x string) error {
 	return rWLongHexNumber.Set(v.Node, NSW14, "anchorId", x)
 }
 

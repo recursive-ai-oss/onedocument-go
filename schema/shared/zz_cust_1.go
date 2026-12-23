@@ -94,13 +94,13 @@ var tProperty = schema.Type{Name: markup.Name{Space: NSCust, Local: "CT_Property
 // (ECMA-376 Part 1, transitional/shared-documentPropertiesCustom.xsd).
 type Property struct{ Node markup.Node }
 
-// Fmtid returns the fmtid attribute.
-func (v Property) Fmtid() (string, bool) {
+// FmtID returns the fmtid attribute.
+func (v Property) FmtID() (string, bool) {
 	return v.Node.Attr("", "fmtid")
 }
 
-// SetFmtid sets the fmtid attribute.
-func (v Property) SetFmtid(x string) error {
+// SetFmtID sets the fmtid attribute.
+func (v Property) SetFmtID(x string) error {
 	return schema.SetAttr(v.Node, "", "fmtid", x)
 }
 
@@ -255,46 +255,46 @@ func (v Property) EnsureInt() (schema.IntElement, error) {
 	return schema.IntElement{Node: n}, err
 }
 
-// Ui1 returns the first vt:ui1 child, zero if there is none.
-func (v Property) Ui1() schema.UintElement {
+// UI1 returns the first vt:ui1 child, zero if there is none.
+func (v Property) UI1() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSVt, "ui1")}
 }
 
-// EnsureUi1 returns the first vt:ui1 child, inserting one if there is none.
-func (v Property) EnsureUi1() (schema.UintElement, error) {
+// EnsureUI1 returns the first vt:ui1 child, inserting one if there is none.
+func (v Property) EnsureUI1() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tProperty, 11)
 	return schema.UintElement{Node: n}, err
 }
 
-// Ui2 returns the first vt:ui2 child, zero if there is none.
-func (v Property) Ui2() schema.UintElement {
+// UI2 returns the first vt:ui2 child, zero if there is none.
+func (v Property) UI2() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSVt, "ui2")}
 }
 
-// EnsureUi2 returns the first vt:ui2 child, inserting one if there is none.
-func (v Property) EnsureUi2() (schema.UintElement, error) {
+// EnsureUI2 returns the first vt:ui2 child, inserting one if there is none.
+func (v Property) EnsureUI2() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tProperty, 12)
 	return schema.UintElement{Node: n}, err
 }
 
-// Ui4 returns the first vt:ui4 child, zero if there is none.
-func (v Property) Ui4() schema.UintElement {
+// UI4 returns the first vt:ui4 child, zero if there is none.
+func (v Property) UI4() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSVt, "ui4")}
 }
 
-// EnsureUi4 returns the first vt:ui4 child, inserting one if there is none.
-func (v Property) EnsureUi4() (schema.UintElement, error) {
+// EnsureUI4 returns the first vt:ui4 child, inserting one if there is none.
+func (v Property) EnsureUI4() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tProperty, 13)
 	return schema.UintElement{Node: n}, err
 }
 
-// Ui8 returns the first vt:ui8 child, zero if there is none.
-func (v Property) Ui8() schema.UintElement {
+// UI8 returns the first vt:ui8 child, zero if there is none.
+func (v Property) UI8() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSVt, "ui8")}
 }
 
-// EnsureUi8 returns the first vt:ui8 child, inserting one if there is none.
-func (v Property) EnsureUi8() (schema.UintElement, error) {
+// EnsureUI8 returns the first vt:ui8 child, inserting one if there is none.
+func (v Property) EnsureUI8() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tProperty, 14)
 	return schema.UintElement{Node: n}, err
 }
@@ -486,13 +486,13 @@ func (v Property) EnsureVstream() (Vstream, error) {
 	return Vstream{n}, err
 }
 
-// Clsid returns the first vt:clsid child, zero if there is none.
-func (v Property) Clsid() schema.StringElement {
+// CLSID returns the first vt:clsid child, zero if there is none.
+func (v Property) CLSID() schema.StringElement {
 	return schema.StringElement{Node: v.Node.Child(NSVt, "clsid")}
 }
 
-// EnsureClsid returns the first vt:clsid child, inserting one if there is none.
-func (v Property) EnsureClsid() (schema.StringElement, error) {
+// EnsureCLSID returns the first vt:clsid child, inserting one if there is none.
+func (v Property) EnsureCLSID() (schema.StringElement, error) {
 	n, err := schema.Ensure(v.Node, &tProperty, 32)
 	return schema.StringElement{Node: n}, err
 }

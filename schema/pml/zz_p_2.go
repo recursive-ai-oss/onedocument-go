@@ -437,7 +437,7 @@ func (v SlideMasterTextStyles) EnsureExtLst() (ExtensionList, error) {
 	return ExtensionList{n}, err
 }
 
-var tSlideLayoutIdListEntry = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SlideLayoutIdListEntry"}, View: "SlideLayoutIdListEntry",
+var tSlideLayoutIDListEntry = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SlideLayoutIdListEntry"}, View: "SlideLayoutIDListEntry",
 	Attributes: []schema.Attribute{
 		{Local: "id", Type: "p:ST_SlideLayoutId"},
 		{Space: nsR, Local: "id", Type: "r:ST_RelationshipId", Required: true},
@@ -447,71 +447,71 @@ var tSlideLayoutIdListEntry = schema.Type{Name: markup.Name{Space: NS, Local: "C
 	},
 }
 
-// SlideLayoutIdListEntry is a view of an element of the schema's p:CT_SlideLayoutIdListEntry, the type of p:sldLayoutId
+// SlideLayoutIDListEntry is a view of an element of the schema's p:CT_SlideLayoutIdListEntry, the type of p:sldLayoutId
 // (ECMA-376 Part 1, transitional/pml.xsd).
-type SlideLayoutIdListEntry struct{ Node markup.Node }
+type SlideLayoutIDListEntry struct{ Node markup.Node }
 
 // ID returns the id attribute. Text outside the schema's type reads as absent.
-func (v SlideLayoutIdListEntry) ID() (uint64, bool) {
-	return schema.Restrict(rPSlideLayoutId, v.Node, "", "id", schema.Uint)
+func (v SlideLayoutIDListEntry) ID() (uint64, bool) {
+	return schema.Restrict(rPSlideLayoutID, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
-func (v SlideLayoutIdListEntry) SetID(x uint64) error {
-	return rPSlideLayoutId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
+func (v SlideLayoutIDListEntry) SetID(x uint64) error {
+	return rPSlideLayoutID.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // RID returns the r:id attribute.
-func (v SlideLayoutIdListEntry) RID() (string, bool) {
+func (v SlideLayoutIDListEntry) RID() (string, bool) {
 	return v.Node.Attr(nsR, "id")
 }
 
 // SetRID sets the r:id attribute.
-func (v SlideLayoutIdListEntry) SetRID(x string) error {
+func (v SlideLayoutIDListEntry) SetRID(x string) error {
 	return schema.SetAttr(v.Node, nsR, "id", x)
 }
 
 // ExtLst returns the first p:extLst child, zero if there is none.
-func (v SlideLayoutIdListEntry) ExtLst() ExtensionList {
+func (v SlideLayoutIDListEntry) ExtLst() ExtensionList {
 	return ExtensionList{v.Node.Child(NS, "extLst")}
 }
 
 // EnsureExtLst returns the first p:extLst child, inserting one if there is none.
-func (v SlideLayoutIdListEntry) EnsureExtLst() (ExtensionList, error) {
-	n, err := schema.Ensure(v.Node, &tSlideLayoutIdListEntry, 0)
+func (v SlideLayoutIDListEntry) EnsureExtLst() (ExtensionList, error) {
+	n, err := schema.Ensure(v.Node, &tSlideLayoutIDListEntry, 0)
 	return ExtensionList{n}, err
 }
 
-var tSlideLayoutIdList = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SlideLayoutIdList"}, View: "SlideLayoutIdList",
+var tSlideLayoutIDList = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SlideLayoutIdList"}, View: "SlideLayoutIDList",
 	Children: []schema.Element{
 		{Space: NS, Local: "sldLayoutId", TypeSpace: NS, TypeName: "CT_SlideLayoutIdListEntry", Many: true},
 	},
 }
 
-// SlideLayoutIdList is a view of an element of the schema's p:CT_SlideLayoutIdList, the type of p:sldLayoutIdLst
+// SlideLayoutIDList is a view of an element of the schema's p:CT_SlideLayoutIdList, the type of p:sldLayoutIdLst
 // (ECMA-376 Part 1, transitional/pml.xsd).
-type SlideLayoutIdList struct{ Node markup.Node }
+type SlideLayoutIDList struct{ Node markup.Node }
 
-// SldLayoutId returns the first p:sldLayoutId child, zero if there is none.
-func (v SlideLayoutIdList) SldLayoutId() SlideLayoutIdListEntry {
-	return SlideLayoutIdListEntry{v.Node.Child(NS, "sldLayoutId")}
+// SldLayoutID returns the first p:sldLayoutId child, zero if there is none.
+func (v SlideLayoutIDList) SldLayoutID() SlideLayoutIDListEntry {
+	return SlideLayoutIDListEntry{v.Node.Child(NS, "sldLayoutId")}
 }
 
-// EnsureSldLayoutId returns the first p:sldLayoutId child, inserting one if there is none.
-func (v SlideLayoutIdList) EnsureSldLayoutId() (SlideLayoutIdListEntry, error) {
-	n, err := schema.Ensure(v.Node, &tSlideLayoutIdList, 0)
-	return SlideLayoutIdListEntry{n}, err
+// EnsureSldLayoutID returns the first p:sldLayoutId child, inserting one if there is none.
+func (v SlideLayoutIDList) EnsureSldLayoutID() (SlideLayoutIDListEntry, error) {
+	n, err := schema.Ensure(v.Node, &tSlideLayoutIDList, 0)
+	return SlideLayoutIDListEntry{n}, err
 }
 
-// AddSldLayoutId inserts a new p:sldLayoutId child after those there are.
-func (v SlideLayoutIdList) AddSldLayoutId() (SlideLayoutIdListEntry, error) {
-	n, err := schema.Insert(v.Node, &tSlideLayoutIdList, 0)
-	return SlideLayoutIdListEntry{n}, err
+// AddSldLayoutID inserts a new p:sldLayoutId child after those there are.
+func (v SlideLayoutIDList) AddSldLayoutID() (SlideLayoutIDListEntry, error) {
+	n, err := schema.Insert(v.Node, &tSlideLayoutIDList, 0)
+	return SlideLayoutIDListEntry{n}, err
 }
 
-// EachSldLayoutId iterates over the p:sldLayoutId children.
-func (v SlideLayoutIdList) EachSldLayoutId() iter.Seq[SlideLayoutIdListEntry] {
-	return schema.Views[SlideLayoutIdListEntry](v.Node, NS, "sldLayoutId")
+// EachSldLayoutID iterates over the p:sldLayoutId children.
+func (v SlideLayoutIDList) EachSldLayoutID() iter.Seq[SlideLayoutIDListEntry] {
+	return schema.Views[SlideLayoutIDListEntry](v.Node, NS, "sldLayoutId")
 }
 
 var tSlideMaster = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SlideMaster"}, View: "SlideMaster",
@@ -569,15 +569,15 @@ func (v SlideMaster) EnsureClrMap() (dml.ColorMapping, error) {
 	return dml.ColorMapping{Node: n}, err
 }
 
-// SldLayoutIdLst returns the first p:sldLayoutIdLst child, zero if there is none.
-func (v SlideMaster) SldLayoutIdLst() SlideLayoutIdList {
-	return SlideLayoutIdList{v.Node.Child(NS, "sldLayoutIdLst")}
+// SldLayoutIDLst returns the first p:sldLayoutIdLst child, zero if there is none.
+func (v SlideMaster) SldLayoutIDLst() SlideLayoutIDList {
+	return SlideLayoutIDList{v.Node.Child(NS, "sldLayoutIdLst")}
 }
 
-// EnsureSldLayoutIdLst returns the first p:sldLayoutIdLst child, inserting one if there is none.
-func (v SlideMaster) EnsureSldLayoutIdLst() (SlideLayoutIdList, error) {
+// EnsureSldLayoutIDLst returns the first p:sldLayoutIdLst child, inserting one if there is none.
+func (v SlideMaster) EnsureSldLayoutIDLst() (SlideLayoutIDList, error) {
 	n, err := schema.Ensure(v.Node, &tSlideMaster, 2)
-	return SlideLayoutIdList{n}, err
+	return SlideLayoutIDList{n}, err
 }
 
 // Transition returns the first p:transition child, zero if there is none.
@@ -851,13 +851,13 @@ var tSlideSyncProperties = schema.Type{Name: markup.Name{Space: NS, Local: "CT_S
 // (ECMA-376 Part 1, transitional/pml.xsd).
 type SlideSyncProperties struct{ Node markup.Node }
 
-// ServerSldId returns the serverSldId attribute.
-func (v SlideSyncProperties) ServerSldId() (string, bool) {
+// ServerSldID returns the serverSldId attribute.
+func (v SlideSyncProperties) ServerSldID() (string, bool) {
 	return v.Node.Attr("", "serverSldId")
 }
 
-// SetServerSldId sets the serverSldId attribute.
-func (v SlideSyncProperties) SetServerSldId(x string) error {
+// SetServerSldID sets the serverSldId attribute.
+func (v SlideSyncProperties) SetServerSldID(x string) error {
 	return schema.SetAttr(v.Node, "", "serverSldId", x)
 }
 
@@ -1945,8 +1945,8 @@ type TLAnimateColorSpace string
 
 // The values of [TLAnimateColorSpace].
 const (
-	TLAnimateColorSpaceRgb TLAnimateColorSpace = "rgb"
-	TLAnimateColorSpaceHsl TLAnimateColorSpace = "hsl"
+	TLAnimateColorSpaceRGB TLAnimateColorSpace = "rgb"
+	TLAnimateColorSpaceHSL TLAnimateColorSpace = "hsl"
 )
 
 // TLAnimateColorDirection is the enumeration p:ST_TLAnimateColorDirection.
@@ -2031,16 +2031,16 @@ const (
 	TLDiagramBuildTypeCust          TLDiagramBuildType = "cust"
 )
 
-// TLOleChartBuildType is the enumeration p:ST_TLOleChartBuildType.
-type TLOleChartBuildType string
+// TLOLEChartBuildType is the enumeration p:ST_TLOleChartBuildType.
+type TLOLEChartBuildType string
 
-// The values of [TLOleChartBuildType].
+// The values of [TLOLEChartBuildType].
 const (
-	TLOleChartBuildTypeAllAtOnce  TLOleChartBuildType = "allAtOnce"
-	TLOleChartBuildTypeSeries     TLOleChartBuildType = "series"
-	TLOleChartBuildTypeCategory   TLOleChartBuildType = "category"
-	TLOleChartBuildTypeSeriesEl   TLOleChartBuildType = "seriesEl"
-	TLOleChartBuildTypeCategoryEl TLOleChartBuildType = "categoryEl"
+	TLOLEChartBuildTypeAllAtOnce  TLOLEChartBuildType = "allAtOnce"
+	TLOLEChartBuildTypeSeries     TLOLEChartBuildType = "series"
+	TLOLEChartBuildTypeCategory   TLOLEChartBuildType = "category"
+	TLOLEChartBuildTypeSeriesEl   TLOLEChartBuildType = "seriesEl"
+	TLOLEChartBuildTypeCategoryEl TLOLEChartBuildType = "categoryEl"
 )
 
 // Direction is the enumeration p:ST_Direction.
@@ -2052,14 +2052,14 @@ const (
 	DirectionVert Direction = "vert"
 )
 
-// OleObjectFollowColorScheme is the enumeration p:ST_OleObjectFollowColorScheme.
-type OleObjectFollowColorScheme string
+// OLEObjectFollowColorScheme is the enumeration p:ST_OleObjectFollowColorScheme.
+type OLEObjectFollowColorScheme string
 
-// The values of [OleObjectFollowColorScheme].
+// The values of [OLEObjectFollowColorScheme].
 const (
-	OleObjectFollowColorSchemeNone              OleObjectFollowColorScheme = "none"
-	OleObjectFollowColorSchemeFull              OleObjectFollowColorScheme = "full"
-	OleObjectFollowColorSchemeTextAndBackground OleObjectFollowColorScheme = "textAndBackground"
+	OLEObjectFollowColorSchemeNone              OLEObjectFollowColorScheme = "none"
+	OLEObjectFollowColorSchemeFull              OLEObjectFollowColorScheme = "full"
+	OLEObjectFollowColorSchemeTextAndBackground OLEObjectFollowColorScheme = "textAndBackground"
 )
 
 // PhotoAlbumLayout is the enumeration p:ST_PhotoAlbumLayout.

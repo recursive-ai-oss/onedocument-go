@@ -22,12 +22,12 @@ var tW16duAttributes = schema.Type{Name: markup.Name{Space: NSW16du, Local: "Att
 // (a Microsoft extension, microsoft/MS-DOCX/08-word-2023-wordml-word16du.xsd).
 type W16duAttributes struct{ Node markup.Node }
 
-// DateUtc returns the w16du:dateUtc attribute.
-func (v W16duAttributes) DateUtc() (string, bool) {
+// DateUTC returns the w16du:dateUtc attribute.
+func (v W16duAttributes) DateUTC() (string, bool) {
 	return v.Node.Attr(NSW16du, "dateUtc")
 }
 
-// SetDateUtc sets the w16du:dateUtc attribute.
-func (v W16duAttributes) SetDateUtc(x string) error {
+// SetDateUTC sets the w16du:dateUtc attribute.
+func (v W16duAttributes) SetDateUTC(x string) error {
 	return schema.SetAttr(v.Node, NSW16du, "dateUtc", x)
 }

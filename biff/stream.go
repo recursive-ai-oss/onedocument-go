@@ -14,10 +14,10 @@ import (
 
 	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/binarycrypt"
 	"recursiveai.org/go/onedocument/internal/cfbio"
 	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/numfmt"
-	"recursiveai.org/go/onedocument/officecrypt"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
@@ -35,7 +35,7 @@ type Stream struct {
 	b       *book
 	in      io.ReaderAt // the workbook stream
 	size    int64
-	cipher  officecrypt.RecordCipher
+	cipher  binarycrypt.RecordCipher
 	sheets  []SheetInfo
 	from    []*sheet // the sheets of the file that the list shows
 	strings []string
@@ -111,7 +111,7 @@ func (s *Stream) open(src *source) error {
 			break
 		}
 		if r.typ == recFilePass {
-			if s.cipher, err = officecrypt.ParseFilePass(r.data, src.cfg.password); err != nil {
+			if s.cipher, err = binarycrypt.ParseFilePass(r.data, src.cfg.password); err != nil {
 				return err
 			}
 			break

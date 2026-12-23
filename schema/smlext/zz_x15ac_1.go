@@ -22,12 +22,12 @@ var tX15acAbsolutePath = schema.Type{Name: markup.Name{Space: NSX15ac, Local: "C
 // (a Microsoft extension, microsoft/MS-XLSX/09-spreadsheetml-2010-11-ac.xsd).
 type X15acAbsolutePath struct{ Node markup.Node }
 
-// Url returns the url attribute.
-func (v X15acAbsolutePath) Url() (string, bool) {
+// URL returns the url attribute.
+func (v X15acAbsolutePath) URL() (string, bool) {
 	return v.Node.Attr("", "url")
 }
 
-// SetUrl sets the url attribute.
-func (v X15acAbsolutePath) SetUrl(x string) error {
+// SetURL sets the url attribute.
+func (v X15acAbsolutePath) SetURL(x string) error {
 	return schema.SetAttr(v.Node, "", "url", x)
 }

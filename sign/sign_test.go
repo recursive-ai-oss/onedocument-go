@@ -105,8 +105,8 @@ func TestNilErrorOnlyWhenWhole(t *testing.T) {
 		"revoked":       {signed, ca.trusting(ca.crl(now.AddDate(0, -1, 0), 2)), sign.ErrUnchecked},
 		"other root":    {signed, newAuthority().trusting(), sign.ErrUnchecked},
 		"part left out": {excluded, ca.trusting(), sign.ErrPartial},
-		"changed":       {replace(t, signed, "word/document.xml", "Pay 10", "Pay 90"), ca.trusting(), sign.ErrInvalid},
-		"edited":        {edited.Bytes(), ca.trusting(), sign.ErrInvalid},
+		"changed":       {replace(t, signed, "word/document.xml", "Pay 10", "Pay 90"), ca.trusting(), sign.ErrBadSignature},
+		"edited":        {edited.Bytes(), ca.trusting(), sign.ErrBadSignature},
 		"part added": {rezip(t, signed, func(m map[string][]byte) { m["word/evil.xml"] = []byte("<x/>") }),
 			ca.trusting(), sign.ErrPartial},
 		"relationship added": {replace(t, signed, "_rels/.rels", "</Relationships>",
@@ -115,7 +115,7 @@ func TestNilErrorOnlyWhenWhole(t *testing.T) {
 			ca.trusting(), diag.ErrFormat},
 		"content put in the origin": {rezip(t, signed, func(m map[string][]byte) { m["_xmlsignatures/origin.sigs"] = []byte("<x/>") }),
 			ca.trusting(), sign.ErrPartial},
-		"odt changed": {replace(t, signedODF, "content.xml", "<office:text", "<office:text "), ca.trusting(), sign.ErrInvalid},
+		"odt changed": {replace(t, signedODF, "content.xml", "<office:text", "<office:text "), ca.trusting(), sign.ErrBadSignature},
 		"odt file added": {rezip(t, signedODF, func(m map[string][]byte) { m["Scripts/x.js"] = []byte("x") }),
 			ca.trusting(), sign.ErrPartial},
 		"odt file hidden below a signature name": {rezip(t, signedODF, func(m map[string][]byte) {
@@ -305,7 +305,7 @@ func TestBinary(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = sign.Verify(binaryFile(t, key, cert, "Pay 90"), append(ca.trusting(), sign.AllowLegacyMD5())...)
-	if !errors.Is(err, sign.ErrInvalid) {
+	if !errors.Is(err, sign.ErrBadSignature) {
 		t.Error("changed:", err)
 	}
 }

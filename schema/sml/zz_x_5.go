@@ -38,13 +38,13 @@ func (v WebPublishObject) SetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
-// DivId returns the divId attribute.
-func (v WebPublishObject) DivId() (string, bool) {
+// DivID returns the divId attribute.
+func (v WebPublishObject) DivID() (string, bool) {
 	return v.Node.Attr("", "divId")
 }
 
-// SetDivId sets the divId attribute.
-func (v WebPublishObject) SetDivId(x string) error {
+// SetDivID sets the divId attribute.
+func (v WebPublishObject) SetDivID(x string) error {
 	return schema.SetAttr(v.Node, "", "divId", x)
 }
 
@@ -239,14 +239,14 @@ const (
 	CredMethodPrompt     CredMethod = "prompt"
 )
 
-// HtmlFmt is the enumeration x:ST_HtmlFmt.
-type HtmlFmt string
+// HTMLFmt is the enumeration x:ST_HtmlFmt.
+type HTMLFmt string
 
-// The values of [HtmlFmt].
+// The values of [HTMLFmt].
 const (
-	HtmlFmtNone HtmlFmt = "none"
-	HtmlFmtRtf  HtmlFmt = "rtf"
-	HtmlFmtAll  HtmlFmt = "all"
+	HTMLFmtNone HTMLFmt = "none"
+	HTMLFmtRTF  HTMLFmt = "rtf"
+	HTMLFmtAll  HTMLFmt = "all"
 )
 
 // ParameterType is the enumeration x:ST_ParameterType.
@@ -685,22 +685,22 @@ const (
 	DataValidationErrorStyleInformation DataValidationErrorStyle = "information"
 )
 
-// DataValidationImeMode is the enumeration x:ST_DataValidationImeMode.
-type DataValidationImeMode string
+// DataValidationIMEMode is the enumeration x:ST_DataValidationImeMode.
+type DataValidationIMEMode string
 
-// The values of [DataValidationImeMode].
+// The values of [DataValidationIMEMode].
 const (
-	DataValidationImeModeNoControl    DataValidationImeMode = "noControl"
-	DataValidationImeModeOff          DataValidationImeMode = "off"
-	DataValidationImeModeOn           DataValidationImeMode = "on"
-	DataValidationImeModeDisabled     DataValidationImeMode = "disabled"
-	DataValidationImeModeHiragana     DataValidationImeMode = "hiragana"
-	DataValidationImeModeFullKatakana DataValidationImeMode = "fullKatakana"
-	DataValidationImeModeHalfKatakana DataValidationImeMode = "halfKatakana"
-	DataValidationImeModeFullAlpha    DataValidationImeMode = "fullAlpha"
-	DataValidationImeModeHalfAlpha    DataValidationImeMode = "halfAlpha"
-	DataValidationImeModeFullHangul   DataValidationImeMode = "fullHangul"
-	DataValidationImeModeHalfHangul   DataValidationImeMode = "halfHangul"
+	DataValidationIMEModeNoControl    DataValidationIMEMode = "noControl"
+	DataValidationIMEModeOff          DataValidationIMEMode = "off"
+	DataValidationIMEModeOn           DataValidationIMEMode = "on"
+	DataValidationIMEModeDisabled     DataValidationIMEMode = "disabled"
+	DataValidationIMEModeHiragana     DataValidationIMEMode = "hiragana"
+	DataValidationIMEModeFullKatakana DataValidationIMEMode = "fullKatakana"
+	DataValidationIMEModeHalfKatakana DataValidationIMEMode = "halfKatakana"
+	DataValidationIMEModeFullAlpha    DataValidationIMEMode = "fullAlpha"
+	DataValidationIMEModeHalfAlpha    DataValidationIMEMode = "halfAlpha"
+	DataValidationIMEModeFullHangul   DataValidationIMEMode = "fullHangul"
+	DataValidationIMEModeHalfHangul   DataValidationIMEMode = "halfHangul"
 )
 
 // CfType is the enumeration x:ST_CfType.
@@ -826,13 +826,13 @@ const (
 	DvAspectDVASPECTICON    DvAspect = "DVASPECT_ICON"
 )
 
-// OleUpdate is the enumeration x:ST_OleUpdate.
-type OleUpdate string
+// OLEUpdate is the enumeration x:ST_OleUpdate.
+type OLEUpdate string
 
-// The values of [OleUpdate].
+// The values of [OLEUpdate].
 const (
-	OleUpdateOLEUPDATEALWAYS OleUpdate = "OLEUPDATE_ALWAYS"
-	OleUpdateOLEUPDATEONCALL OleUpdate = "OLEUPDATE_ONCALL"
+	OLEUpdateOLEUPDATEALWAYS OLEUpdate = "OLEUPDATE_ALWAYS"
+	OLEUpdateOLEUPDATEONCALL OLEUpdate = "OLEUPDATE_ONCALL"
 )
 
 // WebSourceType is the enumeration x:ST_WebSourceType.
@@ -1041,16 +1041,16 @@ const (
 	UnderlineValuesNone             UnderlineValues = "none"
 )
 
-// DdeValueType is the enumeration x:ST_DdeValueType.
-type DdeValueType string
+// DDEValueType is the enumeration x:ST_DdeValueType.
+type DDEValueType string
 
-// The values of [DdeValueType].
+// The values of [DDEValueType].
 const (
-	DdeValueTypeNil DdeValueType = "nil"
-	DdeValueTypeB   DdeValueType = "b"
-	DdeValueTypeN   DdeValueType = "n"
-	DdeValueTypeE   DdeValueType = "e"
-	DdeValueTypeStr DdeValueType = "str"
+	DDEValueTypeNil DDEValueType = "nil"
+	DDEValueTypeB   DDEValueType = "b"
+	DDEValueTypeN   DDEValueType = "n"
+	DDEValueTypeE   DDEValueType = "e"
+	DDEValueTypeStr DDEValueType = "str"
 )
 
 // TableType is the enumeration x:ST_TableType.
@@ -1059,7 +1059,7 @@ type TableType string
 // The values of [TableType].
 const (
 	TableTypeWorksheet  TableType = "worksheet"
-	TableTypeXml        TableType = "xml"
+	TableTypeXML        TableType = "xml"
 	TableTypeQueryTable TableType = "queryTable"
 )
 
@@ -1086,7 +1086,7 @@ type VolDepType string
 // The values of [VolDepType].
 const (
 	VolDepTypeRealTimeData  VolDepType = "realTimeData"
-	VolDepTypeOlapFunctions VolDepType = "olapFunctions"
+	VolDepTypeOLAPFunctions VolDepType = "olapFunctions"
 )
 
 // VolValueType is the enumeration x:ST_VolValueType.

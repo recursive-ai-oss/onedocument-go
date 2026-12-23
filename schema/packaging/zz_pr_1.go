@@ -99,13 +99,13 @@ func (v Relationship) SetType(x string) error {
 	return schema.SetAttr(v.Node, "", "Type", x)
 }
 
-// Id returns the Id attribute.
-func (v Relationship) Id() (string, bool) {
+// ID returns the Id attribute.
+func (v Relationship) ID() (string, bool) {
 	return v.Node.Attr("", "Id")
 }
 
-// SetId sets the Id attribute.
-func (v Relationship) SetId(x string) error {
+// SetID sets the Id attribute.
+func (v Relationship) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "Id", x)
 }
 

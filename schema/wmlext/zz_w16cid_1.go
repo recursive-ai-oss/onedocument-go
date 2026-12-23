@@ -14,85 +14,85 @@ import (
 	"strconv"
 )
 
-var tW16cidCommentsIds = schema.Type{Name: markup.Name{Space: NSW16cid, Local: "CT_CommentsIds"}, View: "W16cidCommentsIds",
+var tW16cidCommentsIDs = schema.Type{Name: markup.Name{Space: NSW16cid, Local: "CT_CommentsIds"}, View: "W16cidCommentsIDs",
 	Children: []schema.Element{
 		{Space: NSW16cid, Local: "commentId", TypeSpace: NSW16cid, TypeName: "CT_CommentId", Many: true},
 	},
 }
 
-// W16cidCommentsIds is a view of an element of the schema's w16cid:CT_CommentsIds, the type of w16cid:commentsIds
+// W16cidCommentsIDs is a view of an element of the schema's w16cid:CT_CommentsIds, the type of w16cid:commentsIds
 // (a Microsoft extension, microsoft/MS-DOCX/04-word-2016-wordml-cid.xsd).
-type W16cidCommentsIds struct{ Node markup.Node }
+type W16cidCommentsIDs struct{ Node markup.Node }
 
-// CommentId returns the first w16cid:commentId child, zero if there is none.
-func (v W16cidCommentsIds) CommentId() W16cidCommentId {
-	return W16cidCommentId{v.Node.Child(NSW16cid, "commentId")}
+// CommentID returns the first w16cid:commentId child, zero if there is none.
+func (v W16cidCommentsIDs) CommentID() W16cidCommentID {
+	return W16cidCommentID{v.Node.Child(NSW16cid, "commentId")}
 }
 
-// EnsureCommentId returns the first w16cid:commentId child, inserting one if there is none.
-func (v W16cidCommentsIds) EnsureCommentId() (W16cidCommentId, error) {
-	n, err := schema.Ensure(v.Node, &tW16cidCommentsIds, 0)
-	return W16cidCommentId{n}, err
+// EnsureCommentID returns the first w16cid:commentId child, inserting one if there is none.
+func (v W16cidCommentsIDs) EnsureCommentID() (W16cidCommentID, error) {
+	n, err := schema.Ensure(v.Node, &tW16cidCommentsIDs, 0)
+	return W16cidCommentID{n}, err
 }
 
-// AddCommentId inserts a new w16cid:commentId child after those there are.
-func (v W16cidCommentsIds) AddCommentId() (W16cidCommentId, error) {
-	n, err := schema.Insert(v.Node, &tW16cidCommentsIds, 0)
-	return W16cidCommentId{n}, err
+// AddCommentID inserts a new w16cid:commentId child after those there are.
+func (v W16cidCommentsIDs) AddCommentID() (W16cidCommentID, error) {
+	n, err := schema.Insert(v.Node, &tW16cidCommentsIDs, 0)
+	return W16cidCommentID{n}, err
 }
 
-// EachCommentId iterates over the w16cid:commentId children.
-func (v W16cidCommentsIds) EachCommentId() iter.Seq[W16cidCommentId] {
-	return schema.Views[W16cidCommentId](v.Node, NSW16cid, "commentId")
+// EachCommentID iterates over the w16cid:commentId children.
+func (v W16cidCommentsIDs) EachCommentID() iter.Seq[W16cidCommentID] {
+	return schema.Views[W16cidCommentID](v.Node, NSW16cid, "commentId")
 }
 
-var tW16cidCommentId = schema.Type{Name: markup.Name{Space: NSW16cid, Local: "CT_CommentId"}, View: "W16cidCommentId",
+var tW16cidCommentID = schema.Type{Name: markup.Name{Space: NSW16cid, Local: "CT_CommentId"}, View: "W16cidCommentID",
 	Attributes: []schema.Attribute{
 		{Space: NSW16cid, Local: "paraId", Type: "w:ST_LongHexNumber", Required: true},
 		{Space: NSW16cid, Local: "durableId", Type: "w:ST_LongHexNumber", Required: true},
 	},
 }
 
-// W16cidCommentId is a view of an element of the schema's w16cid:CT_CommentId, the type of w16cid:commentId
+// W16cidCommentID is a view of an element of the schema's w16cid:CT_CommentId, the type of w16cid:commentId
 // (a Microsoft extension, microsoft/MS-DOCX/04-word-2016-wordml-cid.xsd).
-type W16cidCommentId struct{ Node markup.Node }
+type W16cidCommentID struct{ Node markup.Node }
 
-// ParaId returns the w16cid:paraId attribute. Text outside the schema's type reads as absent.
-func (v W16cidCommentId) ParaId() (string, bool) {
+// ParaID returns the w16cid:paraId attribute. Text outside the schema's type reads as absent.
+func (v W16cidCommentID) ParaID() (string, bool) {
 	return schema.Restrict(rWLongHexNumber, v.Node, NSW16cid, "paraId", markup.Node.Attr)
 }
 
-// SetParaId sets the w16cid:paraId attribute.
-func (v W16cidCommentId) SetParaId(x string) error {
+// SetParaID sets the w16cid:paraId attribute.
+func (v W16cidCommentID) SetParaID(x string) error {
 	return rWLongHexNumber.Set(v.Node, NSW16cid, "paraId", x)
 }
 
-// DurableId returns the w16cid:durableId attribute. Text outside the schema's type reads as absent.
-func (v W16cidCommentId) DurableId() (string, bool) {
+// DurableID returns the w16cid:durableId attribute. Text outside the schema's type reads as absent.
+func (v W16cidCommentID) DurableID() (string, bool) {
 	return schema.Restrict(rWLongHexNumber, v.Node, NSW16cid, "durableId", markup.Node.Attr)
 }
 
-// SetDurableId sets the w16cid:durableId attribute.
-func (v W16cidCommentId) SetDurableId(x string) error {
+// SetDurableID sets the w16cid:durableId attribute.
+func (v W16cidCommentID) SetDurableID(x string) error {
 	return rWLongHexNumber.Set(v.Node, NSW16cid, "durableId", x)
 }
 
-var tW16cidDecimaldurableId = schema.Type{Name: markup.Name{Space: NSW16cid, Local: "decimaldurableId"}, View: "W16cidDecimaldurableId",
+var tW16cidDecimaldurableID = schema.Type{Name: markup.Name{Space: NSW16cid, Local: "decimaldurableId"}, View: "W16cidDecimaldurableID",
 	Attributes: []schema.Attribute{
 		{Space: NSW16cid, Local: "durableId", Type: "w:ST_DecimalNumber"},
 	},
 }
 
-// W16cidDecimaldurableId is a view of an element of the schema's w16cid:decimaldurableId
+// W16cidDecimaldurableID is a view of an element of the schema's w16cid:decimaldurableId
 // (a Microsoft extension, microsoft/MS-DOCX/04-word-2016-wordml-cid.xsd).
-type W16cidDecimaldurableId struct{ Node markup.Node }
+type W16cidDecimaldurableID struct{ Node markup.Node }
 
-// DurableId returns the w16cid:durableId attribute. Text outside the schema's type reads as absent.
-func (v W16cidDecimaldurableId) DurableId() (int64, bool) {
+// DurableID returns the w16cid:durableId attribute. Text outside the schema's type reads as absent.
+func (v W16cidDecimaldurableID) DurableID() (int64, bool) {
 	return schema.Restrict(rWDecimalNumber, v.Node, NSW16cid, "durableId", schema.Int)
 }
 
-// SetDurableId sets the w16cid:durableId attribute.
-func (v W16cidDecimaldurableId) SetDurableId(x int64) error {
+// SetDurableID sets the w16cid:durableId attribute.
+func (v W16cidDecimaldurableID) SetDurableID(x int64) error {
 	return rWDecimalNumber.Set(v.Node, NSW16cid, "durableId", strconv.FormatInt(x, 10))
 }

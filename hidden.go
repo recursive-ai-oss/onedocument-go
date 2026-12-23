@@ -75,7 +75,7 @@ func packageName(path string) error {
 // Inspect reports the hidden and personal content of the file at path, in any
 // format [Open] reads. It is [inspect.InspectFile] with [Converter]; what a
 // conversion does not carry over is listed in the result's Losses and is not
-// examined.
+// examined. It takes a path; package inspect also takes the bytes of a file.
 func Inspect(path string, opts ...inspect.Option) (*inspect.Inspection, error) {
 	return inspect.InspectFile(path, withConverter(opts)...)
 }
@@ -83,7 +83,8 @@ func Inspect(path string, opts ...inspect.Option) (*inspect.Inspection, error) {
 // Sanitize removes hidden and personal content from the file at in, in any
 // format [Open] reads, and writes the result to out, which is replaced only on
 // success. The result is Office Open XML, so a name of another format for out
-// is refused. It is [inspect.SanitizeFile] with [Converter].
+// is refused. It is [inspect.SanitizeFile] with [Converter]. Both arguments
+// are paths; [inspect.Sanitize] takes the bytes of a file.
 func Sanitize(in, out string, opts ...inspect.Option) (*inspect.Report, error) {
 	if err := packageName(out); err != nil {
 		return nil, err
@@ -94,8 +95,9 @@ func Sanitize(in, out string, opts ...inspect.Option) (*inspect.Report, error) {
 // Redact removes what the plan names from the file at in, in any format [Open]
 // reads, and writes the result to out, which must be another file. The result
 // is Office Open XML, so a name of another format for out is refused. It is
-// [redact.File], with [Converter] unless the plan names another: nothing is
+// [redact.RedactFile], with [Converter] unless the plan names another: nothing is
 // written when the result could not be verified, unless the plan allows it.
+// Both arguments are paths; [redact.Redact] takes the bytes of a file.
 func Redact(in, out string, plan redact.Plan) (*redact.Report, error) {
 	if err := packageName(out); err != nil {
 		return nil, err
@@ -103,5 +105,5 @@ func Redact(in, out string, plan redact.Plan) (*redact.Report, error) {
 	if plan.Converter == nil {
 		plan.Converter = Converter()
 	}
-	return redact.File(in, out, plan)
+	return redact.RedactFile(in, out, plan)
 }

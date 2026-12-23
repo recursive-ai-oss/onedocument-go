@@ -46,7 +46,7 @@ var set = &schema.Set{
 		&tDiagramDefinition,
 		&tDiagramDefinitionHeader,
 		&tDiagramDefinitionHeaderLst,
-		&tRelIds,
+		&tRelIDs,
 		&tElemPropSet,
 		&tOrgChart,
 		&tChildMax,

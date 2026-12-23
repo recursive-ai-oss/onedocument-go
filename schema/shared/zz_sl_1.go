@@ -26,16 +26,16 @@ var tSchema2 = schema.Type{Name: markup.Name{Space: NSSl, Local: "CT_Schema"}, V
 // (ECMA-376 Part 1, transitional/shared-customXmlSchemaProperties.xsd).
 type Schema2 struct{ Node markup.Node }
 
-// Uri returns the sl:uri attribute, or "" and false when it is absent.
-func (v Schema2) Uri() (string, bool) {
+// URI returns the sl:uri attribute, or "" and false when it is absent.
+func (v Schema2) URI() (string, bool) {
 	if _, ok := v.Node.Attr(NSSl, "uri"); !ok {
 		return "", false
 	}
 	return v.Node.Attr(NSSl, "uri")
 }
 
-// SetUri sets the sl:uri attribute.
-func (v Schema2) SetUri(x string) error {
+// SetURI sets the sl:uri attribute.
+func (v Schema2) SetURI(x string) error {
 	return schema.SetAttr(v.Node, NSSl, "uri", x)
 }
 

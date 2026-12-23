@@ -189,10 +189,10 @@ func TestEmptyPassword(t *testing.T) {
 		if err != nil {
 			t.Fatal(scheme, err)
 		}
-		if got, err := officecrypt.Decrypt(file, ""); err != nil || !bytes.Equal(got, want) {
+		if got, err := officecrypt.DecryptBytes(file, ""); err != nil || !bytes.Equal(got, want) {
 			t.Error(scheme, err)
 		}
-		if _, err := officecrypt.Decrypt(file, "other"); !errors.Is(err, diag.ErrPassword) {
+		if _, err := officecrypt.DecryptBytes(file, "other"); !errors.Is(err, diag.ErrPassword) {
 			t.Error(scheme, "wrong password:", err)
 		}
 	}

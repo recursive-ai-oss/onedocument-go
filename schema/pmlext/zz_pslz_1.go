@@ -29,23 +29,23 @@ var tPslzSlideZoomObject = schema.Type{Name: markup.Name{Space: NSPslz, Local: "
 // (a Microsoft extension, microsoft/MS-PPTX/09-powerpoint-2016-slidezoom.xsd).
 type PslzSlideZoomObject struct{ Node markup.Node }
 
-// SldId returns the sldId attribute. Text outside the schema's type reads as absent.
-func (v PslzSlideZoomObject) SldId() (uint64, bool) {
-	return schema.Restrict(rPSlideId, v.Node, "", "sldId", schema.Uint)
+// SldID returns the sldId attribute. Text outside the schema's type reads as absent.
+func (v PslzSlideZoomObject) SldID() (uint64, bool) {
+	return schema.Restrict(rPSlideID, v.Node, "", "sldId", schema.Uint)
 }
 
-// SetSldId sets the sldId attribute.
-func (v PslzSlideZoomObject) SetSldId(x uint64) error {
-	return rPSlideId.Set(v.Node, "", "sldId", strconv.FormatUint(x, 10))
+// SetSldID sets the sldId attribute.
+func (v PslzSlideZoomObject) SetSldID(x uint64) error {
+	return rPSlideID.Set(v.Node, "", "sldId", strconv.FormatUint(x, 10))
 }
 
-// CId returns the cId attribute. Text outside the schema's type reads as absent.
-func (v PslzSlideZoomObject) CId() (uint64, bool) {
+// CID returns the cId attribute. Text outside the schema's type reads as absent.
+func (v PslzSlideZoomObject) CID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "cId", schema.Uint)
 }
 
-// SetCId sets the cId attribute.
-func (v PslzSlideZoomObject) SetCId(x uint64) error {
+// SetCID sets the cId attribute.
+func (v PslzSlideZoomObject) SetCID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "cId", strconv.FormatUint(x, 10))
 }
 

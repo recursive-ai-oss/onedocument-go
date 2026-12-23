@@ -44,7 +44,7 @@ func Example_spreadsheet() {
 func Example_drawing() {
 	d, _ := markup.Parse([]byte(`<a:spPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"/>`))
 	fill, _ := dml.ShapeProperties{Node: d.Root()}.EnsureSolidFill()
-	color, _ := fill.EnsureSrgbClr()
+	color, _ := fill.EnsureSRGBClr()
 	_ = color.SetVal("FF8800")
 	alpha, _ := color.AddAlpha()
 	_ = alpha.SetVal(schema.Percent(50000))

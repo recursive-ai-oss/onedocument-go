@@ -20,7 +20,7 @@ const (
 	OacShapeChangeBitModVis  OacShapeChangeBit = "modVis"
 	OacShapeChangeBitReplST  OacShapeChangeBit = "replST"
 	OacShapeChangeBitDelST   OacShapeChangeBit = "delST"
-	OacShapeChangeBitReplId  OacShapeChangeBit = "replId"
+	OacShapeChangeBitReplID  OacShapeChangeBit = "replId"
 	OacShapeChangeBitModCrop OacShapeChangeBit = "modCrop"
 )
 
@@ -37,7 +37,7 @@ const (
 	OacGroupShapeChangeBitModVis OacGroupShapeChangeBit = "modVis"
 	OacGroupShapeChangeBitReplST OacGroupShapeChangeBit = "replST"
 	OacGroupShapeChangeBitDelST  OacGroupShapeChangeBit = "delST"
-	OacGroupShapeChangeBitReplId OacGroupShapeChangeBit = "replId"
+	OacGroupShapeChangeBitReplID OacGroupShapeChangeBit = "replId"
 )
 
 // OacConnectorChangeBit is the enumeration oac:ST_ConnectorChangeBit.
@@ -53,7 +53,7 @@ const (
 	OacConnectorChangeBitModVis OacConnectorChangeBit = "modVis"
 	OacConnectorChangeBitReplST OacConnectorChangeBit = "replST"
 	OacConnectorChangeBitDelST  OacConnectorChangeBit = "delST"
-	OacConnectorChangeBitReplId OacConnectorChangeBit = "replId"
+	OacConnectorChangeBitReplID OacConnectorChangeBit = "replId"
 )
 
 // OacPictureChangeBit is the enumeration oac:ST_PictureChangeBit.
@@ -69,7 +69,7 @@ const (
 	OacPictureChangeBitModVis  OacPictureChangeBit = "modVis"
 	OacPictureChangeBitReplST  OacPictureChangeBit = "replST"
 	OacPictureChangeBitDelST   OacPictureChangeBit = "delST"
-	OacPictureChangeBitReplId  OacPictureChangeBit = "replId"
+	OacPictureChangeBitReplID  OacPictureChangeBit = "replId"
 	OacPictureChangeBitModCrop OacPictureChangeBit = "modCrop"
 )
 
@@ -86,7 +86,7 @@ const (
 	OacInkChangeBitModVis     OacInkChangeBit = "modVis"
 	OacInkChangeBitReplST     OacInkChangeBit = "replST"
 	OacInkChangeBitDelST      OacInkChangeBit = "delST"
-	OacInkChangeBitReplId     OacInkChangeBit = "replId"
+	OacInkChangeBitReplID     OacInkChangeBit = "replId"
 	OacInkChangeBitReco       OacInkChangeBit = "reco"
 	OacInkChangeBitModStrokes OacInkChangeBit = "modStrokes"
 )
@@ -104,6 +104,6 @@ const (
 	OacGraphicFrameChangeBitModVis     OacGraphicFrameChangeBit = "modVis"
 	OacGraphicFrameChangeBitReplST     OacGraphicFrameChangeBit = "replST"
 	OacGraphicFrameChangeBitDelST      OacGraphicFrameChangeBit = "delST"
-	OacGraphicFrameChangeBitReplId     OacGraphicFrameChangeBit = "replId"
+	OacGraphicFrameChangeBitReplID     OacGraphicFrameChangeBit = "replId"
 	OacGraphicFrameChangeBitModGraphic OacGraphicFrameChangeBit = "modGraphic"
 )

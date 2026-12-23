@@ -12,7 +12,7 @@ import (
 	"recursiveai.org/go/onedocument/schema"
 )
 
-var tXxl21ExternalBookAlternateUrls = schema.Type{Name: markup.Name{Space: NSXxl21, Local: "CT_ExternalBookAlternateUrls"}, View: "Xxl21ExternalBookAlternateUrls",
+var tXxl21ExternalBookAlternateURLs = schema.Type{Name: markup.Name{Space: NSXxl21, Local: "CT_ExternalBookAlternateUrls"}, View: "Xxl21ExternalBookAlternateURLs",
 	Attributes: []schema.Attribute{
 		{Local: "driveId", Type: "xsd:string"},
 		{Local: "itemId", Type: "xsd:string"},
@@ -23,68 +23,68 @@ var tXxl21ExternalBookAlternateUrls = schema.Type{Name: markup.Name{Space: NSXxl
 	},
 }
 
-// Xxl21ExternalBookAlternateUrls is a view of an element of the schema's xxl21:CT_ExternalBookAlternateUrls, the type of xxl21:alternateUrls
+// Xxl21ExternalBookAlternateURLs is a view of an element of the schema's xxl21:CT_ExternalBookAlternateUrls, the type of xxl21:alternateUrls
 // (a Microsoft extension, microsoft/MS-XLSX/34-spreadsheetml-2021-extlinks2021.xsd).
-type Xxl21ExternalBookAlternateUrls struct{ Node markup.Node }
+type Xxl21ExternalBookAlternateURLs struct{ Node markup.Node }
 
-// DriveId returns the driveId attribute.
-func (v Xxl21ExternalBookAlternateUrls) DriveId() (string, bool) {
+// DriveID returns the driveId attribute.
+func (v Xxl21ExternalBookAlternateURLs) DriveID() (string, bool) {
 	return v.Node.Attr("", "driveId")
 }
 
-// SetDriveId sets the driveId attribute.
-func (v Xxl21ExternalBookAlternateUrls) SetDriveId(x string) error {
+// SetDriveID sets the driveId attribute.
+func (v Xxl21ExternalBookAlternateURLs) SetDriveID(x string) error {
 	return schema.SetAttr(v.Node, "", "driveId", x)
 }
 
-// ItemId returns the itemId attribute.
-func (v Xxl21ExternalBookAlternateUrls) ItemId() (string, bool) {
+// ItemID returns the itemId attribute.
+func (v Xxl21ExternalBookAlternateURLs) ItemID() (string, bool) {
 	return v.Node.Attr("", "itemId")
 }
 
-// SetItemId sets the itemId attribute.
-func (v Xxl21ExternalBookAlternateUrls) SetItemId(x string) error {
+// SetItemID sets the itemId attribute.
+func (v Xxl21ExternalBookAlternateURLs) SetItemID(x string) error {
 	return schema.SetAttr(v.Node, "", "itemId", x)
 }
 
-// AbsoluteUrl returns the first xxl21:absoluteUrl child, zero if there is none.
-func (v Xxl21ExternalBookAlternateUrls) AbsoluteUrl() Xxl21AlternateUrl {
-	return Xxl21AlternateUrl{v.Node.Child(NSXxl21, "absoluteUrl")}
+// AbsoluteURL returns the first xxl21:absoluteUrl child, zero if there is none.
+func (v Xxl21ExternalBookAlternateURLs) AbsoluteURL() Xxl21AlternateURL {
+	return Xxl21AlternateURL{v.Node.Child(NSXxl21, "absoluteUrl")}
 }
 
-// EnsureAbsoluteUrl returns the first xxl21:absoluteUrl child, inserting one if there is none.
-func (v Xxl21ExternalBookAlternateUrls) EnsureAbsoluteUrl() (Xxl21AlternateUrl, error) {
-	n, err := schema.Ensure(v.Node, &tXxl21ExternalBookAlternateUrls, 0)
-	return Xxl21AlternateUrl{n}, err
+// EnsureAbsoluteURL returns the first xxl21:absoluteUrl child, inserting one if there is none.
+func (v Xxl21ExternalBookAlternateURLs) EnsureAbsoluteURL() (Xxl21AlternateURL, error) {
+	n, err := schema.Ensure(v.Node, &tXxl21ExternalBookAlternateURLs, 0)
+	return Xxl21AlternateURL{n}, err
 }
 
-// RelativeUrl returns the first xxl21:relativeUrl child, zero if there is none.
-func (v Xxl21ExternalBookAlternateUrls) RelativeUrl() Xxl21AlternateUrl {
-	return Xxl21AlternateUrl{v.Node.Child(NSXxl21, "relativeUrl")}
+// RelativeURL returns the first xxl21:relativeUrl child, zero if there is none.
+func (v Xxl21ExternalBookAlternateURLs) RelativeURL() Xxl21AlternateURL {
+	return Xxl21AlternateURL{v.Node.Child(NSXxl21, "relativeUrl")}
 }
 
-// EnsureRelativeUrl returns the first xxl21:relativeUrl child, inserting one if there is none.
-func (v Xxl21ExternalBookAlternateUrls) EnsureRelativeUrl() (Xxl21AlternateUrl, error) {
-	n, err := schema.Ensure(v.Node, &tXxl21ExternalBookAlternateUrls, 1)
-	return Xxl21AlternateUrl{n}, err
+// EnsureRelativeURL returns the first xxl21:relativeUrl child, inserting one if there is none.
+func (v Xxl21ExternalBookAlternateURLs) EnsureRelativeURL() (Xxl21AlternateURL, error) {
+	n, err := schema.Ensure(v.Node, &tXxl21ExternalBookAlternateURLs, 1)
+	return Xxl21AlternateURL{n}, err
 }
 
-var tXxl21AlternateUrl = schema.Type{Name: markup.Name{Space: NSXxl21, Local: "CT_AlternateUrl"}, View: "Xxl21AlternateUrl",
+var tXxl21AlternateURL = schema.Type{Name: markup.Name{Space: NSXxl21, Local: "CT_AlternateUrl"}, View: "Xxl21AlternateURL",
 	Attributes: []schema.Attribute{
 		{Space: nsR, Local: "id", Type: "r:ST_RelationshipId", Required: true},
 	},
 }
 
-// Xxl21AlternateUrl is a view of an element of the schema's xxl21:CT_AlternateUrl, the type of xxl21:absoluteUrl among others
+// Xxl21AlternateURL is a view of an element of the schema's xxl21:CT_AlternateUrl, the type of xxl21:absoluteUrl among others
 // (a Microsoft extension, microsoft/MS-XLSX/34-spreadsheetml-2021-extlinks2021.xsd).
-type Xxl21AlternateUrl struct{ Node markup.Node }
+type Xxl21AlternateURL struct{ Node markup.Node }
 
 // RID returns the r:id attribute.
-func (v Xxl21AlternateUrl) RID() (string, bool) {
+func (v Xxl21AlternateURL) RID() (string, bool) {
 	return v.Node.Attr(nsR, "id")
 }
 
 // SetRID sets the r:id attribute.
-func (v Xxl21AlternateUrl) SetRID(x string) error {
+func (v Xxl21AlternateURL) SetRID(x string) error {
 	return schema.SetAttr(v.Node, nsR, "id", x)
 }

@@ -24,13 +24,13 @@ var tW16Extension = schema.Type{Name: markup.Name{Space: NSW16, Local: "CT_Exten
 // (a Microsoft extension, microsoft/MS-DOCX/05-word-2018-wordml.xsd).
 type W16Extension struct{ Node markup.Node }
 
-// Uri returns the w16:uri attribute.
-func (v W16Extension) Uri() (string, bool) {
+// URI returns the w16:uri attribute.
+func (v W16Extension) URI() (string, bool) {
 	return v.Node.Attr(NSW16, "uri")
 }
 
-// SetUri sets the w16:uri attribute.
-func (v W16Extension) SetUri(x string) error {
+// SetURI sets the w16:uri attribute.
+func (v W16Extension) SetURI(x string) error {
 	return schema.SetAttr(v.Node, NSW16, "uri", x)
 }
 

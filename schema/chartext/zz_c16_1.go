@@ -139,13 +139,13 @@ var tC16CategoryFilterException = schema.Type{Name: markup.Name{Space: NSC16, Lo
 // (a Microsoft extension, microsoft/MS-ODRAWXML/20-drawing-2014-chart.xsd).
 type C16CategoryFilterException struct{ Node markup.Node }
 
-// UniqueId returns the first c16:uniqueId child, zero if there is none.
-func (v C16CategoryFilterException) UniqueId() C16ChartUniqueID {
+// UniqueID returns the first c16:uniqueId child, zero if there is none.
+func (v C16CategoryFilterException) UniqueID() C16ChartUniqueID {
 	return C16ChartUniqueID{v.Node.Child(NSC16, "uniqueId")}
 }
 
-// EnsureUniqueId returns the first c16:uniqueId child, inserting one if there is none.
-func (v C16CategoryFilterException) EnsureUniqueId() (C16ChartUniqueID, error) {
+// EnsureUniqueID returns the first c16:uniqueId child, inserting one if there is none.
+func (v C16CategoryFilterException) EnsureUniqueID() (C16ChartUniqueID, error) {
 	n, err := schema.Ensure(v.Node, &tC16CategoryFilterException, 0)
 	return C16ChartUniqueID{n}, err
 }

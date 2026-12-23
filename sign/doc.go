@@ -8,7 +8,7 @@
 //
 // [Verify] returns a nil error only when the document is signed, every
 // signature is valid and each one covers the whole document. Anything less is
-// one of [ErrUnsigned], [ErrInvalid], [ErrUnchecked] or [ErrPartial], and the
+// one of [ErrUnsigned], [ErrBadSignature], [ErrUnchecked] or [ErrPartial], and the
 // [Report] returned with it says what was found:
 //
 //	report, err := sign.VerifyFile("contract.docx", sign.WithRoots(ca), sign.WithCRLs(crl))

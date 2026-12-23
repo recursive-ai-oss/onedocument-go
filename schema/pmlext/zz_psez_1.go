@@ -27,13 +27,13 @@ var tPsezSectionZoomObject = schema.Type{Name: markup.Name{Space: NSPsez, Local:
 // (a Microsoft extension, microsoft/MS-PPTX/08-powerpoint-2016-sectionzoom.xsd).
 type PsezSectionZoomObject struct{ Node markup.Node }
 
-// SectionId returns the sectionId attribute.
-func (v PsezSectionZoomObject) SectionId() (string, bool) {
+// SectionID returns the sectionId attribute.
+func (v PsezSectionZoomObject) SectionID() (string, bool) {
 	return v.Node.Attr("", "sectionId")
 }
 
-// SetSectionId sets the sectionId attribute.
-func (v PsezSectionZoomObject) SetSectionId(x string) error {
+// SetSectionID sets the sectionId attribute.
+func (v PsezSectionZoomObject) SetSectionID(x string) error {
 	return schema.SetAttr(v.Node, "", "sectionId", x)
 }
 

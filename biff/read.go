@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/binarycrypt"
 	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/internal/cfbio"
 	"recursiveai.org/go/onedocument/internal/limits"
@@ -99,7 +100,7 @@ type source struct {
 	size      int64
 	version   int // 2, 3, 4, 5 or 8
 	substream int // the type the first BOF names
-	cipher    officecrypt.RecordCipher
+	cipher    binarycrypt.RecordCipher
 	defects   []diag.Defect
 }
 
@@ -200,7 +201,7 @@ func (src *source) start() error {
 		if r.typ != recFilePass {
 			continue
 		}
-		cipher, err := officecrypt.ParseFilePass(r.data, src.cfg.password)
+		cipher, err := binarycrypt.ParseFilePass(r.data, src.cfg.password)
 		if err != nil {
 			return err
 		}

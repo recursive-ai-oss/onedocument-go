@@ -72,23 +72,23 @@ var tW16cexCommentExtensible = schema.Type{Name: markup.Name{Space: NSW16cex, Lo
 // (a Microsoft extension, microsoft/MS-DOCX/06-word-2018-wordml-cex.xsd).
 type W16cexCommentExtensible struct{ Node markup.Node }
 
-// DurableId returns the w16cex:durableId attribute. Text outside the schema's type reads as absent.
-func (v W16cexCommentExtensible) DurableId() (string, bool) {
+// DurableID returns the w16cex:durableId attribute. Text outside the schema's type reads as absent.
+func (v W16cexCommentExtensible) DurableID() (string, bool) {
 	return schema.Restrict(rWLongHexNumber, v.Node, NSW16cex, "durableId", markup.Node.Attr)
 }
 
-// SetDurableId sets the w16cex:durableId attribute.
-func (v W16cexCommentExtensible) SetDurableId(x string) error {
+// SetDurableID sets the w16cex:durableId attribute.
+func (v W16cexCommentExtensible) SetDurableID(x string) error {
 	return rWLongHexNumber.Set(v.Node, NSW16cex, "durableId", x)
 }
 
-// DateUtc returns the w16cex:dateUtc attribute.
-func (v W16cexCommentExtensible) DateUtc() (string, bool) {
+// DateUTC returns the w16cex:dateUtc attribute.
+func (v W16cexCommentExtensible) DateUTC() (string, bool) {
 	return v.Node.Attr(NSW16cex, "dateUtc")
 }
 
-// SetDateUtc sets the w16cex:dateUtc attribute.
-func (v W16cexCommentExtensible) SetDateUtc(x string) error {
+// SetDateUTC sets the w16cex:dateUtc attribute.
+func (v W16cexCommentExtensible) SetDateUTC(x string) error {
 	return schema.SetAttr(v.Node, NSW16cex, "dateUtc", x)
 }
 

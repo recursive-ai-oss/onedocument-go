@@ -220,13 +220,13 @@ func (v MsinkCtxNode) SetMidline(x []string) error {
 	return rMsinkPoints.Set(v.Node, "", "midline", strings.Join(x, " "))
 }
 
-// CustomRecognizerId returns the customRecognizerId attribute.
-func (v MsinkCtxNode) CustomRecognizerId() (string, bool) {
+// CustomRecognizerID returns the customRecognizerId attribute.
+func (v MsinkCtxNode) CustomRecognizerID() (string, bool) {
 	return v.Node.Attr("", "customRecognizerId")
 }
 
-// SetCustomRecognizerId sets the customRecognizerId attribute.
-func (v MsinkCtxNode) SetCustomRecognizerId(x string) error {
+// SetCustomRecognizerID sets the customRecognizerId attribute.
+func (v MsinkCtxNode) SetCustomRecognizerID(x string) error {
 	return schema.SetAttr(v.Node, "", "customRecognizerId", x)
 }
 

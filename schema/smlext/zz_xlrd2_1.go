@@ -425,13 +425,13 @@ func (v Xlrd2DynamicRichFilter) SetVal(x float64) error {
 	return rXsdDouble.Set(v.Node, "", "val", schema.FormatFloat(x))
 }
 
-// ValIso returns the valIso attribute.
-func (v Xlrd2DynamicRichFilter) ValIso() (string, bool) {
+// ValISO returns the valIso attribute.
+func (v Xlrd2DynamicRichFilter) ValISO() (string, bool) {
 	return v.Node.Attr("", "valIso")
 }
 
-// SetValIso sets the valIso attribute.
-func (v Xlrd2DynamicRichFilter) SetValIso(x string) error {
+// SetValISO sets the valIso attribute.
+func (v Xlrd2DynamicRichFilter) SetValISO(x string) error {
 	return schema.SetAttr(v.Node, "", "valIso", x)
 }
 
@@ -445,13 +445,13 @@ func (v Xlrd2DynamicRichFilter) SetMaxVal(x float64) error {
 	return rXsdDouble.Set(v.Node, "", "maxVal", schema.FormatFloat(x))
 }
 
-// MaxValIso returns the maxValIso attribute.
-func (v Xlrd2DynamicRichFilter) MaxValIso() (string, bool) {
+// MaxValISO returns the maxValIso attribute.
+func (v Xlrd2DynamicRichFilter) MaxValISO() (string, bool) {
 	return v.Node.Attr("", "maxValIso")
 }
 
-// SetMaxValIso sets the maxValIso attribute.
-func (v Xlrd2DynamicRichFilter) SetMaxValIso(x string) error {
+// SetMaxValISO sets the maxValIso attribute.
+func (v Xlrd2DynamicRichFilter) SetMaxValISO(x string) error {
 	return schema.SetAttr(v.Node, "", "maxValIso", x)
 }
 
@@ -625,14 +625,14 @@ func (v Xlrd2RichSortCondition) SetCustomList(x string) error {
 	return schema.SetAttr(v.Node, "", "customList", x)
 }
 
-// DxfId returns the dxfId attribute. Text outside the schema's type reads as absent.
-func (v Xlrd2RichSortCondition) DxfId() (uint64, bool) {
-	return schema.Restrict(rXDxfId, v.Node, "", "dxfId", schema.Uint)
+// DxfID returns the dxfId attribute. Text outside the schema's type reads as absent.
+func (v Xlrd2RichSortCondition) DxfID() (uint64, bool) {
+	return schema.Restrict(rXDxfID, v.Node, "", "dxfId", schema.Uint)
 }
 
-// SetDxfId sets the dxfId attribute.
-func (v Xlrd2RichSortCondition) SetDxfId(x uint64) error {
-	return rXDxfId.Set(v.Node, "", "dxfId", strconv.FormatUint(x, 10))
+// SetDxfID sets the dxfId attribute.
+func (v Xlrd2RichSortCondition) SetDxfID(x uint64) error {
+	return rXDxfID.Set(v.Node, "", "dxfId", strconv.FormatUint(x, 10))
 }
 
 // IconSet returns the iconSet attribute, or "3Arrows" and false when it is absent. Text outside the schema's type reads as absent.
@@ -648,13 +648,13 @@ func (v Xlrd2RichSortCondition) SetIconSet(x X14IconSetType) error {
 	return rX14IconSetType.Set(v.Node, "", "iconSet", string(x))
 }
 
-// IconId returns the iconId attribute. Text outside the schema's type reads as absent.
-func (v Xlrd2RichSortCondition) IconId() (uint64, bool) {
+// IconID returns the iconId attribute. Text outside the schema's type reads as absent.
+func (v Xlrd2RichSortCondition) IconID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "iconId", schema.Uint)
 }
 
-// SetIconId sets the iconId attribute.
-func (v Xlrd2RichSortCondition) SetIconId(x uint64) error {
+// SetIconID sets the iconId attribute.
+func (v Xlrd2RichSortCondition) SetIconID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "iconId", strconv.FormatUint(x, 10))
 }
 
@@ -1395,14 +1395,14 @@ var tXlrd2RichStyle = schema.Type{Name: markup.Name{Space: NSXlrd2, Local: "CT_R
 // (a Microsoft extension, microsoft/MS-XLSX/20-spreadsheetml-2017-richdata2.xsd).
 type Xlrd2RichStyle struct{ Node markup.Node }
 
-// Dxfid returns the dxfid attribute. Text outside the schema's type reads as absent.
-func (v Xlrd2RichStyle) Dxfid() (uint64, bool) {
-	return schema.Restrict(rXDxfId, v.Node, "", "dxfid", schema.Uint)
+// DxfID returns the dxfid attribute. Text outside the schema's type reads as absent.
+func (v Xlrd2RichStyle) DxfID() (uint64, bool) {
+	return schema.Restrict(rXDxfID, v.Node, "", "dxfid", schema.Uint)
 }
 
-// SetDxfid sets the dxfid attribute.
-func (v Xlrd2RichStyle) SetDxfid(x uint64) error {
-	return rXDxfId.Set(v.Node, "", "dxfid", strconv.FormatUint(x, 10))
+// SetDxfID sets the dxfid attribute.
+func (v Xlrd2RichStyle) SetDxfID(x uint64) error {
+	return rXDxfID.Set(v.Node, "", "dxfid", strconv.FormatUint(x, 10))
 }
 
 // Rpv returns the first xlrd2:rpv child, zero if there is none.

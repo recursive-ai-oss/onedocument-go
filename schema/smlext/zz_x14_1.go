@@ -43,13 +43,13 @@ func (v X14SlicerCacheDefinition) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// Xr10Uid returns the xr10:uid attribute.
-func (v X14SlicerCacheDefinition) Xr10Uid() (string, bool) {
+// Xr10UID returns the xr10:uid attribute.
+func (v X14SlicerCacheDefinition) Xr10UID() (string, bool) {
 	return v.Node.Attr(NSXr10, "uid")
 }
 
-// SetXr10Uid sets the xr10:uid attribute.
-func (v X14SlicerCacheDefinition) SetXr10Uid(x string) error {
+// SetXr10UID sets the xr10:uid attribute.
+func (v X14SlicerCacheDefinition) SetXr10UID(x string) error {
 	return schema.SetAttr(v.Node, NSXr10, "uid", x)
 }
 
@@ -107,15 +107,15 @@ var tX14SlicerCacheData = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT
 // (a Microsoft extension, microsoft/MS-XLSX/04-spreadsheetml-2009-9-main.xsd).
 type X14SlicerCacheData struct{ Node markup.Node }
 
-// Olap returns the first x14:olap child, zero if there is none.
-func (v X14SlicerCacheData) Olap() X14OlapSlicerCache {
-	return X14OlapSlicerCache{v.Node.Child(NSX14, "olap")}
+// OLAP returns the first x14:olap child, zero if there is none.
+func (v X14SlicerCacheData) OLAP() X14OLAPSlicerCache {
+	return X14OLAPSlicerCache{v.Node.Child(NSX14, "olap")}
 }
 
-// EnsureOlap returns the first x14:olap child, inserting one if there is none.
-func (v X14SlicerCacheData) EnsureOlap() (X14OlapSlicerCache, error) {
+// EnsureOLAP returns the first x14:olap child, inserting one if there is none.
+func (v X14SlicerCacheData) EnsureOLAP() (X14OLAPSlicerCache, error) {
 	n, err := schema.Ensure(v.Node, &tX14SlicerCacheData, 0)
-	return X14OlapSlicerCache{n}, err
+	return X14OLAPSlicerCache{n}, err
 }
 
 // Tabular returns the first x14:tabular child, zero if there is none.
@@ -172,13 +172,13 @@ var tX14SlicerCachePivotTable = schema.Type{Name: markup.Name{Space: NSX14, Loca
 // (a Microsoft extension, microsoft/MS-XLSX/04-spreadsheetml-2009-9-main.xsd).
 type X14SlicerCachePivotTable struct{ Node markup.Node }
 
-// TabId returns the tabId attribute. Text outside the schema's type reads as absent.
-func (v X14SlicerCachePivotTable) TabId() (uint64, bool) {
+// TabID returns the tabId attribute. Text outside the schema's type reads as absent.
+func (v X14SlicerCachePivotTable) TabID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "tabId", schema.Uint)
 }
 
-// SetTabId sets the tabId attribute.
-func (v X14SlicerCachePivotTable) SetTabId(x uint64) error {
+// SetTabID sets the tabId attribute.
+func (v X14SlicerCachePivotTable) SetTabID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "tabId", strconv.FormatUint(x, 10))
 }
 
@@ -192,7 +192,7 @@ func (v X14SlicerCachePivotTable) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-var tX14OlapSlicerCacheItem = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCacheItem"}, View: "X14OlapSlicerCacheItem",
+var tX14OLAPSlicerCacheItem = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCacheItem"}, View: "X14OLAPSlicerCacheItem",
 	Attributes: []schema.Attribute{
 		{Local: "n", Type: "x:ST_Xstring", Required: true},
 		{Local: "c", Type: "x:ST_Xstring"},
@@ -203,32 +203,32 @@ var tX14OlapSlicerCacheItem = schema.Type{Name: markup.Name{Space: NSX14, Local:
 	},
 }
 
-// X14OlapSlicerCacheItem is a view of an element of the schema's x14:CT_OlapSlicerCacheItem, the type of x14:i
+// X14OLAPSlicerCacheItem is a view of an element of the schema's x14:CT_OlapSlicerCacheItem, the type of x14:i
 // (a Microsoft extension, microsoft/MS-XLSX/04-spreadsheetml-2009-9-main.xsd).
-type X14OlapSlicerCacheItem struct{ Node markup.Node }
+type X14OLAPSlicerCacheItem struct{ Node markup.Node }
 
 // N returns the n attribute.
-func (v X14OlapSlicerCacheItem) N() (string, bool) {
+func (v X14OLAPSlicerCacheItem) N() (string, bool) {
 	return v.Node.Attr("", "n")
 }
 
 // SetN sets the n attribute.
-func (v X14OlapSlicerCacheItem) SetN(x string) error {
+func (v X14OLAPSlicerCacheItem) SetN(x string) error {
 	return schema.SetAttr(v.Node, "", "n", x)
 }
 
 // C returns the c attribute.
-func (v X14OlapSlicerCacheItem) C() (string, bool) {
+func (v X14OLAPSlicerCacheItem) C() (string, bool) {
 	return v.Node.Attr("", "c")
 }
 
 // SetC sets the c attribute.
-func (v X14OlapSlicerCacheItem) SetC(x string) error {
+func (v X14OLAPSlicerCacheItem) SetC(x string) error {
 	return schema.SetAttr(v.Node, "", "c", x)
 }
 
 // Nd returns the nd attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
-func (v X14OlapSlicerCacheItem) Nd() (bool, bool) {
+func (v X14OLAPSlicerCacheItem) Nd() (bool, bool) {
 	if _, ok := v.Node.Attr("", "nd"); !ok {
 		return false, false
 	}
@@ -236,53 +236,53 @@ func (v X14OlapSlicerCacheItem) Nd() (bool, bool) {
 }
 
 // SetNd sets the nd attribute.
-func (v X14OlapSlicerCacheItem) SetNd(x bool) error {
+func (v X14OLAPSlicerCacheItem) SetNd(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "nd", x)
 }
 
 // P returns the first x14:p child, zero if there is none.
-func (v X14OlapSlicerCacheItem) P() X14OlapSlicerCacheItemParent {
-	return X14OlapSlicerCacheItemParent{v.Node.Child(NSX14, "p")}
+func (v X14OLAPSlicerCacheItem) P() X14OLAPSlicerCacheItemParent {
+	return X14OLAPSlicerCacheItemParent{v.Node.Child(NSX14, "p")}
 }
 
 // EnsureP returns the first x14:p child, inserting one if there is none.
-func (v X14OlapSlicerCacheItem) EnsureP() (X14OlapSlicerCacheItemParent, error) {
-	n, err := schema.Ensure(v.Node, &tX14OlapSlicerCacheItem, 0)
-	return X14OlapSlicerCacheItemParent{n}, err
+func (v X14OLAPSlicerCacheItem) EnsureP() (X14OLAPSlicerCacheItemParent, error) {
+	n, err := schema.Ensure(v.Node, &tX14OLAPSlicerCacheItem, 0)
+	return X14OLAPSlicerCacheItemParent{n}, err
 }
 
 // AddP inserts a new x14:p child after those there are.
-func (v X14OlapSlicerCacheItem) AddP() (X14OlapSlicerCacheItemParent, error) {
-	n, err := schema.Insert(v.Node, &tX14OlapSlicerCacheItem, 0)
-	return X14OlapSlicerCacheItemParent{n}, err
+func (v X14OLAPSlicerCacheItem) AddP() (X14OLAPSlicerCacheItemParent, error) {
+	n, err := schema.Insert(v.Node, &tX14OLAPSlicerCacheItem, 0)
+	return X14OLAPSlicerCacheItemParent{n}, err
 }
 
 // EachP iterates over the x14:p children.
-func (v X14OlapSlicerCacheItem) EachP() iter.Seq[X14OlapSlicerCacheItemParent] {
-	return schema.Views[X14OlapSlicerCacheItemParent](v.Node, NSX14, "p")
+func (v X14OLAPSlicerCacheItem) EachP() iter.Seq[X14OLAPSlicerCacheItemParent] {
+	return schema.Views[X14OLAPSlicerCacheItemParent](v.Node, NSX14, "p")
 }
 
-var tX14OlapSlicerCacheItemParent = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCacheItemParent"}, View: "X14OlapSlicerCacheItemParent",
+var tX14OLAPSlicerCacheItemParent = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCacheItemParent"}, View: "X14OLAPSlicerCacheItemParent",
 	Attributes: []schema.Attribute{
 		{Local: "n", Type: "x:ST_Xstring", Required: true},
 	},
 }
 
-// X14OlapSlicerCacheItemParent is a view of an element of the schema's x14:CT_OlapSlicerCacheItemParent, the type of x14:p
+// X14OLAPSlicerCacheItemParent is a view of an element of the schema's x14:CT_OlapSlicerCacheItemParent, the type of x14:p
 // (a Microsoft extension, microsoft/MS-XLSX/04-spreadsheetml-2009-9-main.xsd).
-type X14OlapSlicerCacheItemParent struct{ Node markup.Node }
+type X14OLAPSlicerCacheItemParent struct{ Node markup.Node }
 
 // N returns the n attribute.
-func (v X14OlapSlicerCacheItemParent) N() (string, bool) {
+func (v X14OLAPSlicerCacheItemParent) N() (string, bool) {
 	return v.Node.Attr("", "n")
 }
 
 // SetN sets the n attribute.
-func (v X14OlapSlicerCacheItemParent) SetN(x string) error {
+func (v X14OLAPSlicerCacheItemParent) SetN(x string) error {
 	return schema.SetAttr(v.Node, "", "n", x)
 }
 
-var tX14OlapSlicerCacheRange = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCacheRange"}, View: "X14OlapSlicerCacheRange",
+var tX14OLAPSlicerCacheRange = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCacheRange"}, View: "X14OLAPSlicerCacheRange",
 	Attributes: []schema.Attribute{
 		{Local: "startItem", Type: "xsd:unsignedInt", Required: true},
 	},
@@ -291,75 +291,75 @@ var tX14OlapSlicerCacheRange = schema.Type{Name: markup.Name{Space: NSX14, Local
 	},
 }
 
-// X14OlapSlicerCacheRange is a view of an element of the schema's x14:CT_OlapSlicerCacheRange, the type of x14:range
+// X14OLAPSlicerCacheRange is a view of an element of the schema's x14:CT_OlapSlicerCacheRange, the type of x14:range
 // (a Microsoft extension, microsoft/MS-XLSX/04-spreadsheetml-2009-9-main.xsd).
-type X14OlapSlicerCacheRange struct{ Node markup.Node }
+type X14OLAPSlicerCacheRange struct{ Node markup.Node }
 
 // StartItem returns the startItem attribute. Text outside the schema's type reads as absent.
-func (v X14OlapSlicerCacheRange) StartItem() (uint64, bool) {
+func (v X14OLAPSlicerCacheRange) StartItem() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "startItem", schema.Uint)
 }
 
 // SetStartItem sets the startItem attribute.
-func (v X14OlapSlicerCacheRange) SetStartItem(x uint64) error {
+func (v X14OLAPSlicerCacheRange) SetStartItem(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "startItem", strconv.FormatUint(x, 10))
 }
 
 // I returns the first x14:i child, zero if there is none.
-func (v X14OlapSlicerCacheRange) I() X14OlapSlicerCacheItem {
-	return X14OlapSlicerCacheItem{v.Node.Child(NSX14, "i")}
+func (v X14OLAPSlicerCacheRange) I() X14OLAPSlicerCacheItem {
+	return X14OLAPSlicerCacheItem{v.Node.Child(NSX14, "i")}
 }
 
 // EnsureI returns the first x14:i child, inserting one if there is none.
-func (v X14OlapSlicerCacheRange) EnsureI() (X14OlapSlicerCacheItem, error) {
-	n, err := schema.Ensure(v.Node, &tX14OlapSlicerCacheRange, 0)
-	return X14OlapSlicerCacheItem{n}, err
+func (v X14OLAPSlicerCacheRange) EnsureI() (X14OLAPSlicerCacheItem, error) {
+	n, err := schema.Ensure(v.Node, &tX14OLAPSlicerCacheRange, 0)
+	return X14OLAPSlicerCacheItem{n}, err
 }
 
 // AddI inserts a new x14:i child after those there are.
-func (v X14OlapSlicerCacheRange) AddI() (X14OlapSlicerCacheItem, error) {
-	n, err := schema.Insert(v.Node, &tX14OlapSlicerCacheRange, 0)
-	return X14OlapSlicerCacheItem{n}, err
+func (v X14OLAPSlicerCacheRange) AddI() (X14OLAPSlicerCacheItem, error) {
+	n, err := schema.Insert(v.Node, &tX14OLAPSlicerCacheRange, 0)
+	return X14OLAPSlicerCacheItem{n}, err
 }
 
 // EachI iterates over the x14:i children.
-func (v X14OlapSlicerCacheRange) EachI() iter.Seq[X14OlapSlicerCacheItem] {
-	return schema.Views[X14OlapSlicerCacheItem](v.Node, NSX14, "i")
+func (v X14OLAPSlicerCacheRange) EachI() iter.Seq[X14OLAPSlicerCacheItem] {
+	return schema.Views[X14OLAPSlicerCacheItem](v.Node, NSX14, "i")
 }
 
-var tX14OlapSlicerCacheRanges = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCacheRanges"}, View: "X14OlapSlicerCacheRanges",
+var tX14OLAPSlicerCacheRanges = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCacheRanges"}, View: "X14OLAPSlicerCacheRanges",
 	Children: []schema.Element{
 		{Space: NSX14, Local: "range", TypeSpace: NSX14, TypeName: "CT_OlapSlicerCacheRange", Many: true},
 	},
 }
 
-// X14OlapSlicerCacheRanges is a view of an element of the schema's x14:CT_OlapSlicerCacheRanges, the type of x14:ranges
+// X14OLAPSlicerCacheRanges is a view of an element of the schema's x14:CT_OlapSlicerCacheRanges, the type of x14:ranges
 // (a Microsoft extension, microsoft/MS-XLSX/04-spreadsheetml-2009-9-main.xsd).
-type X14OlapSlicerCacheRanges struct{ Node markup.Node }
+type X14OLAPSlicerCacheRanges struct{ Node markup.Node }
 
 // Range returns the first x14:range child, zero if there is none.
-func (v X14OlapSlicerCacheRanges) Range() X14OlapSlicerCacheRange {
-	return X14OlapSlicerCacheRange{v.Node.Child(NSX14, "range")}
+func (v X14OLAPSlicerCacheRanges) Range() X14OLAPSlicerCacheRange {
+	return X14OLAPSlicerCacheRange{v.Node.Child(NSX14, "range")}
 }
 
 // EnsureRange returns the first x14:range child, inserting one if there is none.
-func (v X14OlapSlicerCacheRanges) EnsureRange() (X14OlapSlicerCacheRange, error) {
-	n, err := schema.Ensure(v.Node, &tX14OlapSlicerCacheRanges, 0)
-	return X14OlapSlicerCacheRange{n}, err
+func (v X14OLAPSlicerCacheRanges) EnsureRange() (X14OLAPSlicerCacheRange, error) {
+	n, err := schema.Ensure(v.Node, &tX14OLAPSlicerCacheRanges, 0)
+	return X14OLAPSlicerCacheRange{n}, err
 }
 
 // AddRange inserts a new x14:range child after those there are.
-func (v X14OlapSlicerCacheRanges) AddRange() (X14OlapSlicerCacheRange, error) {
-	n, err := schema.Insert(v.Node, &tX14OlapSlicerCacheRanges, 0)
-	return X14OlapSlicerCacheRange{n}, err
+func (v X14OLAPSlicerCacheRanges) AddRange() (X14OLAPSlicerCacheRange, error) {
+	n, err := schema.Insert(v.Node, &tX14OLAPSlicerCacheRanges, 0)
+	return X14OLAPSlicerCacheRange{n}, err
 }
 
 // EachRange iterates over the x14:range children.
-func (v X14OlapSlicerCacheRanges) EachRange() iter.Seq[X14OlapSlicerCacheRange] {
-	return schema.Views[X14OlapSlicerCacheRange](v.Node, NSX14, "range")
+func (v X14OLAPSlicerCacheRanges) EachRange() iter.Seq[X14OLAPSlicerCacheRange] {
+	return schema.Views[X14OLAPSlicerCacheRange](v.Node, NSX14, "range")
 }
 
-var tX14OlapSlicerCacheLevelData = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCacheLevelData"}, View: "X14OlapSlicerCacheLevelData",
+var tX14OLAPSlicerCacheLevelData = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCacheLevelData"}, View: "X14OLAPSlicerCacheLevelData",
 	Attributes: []schema.Attribute{
 		{Local: "uniqueName", Type: "x:ST_Xstring", Required: true},
 		{Local: "sourceCaption", Type: "x:ST_Xstring"},
@@ -372,55 +372,55 @@ var tX14OlapSlicerCacheLevelData = schema.Type{Name: markup.Name{Space: NSX14, L
 	},
 }
 
-// X14OlapSlicerCacheLevelData is a view of an element of the schema's x14:CT_OlapSlicerCacheLevelData, the type of x14:level
+// X14OLAPSlicerCacheLevelData is a view of an element of the schema's x14:CT_OlapSlicerCacheLevelData, the type of x14:level
 // (a Microsoft extension, microsoft/MS-XLSX/04-spreadsheetml-2009-9-main.xsd).
-type X14OlapSlicerCacheLevelData struct{ Node markup.Node }
+type X14OLAPSlicerCacheLevelData struct{ Node markup.Node }
 
 // UniqueName returns the uniqueName attribute.
-func (v X14OlapSlicerCacheLevelData) UniqueName() (string, bool) {
+func (v X14OLAPSlicerCacheLevelData) UniqueName() (string, bool) {
 	return v.Node.Attr("", "uniqueName")
 }
 
 // SetUniqueName sets the uniqueName attribute.
-func (v X14OlapSlicerCacheLevelData) SetUniqueName(x string) error {
+func (v X14OLAPSlicerCacheLevelData) SetUniqueName(x string) error {
 	return schema.SetAttr(v.Node, "", "uniqueName", x)
 }
 
 // SourceCaption returns the sourceCaption attribute.
-func (v X14OlapSlicerCacheLevelData) SourceCaption() (string, bool) {
+func (v X14OLAPSlicerCacheLevelData) SourceCaption() (string, bool) {
 	return v.Node.Attr("", "sourceCaption")
 }
 
 // SetSourceCaption sets the sourceCaption attribute.
-func (v X14OlapSlicerCacheLevelData) SetSourceCaption(x string) error {
+func (v X14OLAPSlicerCacheLevelData) SetSourceCaption(x string) error {
 	return schema.SetAttr(v.Node, "", "sourceCaption", x)
 }
 
 // Count returns the count attribute. Text outside the schema's type reads as absent.
-func (v X14OlapSlicerCacheLevelData) Count() (uint64, bool) {
+func (v X14OLAPSlicerCacheLevelData) Count() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
-func (v X14OlapSlicerCacheLevelData) SetCount(x uint64) error {
+func (v X14OLAPSlicerCacheLevelData) SetCount(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
 // SortOrder returns the sortOrder attribute, or "natural" and false when it is absent. Text outside the schema's type reads as absent.
-func (v X14OlapSlicerCacheLevelData) SortOrder() (X14OlapSlicerCacheSortOrder, bool) {
+func (v X14OLAPSlicerCacheLevelData) SortOrder() (X14OLAPSlicerCacheSortOrder, bool) {
 	if _, ok := v.Node.Attr("", "sortOrder"); !ok {
-		return X14OlapSlicerCacheSortOrder("natural"), false
+		return X14OLAPSlicerCacheSortOrder("natural"), false
 	}
-	return schema.Restrict(rX14OlapSlicerCacheSortOrder, v.Node, "", "sortOrder", schema.Enum[X14OlapSlicerCacheSortOrder])
+	return schema.Restrict(rX14OLAPSlicerCacheSortOrder, v.Node, "", "sortOrder", schema.Enum[X14OLAPSlicerCacheSortOrder])
 }
 
 // SetSortOrder sets the sortOrder attribute.
-func (v X14OlapSlicerCacheLevelData) SetSortOrder(x X14OlapSlicerCacheSortOrder) error {
-	return rX14OlapSlicerCacheSortOrder.Set(v.Node, "", "sortOrder", string(x))
+func (v X14OLAPSlicerCacheLevelData) SetSortOrder(x X14OLAPSlicerCacheSortOrder) error {
+	return rX14OLAPSlicerCacheSortOrder.Set(v.Node, "", "sortOrder", string(x))
 }
 
 // CrossFilter returns the crossFilter attribute, or "showItemsWithDataAtTop" and false when it is absent. Text outside the schema's type reads as absent.
-func (v X14OlapSlicerCacheLevelData) CrossFilter() (X14SlicerCacheCrossFilter, bool) {
+func (v X14OLAPSlicerCacheLevelData) CrossFilter() (X14SlicerCacheCrossFilter, bool) {
 	if _, ok := v.Node.Attr("", "crossFilter"); !ok {
 		return X14SlicerCacheCrossFilter("showItemsWithDataAtTop"), false
 	}
@@ -428,22 +428,22 @@ func (v X14OlapSlicerCacheLevelData) CrossFilter() (X14SlicerCacheCrossFilter, b
 }
 
 // SetCrossFilter sets the crossFilter attribute.
-func (v X14OlapSlicerCacheLevelData) SetCrossFilter(x X14SlicerCacheCrossFilter) error {
+func (v X14OLAPSlicerCacheLevelData) SetCrossFilter(x X14SlicerCacheCrossFilter) error {
 	return rX14SlicerCacheCrossFilter.Set(v.Node, "", "crossFilter", string(x))
 }
 
 // Ranges returns the first x14:ranges child, zero if there is none.
-func (v X14OlapSlicerCacheLevelData) Ranges() X14OlapSlicerCacheRanges {
-	return X14OlapSlicerCacheRanges{v.Node.Child(NSX14, "ranges")}
+func (v X14OLAPSlicerCacheLevelData) Ranges() X14OLAPSlicerCacheRanges {
+	return X14OLAPSlicerCacheRanges{v.Node.Child(NSX14, "ranges")}
 }
 
 // EnsureRanges returns the first x14:ranges child, inserting one if there is none.
-func (v X14OlapSlicerCacheLevelData) EnsureRanges() (X14OlapSlicerCacheRanges, error) {
-	n, err := schema.Ensure(v.Node, &tX14OlapSlicerCacheLevelData, 0)
-	return X14OlapSlicerCacheRanges{n}, err
+func (v X14OLAPSlicerCacheLevelData) EnsureRanges() (X14OLAPSlicerCacheRanges, error) {
+	n, err := schema.Ensure(v.Node, &tX14OLAPSlicerCacheLevelData, 0)
+	return X14OLAPSlicerCacheRanges{n}, err
 }
 
-var tX14OlapSlicerCacheLevelsData = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCacheLevelsData"}, View: "X14OlapSlicerCacheLevelsData",
+var tX14OLAPSlicerCacheLevelsData = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCacheLevelsData"}, View: "X14OLAPSlicerCacheLevelsData",
 	Attributes: []schema.Attribute{
 		{Local: "count", Type: "xsd:unsignedInt"},
 	},
@@ -452,43 +452,43 @@ var tX14OlapSlicerCacheLevelsData = schema.Type{Name: markup.Name{Space: NSX14, 
 	},
 }
 
-// X14OlapSlicerCacheLevelsData is a view of an element of the schema's x14:CT_OlapSlicerCacheLevelsData, the type of x14:levels
+// X14OLAPSlicerCacheLevelsData is a view of an element of the schema's x14:CT_OlapSlicerCacheLevelsData, the type of x14:levels
 // (a Microsoft extension, microsoft/MS-XLSX/04-spreadsheetml-2009-9-main.xsd).
-type X14OlapSlicerCacheLevelsData struct{ Node markup.Node }
+type X14OLAPSlicerCacheLevelsData struct{ Node markup.Node }
 
 // Count returns the count attribute. Text outside the schema's type reads as absent.
-func (v X14OlapSlicerCacheLevelsData) Count() (uint64, bool) {
+func (v X14OLAPSlicerCacheLevelsData) Count() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
-func (v X14OlapSlicerCacheLevelsData) SetCount(x uint64) error {
+func (v X14OLAPSlicerCacheLevelsData) SetCount(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
 // Level returns the first x14:level child, zero if there is none.
-func (v X14OlapSlicerCacheLevelsData) Level() X14OlapSlicerCacheLevelData {
-	return X14OlapSlicerCacheLevelData{v.Node.Child(NSX14, "level")}
+func (v X14OLAPSlicerCacheLevelsData) Level() X14OLAPSlicerCacheLevelData {
+	return X14OLAPSlicerCacheLevelData{v.Node.Child(NSX14, "level")}
 }
 
 // EnsureLevel returns the first x14:level child, inserting one if there is none.
-func (v X14OlapSlicerCacheLevelsData) EnsureLevel() (X14OlapSlicerCacheLevelData, error) {
-	n, err := schema.Ensure(v.Node, &tX14OlapSlicerCacheLevelsData, 0)
-	return X14OlapSlicerCacheLevelData{n}, err
+func (v X14OLAPSlicerCacheLevelsData) EnsureLevel() (X14OLAPSlicerCacheLevelData, error) {
+	n, err := schema.Ensure(v.Node, &tX14OLAPSlicerCacheLevelsData, 0)
+	return X14OLAPSlicerCacheLevelData{n}, err
 }
 
 // AddLevel inserts a new x14:level child after those there are.
-func (v X14OlapSlicerCacheLevelsData) AddLevel() (X14OlapSlicerCacheLevelData, error) {
-	n, err := schema.Insert(v.Node, &tX14OlapSlicerCacheLevelsData, 0)
-	return X14OlapSlicerCacheLevelData{n}, err
+func (v X14OLAPSlicerCacheLevelsData) AddLevel() (X14OLAPSlicerCacheLevelData, error) {
+	n, err := schema.Insert(v.Node, &tX14OLAPSlicerCacheLevelsData, 0)
+	return X14OLAPSlicerCacheLevelData{n}, err
 }
 
 // EachLevel iterates over the x14:level children.
-func (v X14OlapSlicerCacheLevelsData) EachLevel() iter.Seq[X14OlapSlicerCacheLevelData] {
-	return schema.Views[X14OlapSlicerCacheLevelData](v.Node, NSX14, "level")
+func (v X14OLAPSlicerCacheLevelsData) EachLevel() iter.Seq[X14OLAPSlicerCacheLevelData] {
+	return schema.Views[X14OLAPSlicerCacheLevelData](v.Node, NSX14, "level")
 }
 
-var tX14OlapSlicerCache = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCache"}, View: "X14OlapSlicerCache",
+var tX14OLAPSlicerCache = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCache"}, View: "X14OLAPSlicerCache",
 	Attributes: []schema.Attribute{
 		{Local: "pivotCacheId", Type: "xsd:unsignedInt", Required: true},
 	},
@@ -499,54 +499,54 @@ var tX14OlapSlicerCache = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT
 	},
 }
 
-// X14OlapSlicerCache is a view of an element of the schema's x14:CT_OlapSlicerCache, the type of x14:olap
+// X14OLAPSlicerCache is a view of an element of the schema's x14:CT_OlapSlicerCache, the type of x14:olap
 // (a Microsoft extension, microsoft/MS-XLSX/04-spreadsheetml-2009-9-main.xsd).
-type X14OlapSlicerCache struct{ Node markup.Node }
+type X14OLAPSlicerCache struct{ Node markup.Node }
 
-// PivotCacheId returns the pivotCacheId attribute. Text outside the schema's type reads as absent.
-func (v X14OlapSlicerCache) PivotCacheId() (uint64, bool) {
+// PivotCacheID returns the pivotCacheId attribute. Text outside the schema's type reads as absent.
+func (v X14OLAPSlicerCache) PivotCacheID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "pivotCacheId", schema.Uint)
 }
 
-// SetPivotCacheId sets the pivotCacheId attribute.
-func (v X14OlapSlicerCache) SetPivotCacheId(x uint64) error {
+// SetPivotCacheID sets the pivotCacheId attribute.
+func (v X14OLAPSlicerCache) SetPivotCacheID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "pivotCacheId", strconv.FormatUint(x, 10))
 }
 
 // Levels returns the first x14:levels child, zero if there is none.
-func (v X14OlapSlicerCache) Levels() X14OlapSlicerCacheLevelsData {
-	return X14OlapSlicerCacheLevelsData{v.Node.Child(NSX14, "levels")}
+func (v X14OLAPSlicerCache) Levels() X14OLAPSlicerCacheLevelsData {
+	return X14OLAPSlicerCacheLevelsData{v.Node.Child(NSX14, "levels")}
 }
 
 // EnsureLevels returns the first x14:levels child, inserting one if there is none.
-func (v X14OlapSlicerCache) EnsureLevels() (X14OlapSlicerCacheLevelsData, error) {
-	n, err := schema.Ensure(v.Node, &tX14OlapSlicerCache, 0)
-	return X14OlapSlicerCacheLevelsData{n}, err
+func (v X14OLAPSlicerCache) EnsureLevels() (X14OLAPSlicerCacheLevelsData, error) {
+	n, err := schema.Ensure(v.Node, &tX14OLAPSlicerCache, 0)
+	return X14OLAPSlicerCacheLevelsData{n}, err
 }
 
 // Selections returns the first x14:selections child, zero if there is none.
-func (v X14OlapSlicerCache) Selections() X14OlapSlicerCacheSelections {
-	return X14OlapSlicerCacheSelections{v.Node.Child(NSX14, "selections")}
+func (v X14OLAPSlicerCache) Selections() X14OLAPSlicerCacheSelections {
+	return X14OLAPSlicerCacheSelections{v.Node.Child(NSX14, "selections")}
 }
 
 // EnsureSelections returns the first x14:selections child, inserting one if there is none.
-func (v X14OlapSlicerCache) EnsureSelections() (X14OlapSlicerCacheSelections, error) {
-	n, err := schema.Ensure(v.Node, &tX14OlapSlicerCache, 1)
-	return X14OlapSlicerCacheSelections{n}, err
+func (v X14OLAPSlicerCache) EnsureSelections() (X14OLAPSlicerCacheSelections, error) {
+	n, err := schema.Ensure(v.Node, &tX14OLAPSlicerCache, 1)
+	return X14OLAPSlicerCacheSelections{n}, err
 }
 
 // ExtLst returns the first x14:extLst child, zero if there is none.
-func (v X14OlapSlicerCache) ExtLst() sml.ExtensionList {
+func (v X14OLAPSlicerCache) ExtLst() sml.ExtensionList {
 	return sml.ExtensionList{Node: v.Node.Child(NSX14, "extLst")}
 }
 
 // EnsureExtLst returns the first x14:extLst child, inserting one if there is none.
-func (v X14OlapSlicerCache) EnsureExtLst() (sml.ExtensionList, error) {
-	n, err := schema.Ensure(v.Node, &tX14OlapSlicerCache, 2)
+func (v X14OLAPSlicerCache) EnsureExtLst() (sml.ExtensionList, error) {
+	n, err := schema.Ensure(v.Node, &tX14OLAPSlicerCache, 2)
 	return sml.ExtensionList{Node: n}, err
 }
 
-var tX14OlapSlicerCacheSelections = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCacheSelections"}, View: "X14OlapSlicerCacheSelections",
+var tX14OLAPSlicerCacheSelections = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCacheSelections"}, View: "X14OLAPSlicerCacheSelections",
 	Attributes: []schema.Attribute{
 		{Local: "count", Type: "xsd:unsignedInt"},
 	},
@@ -555,43 +555,43 @@ var tX14OlapSlicerCacheSelections = schema.Type{Name: markup.Name{Space: NSX14, 
 	},
 }
 
-// X14OlapSlicerCacheSelections is a view of an element of the schema's x14:CT_OlapSlicerCacheSelections, the type of x14:selections
+// X14OLAPSlicerCacheSelections is a view of an element of the schema's x14:CT_OlapSlicerCacheSelections, the type of x14:selections
 // (a Microsoft extension, microsoft/MS-XLSX/04-spreadsheetml-2009-9-main.xsd).
-type X14OlapSlicerCacheSelections struct{ Node markup.Node }
+type X14OLAPSlicerCacheSelections struct{ Node markup.Node }
 
 // Count returns the count attribute. Text outside the schema's type reads as absent.
-func (v X14OlapSlicerCacheSelections) Count() (uint64, bool) {
+func (v X14OLAPSlicerCacheSelections) Count() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
-func (v X14OlapSlicerCacheSelections) SetCount(x uint64) error {
+func (v X14OLAPSlicerCacheSelections) SetCount(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
 // Selection returns the first x14:selection child, zero if there is none.
-func (v X14OlapSlicerCacheSelections) Selection() X14OlapSlicerCacheSelection {
-	return X14OlapSlicerCacheSelection{v.Node.Child(NSX14, "selection")}
+func (v X14OLAPSlicerCacheSelections) Selection() X14OLAPSlicerCacheSelection {
+	return X14OLAPSlicerCacheSelection{v.Node.Child(NSX14, "selection")}
 }
 
 // EnsureSelection returns the first x14:selection child, inserting one if there is none.
-func (v X14OlapSlicerCacheSelections) EnsureSelection() (X14OlapSlicerCacheSelection, error) {
-	n, err := schema.Ensure(v.Node, &tX14OlapSlicerCacheSelections, 0)
-	return X14OlapSlicerCacheSelection{n}, err
+func (v X14OLAPSlicerCacheSelections) EnsureSelection() (X14OLAPSlicerCacheSelection, error) {
+	n, err := schema.Ensure(v.Node, &tX14OLAPSlicerCacheSelections, 0)
+	return X14OLAPSlicerCacheSelection{n}, err
 }
 
 // AddSelection inserts a new x14:selection child after those there are.
-func (v X14OlapSlicerCacheSelections) AddSelection() (X14OlapSlicerCacheSelection, error) {
-	n, err := schema.Insert(v.Node, &tX14OlapSlicerCacheSelections, 0)
-	return X14OlapSlicerCacheSelection{n}, err
+func (v X14OLAPSlicerCacheSelections) AddSelection() (X14OLAPSlicerCacheSelection, error) {
+	n, err := schema.Insert(v.Node, &tX14OLAPSlicerCacheSelections, 0)
+	return X14OLAPSlicerCacheSelection{n}, err
 }
 
 // EachSelection iterates over the x14:selection children.
-func (v X14OlapSlicerCacheSelections) EachSelection() iter.Seq[X14OlapSlicerCacheSelection] {
-	return schema.Views[X14OlapSlicerCacheSelection](v.Node, NSX14, "selection")
+func (v X14OLAPSlicerCacheSelections) EachSelection() iter.Seq[X14OLAPSlicerCacheSelection] {
+	return schema.Views[X14OLAPSlicerCacheSelection](v.Node, NSX14, "selection")
 }
 
-var tX14OlapSlicerCacheSelection = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCacheSelection"}, View: "X14OlapSlicerCacheSelection",
+var tX14OLAPSlicerCacheSelection = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OlapSlicerCacheSelection"}, View: "X14OLAPSlicerCacheSelection",
 	Attributes: []schema.Attribute{
 		{Local: "n", Type: "x:ST_Xstring", Required: true},
 	},
@@ -600,40 +600,40 @@ var tX14OlapSlicerCacheSelection = schema.Type{Name: markup.Name{Space: NSX14, L
 	},
 }
 
-// X14OlapSlicerCacheSelection is a view of an element of the schema's x14:CT_OlapSlicerCacheSelection, the type of x14:selection
+// X14OLAPSlicerCacheSelection is a view of an element of the schema's x14:CT_OlapSlicerCacheSelection, the type of x14:selection
 // (a Microsoft extension, microsoft/MS-XLSX/04-spreadsheetml-2009-9-main.xsd).
-type X14OlapSlicerCacheSelection struct{ Node markup.Node }
+type X14OLAPSlicerCacheSelection struct{ Node markup.Node }
 
 // N returns the n attribute.
-func (v X14OlapSlicerCacheSelection) N() (string, bool) {
+func (v X14OLAPSlicerCacheSelection) N() (string, bool) {
 	return v.Node.Attr("", "n")
 }
 
 // SetN sets the n attribute.
-func (v X14OlapSlicerCacheSelection) SetN(x string) error {
+func (v X14OLAPSlicerCacheSelection) SetN(x string) error {
 	return schema.SetAttr(v.Node, "", "n", x)
 }
 
 // P returns the first x14:p child, zero if there is none.
-func (v X14OlapSlicerCacheSelection) P() X14OlapSlicerCacheItemParent {
-	return X14OlapSlicerCacheItemParent{v.Node.Child(NSX14, "p")}
+func (v X14OLAPSlicerCacheSelection) P() X14OLAPSlicerCacheItemParent {
+	return X14OLAPSlicerCacheItemParent{v.Node.Child(NSX14, "p")}
 }
 
 // EnsureP returns the first x14:p child, inserting one if there is none.
-func (v X14OlapSlicerCacheSelection) EnsureP() (X14OlapSlicerCacheItemParent, error) {
-	n, err := schema.Ensure(v.Node, &tX14OlapSlicerCacheSelection, 0)
-	return X14OlapSlicerCacheItemParent{n}, err
+func (v X14OLAPSlicerCacheSelection) EnsureP() (X14OLAPSlicerCacheItemParent, error) {
+	n, err := schema.Ensure(v.Node, &tX14OLAPSlicerCacheSelection, 0)
+	return X14OLAPSlicerCacheItemParent{n}, err
 }
 
 // AddP inserts a new x14:p child after those there are.
-func (v X14OlapSlicerCacheSelection) AddP() (X14OlapSlicerCacheItemParent, error) {
-	n, err := schema.Insert(v.Node, &tX14OlapSlicerCacheSelection, 0)
-	return X14OlapSlicerCacheItemParent{n}, err
+func (v X14OLAPSlicerCacheSelection) AddP() (X14OLAPSlicerCacheItemParent, error) {
+	n, err := schema.Insert(v.Node, &tX14OLAPSlicerCacheSelection, 0)
+	return X14OLAPSlicerCacheItemParent{n}, err
 }
 
 // EachP iterates over the x14:p children.
-func (v X14OlapSlicerCacheSelection) EachP() iter.Seq[X14OlapSlicerCacheItemParent] {
-	return schema.Views[X14OlapSlicerCacheItemParent](v.Node, NSX14, "p")
+func (v X14OLAPSlicerCacheSelection) EachP() iter.Seq[X14OLAPSlicerCacheItemParent] {
+	return schema.Views[X14OLAPSlicerCacheItemParent](v.Node, NSX14, "p")
 }
 
 var tX14TabularSlicerCache = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_TabularSlicerCache"}, View: "X14TabularSlicerCache",
@@ -654,13 +654,13 @@ var tX14TabularSlicerCache = schema.Type{Name: markup.Name{Space: NSX14, Local: 
 // (a Microsoft extension, microsoft/MS-XLSX/04-spreadsheetml-2009-9-main.xsd).
 type X14TabularSlicerCache struct{ Node markup.Node }
 
-// PivotCacheId returns the pivotCacheId attribute. Text outside the schema's type reads as absent.
-func (v X14TabularSlicerCache) PivotCacheId() (uint64, bool) {
+// PivotCacheID returns the pivotCacheId attribute. Text outside the schema's type reads as absent.
+func (v X14TabularSlicerCache) PivotCacheID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "pivotCacheId", schema.Uint)
 }
 
-// SetPivotCacheId sets the pivotCacheId attribute.
-func (v X14TabularSlicerCache) SetPivotCacheId(x uint64) error {
+// SetPivotCacheID sets the pivotCacheId attribute.
+func (v X14TabularSlicerCache) SetPivotCacheID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "pivotCacheId", strconv.FormatUint(x, 10))
 }
 
@@ -1090,17 +1090,17 @@ func (v X14DataValidation) SetErrorStyle(x sml.DataValidationErrorStyle) error {
 	return rXDataValidationErrorStyle.Set(v.Node, "", "errorStyle", string(x))
 }
 
-// ImeMode returns the imeMode attribute, or "noControl" and false when it is absent. Text outside the schema's type reads as absent.
-func (v X14DataValidation) ImeMode() (sml.DataValidationImeMode, bool) {
+// IMEMode returns the imeMode attribute, or "noControl" and false when it is absent. Text outside the schema's type reads as absent.
+func (v X14DataValidation) IMEMode() (sml.DataValidationIMEMode, bool) {
 	if _, ok := v.Node.Attr("", "imeMode"); !ok {
-		return sml.DataValidationImeMode("noControl"), false
+		return sml.DataValidationIMEMode("noControl"), false
 	}
-	return schema.Restrict(rXDataValidationImeMode, v.Node, "", "imeMode", schema.Enum[sml.DataValidationImeMode])
+	return schema.Restrict(rXDataValidationIMEMode, v.Node, "", "imeMode", schema.Enum[sml.DataValidationIMEMode])
 }
 
-// SetImeMode sets the imeMode attribute.
-func (v X14DataValidation) SetImeMode(x sml.DataValidationImeMode) error {
-	return rXDataValidationImeMode.Set(v.Node, "", "imeMode", string(x))
+// SetIMEMode sets the imeMode attribute.
+func (v X14DataValidation) SetIMEMode(x sml.DataValidationIMEMode) error {
+	return rXDataValidationIMEMode.Set(v.Node, "", "imeMode", string(x))
 }
 
 // Operator returns the operator attribute, or "between" and false when it is absent. Text outside the schema's type reads as absent.
@@ -1208,13 +1208,13 @@ func (v X14DataValidation) SetPrompt(x string) error {
 	return schema.SetAttr(v.Node, "", "prompt", x)
 }
 
-// XrUid returns the xr:uid attribute.
-func (v X14DataValidation) XrUid() (string, bool) {
+// XrUID returns the xr:uid attribute.
+func (v X14DataValidation) XrUID() (string, bool) {
 	return v.Node.Attr(NSXr, "uid")
 }
 
-// SetXrUid sets the xr:uid attribute.
-func (v X14DataValidation) SetXrUid(x string) error {
+// SetXrUID sets the xr:uid attribute.
+func (v X14DataValidation) SetXrUID(x string) error {
 	return schema.SetAttr(v.Node, NSXr, "uid", x)
 }
 
@@ -1537,13 +1537,13 @@ func (v X14SparklineGroup) SetRightToLeft(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "rightToLeft", x)
 }
 
-// Xr2Uid returns the xr2:uid attribute.
-func (v X14SparklineGroup) Xr2Uid() (string, bool) {
+// Xr2UID returns the xr2:uid attribute.
+func (v X14SparklineGroup) Xr2UID() (string, bool) {
 	return v.Node.Attr(NSXr2, "uid")
 }
 
-// SetXr2Uid sets the xr2:uid attribute.
-func (v X14SparklineGroup) SetXr2Uid(x string) error {
+// SetXr2UID sets the xr2:uid attribute.
+func (v X14SparklineGroup) SetXr2UID(x string) error {
 	return schema.SetAttr(v.Node, NSXr2, "uid", x)
 }
 
@@ -1734,16 +1734,16 @@ var tX14WorkbookPr = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_Work
 // (a Microsoft extension, microsoft/MS-XLSX/04-spreadsheetml-2009-9-main.xsd).
 type X14WorkbookPr struct{ Node markup.Node }
 
-// DefaultImageDpi returns the defaultImageDpi attribute, or "220" and false when it is absent. Text outside the schema's type reads as absent.
-func (v X14WorkbookPr) DefaultImageDpi() (uint64, bool) {
+// DefaultImageDPI returns the defaultImageDpi attribute, or "220" and false when it is absent. Text outside the schema's type reads as absent.
+func (v X14WorkbookPr) DefaultImageDPI() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "defaultImageDpi"); !ok {
 		return 220, false
 	}
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "defaultImageDpi", schema.Uint)
 }
 
-// SetDefaultImageDpi sets the defaultImageDpi attribute.
-func (v X14WorkbookPr) SetDefaultImageDpi(x uint64) error {
+// SetDefaultImageDPI sets the defaultImageDpi attribute.
+func (v X14WorkbookPr) SetDefaultImageDPI(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "defaultImageDpi", strconv.FormatUint(x, 10))
 }
 
@@ -3341,13 +3341,13 @@ func (v X14PivotCacheDefinition) SetSlicerData(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "slicerData", x)
 }
 
-// PivotCacheId returns the pivotCacheId attribute. Text outside the schema's type reads as absent.
-func (v X14PivotCacheDefinition) PivotCacheId() (uint64, bool) {
+// PivotCacheID returns the pivotCacheId attribute. Text outside the schema's type reads as absent.
+func (v X14PivotCacheDefinition) PivotCacheID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "pivotCacheId", schema.Uint)
 }
 
-// SetPivotCacheId sets the pivotCacheId attribute.
-func (v X14PivotCacheDefinition) SetPivotCacheId(x uint64) error {
+// SetPivotCacheID sets the pivotCacheId attribute.
+func (v X14PivotCacheDefinition) SetPivotCacheID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "pivotCacheId", strconv.FormatUint(x, 10))
 }
 
@@ -3414,13 +3414,13 @@ func (v X14Connection) SetCulture(x string) error {
 	return schema.SetAttr(v.Node, "", "culture", x)
 }
 
-// EmbeddedDataId returns the embeddedDataId attribute.
-func (v X14Connection) EmbeddedDataId() (string, bool) {
+// EmbeddedDataID returns the embeddedDataId attribute.
+func (v X14Connection) EmbeddedDataID() (string, bool) {
 	return v.Node.Attr("", "embeddedDataId")
 }
 
-// SetEmbeddedDataId sets the embeddedDataId attribute.
-func (v X14Connection) SetEmbeddedDataId(x string) error {
+// SetEmbeddedDataID sets the embeddedDataId attribute.
+func (v X14Connection) SetEmbeddedDataID(x string) error {
 	return schema.SetAttr(v.Node, "", "embeddedDataId", x)
 }
 
@@ -3487,13 +3487,13 @@ func (v X14CfIcon) SetIconSet(x X14IconSetType) error {
 	return rX14IconSetType.Set(v.Node, "", "iconSet", string(x))
 }
 
-// IconId returns the iconId attribute. Text outside the schema's type reads as absent.
-func (v X14CfIcon) IconId() (uint64, bool) {
+// IconID returns the iconId attribute. Text outside the schema's type reads as absent.
+func (v X14CfIcon) IconID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "iconId", schema.Uint)
 }
 
-// SetIconId sets the iconId attribute.
-func (v X14CfIcon) SetIconId(x uint64) error {
+// SetIconID sets the iconId attribute.
+func (v X14CfIcon) SetIconID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "iconId", strconv.FormatUint(x, 10))
 }
 
@@ -3841,17 +3841,17 @@ func (v X14SlicerStyleElement) SetType(x X14SlicerStyleType) error {
 	return rX14SlicerStyleType.Set(v.Node, "", "type", string(x))
 }
 
-// DxfId returns the dxfId attribute. Text outside the schema's type reads as absent.
-func (v X14SlicerStyleElement) DxfId() (uint64, bool) {
-	return schema.Restrict(rXDxfId, v.Node, "", "dxfId", schema.Uint)
+// DxfID returns the dxfId attribute. Text outside the schema's type reads as absent.
+func (v X14SlicerStyleElement) DxfID() (uint64, bool) {
+	return schema.Restrict(rXDxfID, v.Node, "", "dxfId", schema.Uint)
 }
 
-// SetDxfId sets the dxfId attribute.
-func (v X14SlicerStyleElement) SetDxfId(x uint64) error {
-	return rXDxfId.Set(v.Node, "", "dxfId", strconv.FormatUint(x, 10))
+// SetDxfID sets the dxfId attribute.
+func (v X14SlicerStyleElement) SetDxfID(x uint64) error {
+	return rXDxfID.Set(v.Node, "", "dxfId", strconv.FormatUint(x, 10))
 }
 
-var tX14OleItem = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OleItem"}, View: "X14OleItem",
+var tX14OLEItem = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OleItem"}, View: "X14OLEItem",
 	Attributes: []schema.Attribute{
 		{Local: "name", Type: "x:ST_Xstring", Required: true},
 		{Local: "icon", Type: "xsd:boolean", Default: "false", HasDefault: true},
@@ -3863,22 +3863,22 @@ var tX14OleItem = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_OleItem
 	},
 }
 
-// X14OleItem is a view of an element of the schema's x14:CT_OleItem, the type of x14:oleItem
+// X14OLEItem is a view of an element of the schema's x14:CT_OleItem, the type of x14:oleItem
 // (a Microsoft extension, microsoft/MS-XLSX/04-spreadsheetml-2009-9-main.xsd).
-type X14OleItem struct{ Node markup.Node }
+type X14OLEItem struct{ Node markup.Node }
 
 // Name returns the name attribute.
-func (v X14OleItem) Name() (string, bool) {
+func (v X14OLEItem) Name() (string, bool) {
 	return v.Node.Attr("", "name")
 }
 
 // SetName sets the name attribute.
-func (v X14OleItem) SetName(x string) error {
+func (v X14OLEItem) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
 // Icon returns the icon attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
-func (v X14OleItem) Icon() (bool, bool) {
+func (v X14OLEItem) Icon() (bool, bool) {
 	if _, ok := v.Node.Attr("", "icon"); !ok {
 		return false, false
 	}
@@ -3886,12 +3886,12 @@ func (v X14OleItem) Icon() (bool, bool) {
 }
 
 // SetIcon sets the icon attribute.
-func (v X14OleItem) SetIcon(x bool) error {
+func (v X14OLEItem) SetIcon(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "icon", x)
 }
 
 // Advise returns the advise attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
-func (v X14OleItem) Advise() (bool, bool) {
+func (v X14OLEItem) Advise() (bool, bool) {
 	if _, ok := v.Node.Attr("", "advise"); !ok {
 		return false, false
 	}
@@ -3899,12 +3899,12 @@ func (v X14OleItem) Advise() (bool, bool) {
 }
 
 // SetAdvise sets the advise attribute.
-func (v X14OleItem) SetAdvise(x bool) error {
+func (v X14OLEItem) SetAdvise(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "advise", x)
 }
 
 // PreferPic returns the preferPic attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
-func (v X14OleItem) PreferPic() (bool, bool) {
+func (v X14OLEItem) PreferPic() (bool, bool) {
 	if _, ok := v.Node.Attr("", "preferPic"); !ok {
 		return false, false
 	}
@@ -3912,19 +3912,19 @@ func (v X14OleItem) PreferPic() (bool, bool) {
 }
 
 // SetPreferPic sets the preferPic attribute.
-func (v X14OleItem) SetPreferPic(x bool) error {
+func (v X14OLEItem) SetPreferPic(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "preferPic", x)
 }
 
 // Values returns the first x14:values child, zero if there is none.
-func (v X14OleItem) Values() sml.DdeValues {
-	return sml.DdeValues{Node: v.Node.Child(NSX14, "values")}
+func (v X14OLEItem) Values() sml.DDEValues {
+	return sml.DDEValues{Node: v.Node.Child(NSX14, "values")}
 }
 
 // EnsureValues returns the first x14:values child, inserting one if there is none.
-func (v X14OleItem) EnsureValues() (sml.DdeValues, error) {
-	n, err := schema.Ensure(v.Node, &tX14OleItem, 0)
-	return sml.DdeValues{Node: n}, err
+func (v X14OLEItem) EnsureValues() (sml.DDEValues, error) {
+	n, err := schema.Ensure(v.Node, &tX14OLEItem, 0)
+	return sml.DDEValues{Node: n}, err
 }
 
 var tX14PivotHierarchy = schema.Type{Name: markup.Name{Space: NSX14, Local: "CT_PivotHierarchy"}, View: "X14PivotHierarchy",
@@ -4526,13 +4526,13 @@ func (v X14IconFilter) SetIconSet(x X14IconSetType) error {
 	return rX14IconSetType.Set(v.Node, "", "iconSet", string(x))
 }
 
-// IconId returns the iconId attribute. Text outside the schema's type reads as absent.
-func (v X14IconFilter) IconId() (uint64, bool) {
+// IconID returns the iconId attribute. Text outside the schema's type reads as absent.
+func (v X14IconFilter) IconID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "iconId", schema.Uint)
 }
 
-// SetIconId sets the iconId attribute.
-func (v X14IconFilter) SetIconId(x uint64) error {
+// SetIconID sets the iconId attribute.
+func (v X14IconFilter) SetIconID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "iconId", strconv.FormatUint(x, 10))
 }
 
@@ -4700,14 +4700,14 @@ func (v X14SortCondition) SetCustomList(x string) error {
 	return schema.SetAttr(v.Node, "", "customList", x)
 }
 
-// DxfId returns the dxfId attribute. Text outside the schema's type reads as absent.
-func (v X14SortCondition) DxfId() (uint64, bool) {
-	return schema.Restrict(rXDxfId, v.Node, "", "dxfId", schema.Uint)
+// DxfID returns the dxfId attribute. Text outside the schema's type reads as absent.
+func (v X14SortCondition) DxfID() (uint64, bool) {
+	return schema.Restrict(rXDxfID, v.Node, "", "dxfId", schema.Uint)
 }
 
-// SetDxfId sets the dxfId attribute.
-func (v X14SortCondition) SetDxfId(x uint64) error {
-	return rXDxfId.Set(v.Node, "", "dxfId", strconv.FormatUint(x, 10))
+// SetDxfID sets the dxfId attribute.
+func (v X14SortCondition) SetDxfID(x uint64) error {
+	return rXDxfID.Set(v.Node, "", "dxfId", strconv.FormatUint(x, 10))
 }
 
 // IconSet returns the iconSet attribute, or "3Arrows" and false when it is absent. Text outside the schema's type reads as absent.
@@ -4723,13 +4723,13 @@ func (v X14SortCondition) SetIconSet(x X14IconSetType) error {
 	return rX14IconSetType.Set(v.Node, "", "iconSet", string(x))
 }
 
-// IconId returns the iconId attribute. Text outside the schema's type reads as absent.
-func (v X14SortCondition) IconId() (uint64, bool) {
+// IconID returns the iconId attribute. Text outside the schema's type reads as absent.
+func (v X14SortCondition) IconID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "iconId", schema.Uint)
 }
 
-// SetIconId sets the iconId attribute.
-func (v X14SortCondition) SetIconId(x uint64) error {
+// SetIconID sets the iconId attribute.
+func (v X14SortCondition) SetIconID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "iconId", strconv.FormatUint(x, 10))
 }
 
@@ -5364,13 +5364,13 @@ func (v X14Slicer) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// Xr10Uid returns the xr10:uid attribute.
-func (v X14Slicer) Xr10Uid() (string, bool) {
+// Xr10UID returns the xr10:uid attribute.
+func (v X14Slicer) Xr10UID() (string, bool) {
 	return v.Node.Attr(NSXr10, "uid")
 }
 
-// SetXr10Uid sets the xr10:uid attribute.
-func (v X14Slicer) SetXr10Uid(x string) error {
+// SetXr10UID sets the xr10:uid attribute.
+func (v X14Slicer) SetXr10UID(x string) error {
 	return schema.SetAttr(v.Node, NSXr10, "uid", x)
 }
 

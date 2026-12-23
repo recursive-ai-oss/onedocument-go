@@ -1177,39 +1177,39 @@ func (v MetadataStrings) EachS() iter.Seq[XStringElement] {
 	return schema.Views[XStringElement](v.Node, NS, "s")
 }
 
-var tSingleXmlCells = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SingleXmlCells"}, View: "SingleXmlCells",
+var tSingleXMLCells = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SingleXmlCells"}, View: "SingleXMLCells",
 	Children: []schema.Element{
 		{Space: NS, Local: "singleXmlCell", TypeSpace: NS, TypeName: "CT_SingleXmlCell", Many: true},
 	},
 }
 
-// SingleXmlCells is a view of an element of the schema's x:CT_SingleXmlCells, the type of x:singleXmlCells
+// SingleXMLCells is a view of an element of the schema's x:CT_SingleXmlCells, the type of x:singleXmlCells
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type SingleXmlCells struct{ Node markup.Node }
+type SingleXMLCells struct{ Node markup.Node }
 
-// SingleXmlCell returns the first x:singleXmlCell child, zero if there is none.
-func (v SingleXmlCells) SingleXmlCell() SingleXmlCell {
-	return SingleXmlCell{v.Node.Child(NS, "singleXmlCell")}
+// SingleXMLCell returns the first x:singleXmlCell child, zero if there is none.
+func (v SingleXMLCells) SingleXMLCell() SingleXMLCell {
+	return SingleXMLCell{v.Node.Child(NS, "singleXmlCell")}
 }
 
-// EnsureSingleXmlCell returns the first x:singleXmlCell child, inserting one if there is none.
-func (v SingleXmlCells) EnsureSingleXmlCell() (SingleXmlCell, error) {
-	n, err := schema.Ensure(v.Node, &tSingleXmlCells, 0)
-	return SingleXmlCell{n}, err
+// EnsureSingleXMLCell returns the first x:singleXmlCell child, inserting one if there is none.
+func (v SingleXMLCells) EnsureSingleXMLCell() (SingleXMLCell, error) {
+	n, err := schema.Ensure(v.Node, &tSingleXMLCells, 0)
+	return SingleXMLCell{n}, err
 }
 
-// AddSingleXmlCell inserts a new x:singleXmlCell child after those there are.
-func (v SingleXmlCells) AddSingleXmlCell() (SingleXmlCell, error) {
-	n, err := schema.Insert(v.Node, &tSingleXmlCells, 0)
-	return SingleXmlCell{n}, err
+// AddSingleXMLCell inserts a new x:singleXmlCell child after those there are.
+func (v SingleXMLCells) AddSingleXMLCell() (SingleXMLCell, error) {
+	n, err := schema.Insert(v.Node, &tSingleXMLCells, 0)
+	return SingleXMLCell{n}, err
 }
 
-// EachSingleXmlCell iterates over the x:singleXmlCell children.
-func (v SingleXmlCells) EachSingleXmlCell() iter.Seq[SingleXmlCell] {
-	return schema.Views[SingleXmlCell](v.Node, NS, "singleXmlCell")
+// EachSingleXMLCell iterates over the x:singleXmlCell children.
+func (v SingleXMLCells) EachSingleXMLCell() iter.Seq[SingleXMLCell] {
+	return schema.Views[SingleXMLCell](v.Node, NS, "singleXmlCell")
 }
 
-var tSingleXmlCell = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SingleXmlCell"}, View: "SingleXmlCell",
+var tSingleXMLCell = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SingleXmlCell"}, View: "SingleXMLCell",
 	Attributes: []schema.Attribute{
 		{Local: "id", Type: "xsd:unsignedInt", Required: true},
 		{Local: "r", Type: "x:ST_CellRef", Required: true},
@@ -1221,63 +1221,63 @@ var tSingleXmlCell = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SingleX
 	},
 }
 
-// SingleXmlCell is a view of an element of the schema's x:CT_SingleXmlCell, the type of x:singleXmlCell
+// SingleXMLCell is a view of an element of the schema's x:CT_SingleXmlCell, the type of x:singleXmlCell
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type SingleXmlCell struct{ Node markup.Node }
+type SingleXMLCell struct{ Node markup.Node }
 
 // ID returns the id attribute. Text outside the schema's type reads as absent.
-func (v SingleXmlCell) ID() (uint64, bool) {
+func (v SingleXMLCell) ID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
-func (v SingleXmlCell) SetID(x uint64) error {
+func (v SingleXMLCell) SetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // R returns the r attribute.
-func (v SingleXmlCell) R() (string, bool) {
+func (v SingleXMLCell) R() (string, bool) {
 	return v.Node.Attr("", "r")
 }
 
 // SetR sets the r attribute.
-func (v SingleXmlCell) SetR(x string) error {
+func (v SingleXMLCell) SetR(x string) error {
 	return schema.SetAttr(v.Node, "", "r", x)
 }
 
-// ConnectionId returns the connectionId attribute. Text outside the schema's type reads as absent.
-func (v SingleXmlCell) ConnectionId() (uint64, bool) {
+// ConnectionID returns the connectionId attribute. Text outside the schema's type reads as absent.
+func (v SingleXMLCell) ConnectionID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "connectionId", schema.Uint)
 }
 
-// SetConnectionId sets the connectionId attribute.
-func (v SingleXmlCell) SetConnectionId(x uint64) error {
+// SetConnectionID sets the connectionId attribute.
+func (v SingleXMLCell) SetConnectionID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "connectionId", strconv.FormatUint(x, 10))
 }
 
-// XmlCellPr returns the first x:xmlCellPr child, zero if there is none.
-func (v SingleXmlCell) XmlCellPr() XmlCellPr {
-	return XmlCellPr{v.Node.Child(NS, "xmlCellPr")}
+// XMLCellPr returns the first x:xmlCellPr child, zero if there is none.
+func (v SingleXMLCell) XMLCellPr() XMLCellPr {
+	return XMLCellPr{v.Node.Child(NS, "xmlCellPr")}
 }
 
-// EnsureXmlCellPr returns the first x:xmlCellPr child, inserting one if there is none.
-func (v SingleXmlCell) EnsureXmlCellPr() (XmlCellPr, error) {
-	n, err := schema.Ensure(v.Node, &tSingleXmlCell, 0)
-	return XmlCellPr{n}, err
+// EnsureXMLCellPr returns the first x:xmlCellPr child, inserting one if there is none.
+func (v SingleXMLCell) EnsureXMLCellPr() (XMLCellPr, error) {
+	n, err := schema.Ensure(v.Node, &tSingleXMLCell, 0)
+	return XMLCellPr{n}, err
 }
 
 // ExtLst returns the first x:extLst child, zero if there is none.
-func (v SingleXmlCell) ExtLst() ExtensionList {
+func (v SingleXMLCell) ExtLst() ExtensionList {
 	return ExtensionList{v.Node.Child(NS, "extLst")}
 }
 
 // EnsureExtLst returns the first x:extLst child, inserting one if there is none.
-func (v SingleXmlCell) EnsureExtLst() (ExtensionList, error) {
-	n, err := schema.Ensure(v.Node, &tSingleXmlCell, 1)
+func (v SingleXMLCell) EnsureExtLst() (ExtensionList, error) {
+	n, err := schema.Ensure(v.Node, &tSingleXMLCell, 1)
 	return ExtensionList{n}, err
 }
 
-var tXmlCellPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_XmlCellPr"}, View: "XmlCellPr",
+var tXMLCellPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_XmlCellPr"}, View: "XMLCellPr",
 	Attributes: []schema.Attribute{
 		{Local: "id", Type: "xsd:unsignedInt", Required: true},
 		{Local: "uniqueName", Type: "s:ST_Xstring"},
@@ -1288,53 +1288,53 @@ var tXmlCellPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_XmlCellPr"}
 	},
 }
 
-// XmlCellPr is a view of an element of the schema's x:CT_XmlCellPr, the type of x:xmlCellPr
+// XMLCellPr is a view of an element of the schema's x:CT_XmlCellPr, the type of x:xmlCellPr
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type XmlCellPr struct{ Node markup.Node }
+type XMLCellPr struct{ Node markup.Node }
 
 // ID returns the id attribute. Text outside the schema's type reads as absent.
-func (v XmlCellPr) ID() (uint64, bool) {
+func (v XMLCellPr) ID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
-func (v XmlCellPr) SetID(x uint64) error {
+func (v XMLCellPr) SetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // UniqueName returns the uniqueName attribute.
-func (v XmlCellPr) UniqueName() (string, bool) {
+func (v XMLCellPr) UniqueName() (string, bool) {
 	return v.Node.Attr("", "uniqueName")
 }
 
 // SetUniqueName sets the uniqueName attribute.
-func (v XmlCellPr) SetUniqueName(x string) error {
+func (v XMLCellPr) SetUniqueName(x string) error {
 	return schema.SetAttr(v.Node, "", "uniqueName", x)
 }
 
-// XmlPr returns the first x:xmlPr child, zero if there is none.
-func (v XmlCellPr) XmlPr() XmlPr {
-	return XmlPr{v.Node.Child(NS, "xmlPr")}
+// XMLPr returns the first x:xmlPr child, zero if there is none.
+func (v XMLCellPr) XMLPr() XMLPr {
+	return XMLPr{v.Node.Child(NS, "xmlPr")}
 }
 
-// EnsureXmlPr returns the first x:xmlPr child, inserting one if there is none.
-func (v XmlCellPr) EnsureXmlPr() (XmlPr, error) {
-	n, err := schema.Ensure(v.Node, &tXmlCellPr, 0)
-	return XmlPr{n}, err
+// EnsureXMLPr returns the first x:xmlPr child, inserting one if there is none.
+func (v XMLCellPr) EnsureXMLPr() (XMLPr, error) {
+	n, err := schema.Ensure(v.Node, &tXMLCellPr, 0)
+	return XMLPr{n}, err
 }
 
 // ExtLst returns the first x:extLst child, zero if there is none.
-func (v XmlCellPr) ExtLst() ExtensionList {
+func (v XMLCellPr) ExtLst() ExtensionList {
 	return ExtensionList{v.Node.Child(NS, "extLst")}
 }
 
 // EnsureExtLst returns the first x:extLst child, inserting one if there is none.
-func (v XmlCellPr) EnsureExtLst() (ExtensionList, error) {
-	n, err := schema.Ensure(v.Node, &tXmlCellPr, 1)
+func (v XMLCellPr) EnsureExtLst() (ExtensionList, error) {
+	n, err := schema.Ensure(v.Node, &tXMLCellPr, 1)
 	return ExtensionList{n}, err
 }
 
-var tXmlPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_XmlPr"}, View: "XmlPr",
+var tXMLPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_XmlPr"}, View: "XMLPr",
 	Attributes: []schema.Attribute{
 		{Local: "mapId", Type: "xsd:unsignedInt", Required: true},
 		{Local: "xpath", Type: "s:ST_Xstring", Required: true},
@@ -1345,48 +1345,48 @@ var tXmlPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_XmlPr"}, View: 
 	},
 }
 
-// XmlPr is a view of an element of the schema's x:CT_XmlPr, the type of x:xmlPr
+// XMLPr is a view of an element of the schema's x:CT_XmlPr, the type of x:xmlPr
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type XmlPr struct{ Node markup.Node }
+type XMLPr struct{ Node markup.Node }
 
-// MapId returns the mapId attribute. Text outside the schema's type reads as absent.
-func (v XmlPr) MapId() (uint64, bool) {
+// MapID returns the mapId attribute. Text outside the schema's type reads as absent.
+func (v XMLPr) MapID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "mapId", schema.Uint)
 }
 
-// SetMapId sets the mapId attribute.
-func (v XmlPr) SetMapId(x uint64) error {
+// SetMapID sets the mapId attribute.
+func (v XMLPr) SetMapID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "mapId", strconv.FormatUint(x, 10))
 }
 
 // Xpath returns the xpath attribute.
-func (v XmlPr) Xpath() (string, bool) {
+func (v XMLPr) Xpath() (string, bool) {
 	return v.Node.Attr("", "xpath")
 }
 
 // SetXpath sets the xpath attribute.
-func (v XmlPr) SetXpath(x string) error {
+func (v XMLPr) SetXpath(x string) error {
 	return schema.SetAttr(v.Node, "", "xpath", x)
 }
 
-// XmlDataType returns the xmlDataType attribute.
-func (v XmlPr) XmlDataType() (string, bool) {
+// XMLDataType returns the xmlDataType attribute.
+func (v XMLPr) XMLDataType() (string, bool) {
 	return v.Node.Attr("", "xmlDataType")
 }
 
-// SetXmlDataType sets the xmlDataType attribute.
-func (v XmlPr) SetXmlDataType(x string) error {
+// SetXMLDataType sets the xmlDataType attribute.
+func (v XMLPr) SetXMLDataType(x string) error {
 	return schema.SetAttr(v.Node, "", "xmlDataType", x)
 }
 
 // ExtLst returns the first x:extLst child, zero if there is none.
-func (v XmlPr) ExtLst() ExtensionList {
+func (v XMLPr) ExtLst() ExtensionList {
 	return ExtensionList{v.Node.Child(NS, "extLst")}
 }
 
 // EnsureExtLst returns the first x:extLst child, inserting one if there is none.
-func (v XmlPr) EnsureExtLst() (ExtensionList, error) {
-	n, err := schema.Ensure(v.Node, &tXmlPr, 0)
+func (v XMLPr) EnsureExtLst() (ExtensionList, error) {
+	n, err := schema.Ensure(v.Node, &tXMLPr, 0)
 	return ExtensionList{n}, err
 }
 
@@ -2113,13 +2113,13 @@ func (v Color) SetIndexed(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "indexed", strconv.FormatUint(x, 10))
 }
 
-// Rgb returns the rgb attribute. Text outside the schema's type reads as absent.
-func (v Color) Rgb() (string, bool) {
+// RGB returns the rgb attribute. Text outside the schema's type reads as absent.
+func (v Color) RGB() (string, bool) {
 	return schema.Restrict(rXUnsignedIntHex, v.Node, "", "rgb", markup.Node.Attr)
 }
 
-// SetRgb sets the rgb attribute.
-func (v Color) SetRgb(x string) error {
+// SetRGB sets the rgb attribute.
+func (v Color) SetRGB(x string) error {
 	return rXUnsignedIntHex.Set(v.Node, "", "rgb", x)
 }
 
@@ -2354,14 +2354,14 @@ var tNumFmt = schema.Type{Name: markup.Name{Space: NS, Local: "CT_NumFmt"}, View
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type NumFmt struct{ Node markup.Node }
 
-// NumFmtId returns the numFmtId attribute. Text outside the schema's type reads as absent.
-func (v NumFmt) NumFmtId() (uint64, bool) {
-	return schema.Restrict(rXNumFmtId, v.Node, "", "numFmtId", schema.Uint)
+// NumFmtID returns the numFmtId attribute. Text outside the schema's type reads as absent.
+func (v NumFmt) NumFmtID() (uint64, bool) {
+	return schema.Restrict(rXNumFmtID, v.Node, "", "numFmtId", schema.Uint)
 }
 
-// SetNumFmtId sets the numFmtId attribute.
-func (v NumFmt) SetNumFmtId(x uint64) error {
-	return rXNumFmtId.Set(v.Node, "", "numFmtId", strconv.FormatUint(x, 10))
+// SetNumFmtID sets the numFmtId attribute.
+func (v NumFmt) SetNumFmtID(x uint64) error {
+	return rXNumFmtID.Set(v.Node, "", "numFmtId", strconv.FormatUint(x, 10))
 }
 
 // FormatCode returns the formatCode attribute.
@@ -2491,54 +2491,54 @@ var tXf = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Xf"}, View: "Xf",
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type Xf struct{ Node markup.Node }
 
-// NumFmtId returns the numFmtId attribute. Text outside the schema's type reads as absent.
-func (v Xf) NumFmtId() (uint64, bool) {
-	return schema.Restrict(rXNumFmtId, v.Node, "", "numFmtId", schema.Uint)
+// NumFmtID returns the numFmtId attribute. Text outside the schema's type reads as absent.
+func (v Xf) NumFmtID() (uint64, bool) {
+	return schema.Restrict(rXNumFmtID, v.Node, "", "numFmtId", schema.Uint)
 }
 
-// SetNumFmtId sets the numFmtId attribute.
-func (v Xf) SetNumFmtId(x uint64) error {
-	return rXNumFmtId.Set(v.Node, "", "numFmtId", strconv.FormatUint(x, 10))
+// SetNumFmtID sets the numFmtId attribute.
+func (v Xf) SetNumFmtID(x uint64) error {
+	return rXNumFmtID.Set(v.Node, "", "numFmtId", strconv.FormatUint(x, 10))
 }
 
-// FontId returns the fontId attribute. Text outside the schema's type reads as absent.
-func (v Xf) FontId() (uint64, bool) {
-	return schema.Restrict(rXFontId, v.Node, "", "fontId", schema.Uint)
+// FontID returns the fontId attribute. Text outside the schema's type reads as absent.
+func (v Xf) FontID() (uint64, bool) {
+	return schema.Restrict(rXFontID, v.Node, "", "fontId", schema.Uint)
 }
 
-// SetFontId sets the fontId attribute.
-func (v Xf) SetFontId(x uint64) error {
-	return rXFontId.Set(v.Node, "", "fontId", strconv.FormatUint(x, 10))
+// SetFontID sets the fontId attribute.
+func (v Xf) SetFontID(x uint64) error {
+	return rXFontID.Set(v.Node, "", "fontId", strconv.FormatUint(x, 10))
 }
 
-// FillId returns the fillId attribute. Text outside the schema's type reads as absent.
-func (v Xf) FillId() (uint64, bool) {
-	return schema.Restrict(rXFillId, v.Node, "", "fillId", schema.Uint)
+// FillID returns the fillId attribute. Text outside the schema's type reads as absent.
+func (v Xf) FillID() (uint64, bool) {
+	return schema.Restrict(rXFillID, v.Node, "", "fillId", schema.Uint)
 }
 
-// SetFillId sets the fillId attribute.
-func (v Xf) SetFillId(x uint64) error {
-	return rXFillId.Set(v.Node, "", "fillId", strconv.FormatUint(x, 10))
+// SetFillID sets the fillId attribute.
+func (v Xf) SetFillID(x uint64) error {
+	return rXFillID.Set(v.Node, "", "fillId", strconv.FormatUint(x, 10))
 }
 
-// BorderId returns the borderId attribute. Text outside the schema's type reads as absent.
-func (v Xf) BorderId() (uint64, bool) {
-	return schema.Restrict(rXBorderId, v.Node, "", "borderId", schema.Uint)
+// BorderID returns the borderId attribute. Text outside the schema's type reads as absent.
+func (v Xf) BorderID() (uint64, bool) {
+	return schema.Restrict(rXBorderID, v.Node, "", "borderId", schema.Uint)
 }
 
-// SetBorderId sets the borderId attribute.
-func (v Xf) SetBorderId(x uint64) error {
-	return rXBorderId.Set(v.Node, "", "borderId", strconv.FormatUint(x, 10))
+// SetBorderID sets the borderId attribute.
+func (v Xf) SetBorderID(x uint64) error {
+	return rXBorderID.Set(v.Node, "", "borderId", strconv.FormatUint(x, 10))
 }
 
-// XfId returns the xfId attribute. Text outside the schema's type reads as absent.
-func (v Xf) XfId() (uint64, bool) {
-	return schema.Restrict(rXCellStyleXfId, v.Node, "", "xfId", schema.Uint)
+// XfID returns the xfId attribute. Text outside the schema's type reads as absent.
+func (v Xf) XfID() (uint64, bool) {
+	return schema.Restrict(rXCellStyleXfID, v.Node, "", "xfId", schema.Uint)
 }
 
-// SetXfId sets the xfId attribute.
-func (v Xf) SetXfId(x uint64) error {
-	return rXCellStyleXfId.Set(v.Node, "", "xfId", strconv.FormatUint(x, 10))
+// SetXfID sets the xfId attribute.
+func (v Xf) SetXfID(x uint64) error {
+	return rXCellStyleXfID.Set(v.Node, "", "xfId", strconv.FormatUint(x, 10))
 }
 
 // QuotePrefix returns the quotePrefix attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
@@ -2733,23 +2733,23 @@ func (v CellStyle) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// XfId returns the xfId attribute. Text outside the schema's type reads as absent.
-func (v CellStyle) XfId() (uint64, bool) {
-	return schema.Restrict(rXCellStyleXfId, v.Node, "", "xfId", schema.Uint)
+// XfID returns the xfId attribute. Text outside the schema's type reads as absent.
+func (v CellStyle) XfID() (uint64, bool) {
+	return schema.Restrict(rXCellStyleXfID, v.Node, "", "xfId", schema.Uint)
 }
 
-// SetXfId sets the xfId attribute.
-func (v CellStyle) SetXfId(x uint64) error {
-	return rXCellStyleXfId.Set(v.Node, "", "xfId", strconv.FormatUint(x, 10))
+// SetXfID sets the xfId attribute.
+func (v CellStyle) SetXfID(x uint64) error {
+	return rXCellStyleXfID.Set(v.Node, "", "xfId", strconv.FormatUint(x, 10))
 }
 
-// BuiltinId returns the builtinId attribute. Text outside the schema's type reads as absent.
-func (v CellStyle) BuiltinId() (uint64, bool) {
+// BuiltinID returns the builtinId attribute. Text outside the schema's type reads as absent.
+func (v CellStyle) BuiltinID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "builtinId", schema.Uint)
 }
 
-// SetBuiltinId sets the builtinId attribute.
-func (v CellStyle) SetBuiltinId(x uint64) error {
+// SetBuiltinID sets the builtinId attribute.
+func (v CellStyle) SetBuiltinID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "builtinId", strconv.FormatUint(x, 10))
 }
 
@@ -2975,26 +2975,26 @@ var tIndexedColors = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Indexed
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type IndexedColors struct{ Node markup.Node }
 
-// RgbColor returns the first x:rgbColor child, zero if there is none.
-func (v IndexedColors) RgbColor() RgbColor {
-	return RgbColor{v.Node.Child(NS, "rgbColor")}
+// RGBColor returns the first x:rgbColor child, zero if there is none.
+func (v IndexedColors) RGBColor() RGBColor {
+	return RGBColor{v.Node.Child(NS, "rgbColor")}
 }
 
-// EnsureRgbColor returns the first x:rgbColor child, inserting one if there is none.
-func (v IndexedColors) EnsureRgbColor() (RgbColor, error) {
+// EnsureRGBColor returns the first x:rgbColor child, inserting one if there is none.
+func (v IndexedColors) EnsureRGBColor() (RGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tIndexedColors, 0)
-	return RgbColor{n}, err
+	return RGBColor{n}, err
 }
 
-// AddRgbColor inserts a new x:rgbColor child after those there are.
-func (v IndexedColors) AddRgbColor() (RgbColor, error) {
+// AddRGBColor inserts a new x:rgbColor child after those there are.
+func (v IndexedColors) AddRGBColor() (RGBColor, error) {
 	n, err := schema.Insert(v.Node, &tIndexedColors, 0)
-	return RgbColor{n}, err
+	return RGBColor{n}, err
 }
 
-// EachRgbColor iterates over the x:rgbColor children.
-func (v IndexedColors) EachRgbColor() iter.Seq[RgbColor] {
-	return schema.Views[RgbColor](v.Node, NS, "rgbColor")
+// EachRGBColor iterates over the x:rgbColor children.
+func (v IndexedColors) EachRGBColor() iter.Seq[RGBColor] {
+	return schema.Views[RGBColor](v.Node, NS, "rgbColor")
 }
 
 var tMRUColors = schema.Type{Name: markup.Name{Space: NS, Local: "CT_MRUColors"}, View: "MRUColors",
@@ -3029,23 +3029,23 @@ func (v MRUColors) EachColor() iter.Seq[Color] {
 	return schema.Views[Color](v.Node, NS, "color")
 }
 
-var tRgbColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RgbColor"}, View: "RgbColor",
+var tRGBColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RgbColor"}, View: "RGBColor",
 	Attributes: []schema.Attribute{
 		{Local: "rgb", Type: "x:ST_UnsignedIntHex"},
 	},
 }
 
-// RgbColor is a view of an element of the schema's x:CT_RgbColor, the type of x:rgbColor
+// RGBColor is a view of an element of the schema's x:CT_RgbColor, the type of x:rgbColor
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type RgbColor struct{ Node markup.Node }
+type RGBColor struct{ Node markup.Node }
 
-// Rgb returns the rgb attribute. Text outside the schema's type reads as absent.
-func (v RgbColor) Rgb() (string, bool) {
+// RGB returns the rgb attribute. Text outside the schema's type reads as absent.
+func (v RGBColor) RGB() (string, bool) {
 	return schema.Restrict(rXUnsignedIntHex, v.Node, "", "rgb", markup.Node.Attr)
 }
 
-// SetRgb sets the rgb attribute.
-func (v RgbColor) SetRgb(x string) error {
+// SetRGB sets the rgb attribute.
+func (v RGBColor) SetRGB(x string) error {
 	return rXUnsignedIntHex.Set(v.Node, "", "rgb", x)
 }
 
@@ -3235,14 +3235,14 @@ func (v TableStyleElement) SetSize(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "size", strconv.FormatUint(x, 10))
 }
 
-// DxfId returns the dxfId attribute. Text outside the schema's type reads as absent.
-func (v TableStyleElement) DxfId() (uint64, bool) {
-	return schema.Restrict(rXDxfId, v.Node, "", "dxfId", schema.Uint)
+// DxfID returns the dxfId attribute. Text outside the schema's type reads as absent.
+func (v TableStyleElement) DxfID() (uint64, bool) {
+	return schema.Restrict(rXDxfID, v.Node, "", "dxfId", schema.Uint)
 }
 
-// SetDxfId sets the dxfId attribute.
-func (v TableStyleElement) SetDxfId(x uint64) error {
-	return rXDxfId.Set(v.Node, "", "dxfId", strconv.FormatUint(x, 10))
+// SetDxfID sets the dxfId attribute.
+func (v TableStyleElement) SetDxfID(x uint64) error {
+	return rXDxfID.Set(v.Node, "", "dxfId", strconv.FormatUint(x, 10))
 }
 
 var tBooleanProperty = schema.Type{Name: markup.Name{Space: NS, Local: "CT_BooleanProperty"}, View: "BooleanProperty",
@@ -3789,26 +3789,26 @@ func (v ExternalLink) EnsureExternalBook() (ExternalBook, error) {
 	return ExternalBook{n}, err
 }
 
-// DdeLink returns the first x:ddeLink child, zero if there is none.
-func (v ExternalLink) DdeLink() DdeLink {
-	return DdeLink{v.Node.Child(NS, "ddeLink")}
+// DDELink returns the first x:ddeLink child, zero if there is none.
+func (v ExternalLink) DDELink() DDELink {
+	return DDELink{v.Node.Child(NS, "ddeLink")}
 }
 
-// EnsureDdeLink returns the first x:ddeLink child, inserting one if there is none.
-func (v ExternalLink) EnsureDdeLink() (DdeLink, error) {
+// EnsureDDELink returns the first x:ddeLink child, inserting one if there is none.
+func (v ExternalLink) EnsureDDELink() (DDELink, error) {
 	n, err := schema.Ensure(v.Node, &tExternalLink, 1)
-	return DdeLink{n}, err
+	return DDELink{n}, err
 }
 
-// OleLink returns the first x:oleLink child, zero if there is none.
-func (v ExternalLink) OleLink() OleLink {
-	return OleLink{v.Node.Child(NS, "oleLink")}
+// OLELink returns the first x:oleLink child, zero if there is none.
+func (v ExternalLink) OLELink() OLELink {
+	return OLELink{v.Node.Child(NS, "oleLink")}
 }
 
-// EnsureOleLink returns the first x:oleLink child, inserting one if there is none.
-func (v ExternalLink) EnsureOleLink() (OleLink, error) {
+// EnsureOLELink returns the first x:oleLink child, inserting one if there is none.
+func (v ExternalLink) EnsureOLELink() (OLELink, error) {
 	n, err := schema.Ensure(v.Node, &tExternalLink, 2)
-	return OleLink{n}, err
+	return OLELink{n}, err
 }
 
 // ExtLst returns the first x:extLst child, zero if there is none.
@@ -3996,13 +3996,13 @@ func (v ExternalDefinedName) SetRefersTo(x string) error {
 	return schema.SetAttr(v.Node, "", "refersTo", x)
 }
 
-// SheetId returns the sheetId attribute. Text outside the schema's type reads as absent.
-func (v ExternalDefinedName) SheetId() (uint64, bool) {
+// SheetID returns the sheetId attribute. Text outside the schema's type reads as absent.
+func (v ExternalDefinedName) SheetID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sheetId", schema.Uint)
 }
 
-// SetSheetId sets the sheetId attribute.
-func (v ExternalDefinedName) SetSheetId(x uint64) error {
+// SetSheetID sets the sheetId attribute.
+func (v ExternalDefinedName) SetSheetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "sheetId", strconv.FormatUint(x, 10))
 }
 
@@ -4052,13 +4052,13 @@ var tExternalSheetData = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Ext
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type ExternalSheetData struct{ Node markup.Node }
 
-// SheetId returns the sheetId attribute. Text outside the schema's type reads as absent.
-func (v ExternalSheetData) SheetId() (uint64, bool) {
+// SheetID returns the sheetId attribute. Text outside the schema's type reads as absent.
+func (v ExternalSheetData) SheetID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sheetId", schema.Uint)
 }
 
-// SetSheetId sets the sheetId attribute.
-func (v ExternalSheetData) SetSheetId(x uint64) error {
+// SetSheetID sets the sheetId attribute.
+func (v ExternalSheetData) SetSheetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "sheetId", strconv.FormatUint(x, 10))
 }
 
@@ -4204,7 +4204,7 @@ func (v ExternalCell) EnsureV() (schema.StringElement, error) {
 	return schema.StringElement{Node: n}, err
 }
 
-var tDdeLink = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DdeLink"}, View: "DdeLink",
+var tDDELink = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DdeLink"}, View: "DDELink",
 	Attributes: []schema.Attribute{
 		{Local: "ddeService", Type: "s:ST_Xstring", Required: true},
 		{Local: "ddeTopic", Type: "s:ST_Xstring", Required: true},
@@ -4214,74 +4214,74 @@ var tDdeLink = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DdeLink"}, Vi
 	},
 }
 
-// DdeLink is a view of an element of the schema's x:CT_DdeLink, the type of x:ddeLink
+// DDELink is a view of an element of the schema's x:CT_DdeLink, the type of x:ddeLink
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type DdeLink struct{ Node markup.Node }
+type DDELink struct{ Node markup.Node }
 
-// DdeService returns the ddeService attribute.
-func (v DdeLink) DdeService() (string, bool) {
+// DDEService returns the ddeService attribute.
+func (v DDELink) DDEService() (string, bool) {
 	return v.Node.Attr("", "ddeService")
 }
 
-// SetDdeService sets the ddeService attribute.
-func (v DdeLink) SetDdeService(x string) error {
+// SetDDEService sets the ddeService attribute.
+func (v DDELink) SetDDEService(x string) error {
 	return schema.SetAttr(v.Node, "", "ddeService", x)
 }
 
-// DdeTopic returns the ddeTopic attribute.
-func (v DdeLink) DdeTopic() (string, bool) {
+// DDETopic returns the ddeTopic attribute.
+func (v DDELink) DDETopic() (string, bool) {
 	return v.Node.Attr("", "ddeTopic")
 }
 
-// SetDdeTopic sets the ddeTopic attribute.
-func (v DdeLink) SetDdeTopic(x string) error {
+// SetDDETopic sets the ddeTopic attribute.
+func (v DDELink) SetDDETopic(x string) error {
 	return schema.SetAttr(v.Node, "", "ddeTopic", x)
 }
 
-// DdeItems returns the first x:ddeItems child, zero if there is none.
-func (v DdeLink) DdeItems() DdeItems {
-	return DdeItems{v.Node.Child(NS, "ddeItems")}
+// DDEItems returns the first x:ddeItems child, zero if there is none.
+func (v DDELink) DDEItems() DDEItems {
+	return DDEItems{v.Node.Child(NS, "ddeItems")}
 }
 
-// EnsureDdeItems returns the first x:ddeItems child, inserting one if there is none.
-func (v DdeLink) EnsureDdeItems() (DdeItems, error) {
-	n, err := schema.Ensure(v.Node, &tDdeLink, 0)
-	return DdeItems{n}, err
+// EnsureDDEItems returns the first x:ddeItems child, inserting one if there is none.
+func (v DDELink) EnsureDDEItems() (DDEItems, error) {
+	n, err := schema.Ensure(v.Node, &tDDELink, 0)
+	return DDEItems{n}, err
 }
 
-var tDdeItems = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DdeItems"}, View: "DdeItems",
+var tDDEItems = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DdeItems"}, View: "DDEItems",
 	Children: []schema.Element{
 		{Space: NS, Local: "ddeItem", TypeSpace: NS, TypeName: "CT_DdeItem", Many: true},
 	},
 }
 
-// DdeItems is a view of an element of the schema's x:CT_DdeItems, the type of x:ddeItems
+// DDEItems is a view of an element of the schema's x:CT_DdeItems, the type of x:ddeItems
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type DdeItems struct{ Node markup.Node }
+type DDEItems struct{ Node markup.Node }
 
-// DdeItem returns the first x:ddeItem child, zero if there is none.
-func (v DdeItems) DdeItem() DdeItem {
-	return DdeItem{v.Node.Child(NS, "ddeItem")}
+// DDEItem returns the first x:ddeItem child, zero if there is none.
+func (v DDEItems) DDEItem() DDEItem {
+	return DDEItem{v.Node.Child(NS, "ddeItem")}
 }
 
-// EnsureDdeItem returns the first x:ddeItem child, inserting one if there is none.
-func (v DdeItems) EnsureDdeItem() (DdeItem, error) {
-	n, err := schema.Ensure(v.Node, &tDdeItems, 0)
-	return DdeItem{n}, err
+// EnsureDDEItem returns the first x:ddeItem child, inserting one if there is none.
+func (v DDEItems) EnsureDDEItem() (DDEItem, error) {
+	n, err := schema.Ensure(v.Node, &tDDEItems, 0)
+	return DDEItem{n}, err
 }
 
-// AddDdeItem inserts a new x:ddeItem child after those there are.
-func (v DdeItems) AddDdeItem() (DdeItem, error) {
-	n, err := schema.Insert(v.Node, &tDdeItems, 0)
-	return DdeItem{n}, err
+// AddDDEItem inserts a new x:ddeItem child after those there are.
+func (v DDEItems) AddDDEItem() (DDEItem, error) {
+	n, err := schema.Insert(v.Node, &tDDEItems, 0)
+	return DDEItem{n}, err
 }
 
-// EachDdeItem iterates over the x:ddeItem children.
-func (v DdeItems) EachDdeItem() iter.Seq[DdeItem] {
-	return schema.Views[DdeItem](v.Node, NS, "ddeItem")
+// EachDDEItem iterates over the x:ddeItem children.
+func (v DDEItems) EachDDEItem() iter.Seq[DDEItem] {
+	return schema.Views[DDEItem](v.Node, NS, "ddeItem")
 }
 
-var tDdeItem = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DdeItem"}, View: "DdeItem",
+var tDDEItem = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DdeItem"}, View: "DDEItem",
 	Attributes: []schema.Attribute{
 		{Local: "name", Type: "s:ST_Xstring", Default: "0", HasDefault: true},
 		{Local: "ole", Type: "xsd:boolean", Default: "false", HasDefault: true},
@@ -4293,12 +4293,12 @@ var tDdeItem = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DdeItem"}, Vi
 	},
 }
 
-// DdeItem is a view of an element of the schema's x:CT_DdeItem, the type of x:ddeItem
+// DDEItem is a view of an element of the schema's x:CT_DdeItem, the type of x:ddeItem
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type DdeItem struct{ Node markup.Node }
+type DDEItem struct{ Node markup.Node }
 
 // Name returns the name attribute, or "0" and false when it is absent.
-func (v DdeItem) Name() (string, bool) {
+func (v DDEItem) Name() (string, bool) {
 	if _, ok := v.Node.Attr("", "name"); !ok {
 		return "0", false
 	}
@@ -4306,25 +4306,25 @@ func (v DdeItem) Name() (string, bool) {
 }
 
 // SetName sets the name attribute.
-func (v DdeItem) SetName(x string) error {
+func (v DDEItem) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// Ole returns the ole attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
-func (v DdeItem) Ole() (bool, bool) {
+// OLE returns the ole attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
+func (v DDEItem) OLE() (bool, bool) {
 	if _, ok := v.Node.Attr("", "ole"); !ok {
 		return false, false
 	}
 	return schema.Restrict(rXsdBoolean, v.Node, "", "ole", schema.Bool)
 }
 
-// SetOle sets the ole attribute.
-func (v DdeItem) SetOle(x bool) error {
+// SetOLE sets the ole attribute.
+func (v DDEItem) SetOLE(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "ole", x)
 }
 
 // Advise returns the advise attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
-func (v DdeItem) Advise() (bool, bool) {
+func (v DDEItem) Advise() (bool, bool) {
 	if _, ok := v.Node.Attr("", "advise"); !ok {
 		return false, false
 	}
@@ -4332,12 +4332,12 @@ func (v DdeItem) Advise() (bool, bool) {
 }
 
 // SetAdvise sets the advise attribute.
-func (v DdeItem) SetAdvise(x bool) error {
+func (v DDEItem) SetAdvise(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "advise", x)
 }
 
 // PreferPic returns the preferPic attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
-func (v DdeItem) PreferPic() (bool, bool) {
+func (v DDEItem) PreferPic() (bool, bool) {
 	if _, ok := v.Node.Attr("", "preferPic"); !ok {
 		return false, false
 	}
@@ -4345,22 +4345,22 @@ func (v DdeItem) PreferPic() (bool, bool) {
 }
 
 // SetPreferPic sets the preferPic attribute.
-func (v DdeItem) SetPreferPic(x bool) error {
+func (v DDEItem) SetPreferPic(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "preferPic", x)
 }
 
 // Values returns the first x:values child, zero if there is none.
-func (v DdeItem) Values() DdeValues {
-	return DdeValues{v.Node.Child(NS, "values")}
+func (v DDEItem) Values() DDEValues {
+	return DDEValues{v.Node.Child(NS, "values")}
 }
 
 // EnsureValues returns the first x:values child, inserting one if there is none.
-func (v DdeItem) EnsureValues() (DdeValues, error) {
-	n, err := schema.Ensure(v.Node, &tDdeItem, 0)
-	return DdeValues{n}, err
+func (v DDEItem) EnsureValues() (DDEValues, error) {
+	n, err := schema.Ensure(v.Node, &tDDEItem, 0)
+	return DDEValues{n}, err
 }
 
-var tDdeValues = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DdeValues"}, View: "DdeValues",
+var tDDEValues = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DdeValues"}, View: "DDEValues",
 	Attributes: []schema.Attribute{
 		{Local: "rows", Type: "xsd:unsignedInt", Default: "1", HasDefault: true},
 		{Local: "cols", Type: "xsd:unsignedInt", Default: "1", HasDefault: true},
@@ -4370,12 +4370,12 @@ var tDdeValues = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DdeValues"}
 	},
 }
 
-// DdeValues is a view of an element of the schema's x:CT_DdeValues, the type of x:values among others
+// DDEValues is a view of an element of the schema's x:CT_DdeValues, the type of x:values among others
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type DdeValues struct{ Node markup.Node }
+type DDEValues struct{ Node markup.Node }
 
 // Rows returns the rows attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
-func (v DdeValues) Rows() (uint64, bool) {
+func (v DDEValues) Rows() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "rows"); !ok {
 		return 1, false
 	}
@@ -4383,12 +4383,12 @@ func (v DdeValues) Rows() (uint64, bool) {
 }
 
 // SetRows sets the rows attribute.
-func (v DdeValues) SetRows(x uint64) error {
+func (v DDEValues) SetRows(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "rows", strconv.FormatUint(x, 10))
 }
 
 // Cols returns the cols attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
-func (v DdeValues) Cols() (uint64, bool) {
+func (v DDEValues) Cols() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "cols"); !ok {
 		return 1, false
 	}
@@ -4396,33 +4396,33 @@ func (v DdeValues) Cols() (uint64, bool) {
 }
 
 // SetCols sets the cols attribute.
-func (v DdeValues) SetCols(x uint64) error {
+func (v DDEValues) SetCols(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "cols", strconv.FormatUint(x, 10))
 }
 
 // Value returns the first x:value child, zero if there is none.
-func (v DdeValues) Value() DdeValue {
-	return DdeValue{v.Node.Child(NS, "value")}
+func (v DDEValues) Value() DDEValue {
+	return DDEValue{v.Node.Child(NS, "value")}
 }
 
 // EnsureValue returns the first x:value child, inserting one if there is none.
-func (v DdeValues) EnsureValue() (DdeValue, error) {
-	n, err := schema.Ensure(v.Node, &tDdeValues, 0)
-	return DdeValue{n}, err
+func (v DDEValues) EnsureValue() (DDEValue, error) {
+	n, err := schema.Ensure(v.Node, &tDDEValues, 0)
+	return DDEValue{n}, err
 }
 
 // AddValue inserts a new x:value child after those there are.
-func (v DdeValues) AddValue() (DdeValue, error) {
-	n, err := schema.Insert(v.Node, &tDdeValues, 0)
-	return DdeValue{n}, err
+func (v DDEValues) AddValue() (DDEValue, error) {
+	n, err := schema.Insert(v.Node, &tDDEValues, 0)
+	return DDEValue{n}, err
 }
 
 // EachValue iterates over the x:value children.
-func (v DdeValues) EachValue() iter.Seq[DdeValue] {
-	return schema.Views[DdeValue](v.Node, NS, "value")
+func (v DDEValues) EachValue() iter.Seq[DDEValue] {
+	return schema.Views[DDEValue](v.Node, NS, "value")
 }
 
-var tDdeValue = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DdeValue"}, View: "DdeValue",
+var tDDEValue = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DdeValue"}, View: "DDEValue",
 	Attributes: []schema.Attribute{
 		{Local: "t", Type: "x:ST_DdeValueType", Default: "n", HasDefault: true},
 	},
@@ -4431,35 +4431,35 @@ var tDdeValue = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DdeValue"}, 
 	},
 }
 
-// DdeValue is a view of an element of the schema's x:CT_DdeValue, the type of x:value
+// DDEValue is a view of an element of the schema's x:CT_DdeValue, the type of x:value
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type DdeValue struct{ Node markup.Node }
+type DDEValue struct{ Node markup.Node }
 
 // T returns the t attribute, or "n" and false when it is absent. Text outside the schema's type reads as absent.
-func (v DdeValue) T() (DdeValueType, bool) {
+func (v DDEValue) T() (DDEValueType, bool) {
 	if _, ok := v.Node.Attr("", "t"); !ok {
-		return DdeValueType("n"), false
+		return DDEValueType("n"), false
 	}
-	return schema.Restrict(rXDdeValueType, v.Node, "", "t", schema.Enum[DdeValueType])
+	return schema.Restrict(rXDDEValueType, v.Node, "", "t", schema.Enum[DDEValueType])
 }
 
 // SetT sets the t attribute.
-func (v DdeValue) SetT(x DdeValueType) error {
-	return rXDdeValueType.Set(v.Node, "", "t", string(x))
+func (v DDEValue) SetT(x DDEValueType) error {
+	return rXDDEValueType.Set(v.Node, "", "t", string(x))
 }
 
 // Val returns the first x:val child, zero if there is none.
-func (v DdeValue) Val() schema.StringElement {
+func (v DDEValue) Val() schema.StringElement {
 	return schema.StringElement{Node: v.Node.Child(NS, "val")}
 }
 
 // EnsureVal returns the first x:val child, inserting one if there is none.
-func (v DdeValue) EnsureVal() (schema.StringElement, error) {
-	n, err := schema.Ensure(v.Node, &tDdeValue, 0)
+func (v DDEValue) EnsureVal() (schema.StringElement, error) {
+	n, err := schema.Ensure(v.Node, &tDDEValue, 0)
 	return schema.StringElement{Node: n}, err
 }
 
-var tOleLink = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OleLink"}, View: "OleLink",
+var tOLELink = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OleLink"}, View: "OLELink",
 	Attributes: []schema.Attribute{
 		{Space: nsR, Local: "id", Type: "r:ST_RelationshipId", Required: true},
 		{Local: "progId", Type: "s:ST_Xstring", Required: true},
@@ -4469,74 +4469,74 @@ var tOleLink = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OleLink"}, Vi
 	},
 }
 
-// OleLink is a view of an element of the schema's x:CT_OleLink, the type of x:oleLink
+// OLELink is a view of an element of the schema's x:CT_OleLink, the type of x:oleLink
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type OleLink struct{ Node markup.Node }
+type OLELink struct{ Node markup.Node }
 
 // RID returns the r:id attribute.
-func (v OleLink) RID() (string, bool) {
+func (v OLELink) RID() (string, bool) {
 	return v.Node.Attr(nsR, "id")
 }
 
 // SetRID sets the r:id attribute.
-func (v OleLink) SetRID(x string) error {
+func (v OLELink) SetRID(x string) error {
 	return schema.SetAttr(v.Node, nsR, "id", x)
 }
 
-// ProgId returns the progId attribute.
-func (v OleLink) ProgId() (string, bool) {
+// ProgID returns the progId attribute.
+func (v OLELink) ProgID() (string, bool) {
 	return v.Node.Attr("", "progId")
 }
 
-// SetProgId sets the progId attribute.
-func (v OleLink) SetProgId(x string) error {
+// SetProgID sets the progId attribute.
+func (v OLELink) SetProgID(x string) error {
 	return schema.SetAttr(v.Node, "", "progId", x)
 }
 
-// OleItems returns the first x:oleItems child, zero if there is none.
-func (v OleLink) OleItems() OleItems {
-	return OleItems{v.Node.Child(NS, "oleItems")}
+// OLEItems returns the first x:oleItems child, zero if there is none.
+func (v OLELink) OLEItems() OLEItems {
+	return OLEItems{v.Node.Child(NS, "oleItems")}
 }
 
-// EnsureOleItems returns the first x:oleItems child, inserting one if there is none.
-func (v OleLink) EnsureOleItems() (OleItems, error) {
-	n, err := schema.Ensure(v.Node, &tOleLink, 0)
-	return OleItems{n}, err
+// EnsureOLEItems returns the first x:oleItems child, inserting one if there is none.
+func (v OLELink) EnsureOLEItems() (OLEItems, error) {
+	n, err := schema.Ensure(v.Node, &tOLELink, 0)
+	return OLEItems{n}, err
 }
 
-var tOleItems = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OleItems"}, View: "OleItems",
+var tOLEItems = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OleItems"}, View: "OLEItems",
 	Children: []schema.Element{
 		{Space: NS, Local: "oleItem", TypeSpace: NS, TypeName: "CT_OleItem", Many: true},
 	},
 }
 
-// OleItems is a view of an element of the schema's x:CT_OleItems, the type of x:oleItems
+// OLEItems is a view of an element of the schema's x:CT_OleItems, the type of x:oleItems
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type OleItems struct{ Node markup.Node }
+type OLEItems struct{ Node markup.Node }
 
-// OleItem returns the first x:oleItem child, zero if there is none.
-func (v OleItems) OleItem() OleItem {
-	return OleItem{v.Node.Child(NS, "oleItem")}
+// OLEItem returns the first x:oleItem child, zero if there is none.
+func (v OLEItems) OLEItem() OLEItem {
+	return OLEItem{v.Node.Child(NS, "oleItem")}
 }
 
-// EnsureOleItem returns the first x:oleItem child, inserting one if there is none.
-func (v OleItems) EnsureOleItem() (OleItem, error) {
-	n, err := schema.Ensure(v.Node, &tOleItems, 0)
-	return OleItem{n}, err
+// EnsureOLEItem returns the first x:oleItem child, inserting one if there is none.
+func (v OLEItems) EnsureOLEItem() (OLEItem, error) {
+	n, err := schema.Ensure(v.Node, &tOLEItems, 0)
+	return OLEItem{n}, err
 }
 
-// AddOleItem inserts a new x:oleItem child after those there are.
-func (v OleItems) AddOleItem() (OleItem, error) {
-	n, err := schema.Insert(v.Node, &tOleItems, 0)
-	return OleItem{n}, err
+// AddOLEItem inserts a new x:oleItem child after those there are.
+func (v OLEItems) AddOLEItem() (OLEItem, error) {
+	n, err := schema.Insert(v.Node, &tOLEItems, 0)
+	return OLEItem{n}, err
 }
 
-// EachOleItem iterates over the x:oleItem children.
-func (v OleItems) EachOleItem() iter.Seq[OleItem] {
-	return schema.Views[OleItem](v.Node, NS, "oleItem")
+// EachOLEItem iterates over the x:oleItem children.
+func (v OLEItems) EachOLEItem() iter.Seq[OLEItem] {
+	return schema.Views[OLEItem](v.Node, NS, "oleItem")
 }
 
-var tOleItem = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OleItem"}, View: "OleItem",
+var tOLEItem = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OleItem"}, View: "OLEItem",
 	Attributes: []schema.Attribute{
 		{Local: "name", Type: "s:ST_Xstring", Required: true},
 		{Local: "icon", Type: "xsd:boolean", Default: "false", HasDefault: true},
@@ -4545,22 +4545,22 @@ var tOleItem = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OleItem"}, Vi
 	},
 }
 
-// OleItem is a view of an element of the schema's x:CT_OleItem, the type of x:oleItem
+// OLEItem is a view of an element of the schema's x:CT_OleItem, the type of x:oleItem
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type OleItem struct{ Node markup.Node }
+type OLEItem struct{ Node markup.Node }
 
 // Name returns the name attribute.
-func (v OleItem) Name() (string, bool) {
+func (v OLEItem) Name() (string, bool) {
 	return v.Node.Attr("", "name")
 }
 
 // SetName sets the name attribute.
-func (v OleItem) SetName(x string) error {
+func (v OLEItem) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
 // Icon returns the icon attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
-func (v OleItem) Icon() (bool, bool) {
+func (v OLEItem) Icon() (bool, bool) {
 	if _, ok := v.Node.Attr("", "icon"); !ok {
 		return false, false
 	}
@@ -4568,12 +4568,12 @@ func (v OleItem) Icon() (bool, bool) {
 }
 
 // SetIcon sets the icon attribute.
-func (v OleItem) SetIcon(x bool) error {
+func (v OLEItem) SetIcon(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "icon", x)
 }
 
 // Advise returns the advise attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
-func (v OleItem) Advise() (bool, bool) {
+func (v OLEItem) Advise() (bool, bool) {
 	if _, ok := v.Node.Attr("", "advise"); !ok {
 		return false, false
 	}
@@ -4581,12 +4581,12 @@ func (v OleItem) Advise() (bool, bool) {
 }
 
 // SetAdvise sets the advise attribute.
-func (v OleItem) SetAdvise(x bool) error {
+func (v OLEItem) SetAdvise(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "advise", x)
 }
 
 // PreferPic returns the preferPic attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
-func (v OleItem) PreferPic() (bool, bool) {
+func (v OLEItem) PreferPic() (bool, bool) {
 	if _, ok := v.Node.Attr("", "preferPic"); !ok {
 		return false, false
 	}
@@ -4594,7 +4594,7 @@ func (v OleItem) PreferPic() (bool, bool) {
 }
 
 // SetPreferPic sets the preferPic attribute.
-func (v OleItem) SetPreferPic(x bool) error {
+func (v OLEItem) SetPreferPic(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "preferPic", x)
 }
 
@@ -4777,64 +4777,64 @@ func (v Table) SetPublished(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "published", x)
 }
 
-// HeaderRowDxfId returns the headerRowDxfId attribute. Text outside the schema's type reads as absent.
-func (v Table) HeaderRowDxfId() (uint64, bool) {
-	return schema.Restrict(rXDxfId, v.Node, "", "headerRowDxfId", schema.Uint)
+// HeaderRowDxfID returns the headerRowDxfId attribute. Text outside the schema's type reads as absent.
+func (v Table) HeaderRowDxfID() (uint64, bool) {
+	return schema.Restrict(rXDxfID, v.Node, "", "headerRowDxfId", schema.Uint)
 }
 
-// SetHeaderRowDxfId sets the headerRowDxfId attribute.
-func (v Table) SetHeaderRowDxfId(x uint64) error {
-	return rXDxfId.Set(v.Node, "", "headerRowDxfId", strconv.FormatUint(x, 10))
+// SetHeaderRowDxfID sets the headerRowDxfId attribute.
+func (v Table) SetHeaderRowDxfID(x uint64) error {
+	return rXDxfID.Set(v.Node, "", "headerRowDxfId", strconv.FormatUint(x, 10))
 }
 
-// DataDxfId returns the dataDxfId attribute. Text outside the schema's type reads as absent.
-func (v Table) DataDxfId() (uint64, bool) {
-	return schema.Restrict(rXDxfId, v.Node, "", "dataDxfId", schema.Uint)
+// DataDxfID returns the dataDxfId attribute. Text outside the schema's type reads as absent.
+func (v Table) DataDxfID() (uint64, bool) {
+	return schema.Restrict(rXDxfID, v.Node, "", "dataDxfId", schema.Uint)
 }
 
-// SetDataDxfId sets the dataDxfId attribute.
-func (v Table) SetDataDxfId(x uint64) error {
-	return rXDxfId.Set(v.Node, "", "dataDxfId", strconv.FormatUint(x, 10))
+// SetDataDxfID sets the dataDxfId attribute.
+func (v Table) SetDataDxfID(x uint64) error {
+	return rXDxfID.Set(v.Node, "", "dataDxfId", strconv.FormatUint(x, 10))
 }
 
-// TotalsRowDxfId returns the totalsRowDxfId attribute. Text outside the schema's type reads as absent.
-func (v Table) TotalsRowDxfId() (uint64, bool) {
-	return schema.Restrict(rXDxfId, v.Node, "", "totalsRowDxfId", schema.Uint)
+// TotalsRowDxfID returns the totalsRowDxfId attribute. Text outside the schema's type reads as absent.
+func (v Table) TotalsRowDxfID() (uint64, bool) {
+	return schema.Restrict(rXDxfID, v.Node, "", "totalsRowDxfId", schema.Uint)
 }
 
-// SetTotalsRowDxfId sets the totalsRowDxfId attribute.
-func (v Table) SetTotalsRowDxfId(x uint64) error {
-	return rXDxfId.Set(v.Node, "", "totalsRowDxfId", strconv.FormatUint(x, 10))
+// SetTotalsRowDxfID sets the totalsRowDxfId attribute.
+func (v Table) SetTotalsRowDxfID(x uint64) error {
+	return rXDxfID.Set(v.Node, "", "totalsRowDxfId", strconv.FormatUint(x, 10))
 }
 
-// HeaderRowBorderDxfId returns the headerRowBorderDxfId attribute. Text outside the schema's type reads as absent.
-func (v Table) HeaderRowBorderDxfId() (uint64, bool) {
-	return schema.Restrict(rXDxfId, v.Node, "", "headerRowBorderDxfId", schema.Uint)
+// HeaderRowBorderDxfID returns the headerRowBorderDxfId attribute. Text outside the schema's type reads as absent.
+func (v Table) HeaderRowBorderDxfID() (uint64, bool) {
+	return schema.Restrict(rXDxfID, v.Node, "", "headerRowBorderDxfId", schema.Uint)
 }
 
-// SetHeaderRowBorderDxfId sets the headerRowBorderDxfId attribute.
-func (v Table) SetHeaderRowBorderDxfId(x uint64) error {
-	return rXDxfId.Set(v.Node, "", "headerRowBorderDxfId", strconv.FormatUint(x, 10))
+// SetHeaderRowBorderDxfID sets the headerRowBorderDxfId attribute.
+func (v Table) SetHeaderRowBorderDxfID(x uint64) error {
+	return rXDxfID.Set(v.Node, "", "headerRowBorderDxfId", strconv.FormatUint(x, 10))
 }
 
-// TableBorderDxfId returns the tableBorderDxfId attribute. Text outside the schema's type reads as absent.
-func (v Table) TableBorderDxfId() (uint64, bool) {
-	return schema.Restrict(rXDxfId, v.Node, "", "tableBorderDxfId", schema.Uint)
+// TableBorderDxfID returns the tableBorderDxfId attribute. Text outside the schema's type reads as absent.
+func (v Table) TableBorderDxfID() (uint64, bool) {
+	return schema.Restrict(rXDxfID, v.Node, "", "tableBorderDxfId", schema.Uint)
 }
 
-// SetTableBorderDxfId sets the tableBorderDxfId attribute.
-func (v Table) SetTableBorderDxfId(x uint64) error {
-	return rXDxfId.Set(v.Node, "", "tableBorderDxfId", strconv.FormatUint(x, 10))
+// SetTableBorderDxfID sets the tableBorderDxfId attribute.
+func (v Table) SetTableBorderDxfID(x uint64) error {
+	return rXDxfID.Set(v.Node, "", "tableBorderDxfId", strconv.FormatUint(x, 10))
 }
 
-// TotalsRowBorderDxfId returns the totalsRowBorderDxfId attribute. Text outside the schema's type reads as absent.
-func (v Table) TotalsRowBorderDxfId() (uint64, bool) {
-	return schema.Restrict(rXDxfId, v.Node, "", "totalsRowBorderDxfId", schema.Uint)
+// TotalsRowBorderDxfID returns the totalsRowBorderDxfId attribute. Text outside the schema's type reads as absent.
+func (v Table) TotalsRowBorderDxfID() (uint64, bool) {
+	return schema.Restrict(rXDxfID, v.Node, "", "totalsRowBorderDxfId", schema.Uint)
 }
 
-// SetTotalsRowBorderDxfId sets the totalsRowBorderDxfId attribute.
-func (v Table) SetTotalsRowBorderDxfId(x uint64) error {
-	return rXDxfId.Set(v.Node, "", "totalsRowBorderDxfId", strconv.FormatUint(x, 10))
+// SetTotalsRowBorderDxfID sets the totalsRowBorderDxfId attribute.
+func (v Table) SetTotalsRowBorderDxfID(x uint64) error {
+	return rXDxfID.Set(v.Node, "", "totalsRowBorderDxfId", strconv.FormatUint(x, 10))
 }
 
 // HeaderRowCellStyle returns the headerRowCellStyle attribute.
@@ -4867,13 +4867,13 @@ func (v Table) SetTotalsRowCellStyle(x string) error {
 	return schema.SetAttr(v.Node, "", "totalsRowCellStyle", x)
 }
 
-// ConnectionId returns the connectionId attribute. Text outside the schema's type reads as absent.
-func (v Table) ConnectionId() (uint64, bool) {
+// ConnectionID returns the connectionId attribute. Text outside the schema's type reads as absent.
+func (v Table) ConnectionID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "connectionId", schema.Uint)
 }
 
-// SetConnectionId sets the connectionId attribute.
-func (v Table) SetConnectionId(x uint64) error {
+// SetConnectionID sets the connectionId attribute.
+func (v Table) SetConnectionID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "connectionId", strconv.FormatUint(x, 10))
 }
 
@@ -5121,44 +5121,44 @@ func (v TableColumn) SetTotalsRowLabel(x string) error {
 	return schema.SetAttr(v.Node, "", "totalsRowLabel", x)
 }
 
-// QueryTableFieldId returns the queryTableFieldId attribute. Text outside the schema's type reads as absent.
-func (v TableColumn) QueryTableFieldId() (uint64, bool) {
+// QueryTableFieldID returns the queryTableFieldId attribute. Text outside the schema's type reads as absent.
+func (v TableColumn) QueryTableFieldID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "queryTableFieldId", schema.Uint)
 }
 
-// SetQueryTableFieldId sets the queryTableFieldId attribute.
-func (v TableColumn) SetQueryTableFieldId(x uint64) error {
+// SetQueryTableFieldID sets the queryTableFieldId attribute.
+func (v TableColumn) SetQueryTableFieldID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "queryTableFieldId", strconv.FormatUint(x, 10))
 }
 
-// HeaderRowDxfId returns the headerRowDxfId attribute. Text outside the schema's type reads as absent.
-func (v TableColumn) HeaderRowDxfId() (uint64, bool) {
-	return schema.Restrict(rXDxfId, v.Node, "", "headerRowDxfId", schema.Uint)
+// HeaderRowDxfID returns the headerRowDxfId attribute. Text outside the schema's type reads as absent.
+func (v TableColumn) HeaderRowDxfID() (uint64, bool) {
+	return schema.Restrict(rXDxfID, v.Node, "", "headerRowDxfId", schema.Uint)
 }
 
-// SetHeaderRowDxfId sets the headerRowDxfId attribute.
-func (v TableColumn) SetHeaderRowDxfId(x uint64) error {
-	return rXDxfId.Set(v.Node, "", "headerRowDxfId", strconv.FormatUint(x, 10))
+// SetHeaderRowDxfID sets the headerRowDxfId attribute.
+func (v TableColumn) SetHeaderRowDxfID(x uint64) error {
+	return rXDxfID.Set(v.Node, "", "headerRowDxfId", strconv.FormatUint(x, 10))
 }
 
-// DataDxfId returns the dataDxfId attribute. Text outside the schema's type reads as absent.
-func (v TableColumn) DataDxfId() (uint64, bool) {
-	return schema.Restrict(rXDxfId, v.Node, "", "dataDxfId", schema.Uint)
+// DataDxfID returns the dataDxfId attribute. Text outside the schema's type reads as absent.
+func (v TableColumn) DataDxfID() (uint64, bool) {
+	return schema.Restrict(rXDxfID, v.Node, "", "dataDxfId", schema.Uint)
 }
 
-// SetDataDxfId sets the dataDxfId attribute.
-func (v TableColumn) SetDataDxfId(x uint64) error {
-	return rXDxfId.Set(v.Node, "", "dataDxfId", strconv.FormatUint(x, 10))
+// SetDataDxfID sets the dataDxfId attribute.
+func (v TableColumn) SetDataDxfID(x uint64) error {
+	return rXDxfID.Set(v.Node, "", "dataDxfId", strconv.FormatUint(x, 10))
 }
 
-// TotalsRowDxfId returns the totalsRowDxfId attribute. Text outside the schema's type reads as absent.
-func (v TableColumn) TotalsRowDxfId() (uint64, bool) {
-	return schema.Restrict(rXDxfId, v.Node, "", "totalsRowDxfId", schema.Uint)
+// TotalsRowDxfID returns the totalsRowDxfId attribute. Text outside the schema's type reads as absent.
+func (v TableColumn) TotalsRowDxfID() (uint64, bool) {
+	return schema.Restrict(rXDxfID, v.Node, "", "totalsRowDxfId", schema.Uint)
 }
 
-// SetTotalsRowDxfId sets the totalsRowDxfId attribute.
-func (v TableColumn) SetTotalsRowDxfId(x uint64) error {
-	return rXDxfId.Set(v.Node, "", "totalsRowDxfId", strconv.FormatUint(x, 10))
+// SetTotalsRowDxfID sets the totalsRowDxfId attribute.
+func (v TableColumn) SetTotalsRowDxfID(x uint64) error {
+	return rXDxfID.Set(v.Node, "", "totalsRowDxfId", strconv.FormatUint(x, 10))
 }
 
 // HeaderRowCellStyle returns the headerRowCellStyle attribute.
@@ -5213,15 +5213,15 @@ func (v TableColumn) EnsureTotalsRowFormula() (TableFormula, error) {
 	return TableFormula{n}, err
 }
 
-// XmlColumnPr returns the first x:xmlColumnPr child, zero if there is none.
-func (v TableColumn) XmlColumnPr() XmlColumnPr {
-	return XmlColumnPr{v.Node.Child(NS, "xmlColumnPr")}
+// XMLColumnPr returns the first x:xmlColumnPr child, zero if there is none.
+func (v TableColumn) XMLColumnPr() XMLColumnPr {
+	return XMLColumnPr{v.Node.Child(NS, "xmlColumnPr")}
 }
 
-// EnsureXmlColumnPr returns the first x:xmlColumnPr child, inserting one if there is none.
-func (v TableColumn) EnsureXmlColumnPr() (XmlColumnPr, error) {
+// EnsureXMLColumnPr returns the first x:xmlColumnPr child, inserting one if there is none.
+func (v TableColumn) EnsureXMLColumnPr() (XMLColumnPr, error) {
 	n, err := schema.Ensure(v.Node, &tTableColumn, 2)
-	return XmlColumnPr{n}, err
+	return XMLColumnPr{n}, err
 }
 
 // ExtLst returns the first x:extLst child, zero if there is none.
@@ -5269,7 +5269,7 @@ func (v TableFormula) SetArray(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "array", x)
 }
 
-var tXmlColumnPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_XmlColumnPr"}, View: "XmlColumnPr",
+var tXMLColumnPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_XmlColumnPr"}, View: "XMLColumnPr",
 	Attributes: []schema.Attribute{
 		{Local: "mapId", Type: "xsd:unsignedInt", Required: true},
 		{Local: "xpath", Type: "s:ST_Xstring", Required: true},
@@ -5281,32 +5281,32 @@ var tXmlColumnPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_XmlColumn
 	},
 }
 
-// XmlColumnPr is a view of an element of the schema's x:CT_XmlColumnPr, the type of x:xmlColumnPr
+// XMLColumnPr is a view of an element of the schema's x:CT_XmlColumnPr, the type of x:xmlColumnPr
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type XmlColumnPr struct{ Node markup.Node }
+type XMLColumnPr struct{ Node markup.Node }
 
-// MapId returns the mapId attribute. Text outside the schema's type reads as absent.
-func (v XmlColumnPr) MapId() (uint64, bool) {
+// MapID returns the mapId attribute. Text outside the schema's type reads as absent.
+func (v XMLColumnPr) MapID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "mapId", schema.Uint)
 }
 
-// SetMapId sets the mapId attribute.
-func (v XmlColumnPr) SetMapId(x uint64) error {
+// SetMapID sets the mapId attribute.
+func (v XMLColumnPr) SetMapID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "mapId", strconv.FormatUint(x, 10))
 }
 
 // Xpath returns the xpath attribute.
-func (v XmlColumnPr) Xpath() (string, bool) {
+func (v XMLColumnPr) Xpath() (string, bool) {
 	return v.Node.Attr("", "xpath")
 }
 
 // SetXpath sets the xpath attribute.
-func (v XmlColumnPr) SetXpath(x string) error {
+func (v XMLColumnPr) SetXpath(x string) error {
 	return schema.SetAttr(v.Node, "", "xpath", x)
 }
 
 // Denormalized returns the denormalized attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
-func (v XmlColumnPr) Denormalized() (bool, bool) {
+func (v XMLColumnPr) Denormalized() (bool, bool) {
 	if _, ok := v.Node.Attr("", "denormalized"); !ok {
 		return false, false
 	}
@@ -5314,28 +5314,28 @@ func (v XmlColumnPr) Denormalized() (bool, bool) {
 }
 
 // SetDenormalized sets the denormalized attribute.
-func (v XmlColumnPr) SetDenormalized(x bool) error {
+func (v XMLColumnPr) SetDenormalized(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "denormalized", x)
 }
 
-// XmlDataType returns the xmlDataType attribute.
-func (v XmlColumnPr) XmlDataType() (string, bool) {
+// XMLDataType returns the xmlDataType attribute.
+func (v XMLColumnPr) XMLDataType() (string, bool) {
 	return v.Node.Attr("", "xmlDataType")
 }
 
-// SetXmlDataType sets the xmlDataType attribute.
-func (v XmlColumnPr) SetXmlDataType(x string) error {
+// SetXMLDataType sets the xmlDataType attribute.
+func (v XMLColumnPr) SetXMLDataType(x string) error {
 	return schema.SetAttr(v.Node, "", "xmlDataType", x)
 }
 
 // ExtLst returns the first x:extLst child, zero if there is none.
-func (v XmlColumnPr) ExtLst() ExtensionList {
+func (v XMLColumnPr) ExtLst() ExtensionList {
 	return ExtensionList{v.Node.Child(NS, "extLst")}
 }
 
 // EnsureExtLst returns the first x:extLst child, inserting one if there is none.
-func (v XmlColumnPr) EnsureExtLst() (ExtensionList, error) {
-	n, err := schema.Ensure(v.Node, &tXmlColumnPr, 0)
+func (v XMLColumnPr) EnsureExtLst() (ExtensionList, error) {
+	n, err := schema.Ensure(v.Node, &tXMLColumnPr, 0)
 	return ExtensionList{n}, err
 }
 
@@ -5738,15 +5738,15 @@ func (v Workbook) EnsureCalcPr() (CalcPr, error) {
 	return CalcPr{n}, err
 }
 
-// OleSize returns the first x:oleSize child, zero if there is none.
-func (v Workbook) OleSize() OleSize {
-	return OleSize{v.Node.Child(NS, "oleSize")}
+// OLESize returns the first x:oleSize child, zero if there is none.
+func (v Workbook) OLESize() OLESize {
+	return OLESize{v.Node.Child(NS, "oleSize")}
 }
 
-// EnsureOleSize returns the first x:oleSize child, inserting one if there is none.
-func (v Workbook) EnsureOleSize() (OleSize, error) {
+// EnsureOLESize returns the first x:oleSize child, inserting one if there is none.
+func (v Workbook) EnsureOLESize() (OLESize, error) {
 	n, err := schema.Ensure(v.Node, &tWorkbook, 10)
-	return OleSize{n}, err
+	return OLESize{n}, err
 }
 
 // CustomWorkbookViews returns the first x:customWorkbookViews child, zero if there is none.
@@ -6215,13 +6215,13 @@ func (v CustomWorkbookView) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// Guid returns the guid attribute.
-func (v CustomWorkbookView) Guid() (string, bool) {
+// GUID returns the guid attribute.
+func (v CustomWorkbookView) GUID() (string, bool) {
 	return v.Node.Attr("", "guid")
 }
 
-// SetGuid sets the guid attribute.
-func (v CustomWorkbookView) SetGuid(x string) error {
+// SetGUID sets the guid attribute.
+func (v CustomWorkbookView) SetGUID(x string) error {
 	return schema.SetAttr(v.Node, "", "guid", x)
 }
 
@@ -6437,13 +6437,13 @@ func (v CustomWorkbookView) SetTabRatio(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "tabRatio", strconv.FormatUint(x, 10))
 }
 
-// ActiveSheetId returns the activeSheetId attribute. Text outside the schema's type reads as absent.
-func (v CustomWorkbookView) ActiveSheetId() (uint64, bool) {
+// ActiveSheetID returns the activeSheetId attribute. Text outside the schema's type reads as absent.
+func (v CustomWorkbookView) ActiveSheetID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "activeSheetId", schema.Uint)
 }
 
-// SetActiveSheetId sets the activeSheetId attribute.
-func (v CustomWorkbookView) SetActiveSheetId(x uint64) error {
+// SetActiveSheetID sets the activeSheetId attribute.
+func (v CustomWorkbookView) SetActiveSheetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "activeSheetId", strconv.FormatUint(x, 10))
 }
 
@@ -6565,13 +6565,13 @@ func (v Sheet) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// SheetId returns the sheetId attribute. Text outside the schema's type reads as absent.
-func (v Sheet) SheetId() (uint64, bool) {
+// SheetID returns the sheetId attribute. Text outside the schema's type reads as absent.
+func (v Sheet) SheetID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sheetId", schema.Uint)
 }
 
-// SetSheetId sets the sheetId attribute.
-func (v Sheet) SetSheetId(x uint64) error {
+// SetSheetID sets the sheetId attribute.
+func (v Sheet) SetSheetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "sheetId", strconv.FormatUint(x, 10))
 }
 
@@ -6934,13 +6934,13 @@ var tSmartTagType = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SmartTag
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type SmartTagType struct{ Node markup.Node }
 
-// NamespaceUri returns the namespaceUri attribute.
-func (v SmartTagType) NamespaceUri() (string, bool) {
+// NamespaceURI returns the namespaceUri attribute.
+func (v SmartTagType) NamespaceURI() (string, bool) {
 	return v.Node.Attr("", "namespaceUri")
 }
 
-// SetNamespaceUri sets the namespaceUri attribute.
-func (v SmartTagType) SetNamespaceUri(x string) error {
+// SetNamespaceURI sets the namespaceUri attribute.
+func (v SmartTagType) SetNamespaceURI(x string) error {
 	return schema.SetAttr(v.Node, "", "namespaceUri", x)
 }
 
@@ -6954,13 +6954,13 @@ func (v SmartTagType) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// Url returns the url attribute.
-func (v SmartTagType) Url() (string, bool) {
+// URL returns the url attribute.
+func (v SmartTagType) URL() (string, bool) {
 	return v.Node.Attr("", "url")
 }
 
-// SetUrl sets the url attribute.
-func (v SmartTagType) SetUrl(x string) error {
+// SetURL sets the url attribute.
+func (v SmartTagType) SetURL(x string) error {
 	return schema.SetAttr(v.Node, "", "url", x)
 }
 
@@ -7051,13 +7051,13 @@ var tCalcPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_CalcPr"}, View
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type CalcPr struct{ Node markup.Node }
 
-// CalcId returns the calcId attribute. Text outside the schema's type reads as absent.
-func (v CalcPr) CalcId() (uint64, bool) {
+// CalcID returns the calcId attribute. Text outside the schema's type reads as absent.
+func (v CalcPr) CalcID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "calcId", schema.Uint)
 }
 
-// SetCalcId sets the calcId attribute.
-func (v CalcPr) SetCalcId(x uint64) error {
+// SetCalcID sets the calcId attribute.
+func (v CalcPr) SetCalcID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "calcId", strconv.FormatUint(x, 10))
 }
 
@@ -7338,13 +7338,13 @@ func (v DefinedName) SetStatusBar(x string) error {
 	return schema.SetAttr(v.Node, "", "statusBar", x)
 }
 
-// LocalSheetId returns the localSheetId attribute. Text outside the schema's type reads as absent.
-func (v DefinedName) LocalSheetId() (uint64, bool) {
+// LocalSheetID returns the localSheetId attribute. Text outside the schema's type reads as absent.
+func (v DefinedName) LocalSheetID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "localSheetId", schema.Uint)
 }
 
-// SetLocalSheetId sets the localSheetId attribute.
-func (v DefinedName) SetLocalSheetId(x uint64) error {
+// SetLocalSheetID sets the localSheetId attribute.
+func (v DefinedName) SetLocalSheetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "localSheetId", strconv.FormatUint(x, 10))
 }
 
@@ -7400,13 +7400,13 @@ func (v DefinedName) SetXlm(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "xlm", x)
 }
 
-// FunctionGroupId returns the functionGroupId attribute. Text outside the schema's type reads as absent.
-func (v DefinedName) FunctionGroupId() (uint64, bool) {
+// FunctionGroupID returns the functionGroupId attribute. Text outside the schema's type reads as absent.
+func (v DefinedName) FunctionGroupID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "functionGroupId", schema.Uint)
 }
 
-// SetFunctionGroupId sets the functionGroupId attribute.
-func (v DefinedName) SetFunctionGroupId(x uint64) error {
+// SetFunctionGroupID sets the functionGroupId attribute.
+func (v DefinedName) SetFunctionGroupID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "functionGroupId", strconv.FormatUint(x, 10))
 }
 
@@ -7561,13 +7561,13 @@ var tPivotCache = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PivotCache
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type PivotCache struct{ Node markup.Node }
 
-// CacheId returns the cacheId attribute. Text outside the schema's type reads as absent.
-func (v PivotCache) CacheId() (uint64, bool) {
+// CacheID returns the cacheId attribute. Text outside the schema's type reads as absent.
+func (v PivotCache) CacheID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "cacheId", schema.Uint)
 }
 
-// SetCacheId sets the cacheId attribute.
-func (v PivotCache) SetCacheId(x uint64) error {
+// SetCacheID sets the cacheId attribute.
+func (v PivotCache) SetCacheID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "cacheId", strconv.FormatUint(x, 10))
 }
 
@@ -7670,23 +7670,23 @@ func (v FileSharing) SetSpinCount(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "spinCount", strconv.FormatUint(x, 10))
 }
 
-var tOleSize = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OleSize"}, View: "OleSize",
+var tOLESize = schema.Type{Name: markup.Name{Space: NS, Local: "CT_OleSize"}, View: "OLESize",
 	Attributes: []schema.Attribute{
 		{Local: "ref", Type: "x:ST_Ref", Required: true},
 	},
 }
 
-// OleSize is a view of an element of the schema's x:CT_OleSize, the type of x:oleSize
+// OLESize is a view of an element of the schema's x:CT_OleSize, the type of x:oleSize
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type OleSize struct{ Node markup.Node }
+type OLESize struct{ Node markup.Node }
 
 // Ref returns the ref attribute.
-func (v OleSize) Ref() (string, bool) {
+func (v OLESize) Ref() (string, bool) {
 	return v.Node.Attr("", "ref")
 }
 
 // SetRef sets the ref attribute.
-func (v OleSize) SetRef(x string) error {
+func (v OLESize) SetRef(x string) error {
 	return schema.SetAttr(v.Node, "", "ref", x)
 }
 
@@ -7891,16 +7891,16 @@ var tWebPublishing = schema.Type{Name: markup.Name{Space: NS, Local: "CT_WebPubl
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type WebPublishing struct{ Node markup.Node }
 
-// Css returns the css attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
-func (v WebPublishing) Css() (bool, bool) {
+// CSS returns the css attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
+func (v WebPublishing) CSS() (bool, bool) {
 	if _, ok := v.Node.Attr("", "css"); !ok {
 		return true, false
 	}
 	return schema.Restrict(rXsdBoolean, v.Node, "", "css", schema.Bool)
 }
 
-// SetCss sets the css attribute.
-func (v WebPublishing) SetCss(x bool) error {
+// SetCSS sets the css attribute.
+func (v WebPublishing) SetCSS(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "css", x)
 }
 
@@ -7930,29 +7930,29 @@ func (v WebPublishing) SetLongFileNames(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "longFileNames", x)
 }
 
-// Vml returns the vml attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
-func (v WebPublishing) Vml() (bool, bool) {
+// VML returns the vml attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
+func (v WebPublishing) VML() (bool, bool) {
 	if _, ok := v.Node.Attr("", "vml"); !ok {
 		return false, false
 	}
 	return schema.Restrict(rXsdBoolean, v.Node, "", "vml", schema.Bool)
 }
 
-// SetVml sets the vml attribute.
-func (v WebPublishing) SetVml(x bool) error {
+// SetVML sets the vml attribute.
+func (v WebPublishing) SetVML(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "vml", x)
 }
 
-// AllowPng returns the allowPng attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
-func (v WebPublishing) AllowPng() (bool, bool) {
+// AllowPNG returns the allowPng attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
+func (v WebPublishing) AllowPNG() (bool, bool) {
 	if _, ok := v.Node.Attr("", "allowPng"); !ok {
 		return false, false
 	}
 	return schema.Restrict(rXsdBoolean, v.Node, "", "allowPng", schema.Bool)
 }
 
-// SetAllowPng sets the allowPng attribute.
-func (v WebPublishing) SetAllowPng(x bool) error {
+// SetAllowPNG sets the allowPng attribute.
+func (v WebPublishing) SetAllowPNG(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "allowPng", x)
 }
 
@@ -7969,16 +7969,16 @@ func (v WebPublishing) SetTargetScreenSize(x TargetScreenSize) error {
 	return rXTargetScreenSize.Set(v.Node, "", "targetScreenSize", string(x))
 }
 
-// Dpi returns the dpi attribute, or "96" and false when it is absent. Text outside the schema's type reads as absent.
-func (v WebPublishing) Dpi() (uint64, bool) {
+// DPI returns the dpi attribute, or "96" and false when it is absent. Text outside the schema's type reads as absent.
+func (v WebPublishing) DPI() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "dpi"); !ok {
 		return 96, false
 	}
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "dpi", schema.Uint)
 }
 
-// SetDpi sets the dpi attribute.
-func (v WebPublishing) SetDpi(x uint64) error {
+// SetDPI sets the dpi attribute.
+func (v WebPublishing) SetDPI(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "dpi", strconv.FormatUint(x, 10))
 }
 

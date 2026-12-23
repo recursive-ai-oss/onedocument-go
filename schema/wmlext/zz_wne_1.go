@@ -79,24 +79,24 @@ func (v WneDocEvents) EnsureEventDocSync() (markup.Node, error) {
 	return n, err
 }
 
-// EventDocXmlAfterInsert returns the first wne:eventDocXmlAfterInsert child, zero if there is none.
-func (v WneDocEvents) EventDocXmlAfterInsert() markup.Node {
+// EventDocXMLAfterInsert returns the first wne:eventDocXmlAfterInsert child, zero if there is none.
+func (v WneDocEvents) EventDocXMLAfterInsert() markup.Node {
 	return v.Node.Child(NSWne, "eventDocXmlAfterInsert")
 }
 
-// EnsureEventDocXmlAfterInsert returns the first wne:eventDocXmlAfterInsert child, inserting one if there is none.
-func (v WneDocEvents) EnsureEventDocXmlAfterInsert() (markup.Node, error) {
+// EnsureEventDocXMLAfterInsert returns the first wne:eventDocXmlAfterInsert child, inserting one if there is none.
+func (v WneDocEvents) EnsureEventDocXMLAfterInsert() (markup.Node, error) {
 	n, err := schema.Ensure(v.Node, &tWneDocEvents, 4)
 	return n, err
 }
 
-// EventDocXmlBeforeDelete returns the first wne:eventDocXmlBeforeDelete child, zero if there is none.
-func (v WneDocEvents) EventDocXmlBeforeDelete() markup.Node {
+// EventDocXMLBeforeDelete returns the first wne:eventDocXmlBeforeDelete child, zero if there is none.
+func (v WneDocEvents) EventDocXMLBeforeDelete() markup.Node {
 	return v.Node.Child(NSWne, "eventDocXmlBeforeDelete")
 }
 
-// EnsureEventDocXmlBeforeDelete returns the first wne:eventDocXmlBeforeDelete child, inserting one if there is none.
-func (v WneDocEvents) EnsureEventDocXmlBeforeDelete() (markup.Node, error) {
+// EnsureEventDocXMLBeforeDelete returns the first wne:eventDocXmlBeforeDelete child, inserting one if there is none.
+func (v WneDocEvents) EnsureEventDocXMLBeforeDelete() (markup.Node, error) {
 	n, err := schema.Ensure(v.Node, &tWneDocEvents, 5)
 	return n, err
 }

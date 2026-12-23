@@ -158,13 +158,13 @@ func (v XfpbFeaturePropertyBag) SetExtRef(x string) error {
 	return schema.SetAttr(v.Node, "", "extRef", x)
 }
 
-// BagExtId returns the bagExtId attribute. Text outside the schema's type reads as absent.
-func (v XfpbFeaturePropertyBag) BagExtId() (uint64, bool) {
+// BagExtID returns the bagExtId attribute. Text outside the schema's type reads as absent.
+func (v XfpbFeaturePropertyBag) BagExtID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "bagExtId", schema.Uint)
 }
 
-// SetBagExtId sets the bagExtId attribute.
-func (v XfpbFeaturePropertyBag) SetBagExtId(x uint64) error {
+// SetBagExtID sets the bagExtId attribute.
+func (v XfpbFeaturePropertyBag) SetBagExtID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "bagExtId", strconv.FormatUint(x, 10))
 }
 
@@ -200,25 +200,25 @@ func (v XfpbFeaturePropertyBag) EachA() iter.Seq[XfpbArrayFeatureProperty] {
 	return schema.Views[XfpbArrayFeatureProperty](v.Node, NSXfpb, "a")
 }
 
-// BagId returns the first xfpb:bagId child, zero if there is none.
-func (v XfpbFeaturePropertyBag) BagId() XfpbBagFeatureProperty {
+// BagID returns the first xfpb:bagId child, zero if there is none.
+func (v XfpbFeaturePropertyBag) BagID() XfpbBagFeatureProperty {
 	return XfpbBagFeatureProperty{v.Node.Child(NSXfpb, "bagId")}
 }
 
-// EnsureBagId returns the first xfpb:bagId child, inserting one if there is none.
-func (v XfpbFeaturePropertyBag) EnsureBagId() (XfpbBagFeatureProperty, error) {
+// EnsureBagID returns the first xfpb:bagId child, inserting one if there is none.
+func (v XfpbFeaturePropertyBag) EnsureBagID() (XfpbBagFeatureProperty, error) {
 	n, err := schema.Ensure(v.Node, &tXfpbFeaturePropertyBag, 1)
 	return XfpbBagFeatureProperty{n}, err
 }
 
-// AddBagId inserts a new xfpb:bagId child after those there are.
-func (v XfpbFeaturePropertyBag) AddBagId() (XfpbBagFeatureProperty, error) {
+// AddBagID inserts a new xfpb:bagId child after those there are.
+func (v XfpbFeaturePropertyBag) AddBagID() (XfpbBagFeatureProperty, error) {
 	n, err := schema.Insert(v.Node, &tXfpbFeaturePropertyBag, 1)
 	return XfpbBagFeatureProperty{n}, err
 }
 
-// EachBagId iterates over the xfpb:bagId children.
-func (v XfpbFeaturePropertyBag) EachBagId() iter.Seq[XfpbBagFeatureProperty] {
+// EachBagID iterates over the xfpb:bagId children.
+func (v XfpbFeaturePropertyBag) EachBagID() iter.Seq[XfpbBagFeatureProperty] {
 	return schema.Views[XfpbBagFeatureProperty](v.Node, NSXfpb, "bagId")
 }
 
@@ -546,25 +546,25 @@ func (v XfpbArrayFeatureProperty) SetK(x string) error {
 	return schema.SetAttr(v.Node, "", "k", x)
 }
 
-// BagId returns the first xfpb:bagId child, zero if there is none.
-func (v XfpbArrayFeatureProperty) BagId() schema.UintElement {
+// BagID returns the first xfpb:bagId child, zero if there is none.
+func (v XfpbArrayFeatureProperty) BagID() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSXfpb, "bagId")}
 }
 
-// EnsureBagId returns the first xfpb:bagId child, inserting one if there is none.
-func (v XfpbArrayFeatureProperty) EnsureBagId() (schema.UintElement, error) {
+// EnsureBagID returns the first xfpb:bagId child, inserting one if there is none.
+func (v XfpbArrayFeatureProperty) EnsureBagID() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tXfpbArrayFeatureProperty, 0)
 	return schema.UintElement{Node: n}, err
 }
 
-// AddBagId inserts a new xfpb:bagId child after those there are.
-func (v XfpbArrayFeatureProperty) AddBagId() (schema.UintElement, error) {
+// AddBagID inserts a new xfpb:bagId child after those there are.
+func (v XfpbArrayFeatureProperty) AddBagID() (schema.UintElement, error) {
 	n, err := schema.Insert(v.Node, &tXfpbArrayFeatureProperty, 0)
 	return schema.UintElement{Node: n}, err
 }
 
-// EachBagId iterates over the xfpb:bagId children.
-func (v XfpbArrayFeatureProperty) EachBagId() iter.Seq[schema.UintElement] {
+// EachBagID iterates over the xfpb:bagId children.
+func (v XfpbArrayFeatureProperty) EachBagID() iter.Seq[schema.UintElement] {
 	return schema.Views[schema.UintElement](v.Node, NSXfpb, "bagId")
 }
 

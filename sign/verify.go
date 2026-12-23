@@ -87,7 +87,7 @@ func WithLimits(l diag.Limits) Option { return limitsOption(l) }
 //
 // The error is nil only when the document is signed as a whole; see the
 // package documentation. The Report is returned along with [ErrUnsigned],
-// [ErrInvalid], [ErrUnchecked] and [ErrPartial]. It is nil when the document
+// [ErrBadSignature], [ErrUnchecked] and [ErrPartial]. It is nil when the document
 // could not be judged at all: the error then matches [diag.ErrFormat],
 // [diag.ErrLimit] or [diag.ErrUnsupported], or is one of reading the input or
 // a revocation list.

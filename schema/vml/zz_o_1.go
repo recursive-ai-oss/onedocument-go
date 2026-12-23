@@ -54,13 +54,13 @@ func (v OfficeShapeDefaults) SetVExt(x Ext) error {
 	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
-// Spidmax returns the spidmax attribute. Text outside the schema's type reads as absent.
-func (v OfficeShapeDefaults) Spidmax() (int64, bool) {
+// SpIDMax returns the spidmax attribute. Text outside the schema's type reads as absent.
+func (v OfficeShapeDefaults) SpIDMax() (int64, bool) {
 	return schema.Restrict(rXsdInteger, v.Node, "", "spidmax", schema.Int)
 }
 
-// SetSpidmax sets the spidmax attribute.
-func (v OfficeShapeDefaults) SetSpidmax(x int64) error {
+// SetSpIDMax sets the spidmax attribute.
+func (v OfficeShapeDefaults) SetSpIDMax(x int64) error {
 	return rXsdInteger.Set(v.Node, "", "spidmax", strconv.FormatInt(x, 10))
 }
 
@@ -328,13 +328,13 @@ func (v OfficeSignatureLine) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 
-// Provid returns the provid attribute.
-func (v OfficeSignatureLine) Provid() (string, bool) {
+// ProvID returns the provid attribute.
+func (v OfficeSignatureLine) ProvID() (string, bool) {
 	return v.Node.Attr("", "provid")
 }
 
-// SetProvid sets the provid attribute.
-func (v OfficeSignatureLine) SetProvid(x string) error {
+// SetProvID sets the provid attribute.
+func (v OfficeSignatureLine) SetProvID(x string) error {
 	return schema.SetAttr(v.Node, "", "provid", x)
 }
 
@@ -408,23 +408,23 @@ func (v OfficeSignatureLine) SetSigninginstructions(x string) error {
 	return schema.SetAttr(v.Node, "", "signinginstructions", x)
 }
 
-// Addlxml returns the addlxml attribute.
-func (v OfficeSignatureLine) Addlxml() (string, bool) {
+// AddlXML returns the addlxml attribute.
+func (v OfficeSignatureLine) AddlXML() (string, bool) {
 	return v.Node.Attr("", "addlxml")
 }
 
-// SetAddlxml sets the addlxml attribute.
-func (v OfficeSignatureLine) SetAddlxml(x string) error {
+// SetAddlXML sets the addlxml attribute.
+func (v OfficeSignatureLine) SetAddlXML(x string) error {
 	return schema.SetAttr(v.Node, "", "addlxml", x)
 }
 
-// Sigprovurl returns the sigprovurl attribute.
-func (v OfficeSignatureLine) Sigprovurl() (string, bool) {
+// SigProvURL returns the sigprovurl attribute.
+func (v OfficeSignatureLine) SigProvURL() (string, bool) {
 	return v.Node.Attr("", "sigprovurl")
 }
 
-// SetSigprovurl sets the sigprovurl attribute.
-func (v OfficeSignatureLine) SetSigprovurl(x string) error {
+// SetSigProvURL sets the sigprovurl attribute.
+func (v OfficeSignatureLine) SetSigProvURL(x string) error {
 	return schema.SetAttr(v.Node, "", "sigprovurl", x)
 }
 
@@ -453,15 +453,15 @@ func (v OfficeShapeLayout) SetVExt(x Ext) error {
 	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
-// Idmap returns the first o:idmap child, zero if there is none.
-func (v OfficeShapeLayout) Idmap() OfficeIdMap {
-	return OfficeIdMap{v.Node.Child(NSOffice, "idmap")}
+// IDMap returns the first o:idmap child, zero if there is none.
+func (v OfficeShapeLayout) IDMap() OfficeIDMap {
+	return OfficeIDMap{v.Node.Child(NSOffice, "idmap")}
 }
 
-// EnsureIdmap returns the first o:idmap child, inserting one if there is none.
-func (v OfficeShapeLayout) EnsureIdmap() (OfficeIdMap, error) {
+// EnsureIDMap returns the first o:idmap child, inserting one if there is none.
+func (v OfficeShapeLayout) EnsureIDMap() (OfficeIDMap, error) {
 	n, err := schema.Ensure(v.Node, &tOfficeShapeLayout, 0)
-	return OfficeIdMap{n}, err
+	return OfficeIDMap{n}, err
 }
 
 // Regrouptable returns the first o:regrouptable child, zero if there is none.
@@ -486,34 +486,34 @@ func (v OfficeShapeLayout) EnsureRules() (OfficeRules, error) {
 	return OfficeRules{n}, err
 }
 
-var tOfficeIdMap = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_IdMap"}, View: "OfficeIdMap",
+var tOfficeIDMap = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_IdMap"}, View: "OfficeIDMap",
 	Attributes: []schema.Attribute{
 		{Space: NS, Local: "ext", Type: "v:ST_Ext"},
 		{Local: "data", Type: "xsd:string"},
 	},
 }
 
-// OfficeIdMap is a view of an element of the schema's o:CT_IdMap, the type of o:idmap
+// OfficeIDMap is a view of an element of the schema's o:CT_IdMap, the type of o:idmap
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
-type OfficeIdMap struct{ Node markup.Node }
+type OfficeIDMap struct{ Node markup.Node }
 
 // VExt returns the v:ext attribute. Text outside the schema's type reads as absent.
-func (v OfficeIdMap) VExt() (Ext, bool) {
+func (v OfficeIDMap) VExt() (Ext, bool) {
 	return schema.Restrict(rVExt, v.Node, NS, "ext", schema.Enum[Ext])
 }
 
 // SetVExt sets the v:ext attribute.
-func (v OfficeIdMap) SetVExt(x Ext) error {
+func (v OfficeIDMap) SetVExt(x Ext) error {
 	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
 // Data returns the data attribute.
-func (v OfficeIdMap) Data() (string, bool) {
+func (v OfficeIDMap) Data() (string, bool) {
 	return v.Node.Attr("", "data")
 }
 
 // SetData sets the data attribute.
-func (v OfficeIdMap) SetData(x string) error {
+func (v OfficeIDMap) SetData(x string) error {
 	return schema.SetAttr(v.Node, "", "data", x)
 }
 
@@ -684,13 +684,13 @@ func (v OfficeR) SetHow(x OfficeHow) error {
 	return rOHow.Set(v.Node, "", "how", string(x))
 }
 
-// Idref returns the idref attribute.
-func (v OfficeR) Idref() (string, bool) {
+// IDRef returns the idref attribute.
+func (v OfficeR) IDRef() (string, bool) {
 	return v.Node.Attr("", "idref")
 }
 
-// SetIdref sets the idref attribute.
-func (v OfficeR) SetIdref(x string) error {
+// SetIDRef sets the idref attribute.
+func (v OfficeR) SetIDRef(x string) error {
 	return schema.SetAttr(v.Node, "", "idref", x)
 }
 
@@ -755,13 +755,13 @@ func (v OfficeProxy) SetEnd(x bool) error {
 	return rSTrueFalseBlank.SetBool(v.Node, "", "end", x)
 }
 
-// Idref returns the idref attribute.
-func (v OfficeProxy) Idref() (string, bool) {
+// IDRef returns the idref attribute.
+func (v OfficeProxy) IDRef() (string, bool) {
 	return v.Node.Attr("", "idref")
 }
 
-// SetIdref sets the idref attribute.
-func (v OfficeProxy) SetIdref(x string) error {
+// SetIDRef sets the idref attribute.
+func (v OfficeProxy) SetIDRef(x string) error {
 	return schema.SetAttr(v.Node, "", "idref", x)
 }
 
@@ -908,24 +908,24 @@ func (v OfficeDiagram) EnsureRelationtable() (OfficeRelationTable, error) {
 	return OfficeRelationTable{n}, err
 }
 
-var tOfficeEquationXml = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_EquationXml"}, View: "OfficeEquationXml",
+var tOfficeEquationXML = schema.Type{Name: markup.Name{Space: NSOffice, Local: "CT_EquationXml"}, View: "OfficeEquationXML",
 	Attributes: []schema.Attribute{
 		{Local: "contentType", Type: "o:ST_AlternateMathContentType"},
 	},
 	AnyElement: true,
 }
 
-// OfficeEquationXml is a view of an element of the schema's o:CT_EquationXml, the type of o:equationxml
+// OfficeEquationXML is a view of an element of the schema's o:CT_EquationXml, the type of o:equationxml
 // (ECMA-376 Part 4, transitional/vml-officeDrawing.xsd).
-type OfficeEquationXml struct{ Node markup.Node }
+type OfficeEquationXML struct{ Node markup.Node }
 
 // ContentType returns the contentType attribute.
-func (v OfficeEquationXml) ContentType() (string, bool) {
+func (v OfficeEquationXML) ContentType() (string, bool) {
 	return v.Node.Attr("", "contentType")
 }
 
 // SetContentType sets the contentType attribute.
-func (v OfficeEquationXml) SetContentType(x string) error {
+func (v OfficeEquationXML) SetContentType(x string) error {
 	return schema.SetAttr(v.Node, "", "contentType", x)
 }
 
@@ -997,33 +997,33 @@ func (v OfficeRelation) SetVExt(x Ext) error {
 	return rVExt.Set(v.Node, NS, "ext", string(x))
 }
 
-// Idsrc returns the idsrc attribute.
-func (v OfficeRelation) Idsrc() (string, bool) {
+// IDSrc returns the idsrc attribute.
+func (v OfficeRelation) IDSrc() (string, bool) {
 	return v.Node.Attr("", "idsrc")
 }
 
-// SetIdsrc sets the idsrc attribute.
-func (v OfficeRelation) SetIdsrc(x string) error {
+// SetIDSrc sets the idsrc attribute.
+func (v OfficeRelation) SetIDSrc(x string) error {
 	return schema.SetAttr(v.Node, "", "idsrc", x)
 }
 
-// Iddest returns the iddest attribute.
-func (v OfficeRelation) Iddest() (string, bool) {
+// IDDest returns the iddest attribute.
+func (v OfficeRelation) IDDest() (string, bool) {
 	return v.Node.Attr("", "iddest")
 }
 
-// SetIddest sets the iddest attribute.
-func (v OfficeRelation) SetIddest(x string) error {
+// SetIDDest sets the iddest attribute.
+func (v OfficeRelation) SetIDDest(x string) error {
 	return schema.SetAttr(v.Node, "", "iddest", x)
 }
 
-// Idcntr returns the idcntr attribute.
-func (v OfficeRelation) Idcntr() (string, bool) {
+// IDCntr returns the idcntr attribute.
+func (v OfficeRelation) IDCntr() (string, bool) {
 	return v.Node.Attr("", "idcntr")
 }
 
-// SetIdcntr sets the idcntr attribute.
-func (v OfficeRelation) SetIdcntr(x string) error {
+// SetIDCntr sets the idcntr attribute.
+func (v OfficeRelation) SetIDCntr(x string) error {
 	return schema.SetAttr(v.Node, "", "idcntr", x)
 }
 
@@ -2531,13 +2531,13 @@ func (v OfficeAttributes) SetOned(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, NSOffice, "oned", x)
 }
 
-// Regroupid returns the o:regroupid attribute. Text outside the schema's type reads as absent.
-func (v OfficeAttributes) Regroupid() (int64, bool) {
+// RegroupID returns the o:regroupid attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) RegroupID() (int64, bool) {
 	return schema.Restrict(rXsdInteger, v.Node, NSOffice, "regroupid", schema.Int)
 }
 
-// SetRegroupid sets the o:regroupid attribute.
-func (v OfficeAttributes) SetRegroupid(x int64) error {
+// SetRegroupID sets the o:regroupid attribute.
+func (v OfficeAttributes) SetRegroupID(x int64) error {
 	return rXsdInteger.Set(v.Node, NSOffice, "regroupid", strconv.FormatInt(x, 10))
 }
 
@@ -2604,13 +2604,13 @@ func (v OfficeAttributes) SetOleicon(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, NSOffice, "oleicon", x)
 }
 
-// Ole returns the o:ole attribute. Text outside the schema's type reads as absent.
-func (v OfficeAttributes) Ole() (bool, bool) {
+// OLE returns the o:ole attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) OLE() (bool, bool) {
 	return schema.Restrict(rSTrueFalseBlank, v.Node, NSOffice, "ole", schema.Bool)
 }
 
-// SetOle sets the o:ole attribute.
-func (v OfficeAttributes) SetOle(x bool) error {
+// SetOLE sets the o:ole attribute.
+func (v OfficeAttributes) SetOLE(x bool) error {
 	return rSTrueFalseBlank.SetBool(v.Node, NSOffice, "ole", x)
 }
 
@@ -2867,13 +2867,13 @@ func (v OfficeAttributes) SetSingleclick(x bool) error {
 	return rSTrueFalse.SetBool(v.Node, NSOffice, "singleclick", x)
 }
 
-// Oleid returns the o:oleid attribute. Text outside the schema's type reads as absent.
-func (v OfficeAttributes) Oleid() (float64, bool) {
+// OLEID returns the o:oleid attribute. Text outside the schema's type reads as absent.
+func (v OfficeAttributes) OLEID() (float64, bool) {
 	return schema.Restrict(rXsdFloat, v.Node, NSOffice, "oleid", schema.Float)
 }
 
-// SetOleid sets the o:oleid attribute.
-func (v OfficeAttributes) SetOleid(x float64) error {
+// SetOLEID sets the o:oleid attribute.
+func (v OfficeAttributes) SetOLEID(x float64) error {
 	return rXsdFloat.Set(v.Node, NSOffice, "oleid", schema.FormatFloat(x))
 }
 
@@ -2897,13 +2897,13 @@ func (v OfficeAttributes) SetMovie(x float64) error {
 	return rXsdFloat.Set(v.Node, NSOffice, "movie", schema.FormatFloat(x))
 }
 
-// Spid returns the o:spid attribute.
-func (v OfficeAttributes) Spid() (string, bool) {
+// SpID returns the o:spid attribute.
+func (v OfficeAttributes) SpID() (string, bool) {
 	return v.Node.Attr(NSOffice, "spid")
 }
 
-// SetSpid sets the o:spid attribute.
-func (v OfficeAttributes) SetSpid(x string) error {
+// SetSpID sets the o:spid attribute.
+func (v OfficeAttributes) SetSpID(x string) error {
 	return schema.SetAttr(v.Node, NSOffice, "spid", x)
 }
 
@@ -2917,13 +2917,13 @@ func (v OfficeAttributes) SetOpacity2(x string) error {
 	return schema.SetAttr(v.Node, NSOffice, "opacity2", x)
 }
 
-// Relid returns the o:relid attribute.
-func (v OfficeAttributes) Relid() (string, bool) {
+// RelID returns the o:relid attribute.
+func (v OfficeAttributes) RelID() (string, bool) {
 	return v.Node.Attr(NSOffice, "relid")
 }
 
-// SetRelid sets the o:relid attribute.
-func (v OfficeAttributes) SetRelid(x string) error {
+// SetRelID sets the o:relid attribute.
+func (v OfficeAttributes) SetRelID(x string) error {
 	return schema.SetAttr(v.Node, NSOffice, "relid", x)
 }
 

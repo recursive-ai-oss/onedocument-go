@@ -41,18 +41,44 @@ func (g *generator) allowed(from, to string) bool {
 	return from == to || to == "schema" || slices.Contains(findPkg(from).uses, to)
 }
 
-// camel makes an exported Go name of an XML name.
+// camel makes an exported Go name of an XML name: each word begins with a
+// capital, and initialisms are written as Go writes them.
 func camel(s string) string {
 	var b strings.Builder
 	for _, word := range strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
-		if word == "id" {
-			word = "ID"
-		}
 		r := []rune(word)
 		r[0] = unicode.ToUpper(r[0])
-		b.WriteString(string(r))
+		start := 0
+		for i := 1; i <= len(r); i++ {
+			if i < len(r) && !boundary(r, i) {
+				continue
+			}
+			part := string(r[start:i])
+			// Only a part written as a word: what is in capitals stays.
+			if as, ok := initialisms[strings.ToLower(part)]; ok && part[1:] == strings.ToLower(part[1:]) {
+				part = as
+			}
+			b.WriteString(part)
+			start = i
+		}
 	}
 	return b.String()
+}
+
+// boundary reports whether a part of a name begins at r[i]: at a capital after
+// a small letter, at the last capital of a run that a small letter follows, and
+// between letters and digits.
+func boundary(r []rune, i int) bool {
+	switch prev, c := r[i-1], r[i]; {
+	case unicode.IsDigit(prev) != unicode.IsDigit(c):
+		return true
+	case !unicode.IsUpper(c):
+		return false
+	case !unicode.IsUpper(prev):
+		return true
+	default:
+		return i+1 < len(r) && unicode.IsLower(r[i+1])
+	}
 }
 
 // unused returns want, or want followed by the first number that makes it new,

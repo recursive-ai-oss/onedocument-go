@@ -15,7 +15,7 @@ var (
 	rA15TargetScreenSz              = &schema.SimpleType{Name: "a15:ST_TargetScreenSz", Values: []string{"544x376", "640x480", "720x512", "800x600", "1024x768", "1152x882", "1152x900", "1280x1024", "1600x1200", "1800x1440", "1920x1200"}}
 	rAAngle                         = &schema.SimpleType{Name: "a:ST_Angle", Primitive: schema.Integer, Min: -2147483648, HasMin: true, Max: 2147483647, HasMax: true}
 	rABlackWhiteMode                = &schema.SimpleType{Name: "a:ST_BlackWhiteMode", Values: []string{"clr", "auto", "gray", "ltGray", "invGray", "grayWhite", "blackGray", "blackWhite", "black", "white", "hidden"}}
-	rADrawingElementId              = &schema.SimpleType{Name: "a:ST_DrawingElementId", Primitive: schema.Integer, Min: 0, HasMin: true, Max: 4294967295, HasMax: true}
+	rADrawingElementID              = &schema.SimpleType{Name: "a:ST_DrawingElementId", Primitive: schema.Integer, Min: 0, HasMin: true, Max: 4294967295, HasMax: true}
 	rAFOVAngle                      = &schema.SimpleType{Name: "a:ST_FOVAngle", Primitive: schema.Integer, Min: 0, HasMin: true, Max: 10800000, HasMax: true}
 	rAFixedPercentage               = &schema.SimpleType{Name: "a:ST_FixedPercentage", Union: []*schema.SimpleType{&schema.SimpleType{Primitive: schema.Integer, Min: -100000, HasMin: true, Max: 100000, HasMax: true}, &schema.SimpleType{Patterns: []string{"-?[0-9]+(\\.[0-9]+)?%", "-?((100)|([0-9][0-9]?))(\\.[0-9][0-9]?)?%"}}}, Strict: &schema.SimpleType{Patterns: []string{"-?[0-9]+(\\.[0-9]+)?%", "-?((100)|([0-9][0-9]?))(\\.[0-9][0-9]?)?%"}}}
 	rAPositiveCoordinate            = &schema.SimpleType{Name: "a:ST_PositiveCoordinate", Primitive: schema.Integer, Min: 0, HasMin: true, Max: 27273042316900, HasMax: true}

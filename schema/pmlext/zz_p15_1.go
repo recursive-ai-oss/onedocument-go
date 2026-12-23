@@ -75,23 +75,23 @@ var tP15PresenceInfo = schema.Type{Name: markup.Name{Space: NSP15, Local: "CT_Pr
 // (a Microsoft extension, microsoft/MS-PPTX/02-powerpoint-2012-main.xsd).
 type P15PresenceInfo struct{ Node markup.Node }
 
-// UserId returns the userId attribute.
-func (v P15PresenceInfo) UserId() (string, bool) {
+// UserID returns the userId attribute.
+func (v P15PresenceInfo) UserID() (string, bool) {
 	return v.Node.Attr("", "userId")
 }
 
-// SetUserId sets the userId attribute.
-func (v P15PresenceInfo) SetUserId(x string) error {
+// SetUserID sets the userId attribute.
+func (v P15PresenceInfo) SetUserID(x string) error {
 	return schema.SetAttr(v.Node, "", "userId", x)
 }
 
-// ProviderId returns the providerId attribute.
-func (v P15PresenceInfo) ProviderId() (string, bool) {
+// ProviderID returns the providerId attribute.
+func (v P15PresenceInfo) ProviderID() (string, bool) {
 	return v.Node.Attr("", "providerId")
 }
 
-// SetProviderId sets the providerId attribute.
-func (v P15PresenceInfo) SetProviderId(x string) error {
+// SetProviderID sets the providerId attribute.
+func (v P15PresenceInfo) SetProviderID(x string) error {
 	return schema.SetAttr(v.Node, "", "providerId", x)
 }
 
@@ -106,13 +106,13 @@ var tP15ParentCommentIdentifier = schema.Type{Name: markup.Name{Space: NSP15, Lo
 // (a Microsoft extension, microsoft/MS-PPTX/02-powerpoint-2012-main.xsd).
 type P15ParentCommentIdentifier struct{ Node markup.Node }
 
-// AuthorId returns the authorId attribute. Text outside the schema's type reads as absent.
-func (v P15ParentCommentIdentifier) AuthorId() (uint64, bool) {
+// AuthorID returns the authorId attribute. Text outside the schema's type reads as absent.
+func (v P15ParentCommentIdentifier) AuthorID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "authorId", schema.Uint)
 }
 
-// SetAuthorId sets the authorId attribute.
-func (v P15ParentCommentIdentifier) SetAuthorId(x uint64) error {
+// SetAuthorID sets the authorId attribute.
+func (v P15ParentCommentIdentifier) SetAuthorID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "authorId", strconv.FormatUint(x, 10))
 }
 

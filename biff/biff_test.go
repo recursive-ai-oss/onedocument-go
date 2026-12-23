@@ -11,7 +11,7 @@ import (
 	"unicode/utf16"
 
 	"recursiveai.org/go/onedocument/diag"
-	"recursiveai.org/go/onedocument/officecrypt"
+	"recursiveai.org/go/onedocument/internal/binarycrypt"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
@@ -145,7 +145,7 @@ func TestBIFF2(t *testing.T) {
 }
 
 func TestEncrypted(t *testing.T) {
-	pass, cipher, err := officecrypt.NewFilePass("secret")
+	pass, cipher, err := binarycrypt.NewFilePass("secret", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -22,12 +22,12 @@ var tXr9Attributes = schema.Type{Name: markup.Name{Space: NSXr9, Local: "Attribu
 // (a Microsoft extension, microsoft/MS-XLSX/13-spreadsheetml-2016-revision9.xsd).
 type Xr9Attributes struct{ Node markup.Node }
 
-// Uid returns the xr9:uid attribute.
-func (v Xr9Attributes) Uid() (string, bool) {
+// UID returns the xr9:uid attribute.
+func (v Xr9Attributes) UID() (string, bool) {
 	return v.Node.Attr(NSXr9, "uid")
 }
 
-// SetUid sets the xr9:uid attribute.
-func (v Xr9Attributes) SetUid(x string) error {
+// SetUID sets the xr9:uid attribute.
+func (v Xr9Attributes) SetUID(x string) error {
 	return schema.SetAttr(v.Node, NSXr9, "uid", x)
 }

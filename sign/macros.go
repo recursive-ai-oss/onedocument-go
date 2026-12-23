@@ -53,7 +53,7 @@ type MacroReport struct {
 
 // Err returns nil when the project is signed, every signature is valid and one
 // of them is of the V3 form. Otherwise the error matches [ErrUnsigned],
-// [ErrInvalid], [ErrUnchecked] or [ErrPartial], the first that applies in that
+// [ErrBadSignature], [ErrUnchecked] or [ErrPartial], the first that applies in that
 // order: the older forms alone leave parts of a project unsigned, so they are
 // partial. A nil MacroReport is ErrUnsigned.
 func (r *MacroReport) Err() error {
@@ -63,7 +63,7 @@ func (r *MacroReport) Err() error {
 	for _, want := range []Status{Invalid, Unchecked} {
 		base := ErrUnchecked
 		if want == Invalid {
-			base = ErrInvalid
+			base = ErrBadSignature
 		}
 		for _, s := range r.Signatures {
 			if s.Status == want {

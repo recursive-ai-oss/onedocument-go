@@ -20,7 +20,7 @@ func TestFileWritesNothingUnverified(t *testing.T) {
 	if err := os.WriteFile(src, in, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	report, err := redact.File(src, dst, quill)
+	report, err := redact.RedactFile(src, dst, quill)
 	if !errors.Is(err, redact.ErrNotVerified) || report == nil || len(report.Survivors) == 0 {
 		t.Fatal(err)
 	}

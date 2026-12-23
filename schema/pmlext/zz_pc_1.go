@@ -34,24 +34,24 @@ var tPcSlideMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT_Slid
 // (a Microsoft extension, microsoft/MS-PPTX/03-powerpoint-2013-main-command.xsd).
 type PcSlideMoniker struct{ Node markup.Node }
 
-// CId returns the cId attribute. Text outside the schema's type reads as absent.
-func (v PcSlideMoniker) CId() (uint64, bool) {
-	return schema.Restrict(rPcCreationId, v.Node, "", "cId", schema.Uint)
+// CID returns the cId attribute. Text outside the schema's type reads as absent.
+func (v PcSlideMoniker) CID() (uint64, bool) {
+	return schema.Restrict(rPcCreationID, v.Node, "", "cId", schema.Uint)
 }
 
-// SetCId sets the cId attribute.
-func (v PcSlideMoniker) SetCId(x uint64) error {
-	return rPcCreationId.Set(v.Node, "", "cId", strconv.FormatUint(x, 10))
+// SetCID sets the cId attribute.
+func (v PcSlideMoniker) SetCID(x uint64) error {
+	return rPcCreationID.Set(v.Node, "", "cId", strconv.FormatUint(x, 10))
 }
 
-// SldId returns the sldId attribute. Text outside the schema's type reads as absent.
-func (v PcSlideMoniker) SldId() (uint64, bool) {
-	return schema.Restrict(rPSlideId, v.Node, "", "sldId", schema.Uint)
+// SldID returns the sldId attribute. Text outside the schema's type reads as absent.
+func (v PcSlideMoniker) SldID() (uint64, bool) {
+	return schema.Restrict(rPSlideID, v.Node, "", "sldId", schema.Uint)
 }
 
-// SetSldId sets the sldId attribute.
-func (v PcSlideMoniker) SetSldId(x uint64) error {
-	return rPSlideId.Set(v.Node, "", "sldId", strconv.FormatUint(x, 10))
+// SetSldID sets the sldId attribute.
+func (v PcSlideMoniker) SetSldID(x uint64) error {
+	return rPSlideID.Set(v.Node, "", "sldId", strconv.FormatUint(x, 10))
 }
 
 var tPcMainMasterMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT_MainMasterMoniker"}, View: "PcMainMasterMoniker",
@@ -65,24 +65,24 @@ var tPcMainMasterMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT
 // (a Microsoft extension, microsoft/MS-PPTX/03-powerpoint-2013-main-command.xsd).
 type PcMainMasterMoniker struct{ Node markup.Node }
 
-// CId returns the cId attribute. Text outside the schema's type reads as absent.
-func (v PcMainMasterMoniker) CId() (uint64, bool) {
-	return schema.Restrict(rPcCreationId, v.Node, "", "cId", schema.Uint)
+// CID returns the cId attribute. Text outside the schema's type reads as absent.
+func (v PcMainMasterMoniker) CID() (uint64, bool) {
+	return schema.Restrict(rPcCreationID, v.Node, "", "cId", schema.Uint)
 }
 
-// SetCId sets the cId attribute.
-func (v PcMainMasterMoniker) SetCId(x uint64) error {
-	return rPcCreationId.Set(v.Node, "", "cId", strconv.FormatUint(x, 10))
+// SetCID sets the cId attribute.
+func (v PcMainMasterMoniker) SetCID(x uint64) error {
+	return rPcCreationID.Set(v.Node, "", "cId", strconv.FormatUint(x, 10))
 }
 
-// SldId returns the sldId attribute. Text outside the schema's type reads as absent.
-func (v PcMainMasterMoniker) SldId() (uint64, bool) {
-	return schema.Restrict(rPSlideMasterId, v.Node, "", "sldId", schema.Uint)
+// SldID returns the sldId attribute. Text outside the schema's type reads as absent.
+func (v PcMainMasterMoniker) SldID() (uint64, bool) {
+	return schema.Restrict(rPSlideMasterID, v.Node, "", "sldId", schema.Uint)
 }
 
-// SetSldId sets the sldId attribute.
-func (v PcMainMasterMoniker) SetSldId(x uint64) error {
-	return rPSlideMasterId.Set(v.Node, "", "sldId", strconv.FormatUint(x, 10))
+// SetSldID sets the sldId attribute.
+func (v PcMainMasterMoniker) SetSldID(x uint64) error {
+	return rPSlideMasterID.Set(v.Node, "", "sldId", strconv.FormatUint(x, 10))
 }
 
 var tPcSlideLayoutMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT_SlideLayoutMoniker"}, View: "PcSlideLayoutMoniker",
@@ -96,24 +96,24 @@ var tPcSlideLayoutMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: "C
 // (a Microsoft extension, microsoft/MS-PPTX/03-powerpoint-2013-main-command.xsd).
 type PcSlideLayoutMoniker struct{ Node markup.Node }
 
-// CId returns the cId attribute. Text outside the schema's type reads as absent.
-func (v PcSlideLayoutMoniker) CId() (uint64, bool) {
-	return schema.Restrict(rPcCreationId, v.Node, "", "cId", schema.Uint)
+// CID returns the cId attribute. Text outside the schema's type reads as absent.
+func (v PcSlideLayoutMoniker) CID() (uint64, bool) {
+	return schema.Restrict(rPcCreationID, v.Node, "", "cId", schema.Uint)
 }
 
-// SetCId sets the cId attribute.
-func (v PcSlideLayoutMoniker) SetCId(x uint64) error {
-	return rPcCreationId.Set(v.Node, "", "cId", strconv.FormatUint(x, 10))
+// SetCID sets the cId attribute.
+func (v PcSlideLayoutMoniker) SetCID(x uint64) error {
+	return rPcCreationID.Set(v.Node, "", "cId", strconv.FormatUint(x, 10))
 }
 
-// SldId returns the sldId attribute. Text outside the schema's type reads as absent.
-func (v PcSlideLayoutMoniker) SldId() (uint64, bool) {
-	return schema.Restrict(rPSlideLayoutId, v.Node, "", "sldId", schema.Uint)
+// SldID returns the sldId attribute. Text outside the schema's type reads as absent.
+func (v PcSlideLayoutMoniker) SldID() (uint64, bool) {
+	return schema.Restrict(rPSlideLayoutID, v.Node, "", "sldId", schema.Uint)
 }
 
-// SetSldId sets the sldId attribute.
-func (v PcSlideLayoutMoniker) SetSldId(x uint64) error {
-	return rPSlideLayoutId.Set(v.Node, "", "sldId", strconv.FormatUint(x, 10))
+// SetSldID sets the sldId attribute.
+func (v PcSlideLayoutMoniker) SetSldID(x uint64) error {
+	return rPSlideLayoutID.Set(v.Node, "", "sldId", strconv.FormatUint(x, 10))
 }
 
 var tPcCommentMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT_CommentMoniker"}, View: "PcCommentMoniker",
@@ -127,13 +127,13 @@ var tPcCommentMoniker = schema.Type{Name: markup.Name{Space: NSPc, Local: "CT_Co
 // (a Microsoft extension, microsoft/MS-PPTX/03-powerpoint-2013-main-command.xsd).
 type PcCommentMoniker struct{ Node markup.Node }
 
-// AuthorId returns the authorId attribute. Text outside the schema's type reads as absent.
-func (v PcCommentMoniker) AuthorId() (uint64, bool) {
+// AuthorID returns the authorId attribute. Text outside the schema's type reads as absent.
+func (v PcCommentMoniker) AuthorID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "authorId", schema.Uint)
 }
 
-// SetAuthorId sets the authorId attribute.
-func (v PcCommentMoniker) SetAuthorId(x uint64) error {
+// SetAuthorID sets the authorId attribute.
+func (v PcCommentMoniker) SetAuthorID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "authorId", strconv.FormatUint(x, 10))
 }
 

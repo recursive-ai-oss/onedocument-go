@@ -58,23 +58,23 @@ var tXlrvrRichValueRefreshInterval = schema.Type{Name: markup.Name{Space: NSXlrv
 // (a Microsoft extension, microsoft/MS-XLSX/31-spreadsheetml-2020-richvaluerefresh.xsd).
 type XlrvrRichValueRefreshInterval struct{ Node markup.Node }
 
-// ResourceIdInt returns the resourceIdInt attribute. Text outside the schema's type reads as absent.
-func (v XlrvrRichValueRefreshInterval) ResourceIdInt() (int64, bool) {
+// ResourceIDInt returns the resourceIdInt attribute. Text outside the schema's type reads as absent.
+func (v XlrvrRichValueRefreshInterval) ResourceIDInt() (int64, bool) {
 	return schema.Restrict(rXsdInt, v.Node, "", "resourceIdInt", schema.Int)
 }
 
-// SetResourceIdInt sets the resourceIdInt attribute.
-func (v XlrvrRichValueRefreshInterval) SetResourceIdInt(x int64) error {
+// SetResourceIDInt sets the resourceIdInt attribute.
+func (v XlrvrRichValueRefreshInterval) SetResourceIDInt(x int64) error {
 	return rXsdInt.Set(v.Node, "", "resourceIdInt", strconv.FormatInt(x, 10))
 }
 
-// ResourceIdStr returns the resourceIdStr attribute.
-func (v XlrvrRichValueRefreshInterval) ResourceIdStr() (string, bool) {
+// ResourceIDStr returns the resourceIdStr attribute.
+func (v XlrvrRichValueRefreshInterval) ResourceIDStr() (string, bool) {
 	return v.Node.Attr("", "resourceIdStr")
 }
 
-// SetResourceIdStr sets the resourceIdStr attribute.
-func (v XlrvrRichValueRefreshInterval) SetResourceIdStr(x string) error {
+// SetResourceIDStr sets the resourceIdStr attribute.
+func (v XlrvrRichValueRefreshInterval) SetResourceIDStr(x string) error {
 	return schema.SetAttr(v.Node, "", "resourceIdStr", x)
 }
 

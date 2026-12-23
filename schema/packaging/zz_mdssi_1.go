@@ -66,13 +66,13 @@ func (v RelationshipReference) SetValue(x string) error {
 	return schema.SetText(v.Node, x)
 }
 
-// SourceId returns the SourceId attribute.
-func (v RelationshipReference) SourceId() (string, bool) {
+// SourceID returns the SourceId attribute.
+func (v RelationshipReference) SourceID() (string, bool) {
 	return v.Node.Attr("", "SourceId")
 }
 
-// SetSourceId sets the SourceId attribute.
-func (v RelationshipReference) SetSourceId(x string) error {
+// SetSourceID sets the SourceId attribute.
+func (v RelationshipReference) SetSourceID(x string) error {
 	return schema.SetAttr(v.Node, "", "SourceId", x)
 }
 

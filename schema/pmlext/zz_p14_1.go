@@ -270,14 +270,14 @@ var tP14MediaBookmarkTarget = schema.Type{Name: markup.Name{Space: NSP14, Local:
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
 type P14MediaBookmarkTarget struct{ Node markup.Node }
 
-// Spid returns the spid attribute. Text outside the schema's type reads as absent.
-func (v P14MediaBookmarkTarget) Spid() (uint64, bool) {
-	return schema.Restrict(rADrawingElementId, v.Node, "", "spid", schema.Uint)
+// SpID returns the spid attribute. Text outside the schema's type reads as absent.
+func (v P14MediaBookmarkTarget) SpID() (uint64, bool) {
+	return schema.Restrict(rADrawingElementID, v.Node, "", "spid", schema.Uint)
 }
 
-// SetSpid sets the spid attribute.
-func (v P14MediaBookmarkTarget) SetSpid(x uint64) error {
-	return rADrawingElementId.Set(v.Node, "", "spid", strconv.FormatUint(x, 10))
+// SetSpID sets the spid attribute.
+func (v P14MediaBookmarkTarget) SetSpID(x uint64) error {
+	return rADrawingElementID.Set(v.Node, "", "spid", strconv.FormatUint(x, 10))
 }
 
 // BmkName returns the bmkName attribute.
@@ -559,56 +559,56 @@ func (v P14Media) EnsureExtLst() (pml.ExtensionList, error) {
 	return pml.ExtensionList{Node: n}, err
 }
 
-var tP14SectionSlideIdListEntry = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_SectionSlideIdListEntry"}, View: "P14SectionSlideIdListEntry",
+var tP14SectionSlideIDListEntry = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_SectionSlideIdListEntry"}, View: "P14SectionSlideIDListEntry",
 	Attributes: []schema.Attribute{
 		{Local: "id", Type: "p:ST_SlideId", Required: true},
 	},
 }
 
-// P14SectionSlideIdListEntry is a view of an element of the schema's p14:CT_SectionSlideIdListEntry, the type of p14:sldId
+// P14SectionSlideIDListEntry is a view of an element of the schema's p14:CT_SectionSlideIdListEntry, the type of p14:sldId
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
-type P14SectionSlideIdListEntry struct{ Node markup.Node }
+type P14SectionSlideIDListEntry struct{ Node markup.Node }
 
 // ID returns the id attribute. Text outside the schema's type reads as absent.
-func (v P14SectionSlideIdListEntry) ID() (uint64, bool) {
-	return schema.Restrict(rPSlideId, v.Node, "", "id", schema.Uint)
+func (v P14SectionSlideIDListEntry) ID() (uint64, bool) {
+	return schema.Restrict(rPSlideID, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
-func (v P14SectionSlideIdListEntry) SetID(x uint64) error {
-	return rPSlideId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
+func (v P14SectionSlideIDListEntry) SetID(x uint64) error {
+	return rPSlideID.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
-var tP14SectionSlideIdList = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_SectionSlideIdList"}, View: "P14SectionSlideIdList",
+var tP14SectionSlideIDList = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_SectionSlideIdList"}, View: "P14SectionSlideIDList",
 	Children: []schema.Element{
 		{Space: NSP14, Local: "sldId", TypeSpace: NSP14, TypeName: "CT_SectionSlideIdListEntry", Many: true},
 	},
 }
 
-// P14SectionSlideIdList is a view of an element of the schema's p14:CT_SectionSlideIdList, the type of p14:sldIdLst
+// P14SectionSlideIDList is a view of an element of the schema's p14:CT_SectionSlideIdList, the type of p14:sldIdLst
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
-type P14SectionSlideIdList struct{ Node markup.Node }
+type P14SectionSlideIDList struct{ Node markup.Node }
 
-// SldId returns the first p14:sldId child, zero if there is none.
-func (v P14SectionSlideIdList) SldId() P14SectionSlideIdListEntry {
-	return P14SectionSlideIdListEntry{v.Node.Child(NSP14, "sldId")}
+// SldID returns the first p14:sldId child, zero if there is none.
+func (v P14SectionSlideIDList) SldID() P14SectionSlideIDListEntry {
+	return P14SectionSlideIDListEntry{v.Node.Child(NSP14, "sldId")}
 }
 
-// EnsureSldId returns the first p14:sldId child, inserting one if there is none.
-func (v P14SectionSlideIdList) EnsureSldId() (P14SectionSlideIdListEntry, error) {
-	n, err := schema.Ensure(v.Node, &tP14SectionSlideIdList, 0)
-	return P14SectionSlideIdListEntry{n}, err
+// EnsureSldID returns the first p14:sldId child, inserting one if there is none.
+func (v P14SectionSlideIDList) EnsureSldID() (P14SectionSlideIDListEntry, error) {
+	n, err := schema.Ensure(v.Node, &tP14SectionSlideIDList, 0)
+	return P14SectionSlideIDListEntry{n}, err
 }
 
-// AddSldId inserts a new p14:sldId child after those there are.
-func (v P14SectionSlideIdList) AddSldId() (P14SectionSlideIdListEntry, error) {
-	n, err := schema.Insert(v.Node, &tP14SectionSlideIdList, 0)
-	return P14SectionSlideIdListEntry{n}, err
+// AddSldID inserts a new p14:sldId child after those there are.
+func (v P14SectionSlideIDList) AddSldID() (P14SectionSlideIDListEntry, error) {
+	n, err := schema.Insert(v.Node, &tP14SectionSlideIDList, 0)
+	return P14SectionSlideIDListEntry{n}, err
 }
 
-// EachSldId iterates over the p14:sldId children.
-func (v P14SectionSlideIdList) EachSldId() iter.Seq[P14SectionSlideIdListEntry] {
-	return schema.Views[P14SectionSlideIdListEntry](v.Node, NSP14, "sldId")
+// EachSldID iterates over the p14:sldId children.
+func (v P14SectionSlideIDList) EachSldID() iter.Seq[P14SectionSlideIDListEntry] {
+	return schema.Views[P14SectionSlideIDListEntry](v.Node, NSP14, "sldId")
 }
 
 var tP14Section = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_Section"}, View: "P14Section",
@@ -646,15 +646,15 @@ func (v P14Section) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 
-// SldIdLst returns the first p14:sldIdLst child, zero if there is none.
-func (v P14Section) SldIdLst() P14SectionSlideIdList {
-	return P14SectionSlideIdList{v.Node.Child(NSP14, "sldIdLst")}
+// SldIDLst returns the first p14:sldIdLst child, zero if there is none.
+func (v P14Section) SldIDLst() P14SectionSlideIDList {
+	return P14SectionSlideIDList{v.Node.Child(NSP14, "sldIdLst")}
 }
 
-// EnsureSldIdLst returns the first p14:sldIdLst child, inserting one if there is none.
-func (v P14Section) EnsureSldIdLst() (P14SectionSlideIdList, error) {
+// EnsureSldIDLst returns the first p14:sldIdLst child, inserting one if there is none.
+func (v P14Section) EnsureSldIDLst() (P14SectionSlideIDList, error) {
 	n, err := schema.Ensure(v.Node, &tP14Section, 0)
-	return P14SectionSlideIdList{n}, err
+	return P14SectionSlideIDList{n}, err
 }
 
 // ExtLst returns the first p14:extLst child, zero if there is none.
@@ -723,23 +723,23 @@ func (v P14BrowseMode) SetShowStatus(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "showStatus", x)
 }
 
-var tP14DefaultImageDpi = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_DefaultImageDpi"}, View: "P14DefaultImageDpi",
+var tP14DefaultImageDPI = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_DefaultImageDpi"}, View: "P14DefaultImageDPI",
 	Attributes: []schema.Attribute{
 		{Local: "val", Type: "xsd:unsignedInt", Required: true},
 	},
 }
 
-// P14DefaultImageDpi is a view of an element of the schema's p14:CT_DefaultImageDpi, the type of p14:defaultImageDpi
+// P14DefaultImageDPI is a view of an element of the schema's p14:CT_DefaultImageDpi, the type of p14:defaultImageDpi
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
-type P14DefaultImageDpi struct{ Node markup.Node }
+type P14DefaultImageDPI struct{ Node markup.Node }
 
 // Val returns the val attribute. Text outside the schema's type reads as absent.
-func (v P14DefaultImageDpi) Val() (uint64, bool) {
+func (v P14DefaultImageDPI) Val() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
-func (v P14DefaultImageDpi) SetVal(x uint64) error {
+func (v P14DefaultImageDPI) SetVal(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
@@ -889,23 +889,23 @@ func (v P14LaserTraceList) EachTracePtLst() iter.Seq[P14LaserTrace] {
 	return schema.Views[P14LaserTrace](v.Node, NSP14, "tracePtLst")
 }
 
-var tP14RandomId = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_RandomId"}, View: "P14RandomId",
+var tP14RandomID = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_RandomId"}, View: "P14RandomID",
 	Attributes: []schema.Attribute{
 		{Local: "val", Type: "xsd:unsignedInt", Required: true},
 	},
 }
 
-// P14RandomId is a view of an element of the schema's p14:CT_RandomId, the type of p14:creationId among others
+// P14RandomID is a view of an element of the schema's p14:CT_RandomId, the type of p14:creationId among others
 // (a Microsoft extension, microsoft/MS-PPTX/01-powerpoint-2010-main.xsd).
-type P14RandomId struct{ Node markup.Node }
+type P14RandomID struct{ Node markup.Node }
 
 // Val returns the val attribute. Text outside the schema's type reads as absent.
-func (v P14RandomId) Val() (uint64, bool) {
+func (v P14RandomID) Val() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
-func (v P14RandomId) SetVal(x uint64) error {
+func (v P14RandomID) SetVal(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
@@ -941,14 +941,14 @@ func (v P14TriggerEventRecord) SetTime(x string) error {
 	return schema.SetAttr(v.Node, "", "time", x)
 }
 
-// ObjId returns the objId attribute. Text outside the schema's type reads as absent.
-func (v P14TriggerEventRecord) ObjId() (uint64, bool) {
-	return schema.Restrict(rADrawingElementId, v.Node, "", "objId", schema.Uint)
+// ObjID returns the objId attribute. Text outside the schema's type reads as absent.
+func (v P14TriggerEventRecord) ObjID() (uint64, bool) {
+	return schema.Restrict(rADrawingElementID, v.Node, "", "objId", schema.Uint)
 }
 
-// SetObjId sets the objId attribute.
-func (v P14TriggerEventRecord) SetObjId(x uint64) error {
-	return rADrawingElementId.Set(v.Node, "", "objId", strconv.FormatUint(x, 10))
+// SetObjID sets the objId attribute.
+func (v P14TriggerEventRecord) SetObjID(x uint64) error {
+	return rADrawingElementID.Set(v.Node, "", "objId", strconv.FormatUint(x, 10))
 }
 
 var tP14NullEventRecord = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_NullEventRecord"}, View: "P14NullEventRecord",
@@ -972,14 +972,14 @@ func (v P14NullEventRecord) SetTime(x string) error {
 	return schema.SetAttr(v.Node, "", "time", x)
 }
 
-// ObjId returns the objId attribute. Text outside the schema's type reads as absent.
-func (v P14NullEventRecord) ObjId() (uint64, bool) {
-	return schema.Restrict(rADrawingElementId, v.Node, "", "objId", schema.Uint)
+// ObjID returns the objId attribute. Text outside the schema's type reads as absent.
+func (v P14NullEventRecord) ObjID() (uint64, bool) {
+	return schema.Restrict(rADrawingElementID, v.Node, "", "objId", schema.Uint)
 }
 
-// SetObjId sets the objId attribute.
-func (v P14NullEventRecord) SetObjId(x uint64) error {
-	return rADrawingElementId.Set(v.Node, "", "objId", strconv.FormatUint(x, 10))
+// SetObjID sets the objId attribute.
+func (v P14NullEventRecord) SetObjID(x uint64) error {
+	return rADrawingElementID.Set(v.Node, "", "objId", strconv.FormatUint(x, 10))
 }
 
 var tP14MediaPlaybackEventRecord = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_MediaPlaybackEventRecord"}, View: "P14MediaPlaybackEventRecord",
@@ -1003,14 +1003,14 @@ func (v P14MediaPlaybackEventRecord) SetTime(x string) error {
 	return schema.SetAttr(v.Node, "", "time", x)
 }
 
-// ObjId returns the objId attribute. Text outside the schema's type reads as absent.
-func (v P14MediaPlaybackEventRecord) ObjId() (uint64, bool) {
-	return schema.Restrict(rADrawingElementId, v.Node, "", "objId", schema.Uint)
+// ObjID returns the objId attribute. Text outside the schema's type reads as absent.
+func (v P14MediaPlaybackEventRecord) ObjID() (uint64, bool) {
+	return schema.Restrict(rADrawingElementID, v.Node, "", "objId", schema.Uint)
 }
 
-// SetObjId sets the objId attribute.
-func (v P14MediaPlaybackEventRecord) SetObjId(x uint64) error {
-	return rADrawingElementId.Set(v.Node, "", "objId", strconv.FormatUint(x, 10))
+// SetObjID sets the objId attribute.
+func (v P14MediaPlaybackEventRecord) SetObjID(x uint64) error {
+	return rADrawingElementID.Set(v.Node, "", "objId", strconv.FormatUint(x, 10))
 }
 
 var tP14MediaSeekEventRecord = schema.Type{Name: markup.Name{Space: NSP14, Local: "CT_MediaSeekEventRecord"}, View: "P14MediaSeekEventRecord",
@@ -1035,14 +1035,14 @@ func (v P14MediaSeekEventRecord) SetTime(x string) error {
 	return schema.SetAttr(v.Node, "", "time", x)
 }
 
-// ObjId returns the objId attribute. Text outside the schema's type reads as absent.
-func (v P14MediaSeekEventRecord) ObjId() (uint64, bool) {
-	return schema.Restrict(rADrawingElementId, v.Node, "", "objId", schema.Uint)
+// ObjID returns the objId attribute. Text outside the schema's type reads as absent.
+func (v P14MediaSeekEventRecord) ObjID() (uint64, bool) {
+	return schema.Restrict(rADrawingElementID, v.Node, "", "objId", schema.Uint)
 }
 
-// SetObjId sets the objId attribute.
-func (v P14MediaSeekEventRecord) SetObjId(x uint64) error {
-	return rADrawingElementId.Set(v.Node, "", "objId", strconv.FormatUint(x, 10))
+// SetObjID sets the objId attribute.
+func (v P14MediaSeekEventRecord) SetObjID(x uint64) error {
+	return rADrawingElementID.Set(v.Node, "", "objId", strconv.FormatUint(x, 10))
 }
 
 // Seek returns the seek attribute.

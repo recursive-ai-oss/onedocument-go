@@ -34,9 +34,9 @@ import (
 	"bytes"
 	"errors"
 
+	"recursiveai.org/go/onedocument/databind"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
-	"recursiveai.org/go/onedocument/internal/binddata"
 )
 
 // Mode says how records are put into documents.
@@ -130,16 +130,16 @@ func WithFilter(keep func(number int, field func(name string) (string, bool)) bo
 
 // Record is data with named members. A value that implements it is read
 // through it rather than by its fields.
-type Record = binddata.Record
+type Record = databind.Record
 
 // Data is data read from an XML document by [XML].
-type Data = binddata.XMLData
+type Data = databind.XMLData
 
 // XML reads data from an XML document, which has no document type definition.
 // The child elements of the root that repeat under one name are reached by
 // that name; to merge them as records, give the root element's member holding
 // them.
-func XML(document []byte) (Data, error) { return binddata.XML(document) }
+func XML(document []byte) (Data, error) { return databind.XML(document) }
 
 // Result is what [Merge] made.
 type Result struct {

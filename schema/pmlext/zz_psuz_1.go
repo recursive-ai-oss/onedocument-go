@@ -34,13 +34,13 @@ var tPsuzSummaryZoomObject = schema.Type{Name: markup.Name{Space: NSPsuz, Local:
 // (a Microsoft extension, microsoft/MS-PPTX/10-powerpoint-2016-summaryzoom.xsd).
 type PsuzSummaryZoomObject struct{ Node markup.Node }
 
-// SectionId returns the sectionId attribute.
-func (v PsuzSummaryZoomObject) SectionId() (string, bool) {
+// SectionID returns the sectionId attribute.
+func (v PsuzSummaryZoomObject) SectionID() (string, bool) {
 	return v.Node.Attr("", "sectionId")
 }
 
-// SetSectionId sets the sectionId attribute.
-func (v PsuzSummaryZoomObject) SetSectionId(x string) error {
+// SetSectionID sets the sectionId attribute.
+func (v PsuzSummaryZoomObject) SetSectionID(x string) error {
 	return schema.SetAttr(v.Node, "", "sectionId", x)
 }
 

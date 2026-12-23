@@ -136,7 +136,7 @@ func (b *Binary) presentation(f *cfbio.Reader, password string) error {
 	if password == "" {
 		password = DefaultPresentationPassword
 	}
-	c, err := OpenHeader(p.session, password)
+	c, err := openHeader(p.session, password)
 	if err != nil {
 		return err
 	}
@@ -159,7 +159,7 @@ func (b *Binary) presentation(f *cfbio.Reader, password string) error {
 
 // decrypt decrypts each persist object in place: its record header and data
 // together, under its own identifier ([MS-PPT] 2.3.7).
-func (p *persisted) decrypt(c *Cipher, doc []byte) error {
+func (p *persisted) decrypt(c *rc4Cipher, doc []byte) error {
 	end := int64(0) // of the object before, so that no byte is decrypted twice
 	for _, off := range slices.Sorted(maps.Keys(p.objects)) {
 		if int64(off) < end || int64(off)+8 > int64(len(doc)) {
@@ -181,7 +181,7 @@ func (p *persisted) decrypt(c *Cipher, doc []byte) error {
 // decryptPictures decrypts the pictures of a presentation. Every field of a
 // picture record is encrypted by itself ([MS-PPT] 2.3.7, [MS-ODRAW] 2.2.23 to
 // 2.2.31).
-func decryptPictures(c *Cipher, b []byte) error {
+func decryptPictures(c *rc4Cipher, b []byte) error {
 	for len(b) >= 8 {
 		field := func(n int) []byte {
 			n = min(n, len(b))

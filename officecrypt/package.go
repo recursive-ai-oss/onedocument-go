@@ -326,8 +326,8 @@ func OpenContext(ctx context.Context, r io.ReaderAt, size int64, password string
 	return &Package{SectionReader: io.NewSectionReader(dec, 0, dec.size), dec: dec, info: enc.info(), defects: f.Defects()}, nil
 }
 
-// Decrypt is [Open] for a file held in memory, returning the whole package.
-func Decrypt(file []byte, password string, opts ...Option) ([]byte, error) {
+// DecryptBytes is [Open] for a file held in memory, returning the whole package.
+func DecryptBytes(file []byte, password string, opts ...Option) ([]byte, error) {
 	p, err := Open(bytes.NewReader(file), int64(len(file)), password, opts...)
 	if err != nil {
 		return nil, err

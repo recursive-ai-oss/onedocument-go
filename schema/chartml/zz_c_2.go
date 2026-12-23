@@ -543,13 +543,13 @@ func (v PivotSource) EnsureName() (schema.StringElement, error) {
 	return schema.StringElement{Node: n}, err
 }
 
-// FmtId returns the first c:fmtId child, zero if there is none.
-func (v PivotSource) FmtId() UnsignedInt {
+// FmtID returns the first c:fmtId child, zero if there is none.
+func (v PivotSource) FmtID() UnsignedInt {
 	return UnsignedInt{v.Node.Child(NS, "fmtId")}
 }
 
-// EnsureFmtId returns the first c:fmtId child, inserting one if there is none.
-func (v PivotSource) EnsureFmtId() (UnsignedInt, error) {
+// EnsureFmtID returns the first c:fmtId child, inserting one if there is none.
+func (v PivotSource) EnsureFmtID() (UnsignedInt, error) {
 	n, err := schema.Ensure(v.Node, &tPivotSource, 1)
 	return UnsignedInt{n}, err
 }
@@ -997,29 +997,29 @@ func (v PageSetup) SetUseFirstPageNumber(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "useFirstPageNumber", x)
 }
 
-// HorizontalDpi returns the horizontalDpi attribute, or "600" and false when it is absent. Text outside the schema's type reads as absent.
-func (v PageSetup) HorizontalDpi() (int64, bool) {
+// HorizontalDPI returns the horizontalDpi attribute, or "600" and false when it is absent. Text outside the schema's type reads as absent.
+func (v PageSetup) HorizontalDPI() (int64, bool) {
 	if _, ok := v.Node.Attr("", "horizontalDpi"); !ok {
 		return 600, false
 	}
 	return schema.Restrict(rXsdInt, v.Node, "", "horizontalDpi", schema.Int)
 }
 
-// SetHorizontalDpi sets the horizontalDpi attribute.
-func (v PageSetup) SetHorizontalDpi(x int64) error {
+// SetHorizontalDPI sets the horizontalDpi attribute.
+func (v PageSetup) SetHorizontalDPI(x int64) error {
 	return rXsdInt.Set(v.Node, "", "horizontalDpi", strconv.FormatInt(x, 10))
 }
 
-// VerticalDpi returns the verticalDpi attribute, or "600" and false when it is absent. Text outside the schema's type reads as absent.
-func (v PageSetup) VerticalDpi() (int64, bool) {
+// VerticalDPI returns the verticalDpi attribute, or "600" and false when it is absent. Text outside the schema's type reads as absent.
+func (v PageSetup) VerticalDPI() (int64, bool) {
 	if _, ok := v.Node.Attr("", "verticalDpi"); !ok {
 		return 600, false
 	}
 	return schema.Restrict(rXsdInt, v.Node, "", "verticalDpi", schema.Int)
 }
 
-// SetVerticalDpi sets the verticalDpi attribute.
-func (v PageSetup) SetVerticalDpi(x int64) error {
+// SetVerticalDPI sets the verticalDpi attribute.
+func (v PageSetup) SetVerticalDPI(x int64) error {
 	return rXsdInt.Set(v.Node, "", "verticalDpi", strconv.FormatInt(x, 10))
 }
 
@@ -1083,14 +1083,14 @@ func (v PrintSettings) EnsurePageSetup() (PageSetup, error) {
 }
 
 // LegacyDrawingHF returns the first c:legacyDrawingHF child, zero if there is none.
-func (v PrintSettings) LegacyDrawingHF() RelId {
-	return RelId{v.Node.Child(NS, "legacyDrawingHF")}
+func (v PrintSettings) LegacyDrawingHF() RelID {
+	return RelID{v.Node.Child(NS, "legacyDrawingHF")}
 }
 
 // EnsureLegacyDrawingHF returns the first c:legacyDrawingHF child, inserting one if there is none.
-func (v PrintSettings) EnsureLegacyDrawingHF() (RelId, error) {
+func (v PrintSettings) EnsureLegacyDrawingHF() (RelID, error) {
 	n, err := schema.Ensure(v.Node, &tPrintSettings, 3)
-	return RelId{n}, err
+	return RelID{n}, err
 }
 
 var tChartSpace = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ChartSpace"}, View: "ChartSpace",
@@ -1249,14 +1249,14 @@ func (v ChartSpace) EnsurePrintSettings() (PrintSettings, error) {
 }
 
 // UserShapes returns the first c:userShapes child, zero if there is none.
-func (v ChartSpace) UserShapes() RelId {
-	return RelId{v.Node.Child(NS, "userShapes")}
+func (v ChartSpace) UserShapes() RelID {
+	return RelID{v.Node.Child(NS, "userShapes")}
 }
 
 // EnsureUserShapes returns the first c:userShapes child, inserting one if there is none.
-func (v ChartSpace) EnsureUserShapes() (RelId, error) {
+func (v ChartSpace) EnsureUserShapes() (RelID, error) {
 	n, err := schema.Ensure(v.Node, &tChartSpace, 12)
-	return RelId{n}, err
+	return RelID{n}, err
 }
 
 // ExtLst returns the first c:extLst child, zero if there is none.

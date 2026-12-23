@@ -5,14 +5,13 @@ import (
 	"testing"
 
 	"recursiveai.org/go/onedocument/diag"
-	"recursiveai.org/go/onedocument/officecrypt"
 )
 
 // The entries of one package share a bound on key derivation.
 func TestKeyDerivationShare(t *testing.T) {
-	for name, spec := range map[string]*officecrypt.ODFEntry{
+	for name, spec := range map[string]*cryptEntry{
 		"MaxSpinCount": {Iterations: 100},
-		"MaxKDFWork":   {Argon2id: &officecrypt.Argon2Params{Time: 1, Memory: 100, Threads: 1}},
+		"MaxKDFWork":   {Argon2id: &argon2Params{Time: 1, Memory: 100, Threads: 1}},
 	} {
 		p := newPackage([]Option{WithLimits(diag.Limits{MaxSpinCount: 100, MaxKDFWork: 100})})
 		for range kdfShare {

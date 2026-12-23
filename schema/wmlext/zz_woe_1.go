@@ -24,13 +24,13 @@ var tWoeOEmbed = schema.Type{Name: markup.Name{Space: NSWoe, Local: "CT_OEmbed"}
 // (a Microsoft extension, microsoft/MS-ODRAWXML/38-word-2020-oembed.xsd).
 type WoeOEmbed struct{ Node markup.Node }
 
-// OEmbedUrl returns the oEmbedUrl attribute.
-func (v WoeOEmbed) OEmbedUrl() (string, bool) {
+// OEmbedURL returns the oEmbedUrl attribute.
+func (v WoeOEmbed) OEmbedURL() (string, bool) {
 	return v.Node.Attr("", "oEmbedUrl")
 }
 
-// SetOEmbedUrl sets the oEmbedUrl attribute.
-func (v WoeOEmbed) SetOEmbedUrl(x string) error {
+// SetOEmbedURL sets the oEmbedUrl attribute.
+func (v WoeOEmbed) SetOEmbedURL(x string) error {
 	return schema.SetAttr(v.Node, "", "oEmbedUrl", x)
 }
 

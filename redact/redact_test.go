@@ -111,7 +111,7 @@ func TestFileNeverWritesOverItsSource(t *testing.T) {
 	if err := os.WriteFile(path, in, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := redact.File(path, path, quill); !errors.Is(err, redact.ErrSamePath) {
+	if _, err := redact.RedactFile(path, path, quill); !errors.Is(err, redact.ErrSamePath) {
 		t.Fatal(err)
 	}
 	if got, _ := os.ReadFile(path); !bytes.Equal(got, in) {

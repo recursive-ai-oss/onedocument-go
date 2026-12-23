@@ -3,6 +3,8 @@ package officecrypt
 import (
 	"math/bits"
 	"unicode/utf16"
+
+	"recursiveai.org/go/onedocument/internal/binarycrypt"
 )
 
 // The records of a workbook stream that the rules below single out ([MS-XLS]
@@ -36,34 +38,28 @@ func clearBytes(record uint16, n int) int {
 	return 0
 }
 
-// RecordCipher encrypts and decrypts the records of a binary workbook, in
-// place. record is the record type, offset the position in the stream of the
-// record's header, and data what follows the four header bytes. Records and
-// fields that the format leaves in the clear are left alone, so a caller
-// passes every record. It applies to the Workbook stream and to the pivot
-// cache and revision streams, each with offsets of its own.
-type RecordCipher interface {
-	DecryptRecord(record uint16, offset int64, data []byte)
-	EncryptRecord(record uint16, offset int64, data []byte)
+// recordCipher is a [binarycrypt.RecordCipher] that says what it is.
+type recordCipher interface {
+	binarycrypt.RecordCipher
 	Info() Info
 }
 
-// DecryptRecord implements [RecordCipher].
-func (c *Cipher) DecryptRecord(record uint16, offset int64, data []byte) {
+// DecryptRecord implements [binarycrypt.RecordCipher].
+func (c *rc4Cipher) DecryptRecord(record uint16, offset int64, data []byte) {
 	if n := clearBytes(record, len(data)); n < len(data) {
 		c.cryptAt(data[n:], offset+4+int64(n), xlsBlock)
 	}
 }
 
-// EncryptRecord implements [RecordCipher].
-func (c *Cipher) EncryptRecord(record uint16, offset int64, data []byte) {
+// EncryptRecord implements [binarycrypt.RecordCipher].
+func (c *rc4Cipher) EncryptRecord(record uint16, offset int64, data []byte) {
 	c.DecryptRecord(record, offset, data)
 }
 
 // The array position of a byte under method 1 is its offset in the stream
 // plus the length of its record. [MS-OFFCRYPTO] does not say; LibreOffice
 // reads and writes it this way.
-func (x *XORCipher) record(record uint16, offset int64, data []byte, decrypt bool) {
+func (x *xorCipher) record(record uint16, offset int64, data []byte, decrypt bool) {
 	for i := clearBytes(record, len(data)); i < len(data); i++ {
 		k := x.array[(offset+4+int64(i)+int64(len(data)))&15]
 		if decrypt {
@@ -74,21 +70,21 @@ func (x *XORCipher) record(record uint16, offset int64, data []byte, decrypt boo
 	}
 }
 
-// DecryptRecord implements [RecordCipher].
-func (x *XORCipher) DecryptRecord(record uint16, offset int64, data []byte) {
+// DecryptRecord implements [binarycrypt.RecordCipher].
+func (x *xorCipher) DecryptRecord(record uint16, offset int64, data []byte) {
 	x.record(record, offset, data, true)
 }
 
-// EncryptRecord implements [RecordCipher].
-func (x *XORCipher) EncryptRecord(record uint16, offset int64, data []byte) {
+// EncryptRecord implements [binarycrypt.RecordCipher].
+func (x *xorCipher) EncryptRecord(record uint16, offset int64, data []byte) {
 	x.record(record, offset, data, false)
 }
 
-// ParseFilePass checks a password against the data of a FILEPASS record
+// parseFilePass checks a password against the data of a FILEPASS record
 // ([MS-XLS] 2.4.117) and returns the cipher of the records that follow it. An
 // empty password tries [DefaultPassword]. A record of four bytes is taken as
 // the XOR obfuscation of the older formats.
-func ParseFilePass(record []byte, password string) (RecordCipher, error) {
+func parseFilePass(record []byte, password string) (recordCipher, error) {
 	if len(record) < 4 {
 		return nil, damagedErr("the FILEPASS record is truncated")
 	}
@@ -101,7 +97,7 @@ func ParseFilePass(record []byte, password string) (RecordCipher, error) {
 			}
 			key, verifier = record[2:], record[4:]
 		case 1:
-			c, err := OpenHeader(record[2:], password)
+			c, err := openHeader(record[2:], password)
 			if err != nil {
 				return nil, err
 			}
@@ -121,14 +117,14 @@ func ParseFilePass(record []byte, password string) (RecordCipher, error) {
 	return newXOR1(pw), nil
 }
 
-// NewFilePass makes the data of a FILEPASS record for a workbook that is
+// newFilePass makes the data of a FILEPASS record for a workbook that is
 // about to be written, and the cipher for its records: RC4 CryptoAPI unless
-// [WithScheme] says [RC4] or [XOR]. The options of [NewCipher] apply. The
+// [WithScheme] says [RC4] or [XOR]. The options of [newCipher] apply. The
 // record goes right after the first BOF, and positions that the workbook
 // stores (sheet offsets and indexes) must count it.
-func NewFilePass(password string, opts ...Option) ([]byte, RecordCipher, error) {
+func newFilePass(password string, opts ...Option) ([]byte, recordCipher, error) {
 	if newConfig(opts).scheme != XOR {
-		c, header, err := NewCipher(password, opts...)
+		c, header, err := newCipher(password, opts...)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -142,25 +138,25 @@ func NewFilePass(password string, opts ...Option) ([]byte, RecordCipher, error) 
 	return le.AppendUint16(b, x.verifier), x, nil
 }
 
-// DocStream names the streams of a binary text document that are encrypted
+// docStream names the streams of a binary text document that are encrypted
 // ([MS-DOC] 2.2.6).
-type DocStream uint8
+type docStream uint8
 
-// The encrypted streams of a text document. TableStream is 0Table or 1Table,
+// The encrypted streams of a text document. tableStream is 0Table or 1Table,
 // whichever the file information block names.
 const (
-	WordDocumentStream DocStream = iota + 1
-	TableStream
-	DataStream
+	wordDocumentStream docStream = iota + 1
+	tableStream
+	dataStream
 )
 
-// DocumentCipher encrypts and decrypts the streams of a binary text document,
+// documentCipher encrypts and decrypts the streams of a binary text document,
 // in place. offset is the position of data in the stream. The bytes that the
 // format leaves in the clear (the first 68 of WordDocument and the header at
 // the start of the Table stream) are left alone.
-type DocumentCipher interface {
-	DecryptStream(s DocStream, offset int64, data []byte)
-	EncryptStream(s DocStream, offset int64, data []byte)
+type documentCipher interface {
+	DecryptStream(s docStream, offset int64, data []byte)
+	EncryptStream(s docStream, offset int64, data []byte)
 	Info() Info
 }
 
@@ -172,26 +168,26 @@ func clearPrefix(data []byte, offset, clear int64) ([]byte, int64) {
 	return data[n:], offset + n
 }
 
-// DecryptStream implements [DocumentCipher].
-func (c *Cipher) DecryptStream(s DocStream, offset int64, data []byte) {
+// DecryptStream implements [documentCipher].
+func (c *rc4Cipher) DecryptStream(s docStream, offset int64, data []byte) {
 	switch s {
-	case WordDocumentStream:
+	case wordDocumentStream:
 		data, offset = clearPrefix(data, offset, fibClear)
-	case TableStream:
+	case tableStream:
 		data, offset = clearPrefix(data, offset, int64(c.lKey))
 	}
 	c.cryptAt(data, offset, docBlock)
 }
 
-// EncryptStream implements [DocumentCipher].
-func (c *Cipher) EncryptStream(s DocStream, offset int64, data []byte) {
+// EncryptStream implements [documentCipher].
+func (c *rc4Cipher) EncryptStream(s docStream, offset int64, data []byte) {
 	c.DecryptStream(s, offset, data)
 }
 
-// DecryptStream implements [DocumentCipher] with method 2 (2.3.7.6), which is
+// DecryptStream implements [documentCipher] with method 2 (2.3.7.6), which is
 // its own inverse: a byte is left as it is when it, or the result, is zero.
-func (x *XORCipher) DecryptStream(s DocStream, offset int64, data []byte) {
-	if s == WordDocumentStream {
+func (x *xorCipher) DecryptStream(s docStream, offset int64, data []byte) {
+	if s == wordDocumentStream {
 		data, offset = clearPrefix(data, offset, fibClear)
 	}
 	for i, c := range data {
@@ -201,16 +197,16 @@ func (x *XORCipher) DecryptStream(s DocStream, offset int64, data []byte) {
 	}
 }
 
-// EncryptStream implements [DocumentCipher].
-func (x *XORCipher) EncryptStream(s DocStream, offset int64, data []byte) {
+// EncryptStream implements [documentCipher].
+func (x *xorCipher) EncryptStream(s docStream, offset int64, data []byte) {
 	x.DecryptStream(s, offset, data)
 }
 
-// OpenDOC checks a password for a binary text document. lKey and obfuscated
+// openDOC checks a password for a binary text document. lKey and obfuscated
 // are the fields lKey and fObfuscated of the file information block, and table
 // is the start of the Table stream, at least lKey bytes of it; an obfuscated
 // document needs none. An empty password tries the default ones.
-func OpenDOC(lKey uint32, obfuscated bool, table []byte, password string) (DocumentCipher, error) {
+func openDOC(lKey uint32, obfuscated bool, table []byte, password string) (documentCipher, error) {
 	if obfuscated {
 		try := password
 		if try == "" {
@@ -227,20 +223,20 @@ func OpenDOC(lKey uint32, obfuscated bool, table []byte, password string) (Docum
 	if lKey > maxLKey || int(lKey) > len(table) {
 		return nil, damagedErr("the encryption header does not fit the Table stream")
 	}
-	c, err := OpenHeader(table[:lKey], password)
+	c, err := openHeader(table[:lKey], password)
 	if err != nil {
 		return nil, err
 	}
 	return c, nil
 }
 
-// NewDOC makes what is needed to write an encrypted binary text document: the
+// newDOC makes what is needed to write an encrypted binary text document: the
 // value of lKey, the header that starts the Table stream (empty for
 // obfuscation) and the cipher. RC4 CryptoAPI is used unless [WithScheme] says
 // [RC4] or [XOR]; only [XOR] sets fObfuscated.
-func NewDOC(password string, opts ...Option) (uint32, []byte, DocumentCipher, error) {
+func newDOC(password string, opts ...Option) (uint32, []byte, documentCipher, error) {
 	if newConfig(opts).scheme != XOR {
-		c, header, err := NewCipher(password, opts...)
+		c, header, err := newCipher(password, opts...)
 		if err != nil {
 			return 0, nil, nil, err
 		}
@@ -259,29 +255,18 @@ func NewDOC(password string, opts ...Option) (uint32, []byte, DocumentCipher, er
 // block number. The UserEditAtom, the persist directory and the
 // CryptSession10Container record are not encrypted, and the Current User
 // stream says whether the file is, by the header token 0xF3D1C4DF.
-func (c *Cipher) CryptPersist(id uint32, data []byte) { c.crypt(id, data) }
+func (c *rc4Cipher) CryptPersist(id uint32, data []byte) { c.crypt(id, data) }
 
 // CryptPicture encrypts or decrypts one field of a record of the Pictures
 // stream in place: the record header, each identifier, the tag or metafile
 // header and the picture data are each a field, and each starts block 0 anew.
-func (c *Cipher) CryptPicture(field []byte) { c.crypt(0, field) }
-
-// SummaryStream is a stream or storage held in the encrypted summary stream of
-// a binary file (2.3.5.4), which the EncryptedSummary stream of the compound
-// file is by convention.
-type SummaryStream struct {
-	// Name is for example "\x05SummaryInformation".
-	Name string
-	// Storage marks Data as a compound file that holds a storage.
-	Storage bool
-	Data    []byte
-}
+func (c *rc4Cipher) CryptPicture(field []byte) { c.crypt(0, field) }
 
 const summaryDescriptor = 16 // bytes of a descriptor before its name
 
 // DecryptSummary reads an encrypted summary stream. It applies to CryptoAPI
 // files whose [Info] says PropertiesEncrypted.
-func (c *Cipher) DecryptSummary(stream []byte) ([]SummaryStream, error) {
+func (c *rc4Cipher) DecryptSummary(stream []byte) ([]binarycrypt.SummaryStream, error) {
 	bad := damagedErr("the encrypted summary stream is damaged")
 	if c.info.Scheme != CryptoAPI {
 		return nil, unsupported("only CryptoAPI files have an encrypted summary stream")
@@ -303,7 +288,7 @@ func (c *Cipher) DecryptSummary(stream []byte) ([]SummaryStream, error) {
 	if int64(count) > int64(len(dir)/summaryDescriptor) {
 		return nil, bad
 	}
-	var out []SummaryStream
+	var out []binarycrypt.SummaryStream
 	budget := int64(len(stream)) // the streams cannot add up to more
 	for range count {
 		if len(dir) < summaryDescriptor {
@@ -322,15 +307,15 @@ func (c *Cipher) DecryptSummary(stream []byte) ([]SummaryStream, error) {
 		}
 		data := append([]byte{}, stream[off:off+size]...)
 		c.crypt(uint32(block), data)
-		out = append(out, SummaryStream{Name: string(utf16.Decode(name)), Storage: flags&1 == 0, Data: data})
+		out = append(out, binarycrypt.SummaryStream{Name: string(utf16.Decode(name)), Storage: flags&1 == 0, Data: data})
 		dir = dir[end:]
 	}
 	return out, nil
 }
 
 // EncryptSummary makes an encrypted summary stream. The cipher's header must
-// have been made with [WithEncryptedProperties].
-func (c *Cipher) EncryptSummary(streams []SummaryStream) ([]byte, error) {
+// have been made with [withEncryptedProperties].
+func (c *rc4Cipher) EncryptSummary(streams []binarycrypt.SummaryStream) ([]byte, error) {
 	if c.info.Scheme != CryptoAPI {
 		return nil, unsupported("only CryptoAPI files have an encrypted summary stream")
 	}

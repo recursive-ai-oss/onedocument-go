@@ -98,13 +98,13 @@ var tA15ObjectPr = schema.Type{Name: markup.Name{Space: NSA15, Local: "CT_Object
 // (a Microsoft extension, microsoft/MS-ODRAWXML/14-drawing-2012-main.xsd).
 type A15ObjectPr struct{ Node markup.Node }
 
-// ObjectId returns the objectId attribute.
-func (v A15ObjectPr) ObjectId() (string, bool) {
+// ObjectID returns the objectId attribute.
+func (v A15ObjectPr) ObjectID() (string, bool) {
 	return v.Node.Attr("", "objectId")
 }
 
-// SetObjectId sets the objectId attribute.
-func (v A15ObjectPr) SetObjectId(x string) error {
+// SetObjectID sets the objectId attribute.
+func (v A15ObjectPr) SetObjectID(x string) error {
 	return schema.SetAttr(v.Node, "", "objectId", x)
 }
 
@@ -169,13 +169,13 @@ func (v A15SignatureLine) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 
-// ProvId returns the provId attribute.
-func (v A15SignatureLine) ProvId() (string, bool) {
+// ProvID returns the provId attribute.
+func (v A15SignatureLine) ProvID() (string, bool) {
 	return v.Node.Attr("", "provId")
 }
 
-// SetProvId sets the provId attribute.
-func (v A15SignatureLine) SetProvId(x string) error {
+// SetProvID sets the provId attribute.
+func (v A15SignatureLine) SetProvID(x string) error {
 	return schema.SetAttr(v.Node, "", "provId", x)
 }
 
@@ -249,22 +249,22 @@ func (v A15SignatureLine) SetSigningInstructions(x string) error {
 	return schema.SetAttr(v.Node, "", "signingInstructions", x)
 }
 
-// AddlXml returns the addlXml attribute.
-func (v A15SignatureLine) AddlXml() (string, bool) {
+// AddlXML returns the addlXml attribute.
+func (v A15SignatureLine) AddlXML() (string, bool) {
 	return v.Node.Attr("", "addlXml")
 }
 
-// SetAddlXml sets the addlXml attribute.
-func (v A15SignatureLine) SetAddlXml(x string) error {
+// SetAddlXML sets the addlXml attribute.
+func (v A15SignatureLine) SetAddlXML(x string) error {
 	return schema.SetAttr(v.Node, "", "addlXml", x)
 }
 
-// SigProvUrl returns the sigProvUrl attribute.
-func (v A15SignatureLine) SigProvUrl() (string, bool) {
+// SigProvURL returns the sigProvUrl attribute.
+func (v A15SignatureLine) SigProvURL() (string, bool) {
 	return v.Node.Attr("", "sigProvUrl")
 }
 
-// SetSigProvUrl sets the sigProvUrl attribute.
-func (v A15SignatureLine) SetSigProvUrl(x string) error {
+// SetSigProvURL sets the sigProvUrl attribute.
+func (v A15SignatureLine) SetSigProvURL(x string) error {
 	return schema.SetAttr(v.Node, "", "sigProvUrl", x)
 }

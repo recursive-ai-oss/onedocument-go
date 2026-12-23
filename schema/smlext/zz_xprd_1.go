@@ -24,13 +24,13 @@ var tXprdPivotCacheRichInfo = schema.Type{Name: markup.Name{Space: NSXprd, Local
 // (a Microsoft extension, microsoft/MS-XLSX/33-spreadsheetml-2022-pivotrichdata.xsd).
 type XprdPivotCacheRichInfo struct{ Node markup.Node }
 
-// PivotCacheGuid returns the pivotCacheGuid attribute.
-func (v XprdPivotCacheRichInfo) PivotCacheGuid() (string, bool) {
+// PivotCacheGUID returns the pivotCacheGuid attribute.
+func (v XprdPivotCacheRichInfo) PivotCacheGUID() (string, bool) {
 	return v.Node.Attr("", "pivotCacheGuid")
 }
 
-// SetPivotCacheGuid sets the pivotCacheGuid attribute.
-func (v XprdPivotCacheRichInfo) SetPivotCacheGuid(x string) error {
+// SetPivotCacheGUID sets the pivotCacheGuid attribute.
+func (v XprdPivotCacheRichInfo) SetPivotCacheGUID(x string) error {
 	return schema.SetAttr(v.Node, "", "pivotCacheGuid", x)
 }
 

@@ -57,7 +57,7 @@ func TestSignMacros(t *testing.T) {
 	var changed bytes.Buffer
 	must(p.WriteTo(&changed))
 	r, err = sign.VerifyMacros(changed.Bytes(), ca.trusting()...)
-	if !errors.Is(err, sign.ErrInvalid) {
+	if !errors.Is(err, sign.ErrBadSignature) {
 		t.Fatal(err)
 	}
 	for _, s := range r.Signatures {

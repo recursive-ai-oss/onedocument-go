@@ -18,7 +18,7 @@ var (
 	rACoordinate                          = &schema.SimpleType{Name: "a:ST_Coordinate", Union: []*schema.SimpleType{&schema.SimpleType{Primitive: schema.Integer, Min: -27273042329600, HasMin: true, Max: 27273042316900, HasMax: true}, &schema.SimpleType{Patterns: []string{"-?[0-9]+(\\.[0-9]+)?(mm|cm|in|pt|pc|pi)"}}}}
 	rACoordinate32                        = &schema.SimpleType{Name: "a:ST_Coordinate32", Union: []*schema.SimpleType{&schema.SimpleType{Primitive: schema.Integer, Min: -2147483648, HasMin: true, Max: 2147483647, HasMax: true}, &schema.SimpleType{Patterns: []string{"-?[0-9]+(\\.[0-9]+)?(mm|cm|in|pt|pc|pi)"}}}}
 	rADgmBuildStep                        = &schema.SimpleType{Name: "a:ST_DgmBuildStep", Values: []string{"sp", "bg"}}
-	rADrawingElementId                    = &schema.SimpleType{Name: "a:ST_DrawingElementId", Primitive: schema.Integer, Min: 0, HasMin: true, Max: 4294967295, HasMax: true}
+	rADrawingElementID                    = &schema.SimpleType{Name: "a:ST_DrawingElementId", Primitive: schema.Integer, Min: 0, HasMin: true, Max: 4294967295, HasMax: true}
 	rAEffectContainerType                 = &schema.SimpleType{Name: "a:ST_EffectContainerType", Values: []string{"sib", "tree"}}
 	rAFOVAngle                            = &schema.SimpleType{Name: "a:ST_FOVAngle", Primitive: schema.Integer, Min: 0, HasMin: true, Max: 10800000, HasMax: true}
 	rAFixedAngle                          = &schema.SimpleType{Name: "a:ST_FixedAngle", Primitive: schema.Integer, Min: -5400000, HasMin: true, Max: 5400000, HasMax: true, ExclusiveMin: true, ExclusiveMax: true}

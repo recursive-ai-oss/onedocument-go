@@ -4,10 +4,11 @@
 // An encrypted Office Open XML file is a compound file holding the whole
 // package: [Open] and [Encrypt] handle it, and [Inspect] says how any Office
 // file is encrypted. The binary .xls, .doc and .ppt formats encrypt parts of
-// their streams in place: their readers and writers walk the records and use
-// [ParseFilePass], [OpenDOC] or [OpenHeader] for the cipher. OpenDocument
-// encrypts each entry of its package: see [ODFEntry]. The password hashes of
-// write protection are [PasswordHash] and the functions next to it.
+// their streams in place: [DecryptBinary] and [EncryptXLS] handle those, and
+// the readers and writers of the formats do so with the password given to
+// them. OpenDocument encrypts each entry of its package: package odf does
+// that. The password hashes of write protection are [PasswordHash] and the
+// functions next to it.
 //
 // What the schemes do not protect:
 //   - Only agile encryption detects changed ciphertext, and it does not

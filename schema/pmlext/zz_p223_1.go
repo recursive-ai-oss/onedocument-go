@@ -38,13 +38,13 @@ func (v P223ReactionInstance) SetTime(x string) error {
 	return schema.SetAttr(v.Node, "", "time", x)
 }
 
-// AuthorId returns the authorId attribute.
-func (v P223ReactionInstance) AuthorId() (string, bool) {
+// AuthorID returns the authorId attribute.
+func (v P223ReactionInstance) AuthorID() (string, bool) {
 	return v.Node.Attr("", "authorId")
 }
 
-// SetAuthorId sets the authorId attribute.
-func (v P223ReactionInstance) SetAuthorId(x string) error {
+// SetAuthorID sets the authorId attribute.
+func (v P223ReactionInstance) SetAuthorID(x string) error {
 	return schema.SetAttr(v.Node, "", "authorId", x)
 }
 

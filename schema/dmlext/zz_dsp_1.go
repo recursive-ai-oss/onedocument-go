@@ -65,13 +65,13 @@ var tDspShape = schema.Type{Name: markup.Name{Space: NSDsp, Local: "CT_Shape"}, 
 // (a Microsoft extension, microsoft/MS-ODRAWXML/06-drawing-2008-diagram.xsd).
 type DspShape struct{ Node markup.Node }
 
-// ModelId returns the modelId attribute.
-func (v DspShape) ModelId() (string, bool) {
+// ModelID returns the modelId attribute.
+func (v DspShape) ModelID() (string, bool) {
 	return v.Node.Attr("", "modelId")
 }
 
-// SetModelId sets the modelId attribute.
-func (v DspShape) SetModelId(x string) error {
+// SetModelID sets the modelId attribute.
+func (v DspShape) SetModelID(x string) error {
 	return schema.SetAttr(v.Node, "", "modelId", x)
 }
 
@@ -297,13 +297,13 @@ var tDspDataModelExtBlock = schema.Type{Name: markup.Name{Space: NSDsp, Local: "
 // (a Microsoft extension, microsoft/MS-ODRAWXML/06-drawing-2008-diagram.xsd).
 type DspDataModelExtBlock struct{ Node markup.Node }
 
-// RelId returns the relId attribute.
-func (v DspDataModelExtBlock) RelId() (string, bool) {
+// RelID returns the relId attribute.
+func (v DspDataModelExtBlock) RelID() (string, bool) {
 	return v.Node.Attr("", "relId")
 }
 
-// SetRelId sets the relId attribute.
-func (v DspDataModelExtBlock) SetRelId(x string) error {
+// SetRelID sets the relId attribute.
+func (v DspDataModelExtBlock) SetRelID(x string) error {
 	return schema.SetAttr(v.Node, "", "relId", x)
 }
 

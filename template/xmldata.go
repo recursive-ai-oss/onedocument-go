@@ -4,19 +4,19 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/calc"
-	"recursiveai.org/go/onedocument/internal/binddata"
+	"recursiveai.org/go/onedocument/databind"
 	"recursiveai.org/go/onedocument/markup"
 )
 
 // Data is data read from a document of its own, to be given to a rendering.
-type Data = binddata.XMLData
+type Data = databind.XMLData
 
 // XML reads data from an XML document, which has no document type definition.
 // The attributes and child elements of the root element are the data's
 // members, elements that repeat under one name are a sequence, and an element
 // with neither attributes nor children is its text. Text that reads as a
 // number is a number in formulas and prints as written.
-func XML(document []byte) (Data, error) { return binddata.XML(document) }
+func XML(document []byte) (Data, error) { return databind.XML(document) }
 
 type xmlElement struct{ n markup.Node }
 

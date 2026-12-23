@@ -13,23 +13,23 @@ import (
 	"strconv"
 )
 
-var tA16CreationId = schema.Type{Name: markup.Name{Space: NSA16, Local: "CT_CreationId"}, View: "A16CreationId",
+var tA16CreationID = schema.Type{Name: markup.Name{Space: NSA16, Local: "CT_CreationId"}, View: "A16CreationID",
 	Attributes: []schema.Attribute{
 		{Local: "id", Type: "a:ST_Guid"},
 	},
 }
 
-// A16CreationId is a view of an element of the schema's a16:CT_CreationId, the type of a16:creationId
+// A16CreationID is a view of an element of the schema's a16:CT_CreationId, the type of a16:creationId
 // (a Microsoft extension, microsoft/MS-ODRAWXML/23-drawing-2014-main.xsd).
-type A16CreationId struct{ Node markup.Node }
+type A16CreationID struct{ Node markup.Node }
 
 // ID returns the id attribute.
-func (v A16CreationId) ID() (string, bool) {
+func (v A16CreationID) ID() (string, bool) {
 	return v.Node.Attr("", "id")
 }
 
 // SetID sets the id attribute.
-func (v A16CreationId) SetID(x string) error {
+func (v A16CreationID) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 

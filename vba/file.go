@@ -87,7 +87,7 @@ func OpenBytes(b []byte, opts ...Option) (*File, error) {
 	has := func(name string) bool { _, ok := cf.Stat(name); return ok }
 	switch {
 	case has("/EncryptedPackage"):
-		plain, err := officecrypt.Decrypt(b, c.password, officecrypt.WithLimits(c.lim))
+		plain, err := officecrypt.DecryptBytes(b, c.password, officecrypt.WithLimits(c.lim))
 		if err != nil {
 			return nil, err
 		}

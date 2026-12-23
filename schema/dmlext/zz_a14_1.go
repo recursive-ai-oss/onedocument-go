@@ -270,16 +270,16 @@ func (v A14CameraTool) SetCellRange(x string) error {
 	return schema.SetAttr(v.Node, "", "cellRange", x)
 }
 
-// Spid returns the spid attribute, or "0" and false when it is absent.
-func (v A14CameraTool) Spid() (string, bool) {
+// SpID returns the spid attribute, or "0" and false when it is absent.
+func (v A14CameraTool) SpID() (string, bool) {
 	if _, ok := v.Node.Attr("", "spid"); !ok {
 		return "0", false
 	}
 	return v.Node.Attr("", "spid")
 }
 
-// SetSpid sets the spid attribute.
-func (v A14CameraTool) SetSpid(x string) error {
+// SetSpID sets the spid attribute.
+func (v A14CameraTool) SetSpID(x string) error {
 	return schema.SetAttr(v.Node, "", "spid", x)
 }
 
@@ -293,13 +293,13 @@ var tA14CompatExt = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_Compa
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
 type A14CompatExt struct{ Node markup.Node }
 
-// Spid returns the spid attribute.
-func (v A14CompatExt) Spid() (string, bool) {
+// SpID returns the spid attribute.
+func (v A14CompatExt) SpID() (string, bool) {
 	return v.Node.Attr("", "spid")
 }
 
-// SetSpid sets the spid attribute.
-func (v A14CompatExt) SetSpid(x string) error {
+// SetSpID sets the spid attribute.
+func (v A14CompatExt) SetSpID(x string) error {
 	return schema.SetAttr(v.Node, "", "spid", x)
 }
 
@@ -1979,18 +1979,18 @@ func (v A14Photo) EnsureImgLayer() (A14PictureLayer, error) {
 	return A14PictureLayer{n}, err
 }
 
-var tA14UseLocalDpi = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_UseLocalDpi"}, View: "A14UseLocalDpi",
+var tA14UseLocalDPI = schema.Type{Name: markup.Name{Space: NSA14, Local: "CT_UseLocalDpi"}, View: "A14UseLocalDPI",
 	Attributes: []schema.Attribute{
 		{Local: "val", Type: "xsd:boolean", Default: "true", HasDefault: true},
 	},
 }
 
-// A14UseLocalDpi is a view of an element of the schema's a14:CT_UseLocalDpi, the type of a14:useLocalDpi
+// A14UseLocalDPI is a view of an element of the schema's a14:CT_UseLocalDpi, the type of a14:useLocalDpi
 // (a Microsoft extension, microsoft/MS-ODRAWXML/01-drawing-2010-main.xsd).
-type A14UseLocalDpi struct{ Node markup.Node }
+type A14UseLocalDPI struct{ Node markup.Node }
 
 // Val returns the val attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
-func (v A14UseLocalDpi) Val() (bool, bool) {
+func (v A14UseLocalDPI) Val() (bool, bool) {
 	if _, ok := v.Node.Attr("", "val"); !ok {
 		return true, false
 	}
@@ -1998,7 +1998,7 @@ func (v A14UseLocalDpi) Val() (bool, bool) {
 }
 
 // SetVal sets the val attribute.
-func (v A14UseLocalDpi) SetVal(x bool) error {
+func (v A14UseLocalDPI) SetVal(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "val", x)
 }
 

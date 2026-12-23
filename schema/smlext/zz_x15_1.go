@@ -32,13 +32,13 @@ var tX15TableSlicerCache = schema.Type{Name: markup.Name{Space: NSX15, Local: "C
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15TableSlicerCache struct{ Node markup.Node }
 
-// TableId returns the tableId attribute. Text outside the schema's type reads as absent.
-func (v X15TableSlicerCache) TableId() (uint64, bool) {
+// TableID returns the tableId attribute. Text outside the schema's type reads as absent.
+func (v X15TableSlicerCache) TableID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "tableId", schema.Uint)
 }
 
-// SetTableId sets the tableId attribute.
-func (v X15TableSlicerCache) SetTableId(x uint64) error {
+// SetTableID sets the tableId attribute.
+func (v X15TableSlicerCache) SetTableID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "tableId", strconv.FormatUint(x, 10))
 }
 
@@ -128,56 +128,56 @@ func (v X15SlicerCacheHideNoData) SetCount(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
-// SlicerCacheOlapLevelName returns the first x15:slicerCacheOlapLevelName child, zero if there is none.
-func (v X15SlicerCacheHideNoData) SlicerCacheOlapLevelName() X15SlicerCacheOlapLevelName {
-	return X15SlicerCacheOlapLevelName{v.Node.Child(NSX15, "slicerCacheOlapLevelName")}
+// SlicerCacheOLAPLevelName returns the first x15:slicerCacheOlapLevelName child, zero if there is none.
+func (v X15SlicerCacheHideNoData) SlicerCacheOLAPLevelName() X15SlicerCacheOLAPLevelName {
+	return X15SlicerCacheOLAPLevelName{v.Node.Child(NSX15, "slicerCacheOlapLevelName")}
 }
 
-// EnsureSlicerCacheOlapLevelName returns the first x15:slicerCacheOlapLevelName child, inserting one if there is none.
-func (v X15SlicerCacheHideNoData) EnsureSlicerCacheOlapLevelName() (X15SlicerCacheOlapLevelName, error) {
+// EnsureSlicerCacheOLAPLevelName returns the first x15:slicerCacheOlapLevelName child, inserting one if there is none.
+func (v X15SlicerCacheHideNoData) EnsureSlicerCacheOLAPLevelName() (X15SlicerCacheOLAPLevelName, error) {
 	n, err := schema.Ensure(v.Node, &tX15SlicerCacheHideNoData, 0)
-	return X15SlicerCacheOlapLevelName{n}, err
+	return X15SlicerCacheOLAPLevelName{n}, err
 }
 
-// AddSlicerCacheOlapLevelName inserts a new x15:slicerCacheOlapLevelName child after those there are.
-func (v X15SlicerCacheHideNoData) AddSlicerCacheOlapLevelName() (X15SlicerCacheOlapLevelName, error) {
+// AddSlicerCacheOLAPLevelName inserts a new x15:slicerCacheOlapLevelName child after those there are.
+func (v X15SlicerCacheHideNoData) AddSlicerCacheOLAPLevelName() (X15SlicerCacheOLAPLevelName, error) {
 	n, err := schema.Insert(v.Node, &tX15SlicerCacheHideNoData, 0)
-	return X15SlicerCacheOlapLevelName{n}, err
+	return X15SlicerCacheOLAPLevelName{n}, err
 }
 
-// EachSlicerCacheOlapLevelName iterates over the x15:slicerCacheOlapLevelName children.
-func (v X15SlicerCacheHideNoData) EachSlicerCacheOlapLevelName() iter.Seq[X15SlicerCacheOlapLevelName] {
-	return schema.Views[X15SlicerCacheOlapLevelName](v.Node, NSX15, "slicerCacheOlapLevelName")
+// EachSlicerCacheOLAPLevelName iterates over the x15:slicerCacheOlapLevelName children.
+func (v X15SlicerCacheHideNoData) EachSlicerCacheOLAPLevelName() iter.Seq[X15SlicerCacheOLAPLevelName] {
+	return schema.Views[X15SlicerCacheOLAPLevelName](v.Node, NSX15, "slicerCacheOlapLevelName")
 }
 
-var tX15SlicerCacheOlapLevelName = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_SlicerCacheOlapLevelName"}, View: "X15SlicerCacheOlapLevelName",
+var tX15SlicerCacheOLAPLevelName = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_SlicerCacheOlapLevelName"}, View: "X15SlicerCacheOLAPLevelName",
 	Attributes: []schema.Attribute{
 		{Local: "uniqueName", Type: "x:ST_Xstring", Required: true},
 		{Local: "count", Type: "xsd:unsignedInt", Required: true},
 	},
 }
 
-// X15SlicerCacheOlapLevelName is a view of an element of the schema's x15:CT_SlicerCacheOlapLevelName, the type of x15:slicerCacheOlapLevelName
+// X15SlicerCacheOLAPLevelName is a view of an element of the schema's x15:CT_SlicerCacheOlapLevelName, the type of x15:slicerCacheOlapLevelName
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
-type X15SlicerCacheOlapLevelName struct{ Node markup.Node }
+type X15SlicerCacheOLAPLevelName struct{ Node markup.Node }
 
 // UniqueName returns the uniqueName attribute.
-func (v X15SlicerCacheOlapLevelName) UniqueName() (string, bool) {
+func (v X15SlicerCacheOLAPLevelName) UniqueName() (string, bool) {
 	return v.Node.Attr("", "uniqueName")
 }
 
 // SetUniqueName sets the uniqueName attribute.
-func (v X15SlicerCacheOlapLevelName) SetUniqueName(x string) error {
+func (v X15SlicerCacheOLAPLevelName) SetUniqueName(x string) error {
 	return schema.SetAttr(v.Node, "", "uniqueName", x)
 }
 
 // Count returns the count attribute. Text outside the schema's type reads as absent.
-func (v X15SlicerCacheOlapLevelName) Count() (uint64, bool) {
+func (v X15SlicerCacheOLAPLevelName) Count() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
-func (v X15SlicerCacheOlapLevelName) SetCount(x uint64) error {
+func (v X15SlicerCacheOLAPLevelName) SetCount(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
@@ -606,14 +606,14 @@ func (v X15TimelineStyleElement) SetType(x X15TimelineStyleType) error {
 	return rX15TimelineStyleType.Set(v.Node, "", "type", string(x))
 }
 
-// DxfId returns the dxfId attribute. Text outside the schema's type reads as absent.
-func (v X15TimelineStyleElement) DxfId() (uint64, bool) {
-	return schema.Restrict(rXDxfId, v.Node, "", "dxfId", schema.Uint)
+// DxfID returns the dxfId attribute. Text outside the schema's type reads as absent.
+func (v X15TimelineStyleElement) DxfID() (uint64, bool) {
+	return schema.Restrict(rXDxfID, v.Node, "", "dxfId", schema.Uint)
 }
 
-// SetDxfId sets the dxfId attribute.
-func (v X15TimelineStyleElement) SetDxfId(x uint64) error {
-	return rXDxfId.Set(v.Node, "", "dxfId", strconv.FormatUint(x, 10))
+// SetDxfID sets the dxfId attribute.
+func (v X15TimelineStyleElement) SetDxfID(x uint64) error {
+	return rXDxfID.Set(v.Node, "", "dxfId", strconv.FormatUint(x, 10))
 }
 
 var tX15ModelTextPr = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_ModelTextPr"}, View: "X15ModelTextPr",
@@ -731,7 +731,7 @@ func (v X15DbCommand) SetText(x string) error {
 	return schema.SetAttr(v.Node, "", "text", x)
 }
 
-var tX15OledbPr = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_OledbPr"}, View: "X15OledbPr",
+var tX15OLEDBPr = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_OledbPr"}, View: "X15OLEDBPr",
 	Attributes: []schema.Attribute{
 		{Local: "connection", Type: "x:ST_Xstring"},
 	},
@@ -741,39 +741,39 @@ var tX15OledbPr = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_OledbPr
 	},
 }
 
-// X15OledbPr is a view of an element of the schema's x15:CT_OledbPr, the type of x15:oledbPr
+// X15OLEDBPr is a view of an element of the schema's x15:CT_OledbPr, the type of x15:oledbPr
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
-type X15OledbPr struct{ Node markup.Node }
+type X15OLEDBPr struct{ Node markup.Node }
 
 // Connection returns the connection attribute.
-func (v X15OledbPr) Connection() (string, bool) {
+func (v X15OLEDBPr) Connection() (string, bool) {
 	return v.Node.Attr("", "connection")
 }
 
 // SetConnection sets the connection attribute.
-func (v X15OledbPr) SetConnection(x string) error {
+func (v X15OLEDBPr) SetConnection(x string) error {
 	return schema.SetAttr(v.Node, "", "connection", x)
 }
 
 // DbTables returns the first x15:dbTables child, zero if there is none.
-func (v X15OledbPr) DbTables() X15DbTables {
+func (v X15OLEDBPr) DbTables() X15DbTables {
 	return X15DbTables{v.Node.Child(NSX15, "dbTables")}
 }
 
 // EnsureDbTables returns the first x15:dbTables child, inserting one if there is none.
-func (v X15OledbPr) EnsureDbTables() (X15DbTables, error) {
-	n, err := schema.Ensure(v.Node, &tX15OledbPr, 0)
+func (v X15OLEDBPr) EnsureDbTables() (X15DbTables, error) {
+	n, err := schema.Ensure(v.Node, &tX15OLEDBPr, 0)
 	return X15DbTables{n}, err
 }
 
 // DbCommand returns the first x15:dbCommand child, zero if there is none.
-func (v X15OledbPr) DbCommand() X15DbCommand {
+func (v X15OLEDBPr) DbCommand() X15DbCommand {
 	return X15DbCommand{v.Node.Child(NSX15, "dbCommand")}
 }
 
 // EnsureDbCommand returns the first x15:dbCommand child, inserting one if there is none.
-func (v X15OledbPr) EnsureDbCommand() (X15DbCommand, error) {
-	n, err := schema.Ensure(v.Node, &tX15OledbPr, 1)
+func (v X15OLEDBPr) EnsureDbCommand() (X15DbCommand, error) {
+	n, err := schema.Ensure(v.Node, &tX15OLEDBPr, 1)
 	return X15DbCommand{n}, err
 }
 
@@ -927,15 +927,15 @@ func (v X15Connection) EnsureRangePr() (X15RangePr, error) {
 	return X15RangePr{n}, err
 }
 
-// OledbPr returns the first x15:oledbPr child, zero if there is none.
-func (v X15Connection) OledbPr() X15OledbPr {
-	return X15OledbPr{v.Node.Child(NSX15, "oledbPr")}
+// OLEDBPr returns the first x15:oledbPr child, zero if there is none.
+func (v X15Connection) OLEDBPr() X15OLEDBPr {
+	return X15OLEDBPr{v.Node.Child(NSX15, "oledbPr")}
 }
 
-// EnsureOledbPr returns the first x15:oledbPr child, inserting one if there is none.
-func (v X15Connection) EnsureOledbPr() (X15OledbPr, error) {
+// EnsureOLEDBPr returns the first x15:oledbPr child, inserting one if there is none.
+func (v X15Connection) EnsureOLEDBPr() (X15OLEDBPr, error) {
 	n, err := schema.Ensure(v.Node, &tX15Connection, 3)
-	return X15OledbPr{n}, err
+	return X15OLEDBPr{n}, err
 }
 
 // DataFeedPr returns the first x15:dataFeedPr child, zero if there is none.
@@ -1249,34 +1249,34 @@ func (v X15TimelinePivotCacheDefinition) SetTimelineData(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "timelineData", x)
 }
 
-var tX15PivotCacheIdVersion = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_PivotCacheIdVersion"}, View: "X15PivotCacheIdVersion",
+var tX15PivotCacheIDVersion = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT_PivotCacheIdVersion"}, View: "X15PivotCacheIDVersion",
 	Attributes: []schema.Attribute{
 		{Local: "cacheIdSupportedVersion", Type: "xsd:unsignedByte", Required: true},
 		{Local: "cacheIdCreatedVersion", Type: "xsd:unsignedByte", Required: true},
 	},
 }
 
-// X15PivotCacheIdVersion is a view of an element of the schema's x15:CT_PivotCacheIdVersion, the type of x15:pivotCacheIdVersion
+// X15PivotCacheIDVersion is a view of an element of the schema's x15:CT_PivotCacheIdVersion, the type of x15:pivotCacheIdVersion
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
-type X15PivotCacheIdVersion struct{ Node markup.Node }
+type X15PivotCacheIDVersion struct{ Node markup.Node }
 
-// CacheIdSupportedVersion returns the cacheIdSupportedVersion attribute. Text outside the schema's type reads as absent.
-func (v X15PivotCacheIdVersion) CacheIdSupportedVersion() (uint64, bool) {
+// CacheIDSupportedVersion returns the cacheIdSupportedVersion attribute. Text outside the schema's type reads as absent.
+func (v X15PivotCacheIDVersion) CacheIDSupportedVersion() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedByte, v.Node, "", "cacheIdSupportedVersion", schema.Uint)
 }
 
-// SetCacheIdSupportedVersion sets the cacheIdSupportedVersion attribute.
-func (v X15PivotCacheIdVersion) SetCacheIdSupportedVersion(x uint64) error {
+// SetCacheIDSupportedVersion sets the cacheIdSupportedVersion attribute.
+func (v X15PivotCacheIDVersion) SetCacheIDSupportedVersion(x uint64) error {
 	return rXsdUnsignedByte.Set(v.Node, "", "cacheIdSupportedVersion", strconv.FormatUint(x, 10))
 }
 
-// CacheIdCreatedVersion returns the cacheIdCreatedVersion attribute. Text outside the schema's type reads as absent.
-func (v X15PivotCacheIdVersion) CacheIdCreatedVersion() (uint64, bool) {
+// CacheIDCreatedVersion returns the cacheIdCreatedVersion attribute. Text outside the schema's type reads as absent.
+func (v X15PivotCacheIDVersion) CacheIDCreatedVersion() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedByte, v.Node, "", "cacheIdCreatedVersion", schema.Uint)
 }
 
-// SetCacheIdCreatedVersion sets the cacheIdCreatedVersion attribute.
-func (v X15PivotCacheIdVersion) SetCacheIdCreatedVersion(x uint64) error {
+// SetCacheIDCreatedVersion sets the cacheIdCreatedVersion attribute.
+func (v X15PivotCacheIDVersion) SetCacheIDCreatedVersion(x uint64) error {
 	return rXsdUnsignedByte.Set(v.Node, "", "cacheIdCreatedVersion", strconv.FormatUint(x, 10))
 }
 
@@ -1535,13 +1535,13 @@ func (v X15PivotTableData) SetColumnCount(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "columnCount", strconv.FormatUint(x, 10))
 }
 
-// CacheId returns the cacheId attribute. Text outside the schema's type reads as absent.
-func (v X15PivotTableData) CacheId() (uint64, bool) {
+// CacheID returns the cacheId attribute. Text outside the schema's type reads as absent.
+func (v X15PivotTableData) CacheID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "cacheId", schema.Uint)
 }
 
-// SetCacheId sets the cacheId attribute.
-func (v X15PivotTableData) SetCacheId(x uint64) error {
+// SetCacheID sets the cacheId attribute.
+func (v X15PivotTableData) SetCacheID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "cacheId", strconv.FormatUint(x, 10))
 }
 
@@ -1879,13 +1879,13 @@ func (v X15Survey) SetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
-// Guid returns the guid attribute.
-func (v X15Survey) Guid() (string, bool) {
+// GUID returns the guid attribute.
+func (v X15Survey) GUID() (string, bool) {
 	return v.Node.Attr("", "guid")
 }
 
-// SetGuid sets the guid attribute.
-func (v X15Survey) SetGuid(x string) error {
+// SetGUID sets the guid attribute.
+func (v X15Survey) SetGUID(x string) error {
 	return schema.SetAttr(v.Node, "", "guid", x)
 }
 
@@ -2165,13 +2165,13 @@ var tX15SurveyElementPr = schema.Type{Name: markup.Name{Space: NSX15, Local: "CT
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15SurveyElementPr struct{ Node markup.Node }
 
-// CssClass returns the cssClass attribute.
-func (v X15SurveyElementPr) CssClass() (string, bool) {
+// CSSClass returns the cssClass attribute.
+func (v X15SurveyElementPr) CSSClass() (string, bool) {
 	return v.Node.Attr("", "cssClass")
 }
 
-// SetCssClass sets the cssClass attribute.
-func (v X15SurveyElementPr) SetCssClass(x string) error {
+// SetCSSClass sets the cssClass attribute.
+func (v X15SurveyElementPr) SetCSSClass(x string) error {
 	return schema.SetAttr(v.Node, "", "cssClass", x)
 }
 
@@ -2322,13 +2322,13 @@ func (v X15Timeline) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// Xr10Uid returns the xr10:uid attribute.
-func (v X15Timeline) Xr10Uid() (string, bool) {
+// Xr10UID returns the xr10:uid attribute.
+func (v X15Timeline) Xr10UID() (string, bool) {
 	return v.Node.Attr(NSXr10, "uid")
 }
 
-// SetXr10Uid sets the xr10:uid attribute.
-func (v X15Timeline) SetXr10Uid(x string) error {
+// SetXr10UID sets the xr10:uid attribute.
+func (v X15Timeline) SetXr10UID(x string) error {
 	return schema.SetAttr(v.Node, NSXr10, "uid", x)
 }
 
@@ -2483,13 +2483,13 @@ func (v X15TimelineCacheDefinition) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// Xr10Uid returns the xr10:uid attribute.
-func (v X15TimelineCacheDefinition) Xr10Uid() (string, bool) {
+// Xr10UID returns the xr10:uid attribute.
+func (v X15TimelineCacheDefinition) Xr10UID() (string, bool) {
 	return v.Node.Attr(NSXr10, "uid")
 }
 
-// SetXr10Uid sets the xr10:uid attribute.
-func (v X15TimelineCacheDefinition) SetXr10Uid(x string) error {
+// SetXr10UID sets the xr10:uid attribute.
+func (v X15TimelineCacheDefinition) SetXr10UID(x string) error {
 	return schema.SetAttr(v.Node, NSXr10, "uid", x)
 }
 
@@ -2590,13 +2590,13 @@ var tX15TimelineCachePivotTable = schema.Type{Name: markup.Name{Space: NSX15, Lo
 // (a Microsoft extension, microsoft/MS-XLSX/03-spreadsheetml-2010-11-main.xsd).
 type X15TimelineCachePivotTable struct{ Node markup.Node }
 
-// TabId returns the tabId attribute. Text outside the schema's type reads as absent.
-func (v X15TimelineCachePivotTable) TabId() (uint64, bool) {
+// TabID returns the tabId attribute. Text outside the schema's type reads as absent.
+func (v X15TimelineCachePivotTable) TabID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "tabId", schema.Uint)
 }
 
-// SetTabId sets the tabId attribute.
-func (v X15TimelineCachePivotTable) SetTabId(x uint64) error {
+// SetTabID sets the tabId attribute.
+func (v X15TimelineCachePivotTable) SetTabID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "tabId", strconv.FormatUint(x, 10))
 }
 
@@ -2693,13 +2693,13 @@ func (v X15TimelineState) SetLastRefreshVersion(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "lastRefreshVersion", strconv.FormatUint(x, 10))
 }
 
-// PivotCacheId returns the pivotCacheId attribute. Text outside the schema's type reads as absent.
-func (v X15TimelineState) PivotCacheId() (uint64, bool) {
+// PivotCacheID returns the pivotCacheId attribute. Text outside the schema's type reads as absent.
+func (v X15TimelineState) PivotCacheID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "pivotCacheId", schema.Uint)
 }
 
-// SetPivotCacheId sets the pivotCacheId attribute.
-func (v X15TimelineState) SetPivotCacheId(x uint64) error {
+// SetPivotCacheID sets the pivotCacheId attribute.
+func (v X15TimelineState) SetPivotCacheID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "pivotCacheId", strconv.FormatUint(x, 10))
 }
 

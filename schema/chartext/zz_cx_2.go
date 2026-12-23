@@ -34,7 +34,7 @@ type CxStringDimensionType string
 const (
 	CxStringDimensionTypeCat      CxStringDimensionType = "cat"
 	CxStringDimensionTypeColorStr CxStringDimensionType = "colorStr"
-	CxStringDimensionTypeEntityId CxStringDimensionType = "entityId"
+	CxStringDimensionTypeEntityID CxStringDimensionType = "entityId"
 )
 
 // CxNumericDimensionType is the enumeration cx:ST_NumericDimensionType.

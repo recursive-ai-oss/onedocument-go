@@ -16,33 +16,10 @@ import (
 	"strings"
 	"time"
 
+	"recursiveai.org/go/onedocument/databind"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/markup"
 )
-
-// Record is data with named members. A value that implements it is read
-// through it rather than by its fields.
-type Record interface {
-	Field(name string) (any, bool)
-}
-
-// XMLData is data read from an XML document by [XML].
-type XMLData struct{ root markup.Node }
-
-// XML reads data from an XML document, which has no document type definition.
-// The attributes and child elements of the root element are the data's
-// members, elements that repeat under one name are a list, and an element with
-// neither attributes nor children is its text.
-func XML(document []byte, opts ...markup.Option) (XMLData, error) {
-	d, err := markup.Parse(document, opts...)
-	if err != nil {
-		return XMLData{}, err
-	}
-	return XMLData{d.Root()}, nil
-}
-
-// Root returns the root element of the document.
-func (x XMLData) Root() markup.Node { return x.root }
 
 // Kind says what a value is.
 type Kind uint8
@@ -145,11 +122,11 @@ func of(x any, max, depth int) (Value, error) {
 			return scalar(Text, string(x)), nil
 		}
 		return Value{Kind: Number, Num: f, Str: string(x)}, nil
-	case XMLData:
-		return element(x.root, max, true), nil
+	case databind.XMLData:
+		return element(x.Root(), max, true), nil
 	case xmlNode:
 		return element(x.n, max, false), nil
-	case Record:
+	case databind.Record:
 		if v := reflect.ValueOf(x); v.Kind() == reflect.Pointer && v.IsNil() {
 			return Value{}, nil
 		}

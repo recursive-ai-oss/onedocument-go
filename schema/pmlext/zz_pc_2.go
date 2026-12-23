@@ -15,7 +15,7 @@ const (
 	PcCommentChangeBitAdd    PcCommentChangeBit = "add"
 	PcCommentChangeBitDel    PcCommentChangeBit = "del"
 	PcCommentChangeBitMod    PcCommentChangeBit = "mod"
-	PcCommentChangeBitReplId PcCommentChangeBit = "replId"
+	PcCommentChangeBitReplID PcCommentChangeBit = "replId"
 )
 
 // PcCommentAuthorChangeBit is the enumeration pc:ST_CommentAuthorChangeBit.
@@ -26,7 +26,7 @@ const (
 	PcCommentAuthorChangeBitAdd    PcCommentAuthorChangeBit = "add"
 	PcCommentAuthorChangeBitDel    PcCommentAuthorChangeBit = "del"
 	PcCommentAuthorChangeBitMod    PcCommentAuthorChangeBit = "mod"
-	PcCommentAuthorChangeBitReplId PcCommentAuthorChangeBit = "replId"
+	PcCommentAuthorChangeBitReplID PcCommentAuthorChangeBit = "replId"
 )
 
 // PcSlideChangeBit is the enumeration pc:ST_SlideChangeBit.
@@ -43,7 +43,7 @@ const (
 	PcSlideChangeBitDel              PcSlideChangeBit = "del"
 	PcSlideChangeBitMod              PcSlideChangeBit = "mod"
 	PcSlideChangeBitOrd              PcSlideChangeBit = "ord"
-	PcSlideChangeBitReplId           PcSlideChangeBit = "replId"
+	PcSlideChangeBitReplID           PcSlideChangeBit = "replId"
 	PcSlideChangeBitModTransition    PcSlideChangeBit = "modTransition"
 	PcSlideChangeBitModMedia         PcSlideChangeBit = "modMedia"
 	PcSlideChangeBitSetBg            PcSlideChangeBit = "setBg"
@@ -82,7 +82,7 @@ const (
 	PcSlideLayoutChangeBitDel              PcSlideLayoutChangeBit = "del"
 	PcSlideLayoutChangeBitMod              PcSlideLayoutChangeBit = "mod"
 	PcSlideLayoutChangeBitOrd              PcSlideLayoutChangeBit = "ord"
-	PcSlideLayoutChangeBitReplId           PcSlideLayoutChangeBit = "replId"
+	PcSlideLayoutChangeBitReplID           PcSlideLayoutChangeBit = "replId"
 	PcSlideLayoutChangeBitModTransition    PcSlideLayoutChangeBit = "modTransition"
 	PcSlideLayoutChangeBitModMedia         PcSlideLayoutChangeBit = "modMedia"
 	PcSlideLayoutChangeBitSetBg            PcSlideLayoutChangeBit = "setBg"
@@ -113,7 +113,7 @@ const (
 	PcMainMasterChangeBitDel              PcMainMasterChangeBit = "del"
 	PcMainMasterChangeBitMod              PcMainMasterChangeBit = "mod"
 	PcMainMasterChangeBitOrd              PcMainMasterChangeBit = "ord"
-	PcMainMasterChangeBitReplId           PcMainMasterChangeBit = "replId"
+	PcMainMasterChangeBitReplID           PcMainMasterChangeBit = "replId"
 	PcMainMasterChangeBitModTransition    PcMainMasterChangeBit = "modTransition"
 	PcMainMasterChangeBitModMedia         PcMainMasterChangeBit = "modMedia"
 	PcMainMasterChangeBitSetBg            PcMainMasterChangeBit = "setBg"
@@ -169,6 +169,6 @@ const (
 	PcDocumentChangeBitAddOsfTaskPaneApp PcDocumentChangeBit = "addOsfTaskPaneApp"
 	PcDocumentChangeBitDelOsfTaskPaneApp PcDocumentChangeBit = "delOsfTaskPaneApp"
 	PcDocumentChangeBitSetSldSz          PcDocumentChangeBit = "setSldSz"
-	PcDocumentChangeBitModRtl            PcDocumentChangeBit = "modRtl"
+	PcDocumentChangeBitModRTL            PcDocumentChangeBit = "modRtl"
 	PcDocumentChangeBitModChgInfo        PcDocumentChangeBit = "modChgInfo"
 )

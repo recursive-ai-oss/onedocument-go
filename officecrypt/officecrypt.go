@@ -151,10 +151,10 @@ func WithDamaged(log *diag.Log) Option {
 	return option(func(c *config) { c.allow, c.damage = true, log })
 }
 
-// WithEncryptedProperties makes a new CryptoAPI header say that the document
+// withEncryptedProperties makes a new CryptoAPI header say that the document
 // properties are encrypted. The caller then has to move them into the stream
-// that [Cipher.EncryptSummary] makes.
-func WithEncryptedProperties() Option { return option(func(c *config) { c.properties = true }) }
+// that rc4Cipher.EncryptSummary makes.
+func withEncryptedProperties() Option { return option(func(c *config) { c.properties = true }) }
 
 func errf(category error, code, message string) error {
 	return diag.NewError(category, "encryption."+code, diag.Location{}, message)

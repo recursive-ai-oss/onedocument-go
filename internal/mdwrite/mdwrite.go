@@ -33,21 +33,15 @@ type Config struct {
 	LocalLinks    bool
 }
 
-// Option changes how Markdown is written.
-type Option interface{ Apply(*Config) }
-
-type option func(*Config)
-
-func (o option) Apply(c *Config) { o(c) }
-
-// Make is an Option from a function.
-func Make(f func(*Config)) Option { return option(f) }
+// Apply sets in c what the option o of a writer says. The public package that
+// declares the options sets it.
+var Apply func(o any, c *Config)
 
 // NewConfig applies the options.
-func NewConfig(opts []Option) Config {
+func NewConfig[O any](opts []O) Config {
 	var c Config
 	for _, o := range opts {
-		o.Apply(&c)
+		Apply(o, &c)
 	}
 	return c
 }

@@ -27,7 +27,7 @@ func keep(t *testing.T, name string, file []byte) {
 
 func TestWritePackages(t *testing.T) {
 	for _, kind := range []string{"docx", "xlsx", "pptx"} {
-		plain, err := officecrypt.Decrypt(load(t, "standard."+kind), password)
+		plain, err := officecrypt.DecryptBytes(load(t, "standard."+kind), password)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -42,7 +42,7 @@ func TestWritePackages(t *testing.T) {
 			if err != nil {
 				t.Fatal(name, err)
 			}
-			back, err := officecrypt.Decrypt(file, password)
+			back, err := officecrypt.DecryptBytes(file, password)
 			if err != nil || !bytes.Equal(back, plain) {
 				t.Fatal(name, "does not come back", err)
 			}

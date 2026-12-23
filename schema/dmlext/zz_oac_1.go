@@ -28,21 +28,21 @@ type OacShapeMoniker struct{ Node markup.Node }
 
 // ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v OacShapeMoniker) ID() (uint64, bool) {
-	return schema.Restrict(rADrawingElementId, v.Node, "", "id", schema.Uint)
+	return schema.Restrict(rADrawingElementID, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v OacShapeMoniker) SetID(x uint64) error {
-	return rADrawingElementId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
+	return rADrawingElementID.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
-// CreationId returns the creationId attribute.
-func (v OacShapeMoniker) CreationId() (string, bool) {
+// CreationID returns the creationId attribute.
+func (v OacShapeMoniker) CreationID() (string, bool) {
 	return v.Node.Attr("", "creationId")
 }
 
-// SetCreationId sets the creationId attribute.
-func (v OacShapeMoniker) SetCreationId(x string) error {
+// SetCreationID sets the creationId attribute.
+func (v OacShapeMoniker) SetCreationID(x string) error {
 	return schema.SetAttr(v.Node, "", "creationId", x)
 }
 
@@ -59,21 +59,21 @@ type OacGroupShapeMoniker struct{ Node markup.Node }
 
 // ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v OacGroupShapeMoniker) ID() (uint64, bool) {
-	return schema.Restrict(rADrawingElementId, v.Node, "", "id", schema.Uint)
+	return schema.Restrict(rADrawingElementID, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v OacGroupShapeMoniker) SetID(x uint64) error {
-	return rADrawingElementId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
+	return rADrawingElementID.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
-// CreationId returns the creationId attribute.
-func (v OacGroupShapeMoniker) CreationId() (string, bool) {
+// CreationID returns the creationId attribute.
+func (v OacGroupShapeMoniker) CreationID() (string, bool) {
 	return v.Node.Attr("", "creationId")
 }
 
-// SetCreationId sets the creationId attribute.
-func (v OacGroupShapeMoniker) SetCreationId(x string) error {
+// SetCreationID sets the creationId attribute.
+func (v OacGroupShapeMoniker) SetCreationID(x string) error {
 	return schema.SetAttr(v.Node, "", "creationId", x)
 }
 
@@ -90,21 +90,21 @@ type OacGraphicFrameMoniker struct{ Node markup.Node }
 
 // ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v OacGraphicFrameMoniker) ID() (uint64, bool) {
-	return schema.Restrict(rADrawingElementId, v.Node, "", "id", schema.Uint)
+	return schema.Restrict(rADrawingElementID, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v OacGraphicFrameMoniker) SetID(x uint64) error {
-	return rADrawingElementId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
+	return rADrawingElementID.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
-// CreationId returns the creationId attribute.
-func (v OacGraphicFrameMoniker) CreationId() (string, bool) {
+// CreationID returns the creationId attribute.
+func (v OacGraphicFrameMoniker) CreationID() (string, bool) {
 	return v.Node.Attr("", "creationId")
 }
 
-// SetCreationId sets the creationId attribute.
-func (v OacGraphicFrameMoniker) SetCreationId(x string) error {
+// SetCreationID sets the creationId attribute.
+func (v OacGraphicFrameMoniker) SetCreationID(x string) error {
 	return schema.SetAttr(v.Node, "", "creationId", x)
 }
 
@@ -121,21 +121,21 @@ type OacConnectorMoniker struct{ Node markup.Node }
 
 // ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v OacConnectorMoniker) ID() (uint64, bool) {
-	return schema.Restrict(rADrawingElementId, v.Node, "", "id", schema.Uint)
+	return schema.Restrict(rADrawingElementID, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v OacConnectorMoniker) SetID(x uint64) error {
-	return rADrawingElementId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
+	return rADrawingElementID.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
-// CreationId returns the creationId attribute.
-func (v OacConnectorMoniker) CreationId() (string, bool) {
+// CreationID returns the creationId attribute.
+func (v OacConnectorMoniker) CreationID() (string, bool) {
 	return v.Node.Attr("", "creationId")
 }
 
-// SetCreationId sets the creationId attribute.
-func (v OacConnectorMoniker) SetCreationId(x string) error {
+// SetCreationID sets the creationId attribute.
+func (v OacConnectorMoniker) SetCreationID(x string) error {
 	return schema.SetAttr(v.Node, "", "creationId", x)
 }
 
@@ -152,21 +152,21 @@ type OacPictureMoniker struct{ Node markup.Node }
 
 // ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v OacPictureMoniker) ID() (uint64, bool) {
-	return schema.Restrict(rADrawingElementId, v.Node, "", "id", schema.Uint)
+	return schema.Restrict(rADrawingElementID, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v OacPictureMoniker) SetID(x uint64) error {
-	return rADrawingElementId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
+	return rADrawingElementID.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
-// CreationId returns the creationId attribute.
-func (v OacPictureMoniker) CreationId() (string, bool) {
+// CreationID returns the creationId attribute.
+func (v OacPictureMoniker) CreationID() (string, bool) {
 	return v.Node.Attr("", "creationId")
 }
 
-// SetCreationId sets the creationId attribute.
-func (v OacPictureMoniker) SetCreationId(x string) error {
+// SetCreationID sets the creationId attribute.
+func (v OacPictureMoniker) SetCreationID(x string) error {
 	return schema.SetAttr(v.Node, "", "creationId", x)
 }
 
@@ -183,21 +183,21 @@ type OacInkMoniker struct{ Node markup.Node }
 
 // ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v OacInkMoniker) ID() (uint64, bool) {
-	return schema.Restrict(rADrawingElementId, v.Node, "", "id", schema.Uint)
+	return schema.Restrict(rADrawingElementID, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v OacInkMoniker) SetID(x uint64) error {
-	return rADrawingElementId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
+	return rADrawingElementID.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
-// CreationId returns the creationId attribute.
-func (v OacInkMoniker) CreationId() (string, bool) {
+// CreationID returns the creationId attribute.
+func (v OacInkMoniker) CreationID() (string, bool) {
 	return v.Node.Attr("", "creationId")
 }
 
-// SetCreationId sets the creationId attribute.
-func (v OacInkMoniker) SetCreationId(x string) error {
+// SetCreationID sets the creationId attribute.
+func (v OacInkMoniker) SetCreationID(x string) error {
 	return schema.SetAttr(v.Node, "", "creationId", x)
 }
 
@@ -378,33 +378,33 @@ func (v OacChangesData) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// UserId returns the userId attribute.
-func (v OacChangesData) UserId() (string, bool) {
+// UserID returns the userId attribute.
+func (v OacChangesData) UserID() (string, bool) {
 	return v.Node.Attr("", "userId")
 }
 
-// SetUserId sets the userId attribute.
-func (v OacChangesData) SetUserId(x string) error {
+// SetUserID sets the userId attribute.
+func (v OacChangesData) SetUserID(x string) error {
 	return schema.SetAttr(v.Node, "", "userId", x)
 }
 
-// ProviderId returns the providerId attribute.
-func (v OacChangesData) ProviderId() (string, bool) {
+// ProviderID returns the providerId attribute.
+func (v OacChangesData) ProviderID() (string, bool) {
 	return v.Node.Attr("", "providerId")
 }
 
-// SetProviderId sets the providerId attribute.
-func (v OacChangesData) SetProviderId(x string) error {
+// SetProviderID sets the providerId attribute.
+func (v OacChangesData) SetProviderID(x string) error {
 	return schema.SetAttr(v.Node, "", "providerId", x)
 }
 
-// ClId returns the clId attribute.
-func (v OacChangesData) ClId() (string, bool) {
+// ClID returns the clId attribute.
+func (v OacChangesData) ClID() (string, bool) {
 	return v.Node.Attr("", "clId")
 }
 
-// SetClId sets the clId attribute.
-func (v OacChangesData) SetClId(x string) error {
+// SetClID sets the clId attribute.
+func (v OacChangesData) SetClID(x string) error {
 	return schema.SetAttr(v.Node, "", "clId", x)
 }
 
@@ -448,13 +448,13 @@ func (v OacChangesData) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 
-// ActId returns the actId attribute. Text outside the schema's type reads as absent.
-func (v OacChangesData) ActId() (int64, bool) {
+// ActID returns the actId attribute. Text outside the schema's type reads as absent.
+func (v OacChangesData) ActID() (int64, bool) {
 	return schema.Restrict(rXsdInt, v.Node, "", "actId", schema.Int)
 }
 
-// SetActId sets the actId attribute.
-func (v OacChangesData) SetActId(x int64) error {
+// SetActID sets the actId attribute.
+func (v OacChangesData) SetActID(x int64) error {
 	return rXsdInt.Set(v.Node, "", "actId", strconv.FormatInt(x, 10))
 }
 

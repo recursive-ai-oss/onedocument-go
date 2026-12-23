@@ -743,70 +743,70 @@ func (v CsColorStyle) EnsureExtLst() (dml.OfficeArtExtensionList, error) {
 	return dml.OfficeArtExtensionList{Node: n}, err
 }
 
-// ScrgbClr returns the first a:scrgbClr child, zero if there is none.
-func (v CsColorStyle) ScrgbClr() dml.ScRgbColor {
-	return dml.ScRgbColor{Node: v.Node.Child(nsA, "scrgbClr")}
+// ScRGBClr returns the first a:scrgbClr child, zero if there is none.
+func (v CsColorStyle) ScRGBClr() dml.ScRGBColor {
+	return dml.ScRGBColor{Node: v.Node.Child(nsA, "scrgbClr")}
 }
 
-// EnsureScrgbClr returns the first a:scrgbClr child, inserting one if there is none.
-func (v CsColorStyle) EnsureScrgbClr() (dml.ScRgbColor, error) {
+// EnsureScRGBClr returns the first a:scrgbClr child, inserting one if there is none.
+func (v CsColorStyle) EnsureScRGBClr() (dml.ScRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tCsColorStyle, 0)
-	return dml.ScRgbColor{Node: n}, err
+	return dml.ScRGBColor{Node: n}, err
 }
 
-// AddScrgbClr inserts a new a:scrgbClr child after those there are.
-func (v CsColorStyle) AddScrgbClr() (dml.ScRgbColor, error) {
+// AddScRGBClr inserts a new a:scrgbClr child after those there are.
+func (v CsColorStyle) AddScRGBClr() (dml.ScRGBColor, error) {
 	n, err := schema.Insert(v.Node, &tCsColorStyle, 0)
-	return dml.ScRgbColor{Node: n}, err
+	return dml.ScRGBColor{Node: n}, err
 }
 
-// EachScrgbClr iterates over the a:scrgbClr children.
-func (v CsColorStyle) EachScrgbClr() iter.Seq[dml.ScRgbColor] {
-	return schema.Views[dml.ScRgbColor](v.Node, nsA, "scrgbClr")
+// EachScRGBClr iterates over the a:scrgbClr children.
+func (v CsColorStyle) EachScRGBClr() iter.Seq[dml.ScRGBColor] {
+	return schema.Views[dml.ScRGBColor](v.Node, nsA, "scrgbClr")
 }
 
-// SrgbClr returns the first a:srgbClr child, zero if there is none.
-func (v CsColorStyle) SrgbClr() dml.SRgbColor {
-	return dml.SRgbColor{Node: v.Node.Child(nsA, "srgbClr")}
+// SRGBClr returns the first a:srgbClr child, zero if there is none.
+func (v CsColorStyle) SRGBClr() dml.SRGBColor {
+	return dml.SRGBColor{Node: v.Node.Child(nsA, "srgbClr")}
 }
 
-// EnsureSrgbClr returns the first a:srgbClr child, inserting one if there is none.
-func (v CsColorStyle) EnsureSrgbClr() (dml.SRgbColor, error) {
+// EnsureSRGBClr returns the first a:srgbClr child, inserting one if there is none.
+func (v CsColorStyle) EnsureSRGBClr() (dml.SRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tCsColorStyle, 1)
-	return dml.SRgbColor{Node: n}, err
+	return dml.SRGBColor{Node: n}, err
 }
 
-// AddSrgbClr inserts a new a:srgbClr child after those there are.
-func (v CsColorStyle) AddSrgbClr() (dml.SRgbColor, error) {
+// AddSRGBClr inserts a new a:srgbClr child after those there are.
+func (v CsColorStyle) AddSRGBClr() (dml.SRGBColor, error) {
 	n, err := schema.Insert(v.Node, &tCsColorStyle, 1)
-	return dml.SRgbColor{Node: n}, err
+	return dml.SRGBColor{Node: n}, err
 }
 
-// EachSrgbClr iterates over the a:srgbClr children.
-func (v CsColorStyle) EachSrgbClr() iter.Seq[dml.SRgbColor] {
-	return schema.Views[dml.SRgbColor](v.Node, nsA, "srgbClr")
+// EachSRGBClr iterates over the a:srgbClr children.
+func (v CsColorStyle) EachSRGBClr() iter.Seq[dml.SRGBColor] {
+	return schema.Views[dml.SRGBColor](v.Node, nsA, "srgbClr")
 }
 
-// HslClr returns the first a:hslClr child, zero if there is none.
-func (v CsColorStyle) HslClr() dml.HslColor {
-	return dml.HslColor{Node: v.Node.Child(nsA, "hslClr")}
+// HSLClr returns the first a:hslClr child, zero if there is none.
+func (v CsColorStyle) HSLClr() dml.HSLColor {
+	return dml.HSLColor{Node: v.Node.Child(nsA, "hslClr")}
 }
 
-// EnsureHslClr returns the first a:hslClr child, inserting one if there is none.
-func (v CsColorStyle) EnsureHslClr() (dml.HslColor, error) {
+// EnsureHSLClr returns the first a:hslClr child, inserting one if there is none.
+func (v CsColorStyle) EnsureHSLClr() (dml.HSLColor, error) {
 	n, err := schema.Ensure(v.Node, &tCsColorStyle, 2)
-	return dml.HslColor{Node: n}, err
+	return dml.HSLColor{Node: n}, err
 }
 
-// AddHslClr inserts a new a:hslClr child after those there are.
-func (v CsColorStyle) AddHslClr() (dml.HslColor, error) {
+// AddHSLClr inserts a new a:hslClr child after those there are.
+func (v CsColorStyle) AddHSLClr() (dml.HSLColor, error) {
 	n, err := schema.Insert(v.Node, &tCsColorStyle, 2)
-	return dml.HslColor{Node: n}, err
+	return dml.HSLColor{Node: n}, err
 }
 
-// EachHslClr iterates over the a:hslClr children.
-func (v CsColorStyle) EachHslClr() iter.Seq[dml.HslColor] {
-	return schema.Views[dml.HslColor](v.Node, nsA, "hslClr")
+// EachHSLClr iterates over the a:hslClr children.
+func (v CsColorStyle) EachHSLClr() iter.Seq[dml.HSLColor] {
+	return schema.Views[dml.HSLColor](v.Node, nsA, "hslClr")
 }
 
 // SysClr returns the first a:sysClr child, zero if there is none.
@@ -1592,37 +1592,37 @@ func (v CsStyleReference) EnsureStyleClr() (CsStyleColor, error) {
 	return CsStyleColor{n}, err
 }
 
-// ScrgbClr returns the first a:scrgbClr child, zero if there is none.
-func (v CsStyleReference) ScrgbClr() dml.ScRgbColor {
-	return dml.ScRgbColor{Node: v.Node.Child(nsA, "scrgbClr")}
+// ScRGBClr returns the first a:scrgbClr child, zero if there is none.
+func (v CsStyleReference) ScRGBClr() dml.ScRGBColor {
+	return dml.ScRGBColor{Node: v.Node.Child(nsA, "scrgbClr")}
 }
 
-// EnsureScrgbClr returns the first a:scrgbClr child, inserting one if there is none.
-func (v CsStyleReference) EnsureScrgbClr() (dml.ScRgbColor, error) {
+// EnsureScRGBClr returns the first a:scrgbClr child, inserting one if there is none.
+func (v CsStyleReference) EnsureScRGBClr() (dml.ScRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tCsStyleReference, 0)
-	return dml.ScRgbColor{Node: n}, err
+	return dml.ScRGBColor{Node: n}, err
 }
 
-// SrgbClr returns the first a:srgbClr child, zero if there is none.
-func (v CsStyleReference) SrgbClr() dml.SRgbColor {
-	return dml.SRgbColor{Node: v.Node.Child(nsA, "srgbClr")}
+// SRGBClr returns the first a:srgbClr child, zero if there is none.
+func (v CsStyleReference) SRGBClr() dml.SRGBColor {
+	return dml.SRGBColor{Node: v.Node.Child(nsA, "srgbClr")}
 }
 
-// EnsureSrgbClr returns the first a:srgbClr child, inserting one if there is none.
-func (v CsStyleReference) EnsureSrgbClr() (dml.SRgbColor, error) {
+// EnsureSRGBClr returns the first a:srgbClr child, inserting one if there is none.
+func (v CsStyleReference) EnsureSRGBClr() (dml.SRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tCsStyleReference, 1)
-	return dml.SRgbColor{Node: n}, err
+	return dml.SRGBColor{Node: n}, err
 }
 
-// HslClr returns the first a:hslClr child, zero if there is none.
-func (v CsStyleReference) HslClr() dml.HslColor {
-	return dml.HslColor{Node: v.Node.Child(nsA, "hslClr")}
+// HSLClr returns the first a:hslClr child, zero if there is none.
+func (v CsStyleReference) HSLClr() dml.HSLColor {
+	return dml.HSLColor{Node: v.Node.Child(nsA, "hslClr")}
 }
 
-// EnsureHslClr returns the first a:hslClr child, inserting one if there is none.
-func (v CsStyleReference) EnsureHslClr() (dml.HslColor, error) {
+// EnsureHSLClr returns the first a:hslClr child, inserting one if there is none.
+func (v CsStyleReference) EnsureHSLClr() (dml.HSLColor, error) {
 	n, err := schema.Ensure(v.Node, &tCsStyleReference, 2)
-	return dml.HslColor{Node: n}, err
+	return dml.HSLColor{Node: n}, err
 }
 
 // SysClr returns the first a:sysClr child, zero if there is none.
@@ -1709,37 +1709,37 @@ func (v CsFontReference) EnsureStyleClr() (CsStyleColor, error) {
 	return CsStyleColor{n}, err
 }
 
-// ScrgbClr returns the first a:scrgbClr child, zero if there is none.
-func (v CsFontReference) ScrgbClr() dml.ScRgbColor {
-	return dml.ScRgbColor{Node: v.Node.Child(nsA, "scrgbClr")}
+// ScRGBClr returns the first a:scrgbClr child, zero if there is none.
+func (v CsFontReference) ScRGBClr() dml.ScRGBColor {
+	return dml.ScRGBColor{Node: v.Node.Child(nsA, "scrgbClr")}
 }
 
-// EnsureScrgbClr returns the first a:scrgbClr child, inserting one if there is none.
-func (v CsFontReference) EnsureScrgbClr() (dml.ScRgbColor, error) {
+// EnsureScRGBClr returns the first a:scrgbClr child, inserting one if there is none.
+func (v CsFontReference) EnsureScRGBClr() (dml.ScRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tCsFontReference, 0)
-	return dml.ScRgbColor{Node: n}, err
+	return dml.ScRGBColor{Node: n}, err
 }
 
-// SrgbClr returns the first a:srgbClr child, zero if there is none.
-func (v CsFontReference) SrgbClr() dml.SRgbColor {
-	return dml.SRgbColor{Node: v.Node.Child(nsA, "srgbClr")}
+// SRGBClr returns the first a:srgbClr child, zero if there is none.
+func (v CsFontReference) SRGBClr() dml.SRGBColor {
+	return dml.SRGBColor{Node: v.Node.Child(nsA, "srgbClr")}
 }
 
-// EnsureSrgbClr returns the first a:srgbClr child, inserting one if there is none.
-func (v CsFontReference) EnsureSrgbClr() (dml.SRgbColor, error) {
+// EnsureSRGBClr returns the first a:srgbClr child, inserting one if there is none.
+func (v CsFontReference) EnsureSRGBClr() (dml.SRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tCsFontReference, 1)
-	return dml.SRgbColor{Node: n}, err
+	return dml.SRGBColor{Node: n}, err
 }
 
-// HslClr returns the first a:hslClr child, zero if there is none.
-func (v CsFontReference) HslClr() dml.HslColor {
-	return dml.HslColor{Node: v.Node.Child(nsA, "hslClr")}
+// HSLClr returns the first a:hslClr child, zero if there is none.
+func (v CsFontReference) HSLClr() dml.HSLColor {
+	return dml.HSLColor{Node: v.Node.Child(nsA, "hslClr")}
 }
 
-// EnsureHslClr returns the first a:hslClr child, inserting one if there is none.
-func (v CsFontReference) EnsureHslClr() (dml.HslColor, error) {
+// EnsureHSLClr returns the first a:hslClr child, inserting one if there is none.
+func (v CsFontReference) EnsureHSLClr() (dml.HSLColor, error) {
 	n, err := schema.Ensure(v.Node, &tCsFontReference, 2)
-	return dml.HslColor{Node: n}, err
+	return dml.HSLColor{Node: n}, err
 }
 
 // SysClr returns the first a:sysClr child, zero if there is none.

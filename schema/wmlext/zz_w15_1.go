@@ -78,23 +78,23 @@ var tW15CommentEx = schema.Type{Name: markup.Name{Space: NSW15, Local: "CT_Comme
 // (a Microsoft extension, microsoft/MS-DOCX/02-word-2012-wordml.xsd).
 type W15CommentEx struct{ Node markup.Node }
 
-// ParaId returns the w15:paraId attribute. Text outside the schema's type reads as absent.
-func (v W15CommentEx) ParaId() (string, bool) {
+// ParaID returns the w15:paraId attribute. Text outside the schema's type reads as absent.
+func (v W15CommentEx) ParaID() (string, bool) {
 	return schema.Restrict(rWLongHexNumber, v.Node, NSW15, "paraId", markup.Node.Attr)
 }
 
-// SetParaId sets the w15:paraId attribute.
-func (v W15CommentEx) SetParaId(x string) error {
+// SetParaID sets the w15:paraId attribute.
+func (v W15CommentEx) SetParaID(x string) error {
 	return rWLongHexNumber.Set(v.Node, NSW15, "paraId", x)
 }
 
-// ParaIdParent returns the w15:paraIdParent attribute. Text outside the schema's type reads as absent.
-func (v W15CommentEx) ParaIdParent() (string, bool) {
+// ParaIDParent returns the w15:paraIdParent attribute. Text outside the schema's type reads as absent.
+func (v W15CommentEx) ParaIDParent() (string, bool) {
 	return schema.Restrict(rWLongHexNumber, v.Node, NSW15, "paraIdParent", markup.Node.Attr)
 }
 
-// SetParaIdParent sets the w15:paraIdParent attribute.
-func (v W15CommentEx) SetParaIdParent(x string) error {
+// SetParaIDParent sets the w15:paraIdParent attribute.
+func (v W15CommentEx) SetParaIDParent(x string) error {
 	return rWLongHexNumber.Set(v.Node, NSW15, "paraIdParent", x)
 }
 
@@ -151,23 +151,23 @@ var tW15PresenceInfo = schema.Type{Name: markup.Name{Space: NSW15, Local: "CT_Pr
 // (a Microsoft extension, microsoft/MS-DOCX/02-word-2012-wordml.xsd).
 type W15PresenceInfo struct{ Node markup.Node }
 
-// ProviderId returns the w15:providerId attribute.
-func (v W15PresenceInfo) ProviderId() (string, bool) {
+// ProviderID returns the w15:providerId attribute.
+func (v W15PresenceInfo) ProviderID() (string, bool) {
 	return v.Node.Attr(NSW15, "providerId")
 }
 
-// SetProviderId sets the w15:providerId attribute.
-func (v W15PresenceInfo) SetProviderId(x string) error {
+// SetProviderID sets the w15:providerId attribute.
+func (v W15PresenceInfo) SetProviderID(x string) error {
 	return schema.SetAttr(v.Node, NSW15, "providerId", x)
 }
 
-// UserId returns the w15:userId attribute.
-func (v W15PresenceInfo) UserId() (string, bool) {
+// UserID returns the w15:userId attribute.
+func (v W15PresenceInfo) UserID() (string, bool) {
 	return v.Node.Attr(NSW15, "userId")
 }
 
-// SetUserId sets the w15:userId attribute.
-func (v W15PresenceInfo) SetUserId(x string) error {
+// SetUserID sets the w15:userId attribute.
+func (v W15PresenceInfo) SetUserID(x string) error {
 	return schema.SetAttr(v.Node, NSW15, "userId", x)
 }
 
@@ -238,23 +238,23 @@ func (v W15SdtRepeatedSection) EnsureDoNotAllowInsertDeleteSection() (wml.OnOff,
 	return wml.OnOff{Node: n}, err
 }
 
-var tW15Guid = schema.Type{Name: markup.Name{Space: NSW15, Local: "CT_Guid"}, View: "W15Guid",
+var tW15GUID = schema.Type{Name: markup.Name{Space: NSW15, Local: "CT_Guid"}, View: "W15GUID",
 	Attributes: []schema.Attribute{
 		{Space: NSW15, Local: "val", Type: "w15:ST_Guid"},
 	},
 }
 
-// W15Guid is a view of an element of the schema's w15:CT_Guid, the type of w15:docId
+// W15GUID is a view of an element of the schema's w15:CT_Guid, the type of w15:docId
 // (a Microsoft extension, microsoft/MS-DOCX/02-word-2012-wordml.xsd).
-type W15Guid struct{ Node markup.Node }
+type W15GUID struct{ Node markup.Node }
 
 // Val returns the w15:val attribute.
-func (v W15Guid) Val() (string, bool) {
+func (v W15GUID) Val() (string, bool) {
 	return v.Node.Attr(NSW15, "val")
 }
 
 // SetVal sets the w15:val attribute.
-func (v W15Guid) SetVal(x string) error {
+func (v W15GUID) SetVal(x string) error {
 	return schema.SetAttr(v.Node, NSW15, "val", x)
 }
 

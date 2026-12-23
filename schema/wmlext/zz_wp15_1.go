@@ -25,16 +25,16 @@ var tWp15WebVideoPr = schema.Type{Name: markup.Name{Space: NSWp15, Local: "CT_We
 // (a Microsoft extension, microsoft/MS-ODRAWXML/18-word-2012-wordprocessingdrawing.xsd).
 type Wp15WebVideoPr struct{ Node markup.Node }
 
-// EmbeddedHtml returns the embeddedHtml attribute, or "" and false when it is absent.
-func (v Wp15WebVideoPr) EmbeddedHtml() (string, bool) {
+// EmbeddedHTML returns the embeddedHtml attribute, or "" and false when it is absent.
+func (v Wp15WebVideoPr) EmbeddedHTML() (string, bool) {
 	if _, ok := v.Node.Attr("", "embeddedHtml"); !ok {
 		return "", false
 	}
 	return v.Node.Attr("", "embeddedHtml")
 }
 
-// SetEmbeddedHtml sets the embeddedHtml attribute.
-func (v Wp15WebVideoPr) SetEmbeddedHtml(x string) error {
+// SetEmbeddedHTML sets the embeddedHtml attribute.
+func (v Wp15WebVideoPr) SetEmbeddedHTML(x string) error {
 	return schema.SetAttr(v.Node, "", "embeddedHtml", x)
 }
 

@@ -37,7 +37,7 @@ var (
 	rWShortHexNumber          = &schema.SimpleType{Name: "w:ST_ShortHexNumber", Primitive: schema.HexBinary, MinLength: 2, MaxLength: 2}
 	rWUcharHexNumber          = &schema.SimpleType{Name: "w:ST_UcharHexNumber", Primitive: schema.HexBinary, MinLength: 1, MaxLength: 1}
 	rWUnsignedDecimalNumber   = &schema.SimpleType{Name: "w:ST_UnsignedDecimalNumber", Primitive: schema.Integer, Min: 0, HasMin: true}
-	rWp14EditId               = &schema.SimpleType{Name: "wp14:ST_EditId", Primitive: schema.HexBinary, MinLength: 4, MaxLength: 4}
+	rWp14EditID               = &schema.SimpleType{Name: "wp14:ST_EditId", Primitive: schema.HexBinary, MinLength: 4, MaxLength: 4}
 	rWp14SizeRelFromH         = &schema.SimpleType{Name: "wp14:ST_SizeRelFromH", Values: []string{"margin", "page", "leftMargin", "rightMargin", "insideMargin", "outsideMargin"}}
 	rWp14SizeRelFromV         = &schema.SimpleType{Name: "wp14:ST_SizeRelFromV", Values: []string{"margin", "page", "topMargin", "bottomMargin", "insideMargin", "outsideMargin"}}
 	rXsdBoolean               = &schema.SimpleType{Name: "xsd:boolean", Primitive: schema.Boolean}

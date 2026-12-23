@@ -243,9 +243,10 @@ func (j *job) maskLosses(in *diag.LossReport) *diag.LossReport {
 // ErrSamePath is returned by [File] when the output would replace the input.
 var ErrSamePath = errors.New("onedocument: redaction does not write over its source")
 
-// File is [Redact] from the file at src to the file at dst, which is replaced
-// in one step and only when [Redact] succeeds. The source is never changed: dst must be another file.
-func File(src, dst string, plan Plan) (*Report, error) {
+// RedactFile is [Redact] from the file at src to the file at dst, which is
+// replaced in one step and only when [Redact] succeeds. The source is never
+// changed: dst must be another file.
+func RedactFile(src, dst string, plan Plan) (*Report, error) {
 	in, err := os.Stat(src)
 	if err != nil {
 		return nil, err

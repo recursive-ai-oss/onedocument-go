@@ -99,7 +99,7 @@ func read(f *cfbio.Reader, path string) ([]byte, error) {
 
 // summary adds the document properties that a CryptoAPI file encrypted into a
 // stream of their own (2.3.5.4).
-func (b *Binary) summary(f *cfbio.Reader, c *Cipher, name string) error {
+func (b *Binary) summary(f *cfbio.Reader, c *rc4Cipher, name string) error {
 	if !b.Info.PropertiesEncrypted || !has(f, name) {
 		return nil
 	}
@@ -153,13 +153,13 @@ func (b *Binary) workbook(f *cfbio.Reader, name, password string) error {
 	if err != nil {
 		return err
 	}
-	var c RecordCipher
+	var c recordCipher
 	decrypt := func(record uint16, offset int, d []byte) error {
 		switch {
 		case c != nil:
 			c.DecryptRecord(record, int64(offset), d)
 		case record == recFilePass:
-			c, err = ParseFilePass(d, password)
+			c, err = parseFilePass(d, password)
 			return err
 		}
 		return nil
@@ -181,7 +181,7 @@ func (b *Binary) workbook(f *cfbio.Reader, name, password string) error {
 		}
 		b.Streams[path] = side
 	}
-	if full, ok := c.(*Cipher); ok {
+	if full, ok := c.(*rc4Cipher); ok {
 		return b.summary(f, full, summaryOffice)
 	}
 	return nil
@@ -211,23 +211,23 @@ func (b *Binary) document(f *cfbio.Reader, password string) error {
 	if !obfuscated && (lKey > maxLKey || int(lKey) > len(table)) {
 		return damagedErr("the encryption header is truncated")
 	}
-	c, err := OpenDOC(lKey, obfuscated, table, password)
+	c, err := openDOC(lKey, obfuscated, table, password)
 	if err != nil {
 		return err
 	}
 	b.Info = c.Info()
-	c.DecryptStream(WordDocumentStream, 0, word)
-	c.DecryptStream(TableStream, 0, table)
+	c.DecryptStream(wordDocumentStream, 0, word)
+	c.DecryptStream(tableStream, 0, table)
 	b.Streams[streamDocument], b.Streams[tableName] = word, table
 	if has(f, streamData) {
 		data, err := f.ReadFile(streamData)
 		if err != nil {
 			return err
 		}
-		c.DecryptStream(DataStream, 0, data)
+		c.DecryptStream(dataStream, 0, data)
 		b.Streams[streamData] = data
 	}
-	if full, ok := c.(*Cipher); ok {
+	if full, ok := c.(*rc4Cipher); ok {
 		return b.summary(f, full, summaryOffice)
 	}
 	return nil

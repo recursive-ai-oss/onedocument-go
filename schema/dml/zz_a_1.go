@@ -426,37 +426,37 @@ func (v CustomColor) SetName(x string) error {
 	return schema.SetAttr(v.Node, "", "name", x)
 }
 
-// ScrgbClr returns the first a:scrgbClr child, zero if there is none.
-func (v CustomColor) ScrgbClr() ScRgbColor {
-	return ScRgbColor{v.Node.Child(NS, "scrgbClr")}
+// ScRGBClr returns the first a:scrgbClr child, zero if there is none.
+func (v CustomColor) ScRGBClr() ScRGBColor {
+	return ScRGBColor{v.Node.Child(NS, "scrgbClr")}
 }
 
-// EnsureScrgbClr returns the first a:scrgbClr child, inserting one if there is none.
-func (v CustomColor) EnsureScrgbClr() (ScRgbColor, error) {
+// EnsureScRGBClr returns the first a:scrgbClr child, inserting one if there is none.
+func (v CustomColor) EnsureScRGBClr() (ScRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tCustomColor, 0)
-	return ScRgbColor{n}, err
+	return ScRGBColor{n}, err
 }
 
-// SrgbClr returns the first a:srgbClr child, zero if there is none.
-func (v CustomColor) SrgbClr() SRgbColor {
-	return SRgbColor{v.Node.Child(NS, "srgbClr")}
+// SRGBClr returns the first a:srgbClr child, zero if there is none.
+func (v CustomColor) SRGBClr() SRGBColor {
+	return SRGBColor{v.Node.Child(NS, "srgbClr")}
 }
 
-// EnsureSrgbClr returns the first a:srgbClr child, inserting one if there is none.
-func (v CustomColor) EnsureSrgbClr() (SRgbColor, error) {
+// EnsureSRGBClr returns the first a:srgbClr child, inserting one if there is none.
+func (v CustomColor) EnsureSRGBClr() (SRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tCustomColor, 1)
-	return SRgbColor{n}, err
+	return SRGBColor{n}, err
 }
 
-// HslClr returns the first a:hslClr child, zero if there is none.
-func (v CustomColor) HslClr() HslColor {
-	return HslColor{v.Node.Child(NS, "hslClr")}
+// HSLClr returns the first a:hslClr child, zero if there is none.
+func (v CustomColor) HSLClr() HSLColor {
+	return HSLColor{v.Node.Child(NS, "hslClr")}
 }
 
-// EnsureHslClr returns the first a:hslClr child, inserting one if there is none.
-func (v CustomColor) EnsureHslClr() (HslColor, error) {
+// EnsureHSLClr returns the first a:hslClr child, inserting one if there is none.
+func (v CustomColor) EnsureHSLClr() (HSLColor, error) {
 	n, err := schema.Ensure(v.Node, &tCustomColor, 2)
-	return HslColor{n}, err
+	return HSLColor{n}, err
 }
 
 // SysClr returns the first a:sysClr child, zero if there is none.
@@ -1249,13 +1249,13 @@ var tOfficeArtExtension = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Of
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type OfficeArtExtension struct{ Node markup.Node }
 
-// Uri returns the uri attribute.
-func (v OfficeArtExtension) Uri() (string, bool) {
+// URI returns the uri attribute.
+func (v OfficeArtExtension) URI() (string, bool) {
 	return v.Node.Attr("", "uri")
 }
 
-// SetUri sets the uri attribute.
-func (v OfficeArtExtension) SetUri(x string) error {
+// SetURI sets the uri attribute.
+func (v OfficeArtExtension) SetURI(x string) error {
 	return schema.SetAttr(v.Node, "", "uri", x)
 }
 
@@ -1502,7 +1502,7 @@ var tInverseGammaTransform = schema.Type{Name: markup.Name{Space: NS, Local: "CT
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type InverseGammaTransform struct{ Node markup.Node }
 
-var tScRgbColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ScRgbColor"}, View: "ScRgbColor",
+var tScRGBColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ScRgbColor"}, View: "ScRGBColor",
 	Attributes: []schema.Attribute{
 		{Local: "r", Type: "a:ST_Percentage", Required: true},
 		{Local: "g", Type: "a:ST_Percentage", Required: true},
@@ -1540,657 +1540,657 @@ var tScRgbColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ScRgbColor
 	},
 }
 
-// ScRgbColor is a view of an element of the schema's a:CT_ScRgbColor, the type of a:scrgbClr
+// ScRGBColor is a view of an element of the schema's a:CT_ScRgbColor, the type of a:scrgbClr
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
-type ScRgbColor struct{ Node markup.Node }
+type ScRGBColor struct{ Node markup.Node }
 
 // R returns the r attribute. Text outside the schema's type reads as absent.
-func (v ScRgbColor) R() (schema.Percent, bool) {
+func (v ScRGBColor) R() (schema.Percent, bool) {
 	return schema.Restrict(rAPercentage, v.Node, "", "r", schema.PercentAttr)
 }
 
 // SetR sets the r attribute.
-func (v ScRgbColor) SetR(x schema.Percent) error {
+func (v ScRGBColor) SetR(x schema.Percent) error {
 	return rAPercentage.SetPercent(v.Node, "", "r", x)
 }
 
 // G returns the g attribute. Text outside the schema's type reads as absent.
-func (v ScRgbColor) G() (schema.Percent, bool) {
+func (v ScRGBColor) G() (schema.Percent, bool) {
 	return schema.Restrict(rAPercentage, v.Node, "", "g", schema.PercentAttr)
 }
 
 // SetG sets the g attribute.
-func (v ScRgbColor) SetG(x schema.Percent) error {
+func (v ScRGBColor) SetG(x schema.Percent) error {
 	return rAPercentage.SetPercent(v.Node, "", "g", x)
 }
 
 // B returns the b attribute. Text outside the schema's type reads as absent.
-func (v ScRgbColor) B() (schema.Percent, bool) {
+func (v ScRGBColor) B() (schema.Percent, bool) {
 	return schema.Restrict(rAPercentage, v.Node, "", "b", schema.PercentAttr)
 }
 
 // SetB sets the b attribute.
-func (v ScRgbColor) SetB(x schema.Percent) error {
+func (v ScRGBColor) SetB(x schema.Percent) error {
 	return rAPercentage.SetPercent(v.Node, "", "b", x)
 }
 
 // Tint returns the first a:tint child, zero if there is none.
-func (v ScRgbColor) Tint() PositiveFixedPercentage {
+func (v ScRGBColor) Tint() PositiveFixedPercentage {
 	return PositiveFixedPercentage{v.Node.Child(NS, "tint")}
 }
 
 // EnsureTint returns the first a:tint child, inserting one if there is none.
-func (v ScRgbColor) EnsureTint() (PositiveFixedPercentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 0)
+func (v ScRGBColor) EnsureTint() (PositiveFixedPercentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 0)
 	return PositiveFixedPercentage{n}, err
 }
 
 // AddTint inserts a new a:tint child after those there are.
-func (v ScRgbColor) AddTint() (PositiveFixedPercentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 0)
+func (v ScRGBColor) AddTint() (PositiveFixedPercentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 0)
 	return PositiveFixedPercentage{n}, err
 }
 
 // EachTint iterates over the a:tint children.
-func (v ScRgbColor) EachTint() iter.Seq[PositiveFixedPercentage] {
+func (v ScRGBColor) EachTint() iter.Seq[PositiveFixedPercentage] {
 	return schema.Views[PositiveFixedPercentage](v.Node, NS, "tint")
 }
 
 // Shade returns the first a:shade child, zero if there is none.
-func (v ScRgbColor) Shade() PositiveFixedPercentage {
+func (v ScRGBColor) Shade() PositiveFixedPercentage {
 	return PositiveFixedPercentage{v.Node.Child(NS, "shade")}
 }
 
 // EnsureShade returns the first a:shade child, inserting one if there is none.
-func (v ScRgbColor) EnsureShade() (PositiveFixedPercentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 1)
+func (v ScRGBColor) EnsureShade() (PositiveFixedPercentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 1)
 	return PositiveFixedPercentage{n}, err
 }
 
 // AddShade inserts a new a:shade child after those there are.
-func (v ScRgbColor) AddShade() (PositiveFixedPercentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 1)
+func (v ScRGBColor) AddShade() (PositiveFixedPercentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 1)
 	return PositiveFixedPercentage{n}, err
 }
 
 // EachShade iterates over the a:shade children.
-func (v ScRgbColor) EachShade() iter.Seq[PositiveFixedPercentage] {
+func (v ScRGBColor) EachShade() iter.Seq[PositiveFixedPercentage] {
 	return schema.Views[PositiveFixedPercentage](v.Node, NS, "shade")
 }
 
 // Comp returns the first a:comp child, zero if there is none.
-func (v ScRgbColor) Comp() ComplementTransform {
+func (v ScRGBColor) Comp() ComplementTransform {
 	return ComplementTransform{v.Node.Child(NS, "comp")}
 }
 
 // EnsureComp returns the first a:comp child, inserting one if there is none.
-func (v ScRgbColor) EnsureComp() (ComplementTransform, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 2)
+func (v ScRGBColor) EnsureComp() (ComplementTransform, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 2)
 	return ComplementTransform{n}, err
 }
 
 // AddComp inserts a new a:comp child after those there are.
-func (v ScRgbColor) AddComp() (ComplementTransform, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 2)
+func (v ScRGBColor) AddComp() (ComplementTransform, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 2)
 	return ComplementTransform{n}, err
 }
 
 // EachComp iterates over the a:comp children.
-func (v ScRgbColor) EachComp() iter.Seq[ComplementTransform] {
+func (v ScRGBColor) EachComp() iter.Seq[ComplementTransform] {
 	return schema.Views[ComplementTransform](v.Node, NS, "comp")
 }
 
 // Inv returns the first a:inv child, zero if there is none.
-func (v ScRgbColor) Inv() InverseTransform {
+func (v ScRGBColor) Inv() InverseTransform {
 	return InverseTransform{v.Node.Child(NS, "inv")}
 }
 
 // EnsureInv returns the first a:inv child, inserting one if there is none.
-func (v ScRgbColor) EnsureInv() (InverseTransform, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 3)
+func (v ScRGBColor) EnsureInv() (InverseTransform, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 3)
 	return InverseTransform{n}, err
 }
 
 // AddInv inserts a new a:inv child after those there are.
-func (v ScRgbColor) AddInv() (InverseTransform, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 3)
+func (v ScRGBColor) AddInv() (InverseTransform, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 3)
 	return InverseTransform{n}, err
 }
 
 // EachInv iterates over the a:inv children.
-func (v ScRgbColor) EachInv() iter.Seq[InverseTransform] {
+func (v ScRGBColor) EachInv() iter.Seq[InverseTransform] {
 	return schema.Views[InverseTransform](v.Node, NS, "inv")
 }
 
 // Gray returns the first a:gray child, zero if there is none.
-func (v ScRgbColor) Gray() GrayscaleTransform {
+func (v ScRGBColor) Gray() GrayscaleTransform {
 	return GrayscaleTransform{v.Node.Child(NS, "gray")}
 }
 
 // EnsureGray returns the first a:gray child, inserting one if there is none.
-func (v ScRgbColor) EnsureGray() (GrayscaleTransform, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 4)
+func (v ScRGBColor) EnsureGray() (GrayscaleTransform, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 4)
 	return GrayscaleTransform{n}, err
 }
 
 // AddGray inserts a new a:gray child after those there are.
-func (v ScRgbColor) AddGray() (GrayscaleTransform, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 4)
+func (v ScRGBColor) AddGray() (GrayscaleTransform, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 4)
 	return GrayscaleTransform{n}, err
 }
 
 // EachGray iterates over the a:gray children.
-func (v ScRgbColor) EachGray() iter.Seq[GrayscaleTransform] {
+func (v ScRGBColor) EachGray() iter.Seq[GrayscaleTransform] {
 	return schema.Views[GrayscaleTransform](v.Node, NS, "gray")
 }
 
 // Alpha returns the first a:alpha child, zero if there is none.
-func (v ScRgbColor) Alpha() PositiveFixedPercentage {
+func (v ScRGBColor) Alpha() PositiveFixedPercentage {
 	return PositiveFixedPercentage{v.Node.Child(NS, "alpha")}
 }
 
 // EnsureAlpha returns the first a:alpha child, inserting one if there is none.
-func (v ScRgbColor) EnsureAlpha() (PositiveFixedPercentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 5)
+func (v ScRGBColor) EnsureAlpha() (PositiveFixedPercentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 5)
 	return PositiveFixedPercentage{n}, err
 }
 
 // AddAlpha inserts a new a:alpha child after those there are.
-func (v ScRgbColor) AddAlpha() (PositiveFixedPercentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 5)
+func (v ScRGBColor) AddAlpha() (PositiveFixedPercentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 5)
 	return PositiveFixedPercentage{n}, err
 }
 
 // EachAlpha iterates over the a:alpha children.
-func (v ScRgbColor) EachAlpha() iter.Seq[PositiveFixedPercentage] {
+func (v ScRGBColor) EachAlpha() iter.Seq[PositiveFixedPercentage] {
 	return schema.Views[PositiveFixedPercentage](v.Node, NS, "alpha")
 }
 
 // AlphaOff returns the first a:alphaOff child, zero if there is none.
-func (v ScRgbColor) AlphaOff() FixedPercentage {
+func (v ScRGBColor) AlphaOff() FixedPercentage {
 	return FixedPercentage{v.Node.Child(NS, "alphaOff")}
 }
 
 // EnsureAlphaOff returns the first a:alphaOff child, inserting one if there is none.
-func (v ScRgbColor) EnsureAlphaOff() (FixedPercentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 6)
+func (v ScRGBColor) EnsureAlphaOff() (FixedPercentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 6)
 	return FixedPercentage{n}, err
 }
 
 // AddAlphaOff inserts a new a:alphaOff child after those there are.
-func (v ScRgbColor) AddAlphaOff() (FixedPercentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 6)
+func (v ScRGBColor) AddAlphaOff() (FixedPercentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 6)
 	return FixedPercentage{n}, err
 }
 
 // EachAlphaOff iterates over the a:alphaOff children.
-func (v ScRgbColor) EachAlphaOff() iter.Seq[FixedPercentage] {
+func (v ScRGBColor) EachAlphaOff() iter.Seq[FixedPercentage] {
 	return schema.Views[FixedPercentage](v.Node, NS, "alphaOff")
 }
 
 // AlphaMod returns the first a:alphaMod child, zero if there is none.
-func (v ScRgbColor) AlphaMod() PositivePercentage {
+func (v ScRGBColor) AlphaMod() PositivePercentage {
 	return PositivePercentage{v.Node.Child(NS, "alphaMod")}
 }
 
 // EnsureAlphaMod returns the first a:alphaMod child, inserting one if there is none.
-func (v ScRgbColor) EnsureAlphaMod() (PositivePercentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 7)
+func (v ScRGBColor) EnsureAlphaMod() (PositivePercentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 7)
 	return PositivePercentage{n}, err
 }
 
 // AddAlphaMod inserts a new a:alphaMod child after those there are.
-func (v ScRgbColor) AddAlphaMod() (PositivePercentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 7)
+func (v ScRGBColor) AddAlphaMod() (PositivePercentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 7)
 	return PositivePercentage{n}, err
 }
 
 // EachAlphaMod iterates over the a:alphaMod children.
-func (v ScRgbColor) EachAlphaMod() iter.Seq[PositivePercentage] {
+func (v ScRGBColor) EachAlphaMod() iter.Seq[PositivePercentage] {
 	return schema.Views[PositivePercentage](v.Node, NS, "alphaMod")
 }
 
 // Hue returns the first a:hue child, zero if there is none.
-func (v ScRgbColor) Hue() PositiveFixedAngle {
+func (v ScRGBColor) Hue() PositiveFixedAngle {
 	return PositiveFixedAngle{v.Node.Child(NS, "hue")}
 }
 
 // EnsureHue returns the first a:hue child, inserting one if there is none.
-func (v ScRgbColor) EnsureHue() (PositiveFixedAngle, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 8)
+func (v ScRGBColor) EnsureHue() (PositiveFixedAngle, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 8)
 	return PositiveFixedAngle{n}, err
 }
 
 // AddHue inserts a new a:hue child after those there are.
-func (v ScRgbColor) AddHue() (PositiveFixedAngle, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 8)
+func (v ScRGBColor) AddHue() (PositiveFixedAngle, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 8)
 	return PositiveFixedAngle{n}, err
 }
 
 // EachHue iterates over the a:hue children.
-func (v ScRgbColor) EachHue() iter.Seq[PositiveFixedAngle] {
+func (v ScRGBColor) EachHue() iter.Seq[PositiveFixedAngle] {
 	return schema.Views[PositiveFixedAngle](v.Node, NS, "hue")
 }
 
 // HueOff returns the first a:hueOff child, zero if there is none.
-func (v ScRgbColor) HueOff() Angle {
+func (v ScRGBColor) HueOff() Angle {
 	return Angle{v.Node.Child(NS, "hueOff")}
 }
 
 // EnsureHueOff returns the first a:hueOff child, inserting one if there is none.
-func (v ScRgbColor) EnsureHueOff() (Angle, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 9)
+func (v ScRGBColor) EnsureHueOff() (Angle, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 9)
 	return Angle{n}, err
 }
 
 // AddHueOff inserts a new a:hueOff child after those there are.
-func (v ScRgbColor) AddHueOff() (Angle, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 9)
+func (v ScRGBColor) AddHueOff() (Angle, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 9)
 	return Angle{n}, err
 }
 
 // EachHueOff iterates over the a:hueOff children.
-func (v ScRgbColor) EachHueOff() iter.Seq[Angle] {
+func (v ScRGBColor) EachHueOff() iter.Seq[Angle] {
 	return schema.Views[Angle](v.Node, NS, "hueOff")
 }
 
 // HueMod returns the first a:hueMod child, zero if there is none.
-func (v ScRgbColor) HueMod() PositivePercentage {
+func (v ScRGBColor) HueMod() PositivePercentage {
 	return PositivePercentage{v.Node.Child(NS, "hueMod")}
 }
 
 // EnsureHueMod returns the first a:hueMod child, inserting one if there is none.
-func (v ScRgbColor) EnsureHueMod() (PositivePercentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 10)
+func (v ScRGBColor) EnsureHueMod() (PositivePercentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 10)
 	return PositivePercentage{n}, err
 }
 
 // AddHueMod inserts a new a:hueMod child after those there are.
-func (v ScRgbColor) AddHueMod() (PositivePercentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 10)
+func (v ScRGBColor) AddHueMod() (PositivePercentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 10)
 	return PositivePercentage{n}, err
 }
 
 // EachHueMod iterates over the a:hueMod children.
-func (v ScRgbColor) EachHueMod() iter.Seq[PositivePercentage] {
+func (v ScRGBColor) EachHueMod() iter.Seq[PositivePercentage] {
 	return schema.Views[PositivePercentage](v.Node, NS, "hueMod")
 }
 
 // Sat returns the first a:sat child, zero if there is none.
-func (v ScRgbColor) Sat() Percentage {
+func (v ScRGBColor) Sat() Percentage {
 	return Percentage{v.Node.Child(NS, "sat")}
 }
 
 // EnsureSat returns the first a:sat child, inserting one if there is none.
-func (v ScRgbColor) EnsureSat() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 11)
+func (v ScRGBColor) EnsureSat() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 11)
 	return Percentage{n}, err
 }
 
 // AddSat inserts a new a:sat child after those there are.
-func (v ScRgbColor) AddSat() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 11)
+func (v ScRGBColor) AddSat() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 11)
 	return Percentage{n}, err
 }
 
 // EachSat iterates over the a:sat children.
-func (v ScRgbColor) EachSat() iter.Seq[Percentage] {
+func (v ScRGBColor) EachSat() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "sat")
 }
 
 // SatOff returns the first a:satOff child, zero if there is none.
-func (v ScRgbColor) SatOff() Percentage {
+func (v ScRGBColor) SatOff() Percentage {
 	return Percentage{v.Node.Child(NS, "satOff")}
 }
 
 // EnsureSatOff returns the first a:satOff child, inserting one if there is none.
-func (v ScRgbColor) EnsureSatOff() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 12)
+func (v ScRGBColor) EnsureSatOff() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 12)
 	return Percentage{n}, err
 }
 
 // AddSatOff inserts a new a:satOff child after those there are.
-func (v ScRgbColor) AddSatOff() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 12)
+func (v ScRGBColor) AddSatOff() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 12)
 	return Percentage{n}, err
 }
 
 // EachSatOff iterates over the a:satOff children.
-func (v ScRgbColor) EachSatOff() iter.Seq[Percentage] {
+func (v ScRGBColor) EachSatOff() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "satOff")
 }
 
 // SatMod returns the first a:satMod child, zero if there is none.
-func (v ScRgbColor) SatMod() Percentage {
+func (v ScRGBColor) SatMod() Percentage {
 	return Percentage{v.Node.Child(NS, "satMod")}
 }
 
 // EnsureSatMod returns the first a:satMod child, inserting one if there is none.
-func (v ScRgbColor) EnsureSatMod() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 13)
+func (v ScRGBColor) EnsureSatMod() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 13)
 	return Percentage{n}, err
 }
 
 // AddSatMod inserts a new a:satMod child after those there are.
-func (v ScRgbColor) AddSatMod() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 13)
+func (v ScRGBColor) AddSatMod() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 13)
 	return Percentage{n}, err
 }
 
 // EachSatMod iterates over the a:satMod children.
-func (v ScRgbColor) EachSatMod() iter.Seq[Percentage] {
+func (v ScRGBColor) EachSatMod() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "satMod")
 }
 
 // Lum returns the first a:lum child, zero if there is none.
-func (v ScRgbColor) Lum() Percentage {
+func (v ScRGBColor) Lum() Percentage {
 	return Percentage{v.Node.Child(NS, "lum")}
 }
 
 // EnsureLum returns the first a:lum child, inserting one if there is none.
-func (v ScRgbColor) EnsureLum() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 14)
+func (v ScRGBColor) EnsureLum() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 14)
 	return Percentage{n}, err
 }
 
 // AddLum inserts a new a:lum child after those there are.
-func (v ScRgbColor) AddLum() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 14)
+func (v ScRGBColor) AddLum() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 14)
 	return Percentage{n}, err
 }
 
 // EachLum iterates over the a:lum children.
-func (v ScRgbColor) EachLum() iter.Seq[Percentage] {
+func (v ScRGBColor) EachLum() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "lum")
 }
 
 // LumOff returns the first a:lumOff child, zero if there is none.
-func (v ScRgbColor) LumOff() Percentage {
+func (v ScRGBColor) LumOff() Percentage {
 	return Percentage{v.Node.Child(NS, "lumOff")}
 }
 
 // EnsureLumOff returns the first a:lumOff child, inserting one if there is none.
-func (v ScRgbColor) EnsureLumOff() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 15)
+func (v ScRGBColor) EnsureLumOff() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 15)
 	return Percentage{n}, err
 }
 
 // AddLumOff inserts a new a:lumOff child after those there are.
-func (v ScRgbColor) AddLumOff() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 15)
+func (v ScRGBColor) AddLumOff() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 15)
 	return Percentage{n}, err
 }
 
 // EachLumOff iterates over the a:lumOff children.
-func (v ScRgbColor) EachLumOff() iter.Seq[Percentage] {
+func (v ScRGBColor) EachLumOff() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "lumOff")
 }
 
 // LumMod returns the first a:lumMod child, zero if there is none.
-func (v ScRgbColor) LumMod() Percentage {
+func (v ScRGBColor) LumMod() Percentage {
 	return Percentage{v.Node.Child(NS, "lumMod")}
 }
 
 // EnsureLumMod returns the first a:lumMod child, inserting one if there is none.
-func (v ScRgbColor) EnsureLumMod() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 16)
+func (v ScRGBColor) EnsureLumMod() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 16)
 	return Percentage{n}, err
 }
 
 // AddLumMod inserts a new a:lumMod child after those there are.
-func (v ScRgbColor) AddLumMod() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 16)
+func (v ScRGBColor) AddLumMod() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 16)
 	return Percentage{n}, err
 }
 
 // EachLumMod iterates over the a:lumMod children.
-func (v ScRgbColor) EachLumMod() iter.Seq[Percentage] {
+func (v ScRGBColor) EachLumMod() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "lumMod")
 }
 
 // Red returns the first a:red child, zero if there is none.
-func (v ScRgbColor) Red() Percentage {
+func (v ScRGBColor) Red() Percentage {
 	return Percentage{v.Node.Child(NS, "red")}
 }
 
 // EnsureRed returns the first a:red child, inserting one if there is none.
-func (v ScRgbColor) EnsureRed() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 17)
+func (v ScRGBColor) EnsureRed() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 17)
 	return Percentage{n}, err
 }
 
 // AddRed inserts a new a:red child after those there are.
-func (v ScRgbColor) AddRed() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 17)
+func (v ScRGBColor) AddRed() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 17)
 	return Percentage{n}, err
 }
 
 // EachRed iterates over the a:red children.
-func (v ScRgbColor) EachRed() iter.Seq[Percentage] {
+func (v ScRGBColor) EachRed() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "red")
 }
 
 // RedOff returns the first a:redOff child, zero if there is none.
-func (v ScRgbColor) RedOff() Percentage {
+func (v ScRGBColor) RedOff() Percentage {
 	return Percentage{v.Node.Child(NS, "redOff")}
 }
 
 // EnsureRedOff returns the first a:redOff child, inserting one if there is none.
-func (v ScRgbColor) EnsureRedOff() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 18)
+func (v ScRGBColor) EnsureRedOff() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 18)
 	return Percentage{n}, err
 }
 
 // AddRedOff inserts a new a:redOff child after those there are.
-func (v ScRgbColor) AddRedOff() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 18)
+func (v ScRGBColor) AddRedOff() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 18)
 	return Percentage{n}, err
 }
 
 // EachRedOff iterates over the a:redOff children.
-func (v ScRgbColor) EachRedOff() iter.Seq[Percentage] {
+func (v ScRGBColor) EachRedOff() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "redOff")
 }
 
 // RedMod returns the first a:redMod child, zero if there is none.
-func (v ScRgbColor) RedMod() Percentage {
+func (v ScRGBColor) RedMod() Percentage {
 	return Percentage{v.Node.Child(NS, "redMod")}
 }
 
 // EnsureRedMod returns the first a:redMod child, inserting one if there is none.
-func (v ScRgbColor) EnsureRedMod() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 19)
+func (v ScRGBColor) EnsureRedMod() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 19)
 	return Percentage{n}, err
 }
 
 // AddRedMod inserts a new a:redMod child after those there are.
-func (v ScRgbColor) AddRedMod() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 19)
+func (v ScRGBColor) AddRedMod() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 19)
 	return Percentage{n}, err
 }
 
 // EachRedMod iterates over the a:redMod children.
-func (v ScRgbColor) EachRedMod() iter.Seq[Percentage] {
+func (v ScRGBColor) EachRedMod() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "redMod")
 }
 
 // Green returns the first a:green child, zero if there is none.
-func (v ScRgbColor) Green() Percentage {
+func (v ScRGBColor) Green() Percentage {
 	return Percentage{v.Node.Child(NS, "green")}
 }
 
 // EnsureGreen returns the first a:green child, inserting one if there is none.
-func (v ScRgbColor) EnsureGreen() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 20)
+func (v ScRGBColor) EnsureGreen() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 20)
 	return Percentage{n}, err
 }
 
 // AddGreen inserts a new a:green child after those there are.
-func (v ScRgbColor) AddGreen() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 20)
+func (v ScRGBColor) AddGreen() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 20)
 	return Percentage{n}, err
 }
 
 // EachGreen iterates over the a:green children.
-func (v ScRgbColor) EachGreen() iter.Seq[Percentage] {
+func (v ScRGBColor) EachGreen() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "green")
 }
 
 // GreenOff returns the first a:greenOff child, zero if there is none.
-func (v ScRgbColor) GreenOff() Percentage {
+func (v ScRGBColor) GreenOff() Percentage {
 	return Percentage{v.Node.Child(NS, "greenOff")}
 }
 
 // EnsureGreenOff returns the first a:greenOff child, inserting one if there is none.
-func (v ScRgbColor) EnsureGreenOff() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 21)
+func (v ScRGBColor) EnsureGreenOff() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 21)
 	return Percentage{n}, err
 }
 
 // AddGreenOff inserts a new a:greenOff child after those there are.
-func (v ScRgbColor) AddGreenOff() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 21)
+func (v ScRGBColor) AddGreenOff() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 21)
 	return Percentage{n}, err
 }
 
 // EachGreenOff iterates over the a:greenOff children.
-func (v ScRgbColor) EachGreenOff() iter.Seq[Percentage] {
+func (v ScRGBColor) EachGreenOff() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "greenOff")
 }
 
 // GreenMod returns the first a:greenMod child, zero if there is none.
-func (v ScRgbColor) GreenMod() Percentage {
+func (v ScRGBColor) GreenMod() Percentage {
 	return Percentage{v.Node.Child(NS, "greenMod")}
 }
 
 // EnsureGreenMod returns the first a:greenMod child, inserting one if there is none.
-func (v ScRgbColor) EnsureGreenMod() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 22)
+func (v ScRGBColor) EnsureGreenMod() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 22)
 	return Percentage{n}, err
 }
 
 // AddGreenMod inserts a new a:greenMod child after those there are.
-func (v ScRgbColor) AddGreenMod() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 22)
+func (v ScRGBColor) AddGreenMod() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 22)
 	return Percentage{n}, err
 }
 
 // EachGreenMod iterates over the a:greenMod children.
-func (v ScRgbColor) EachGreenMod() iter.Seq[Percentage] {
+func (v ScRGBColor) EachGreenMod() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "greenMod")
 }
 
 // Blue returns the first a:blue child, zero if there is none.
-func (v ScRgbColor) Blue() Percentage {
+func (v ScRGBColor) Blue() Percentage {
 	return Percentage{v.Node.Child(NS, "blue")}
 }
 
 // EnsureBlue returns the first a:blue child, inserting one if there is none.
-func (v ScRgbColor) EnsureBlue() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 23)
+func (v ScRGBColor) EnsureBlue() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 23)
 	return Percentage{n}, err
 }
 
 // AddBlue inserts a new a:blue child after those there are.
-func (v ScRgbColor) AddBlue() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 23)
+func (v ScRGBColor) AddBlue() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 23)
 	return Percentage{n}, err
 }
 
 // EachBlue iterates over the a:blue children.
-func (v ScRgbColor) EachBlue() iter.Seq[Percentage] {
+func (v ScRGBColor) EachBlue() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "blue")
 }
 
 // BlueOff returns the first a:blueOff child, zero if there is none.
-func (v ScRgbColor) BlueOff() Percentage {
+func (v ScRGBColor) BlueOff() Percentage {
 	return Percentage{v.Node.Child(NS, "blueOff")}
 }
 
 // EnsureBlueOff returns the first a:blueOff child, inserting one if there is none.
-func (v ScRgbColor) EnsureBlueOff() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 24)
+func (v ScRGBColor) EnsureBlueOff() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 24)
 	return Percentage{n}, err
 }
 
 // AddBlueOff inserts a new a:blueOff child after those there are.
-func (v ScRgbColor) AddBlueOff() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 24)
+func (v ScRGBColor) AddBlueOff() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 24)
 	return Percentage{n}, err
 }
 
 // EachBlueOff iterates over the a:blueOff children.
-func (v ScRgbColor) EachBlueOff() iter.Seq[Percentage] {
+func (v ScRGBColor) EachBlueOff() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "blueOff")
 }
 
 // BlueMod returns the first a:blueMod child, zero if there is none.
-func (v ScRgbColor) BlueMod() Percentage {
+func (v ScRGBColor) BlueMod() Percentage {
 	return Percentage{v.Node.Child(NS, "blueMod")}
 }
 
 // EnsureBlueMod returns the first a:blueMod child, inserting one if there is none.
-func (v ScRgbColor) EnsureBlueMod() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 25)
+func (v ScRGBColor) EnsureBlueMod() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 25)
 	return Percentage{n}, err
 }
 
 // AddBlueMod inserts a new a:blueMod child after those there are.
-func (v ScRgbColor) AddBlueMod() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 25)
+func (v ScRGBColor) AddBlueMod() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 25)
 	return Percentage{n}, err
 }
 
 // EachBlueMod iterates over the a:blueMod children.
-func (v ScRgbColor) EachBlueMod() iter.Seq[Percentage] {
+func (v ScRGBColor) EachBlueMod() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "blueMod")
 }
 
 // Gamma returns the first a:gamma child, zero if there is none.
-func (v ScRgbColor) Gamma() GammaTransform {
+func (v ScRGBColor) Gamma() GammaTransform {
 	return GammaTransform{v.Node.Child(NS, "gamma")}
 }
 
 // EnsureGamma returns the first a:gamma child, inserting one if there is none.
-func (v ScRgbColor) EnsureGamma() (GammaTransform, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 26)
+func (v ScRGBColor) EnsureGamma() (GammaTransform, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 26)
 	return GammaTransform{n}, err
 }
 
 // AddGamma inserts a new a:gamma child after those there are.
-func (v ScRgbColor) AddGamma() (GammaTransform, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 26)
+func (v ScRGBColor) AddGamma() (GammaTransform, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 26)
 	return GammaTransform{n}, err
 }
 
 // EachGamma iterates over the a:gamma children.
-func (v ScRgbColor) EachGamma() iter.Seq[GammaTransform] {
+func (v ScRGBColor) EachGamma() iter.Seq[GammaTransform] {
 	return schema.Views[GammaTransform](v.Node, NS, "gamma")
 }
 
 // InvGamma returns the first a:invGamma child, zero if there is none.
-func (v ScRgbColor) InvGamma() InverseGammaTransform {
+func (v ScRGBColor) InvGamma() InverseGammaTransform {
 	return InverseGammaTransform{v.Node.Child(NS, "invGamma")}
 }
 
 // EnsureInvGamma returns the first a:invGamma child, inserting one if there is none.
-func (v ScRgbColor) EnsureInvGamma() (InverseGammaTransform, error) {
-	n, err := schema.Ensure(v.Node, &tScRgbColor, 27)
+func (v ScRGBColor) EnsureInvGamma() (InverseGammaTransform, error) {
+	n, err := schema.Ensure(v.Node, &tScRGBColor, 27)
 	return InverseGammaTransform{n}, err
 }
 
 // AddInvGamma inserts a new a:invGamma child after those there are.
-func (v ScRgbColor) AddInvGamma() (InverseGammaTransform, error) {
-	n, err := schema.Insert(v.Node, &tScRgbColor, 27)
+func (v ScRGBColor) AddInvGamma() (InverseGammaTransform, error) {
+	n, err := schema.Insert(v.Node, &tScRGBColor, 27)
 	return InverseGammaTransform{n}, err
 }
 
 // EachInvGamma iterates over the a:invGamma children.
-func (v ScRgbColor) EachInvGamma() iter.Seq[InverseGammaTransform] {
+func (v ScRGBColor) EachInvGamma() iter.Seq[InverseGammaTransform] {
 	return schema.Views[InverseGammaTransform](v.Node, NS, "invGamma")
 }
 
-var tSRgbColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SRgbColor"}, View: "SRgbColor",
+var tSRGBColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SRgbColor"}, View: "SRGBColor",
 	Attributes: []schema.Attribute{
 		{Local: "val", Type: "s:ST_HexColorRGB", Required: true},
 	},
@@ -2226,637 +2226,637 @@ var tSRgbColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SRgbColor"}
 	},
 }
 
-// SRgbColor is a view of an element of the schema's a:CT_SRgbColor, the type of a:srgbClr
+// SRGBColor is a view of an element of the schema's a:CT_SRgbColor, the type of a:srgbClr
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
-type SRgbColor struct{ Node markup.Node }
+type SRGBColor struct{ Node markup.Node }
 
 // Val returns the val attribute. Text outside the schema's type reads as absent.
-func (v SRgbColor) Val() (string, bool) {
+func (v SRGBColor) Val() (string, bool) {
 	return schema.Restrict(rSHexColorRGB, v.Node, "", "val", markup.Node.Attr)
 }
 
 // SetVal sets the val attribute.
-func (v SRgbColor) SetVal(x string) error {
+func (v SRGBColor) SetVal(x string) error {
 	return rSHexColorRGB.Set(v.Node, "", "val", x)
 }
 
 // Tint returns the first a:tint child, zero if there is none.
-func (v SRgbColor) Tint() PositiveFixedPercentage {
+func (v SRGBColor) Tint() PositiveFixedPercentage {
 	return PositiveFixedPercentage{v.Node.Child(NS, "tint")}
 }
 
 // EnsureTint returns the first a:tint child, inserting one if there is none.
-func (v SRgbColor) EnsureTint() (PositiveFixedPercentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 0)
+func (v SRGBColor) EnsureTint() (PositiveFixedPercentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 0)
 	return PositiveFixedPercentage{n}, err
 }
 
 // AddTint inserts a new a:tint child after those there are.
-func (v SRgbColor) AddTint() (PositiveFixedPercentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 0)
+func (v SRGBColor) AddTint() (PositiveFixedPercentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 0)
 	return PositiveFixedPercentage{n}, err
 }
 
 // EachTint iterates over the a:tint children.
-func (v SRgbColor) EachTint() iter.Seq[PositiveFixedPercentage] {
+func (v SRGBColor) EachTint() iter.Seq[PositiveFixedPercentage] {
 	return schema.Views[PositiveFixedPercentage](v.Node, NS, "tint")
 }
 
 // Shade returns the first a:shade child, zero if there is none.
-func (v SRgbColor) Shade() PositiveFixedPercentage {
+func (v SRGBColor) Shade() PositiveFixedPercentage {
 	return PositiveFixedPercentage{v.Node.Child(NS, "shade")}
 }
 
 // EnsureShade returns the first a:shade child, inserting one if there is none.
-func (v SRgbColor) EnsureShade() (PositiveFixedPercentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 1)
+func (v SRGBColor) EnsureShade() (PositiveFixedPercentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 1)
 	return PositiveFixedPercentage{n}, err
 }
 
 // AddShade inserts a new a:shade child after those there are.
-func (v SRgbColor) AddShade() (PositiveFixedPercentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 1)
+func (v SRGBColor) AddShade() (PositiveFixedPercentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 1)
 	return PositiveFixedPercentage{n}, err
 }
 
 // EachShade iterates over the a:shade children.
-func (v SRgbColor) EachShade() iter.Seq[PositiveFixedPercentage] {
+func (v SRGBColor) EachShade() iter.Seq[PositiveFixedPercentage] {
 	return schema.Views[PositiveFixedPercentage](v.Node, NS, "shade")
 }
 
 // Comp returns the first a:comp child, zero if there is none.
-func (v SRgbColor) Comp() ComplementTransform {
+func (v SRGBColor) Comp() ComplementTransform {
 	return ComplementTransform{v.Node.Child(NS, "comp")}
 }
 
 // EnsureComp returns the first a:comp child, inserting one if there is none.
-func (v SRgbColor) EnsureComp() (ComplementTransform, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 2)
+func (v SRGBColor) EnsureComp() (ComplementTransform, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 2)
 	return ComplementTransform{n}, err
 }
 
 // AddComp inserts a new a:comp child after those there are.
-func (v SRgbColor) AddComp() (ComplementTransform, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 2)
+func (v SRGBColor) AddComp() (ComplementTransform, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 2)
 	return ComplementTransform{n}, err
 }
 
 // EachComp iterates over the a:comp children.
-func (v SRgbColor) EachComp() iter.Seq[ComplementTransform] {
+func (v SRGBColor) EachComp() iter.Seq[ComplementTransform] {
 	return schema.Views[ComplementTransform](v.Node, NS, "comp")
 }
 
 // Inv returns the first a:inv child, zero if there is none.
-func (v SRgbColor) Inv() InverseTransform {
+func (v SRGBColor) Inv() InverseTransform {
 	return InverseTransform{v.Node.Child(NS, "inv")}
 }
 
 // EnsureInv returns the first a:inv child, inserting one if there is none.
-func (v SRgbColor) EnsureInv() (InverseTransform, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 3)
+func (v SRGBColor) EnsureInv() (InverseTransform, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 3)
 	return InverseTransform{n}, err
 }
 
 // AddInv inserts a new a:inv child after those there are.
-func (v SRgbColor) AddInv() (InverseTransform, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 3)
+func (v SRGBColor) AddInv() (InverseTransform, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 3)
 	return InverseTransform{n}, err
 }
 
 // EachInv iterates over the a:inv children.
-func (v SRgbColor) EachInv() iter.Seq[InverseTransform] {
+func (v SRGBColor) EachInv() iter.Seq[InverseTransform] {
 	return schema.Views[InverseTransform](v.Node, NS, "inv")
 }
 
 // Gray returns the first a:gray child, zero if there is none.
-func (v SRgbColor) Gray() GrayscaleTransform {
+func (v SRGBColor) Gray() GrayscaleTransform {
 	return GrayscaleTransform{v.Node.Child(NS, "gray")}
 }
 
 // EnsureGray returns the first a:gray child, inserting one if there is none.
-func (v SRgbColor) EnsureGray() (GrayscaleTransform, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 4)
+func (v SRGBColor) EnsureGray() (GrayscaleTransform, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 4)
 	return GrayscaleTransform{n}, err
 }
 
 // AddGray inserts a new a:gray child after those there are.
-func (v SRgbColor) AddGray() (GrayscaleTransform, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 4)
+func (v SRGBColor) AddGray() (GrayscaleTransform, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 4)
 	return GrayscaleTransform{n}, err
 }
 
 // EachGray iterates over the a:gray children.
-func (v SRgbColor) EachGray() iter.Seq[GrayscaleTransform] {
+func (v SRGBColor) EachGray() iter.Seq[GrayscaleTransform] {
 	return schema.Views[GrayscaleTransform](v.Node, NS, "gray")
 }
 
 // Alpha returns the first a:alpha child, zero if there is none.
-func (v SRgbColor) Alpha() PositiveFixedPercentage {
+func (v SRGBColor) Alpha() PositiveFixedPercentage {
 	return PositiveFixedPercentage{v.Node.Child(NS, "alpha")}
 }
 
 // EnsureAlpha returns the first a:alpha child, inserting one if there is none.
-func (v SRgbColor) EnsureAlpha() (PositiveFixedPercentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 5)
+func (v SRGBColor) EnsureAlpha() (PositiveFixedPercentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 5)
 	return PositiveFixedPercentage{n}, err
 }
 
 // AddAlpha inserts a new a:alpha child after those there are.
-func (v SRgbColor) AddAlpha() (PositiveFixedPercentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 5)
+func (v SRGBColor) AddAlpha() (PositiveFixedPercentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 5)
 	return PositiveFixedPercentage{n}, err
 }
 
 // EachAlpha iterates over the a:alpha children.
-func (v SRgbColor) EachAlpha() iter.Seq[PositiveFixedPercentage] {
+func (v SRGBColor) EachAlpha() iter.Seq[PositiveFixedPercentage] {
 	return schema.Views[PositiveFixedPercentage](v.Node, NS, "alpha")
 }
 
 // AlphaOff returns the first a:alphaOff child, zero if there is none.
-func (v SRgbColor) AlphaOff() FixedPercentage {
+func (v SRGBColor) AlphaOff() FixedPercentage {
 	return FixedPercentage{v.Node.Child(NS, "alphaOff")}
 }
 
 // EnsureAlphaOff returns the first a:alphaOff child, inserting one if there is none.
-func (v SRgbColor) EnsureAlphaOff() (FixedPercentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 6)
+func (v SRGBColor) EnsureAlphaOff() (FixedPercentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 6)
 	return FixedPercentage{n}, err
 }
 
 // AddAlphaOff inserts a new a:alphaOff child after those there are.
-func (v SRgbColor) AddAlphaOff() (FixedPercentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 6)
+func (v SRGBColor) AddAlphaOff() (FixedPercentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 6)
 	return FixedPercentage{n}, err
 }
 
 // EachAlphaOff iterates over the a:alphaOff children.
-func (v SRgbColor) EachAlphaOff() iter.Seq[FixedPercentage] {
+func (v SRGBColor) EachAlphaOff() iter.Seq[FixedPercentage] {
 	return schema.Views[FixedPercentage](v.Node, NS, "alphaOff")
 }
 
 // AlphaMod returns the first a:alphaMod child, zero if there is none.
-func (v SRgbColor) AlphaMod() PositivePercentage {
+func (v SRGBColor) AlphaMod() PositivePercentage {
 	return PositivePercentage{v.Node.Child(NS, "alphaMod")}
 }
 
 // EnsureAlphaMod returns the first a:alphaMod child, inserting one if there is none.
-func (v SRgbColor) EnsureAlphaMod() (PositivePercentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 7)
+func (v SRGBColor) EnsureAlphaMod() (PositivePercentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 7)
 	return PositivePercentage{n}, err
 }
 
 // AddAlphaMod inserts a new a:alphaMod child after those there are.
-func (v SRgbColor) AddAlphaMod() (PositivePercentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 7)
+func (v SRGBColor) AddAlphaMod() (PositivePercentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 7)
 	return PositivePercentage{n}, err
 }
 
 // EachAlphaMod iterates over the a:alphaMod children.
-func (v SRgbColor) EachAlphaMod() iter.Seq[PositivePercentage] {
+func (v SRGBColor) EachAlphaMod() iter.Seq[PositivePercentage] {
 	return schema.Views[PositivePercentage](v.Node, NS, "alphaMod")
 }
 
 // Hue returns the first a:hue child, zero if there is none.
-func (v SRgbColor) Hue() PositiveFixedAngle {
+func (v SRGBColor) Hue() PositiveFixedAngle {
 	return PositiveFixedAngle{v.Node.Child(NS, "hue")}
 }
 
 // EnsureHue returns the first a:hue child, inserting one if there is none.
-func (v SRgbColor) EnsureHue() (PositiveFixedAngle, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 8)
+func (v SRGBColor) EnsureHue() (PositiveFixedAngle, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 8)
 	return PositiveFixedAngle{n}, err
 }
 
 // AddHue inserts a new a:hue child after those there are.
-func (v SRgbColor) AddHue() (PositiveFixedAngle, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 8)
+func (v SRGBColor) AddHue() (PositiveFixedAngle, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 8)
 	return PositiveFixedAngle{n}, err
 }
 
 // EachHue iterates over the a:hue children.
-func (v SRgbColor) EachHue() iter.Seq[PositiveFixedAngle] {
+func (v SRGBColor) EachHue() iter.Seq[PositiveFixedAngle] {
 	return schema.Views[PositiveFixedAngle](v.Node, NS, "hue")
 }
 
 // HueOff returns the first a:hueOff child, zero if there is none.
-func (v SRgbColor) HueOff() Angle {
+func (v SRGBColor) HueOff() Angle {
 	return Angle{v.Node.Child(NS, "hueOff")}
 }
 
 // EnsureHueOff returns the first a:hueOff child, inserting one if there is none.
-func (v SRgbColor) EnsureHueOff() (Angle, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 9)
+func (v SRGBColor) EnsureHueOff() (Angle, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 9)
 	return Angle{n}, err
 }
 
 // AddHueOff inserts a new a:hueOff child after those there are.
-func (v SRgbColor) AddHueOff() (Angle, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 9)
+func (v SRGBColor) AddHueOff() (Angle, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 9)
 	return Angle{n}, err
 }
 
 // EachHueOff iterates over the a:hueOff children.
-func (v SRgbColor) EachHueOff() iter.Seq[Angle] {
+func (v SRGBColor) EachHueOff() iter.Seq[Angle] {
 	return schema.Views[Angle](v.Node, NS, "hueOff")
 }
 
 // HueMod returns the first a:hueMod child, zero if there is none.
-func (v SRgbColor) HueMod() PositivePercentage {
+func (v SRGBColor) HueMod() PositivePercentage {
 	return PositivePercentage{v.Node.Child(NS, "hueMod")}
 }
 
 // EnsureHueMod returns the first a:hueMod child, inserting one if there is none.
-func (v SRgbColor) EnsureHueMod() (PositivePercentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 10)
+func (v SRGBColor) EnsureHueMod() (PositivePercentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 10)
 	return PositivePercentage{n}, err
 }
 
 // AddHueMod inserts a new a:hueMod child after those there are.
-func (v SRgbColor) AddHueMod() (PositivePercentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 10)
+func (v SRGBColor) AddHueMod() (PositivePercentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 10)
 	return PositivePercentage{n}, err
 }
 
 // EachHueMod iterates over the a:hueMod children.
-func (v SRgbColor) EachHueMod() iter.Seq[PositivePercentage] {
+func (v SRGBColor) EachHueMod() iter.Seq[PositivePercentage] {
 	return schema.Views[PositivePercentage](v.Node, NS, "hueMod")
 }
 
 // Sat returns the first a:sat child, zero if there is none.
-func (v SRgbColor) Sat() Percentage {
+func (v SRGBColor) Sat() Percentage {
 	return Percentage{v.Node.Child(NS, "sat")}
 }
 
 // EnsureSat returns the first a:sat child, inserting one if there is none.
-func (v SRgbColor) EnsureSat() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 11)
+func (v SRGBColor) EnsureSat() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 11)
 	return Percentage{n}, err
 }
 
 // AddSat inserts a new a:sat child after those there are.
-func (v SRgbColor) AddSat() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 11)
+func (v SRGBColor) AddSat() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 11)
 	return Percentage{n}, err
 }
 
 // EachSat iterates over the a:sat children.
-func (v SRgbColor) EachSat() iter.Seq[Percentage] {
+func (v SRGBColor) EachSat() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "sat")
 }
 
 // SatOff returns the first a:satOff child, zero if there is none.
-func (v SRgbColor) SatOff() Percentage {
+func (v SRGBColor) SatOff() Percentage {
 	return Percentage{v.Node.Child(NS, "satOff")}
 }
 
 // EnsureSatOff returns the first a:satOff child, inserting one if there is none.
-func (v SRgbColor) EnsureSatOff() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 12)
+func (v SRGBColor) EnsureSatOff() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 12)
 	return Percentage{n}, err
 }
 
 // AddSatOff inserts a new a:satOff child after those there are.
-func (v SRgbColor) AddSatOff() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 12)
+func (v SRGBColor) AddSatOff() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 12)
 	return Percentage{n}, err
 }
 
 // EachSatOff iterates over the a:satOff children.
-func (v SRgbColor) EachSatOff() iter.Seq[Percentage] {
+func (v SRGBColor) EachSatOff() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "satOff")
 }
 
 // SatMod returns the first a:satMod child, zero if there is none.
-func (v SRgbColor) SatMod() Percentage {
+func (v SRGBColor) SatMod() Percentage {
 	return Percentage{v.Node.Child(NS, "satMod")}
 }
 
 // EnsureSatMod returns the first a:satMod child, inserting one if there is none.
-func (v SRgbColor) EnsureSatMod() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 13)
+func (v SRGBColor) EnsureSatMod() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 13)
 	return Percentage{n}, err
 }
 
 // AddSatMod inserts a new a:satMod child after those there are.
-func (v SRgbColor) AddSatMod() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 13)
+func (v SRGBColor) AddSatMod() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 13)
 	return Percentage{n}, err
 }
 
 // EachSatMod iterates over the a:satMod children.
-func (v SRgbColor) EachSatMod() iter.Seq[Percentage] {
+func (v SRGBColor) EachSatMod() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "satMod")
 }
 
 // Lum returns the first a:lum child, zero if there is none.
-func (v SRgbColor) Lum() Percentage {
+func (v SRGBColor) Lum() Percentage {
 	return Percentage{v.Node.Child(NS, "lum")}
 }
 
 // EnsureLum returns the first a:lum child, inserting one if there is none.
-func (v SRgbColor) EnsureLum() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 14)
+func (v SRGBColor) EnsureLum() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 14)
 	return Percentage{n}, err
 }
 
 // AddLum inserts a new a:lum child after those there are.
-func (v SRgbColor) AddLum() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 14)
+func (v SRGBColor) AddLum() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 14)
 	return Percentage{n}, err
 }
 
 // EachLum iterates over the a:lum children.
-func (v SRgbColor) EachLum() iter.Seq[Percentage] {
+func (v SRGBColor) EachLum() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "lum")
 }
 
 // LumOff returns the first a:lumOff child, zero if there is none.
-func (v SRgbColor) LumOff() Percentage {
+func (v SRGBColor) LumOff() Percentage {
 	return Percentage{v.Node.Child(NS, "lumOff")}
 }
 
 // EnsureLumOff returns the first a:lumOff child, inserting one if there is none.
-func (v SRgbColor) EnsureLumOff() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 15)
+func (v SRGBColor) EnsureLumOff() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 15)
 	return Percentage{n}, err
 }
 
 // AddLumOff inserts a new a:lumOff child after those there are.
-func (v SRgbColor) AddLumOff() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 15)
+func (v SRGBColor) AddLumOff() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 15)
 	return Percentage{n}, err
 }
 
 // EachLumOff iterates over the a:lumOff children.
-func (v SRgbColor) EachLumOff() iter.Seq[Percentage] {
+func (v SRGBColor) EachLumOff() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "lumOff")
 }
 
 // LumMod returns the first a:lumMod child, zero if there is none.
-func (v SRgbColor) LumMod() Percentage {
+func (v SRGBColor) LumMod() Percentage {
 	return Percentage{v.Node.Child(NS, "lumMod")}
 }
 
 // EnsureLumMod returns the first a:lumMod child, inserting one if there is none.
-func (v SRgbColor) EnsureLumMod() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 16)
+func (v SRGBColor) EnsureLumMod() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 16)
 	return Percentage{n}, err
 }
 
 // AddLumMod inserts a new a:lumMod child after those there are.
-func (v SRgbColor) AddLumMod() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 16)
+func (v SRGBColor) AddLumMod() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 16)
 	return Percentage{n}, err
 }
 
 // EachLumMod iterates over the a:lumMod children.
-func (v SRgbColor) EachLumMod() iter.Seq[Percentage] {
+func (v SRGBColor) EachLumMod() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "lumMod")
 }
 
 // Red returns the first a:red child, zero if there is none.
-func (v SRgbColor) Red() Percentage {
+func (v SRGBColor) Red() Percentage {
 	return Percentage{v.Node.Child(NS, "red")}
 }
 
 // EnsureRed returns the first a:red child, inserting one if there is none.
-func (v SRgbColor) EnsureRed() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 17)
+func (v SRGBColor) EnsureRed() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 17)
 	return Percentage{n}, err
 }
 
 // AddRed inserts a new a:red child after those there are.
-func (v SRgbColor) AddRed() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 17)
+func (v SRGBColor) AddRed() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 17)
 	return Percentage{n}, err
 }
 
 // EachRed iterates over the a:red children.
-func (v SRgbColor) EachRed() iter.Seq[Percentage] {
+func (v SRGBColor) EachRed() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "red")
 }
 
 // RedOff returns the first a:redOff child, zero if there is none.
-func (v SRgbColor) RedOff() Percentage {
+func (v SRGBColor) RedOff() Percentage {
 	return Percentage{v.Node.Child(NS, "redOff")}
 }
 
 // EnsureRedOff returns the first a:redOff child, inserting one if there is none.
-func (v SRgbColor) EnsureRedOff() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 18)
+func (v SRGBColor) EnsureRedOff() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 18)
 	return Percentage{n}, err
 }
 
 // AddRedOff inserts a new a:redOff child after those there are.
-func (v SRgbColor) AddRedOff() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 18)
+func (v SRGBColor) AddRedOff() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 18)
 	return Percentage{n}, err
 }
 
 // EachRedOff iterates over the a:redOff children.
-func (v SRgbColor) EachRedOff() iter.Seq[Percentage] {
+func (v SRGBColor) EachRedOff() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "redOff")
 }
 
 // RedMod returns the first a:redMod child, zero if there is none.
-func (v SRgbColor) RedMod() Percentage {
+func (v SRGBColor) RedMod() Percentage {
 	return Percentage{v.Node.Child(NS, "redMod")}
 }
 
 // EnsureRedMod returns the first a:redMod child, inserting one if there is none.
-func (v SRgbColor) EnsureRedMod() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 19)
+func (v SRGBColor) EnsureRedMod() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 19)
 	return Percentage{n}, err
 }
 
 // AddRedMod inserts a new a:redMod child after those there are.
-func (v SRgbColor) AddRedMod() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 19)
+func (v SRGBColor) AddRedMod() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 19)
 	return Percentage{n}, err
 }
 
 // EachRedMod iterates over the a:redMod children.
-func (v SRgbColor) EachRedMod() iter.Seq[Percentage] {
+func (v SRGBColor) EachRedMod() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "redMod")
 }
 
 // Green returns the first a:green child, zero if there is none.
-func (v SRgbColor) Green() Percentage {
+func (v SRGBColor) Green() Percentage {
 	return Percentage{v.Node.Child(NS, "green")}
 }
 
 // EnsureGreen returns the first a:green child, inserting one if there is none.
-func (v SRgbColor) EnsureGreen() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 20)
+func (v SRGBColor) EnsureGreen() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 20)
 	return Percentage{n}, err
 }
 
 // AddGreen inserts a new a:green child after those there are.
-func (v SRgbColor) AddGreen() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 20)
+func (v SRGBColor) AddGreen() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 20)
 	return Percentage{n}, err
 }
 
 // EachGreen iterates over the a:green children.
-func (v SRgbColor) EachGreen() iter.Seq[Percentage] {
+func (v SRGBColor) EachGreen() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "green")
 }
 
 // GreenOff returns the first a:greenOff child, zero if there is none.
-func (v SRgbColor) GreenOff() Percentage {
+func (v SRGBColor) GreenOff() Percentage {
 	return Percentage{v.Node.Child(NS, "greenOff")}
 }
 
 // EnsureGreenOff returns the first a:greenOff child, inserting one if there is none.
-func (v SRgbColor) EnsureGreenOff() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 21)
+func (v SRGBColor) EnsureGreenOff() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 21)
 	return Percentage{n}, err
 }
 
 // AddGreenOff inserts a new a:greenOff child after those there are.
-func (v SRgbColor) AddGreenOff() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 21)
+func (v SRGBColor) AddGreenOff() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 21)
 	return Percentage{n}, err
 }
 
 // EachGreenOff iterates over the a:greenOff children.
-func (v SRgbColor) EachGreenOff() iter.Seq[Percentage] {
+func (v SRGBColor) EachGreenOff() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "greenOff")
 }
 
 // GreenMod returns the first a:greenMod child, zero if there is none.
-func (v SRgbColor) GreenMod() Percentage {
+func (v SRGBColor) GreenMod() Percentage {
 	return Percentage{v.Node.Child(NS, "greenMod")}
 }
 
 // EnsureGreenMod returns the first a:greenMod child, inserting one if there is none.
-func (v SRgbColor) EnsureGreenMod() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 22)
+func (v SRGBColor) EnsureGreenMod() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 22)
 	return Percentage{n}, err
 }
 
 // AddGreenMod inserts a new a:greenMod child after those there are.
-func (v SRgbColor) AddGreenMod() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 22)
+func (v SRGBColor) AddGreenMod() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 22)
 	return Percentage{n}, err
 }
 
 // EachGreenMod iterates over the a:greenMod children.
-func (v SRgbColor) EachGreenMod() iter.Seq[Percentage] {
+func (v SRGBColor) EachGreenMod() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "greenMod")
 }
 
 // Blue returns the first a:blue child, zero if there is none.
-func (v SRgbColor) Blue() Percentage {
+func (v SRGBColor) Blue() Percentage {
 	return Percentage{v.Node.Child(NS, "blue")}
 }
 
 // EnsureBlue returns the first a:blue child, inserting one if there is none.
-func (v SRgbColor) EnsureBlue() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 23)
+func (v SRGBColor) EnsureBlue() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 23)
 	return Percentage{n}, err
 }
 
 // AddBlue inserts a new a:blue child after those there are.
-func (v SRgbColor) AddBlue() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 23)
+func (v SRGBColor) AddBlue() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 23)
 	return Percentage{n}, err
 }
 
 // EachBlue iterates over the a:blue children.
-func (v SRgbColor) EachBlue() iter.Seq[Percentage] {
+func (v SRGBColor) EachBlue() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "blue")
 }
 
 // BlueOff returns the first a:blueOff child, zero if there is none.
-func (v SRgbColor) BlueOff() Percentage {
+func (v SRGBColor) BlueOff() Percentage {
 	return Percentage{v.Node.Child(NS, "blueOff")}
 }
 
 // EnsureBlueOff returns the first a:blueOff child, inserting one if there is none.
-func (v SRgbColor) EnsureBlueOff() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 24)
+func (v SRGBColor) EnsureBlueOff() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 24)
 	return Percentage{n}, err
 }
 
 // AddBlueOff inserts a new a:blueOff child after those there are.
-func (v SRgbColor) AddBlueOff() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 24)
+func (v SRGBColor) AddBlueOff() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 24)
 	return Percentage{n}, err
 }
 
 // EachBlueOff iterates over the a:blueOff children.
-func (v SRgbColor) EachBlueOff() iter.Seq[Percentage] {
+func (v SRGBColor) EachBlueOff() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "blueOff")
 }
 
 // BlueMod returns the first a:blueMod child, zero if there is none.
-func (v SRgbColor) BlueMod() Percentage {
+func (v SRGBColor) BlueMod() Percentage {
 	return Percentage{v.Node.Child(NS, "blueMod")}
 }
 
 // EnsureBlueMod returns the first a:blueMod child, inserting one if there is none.
-func (v SRgbColor) EnsureBlueMod() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 25)
+func (v SRGBColor) EnsureBlueMod() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 25)
 	return Percentage{n}, err
 }
 
 // AddBlueMod inserts a new a:blueMod child after those there are.
-func (v SRgbColor) AddBlueMod() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 25)
+func (v SRGBColor) AddBlueMod() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 25)
 	return Percentage{n}, err
 }
 
 // EachBlueMod iterates over the a:blueMod children.
-func (v SRgbColor) EachBlueMod() iter.Seq[Percentage] {
+func (v SRGBColor) EachBlueMod() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "blueMod")
 }
 
 // Gamma returns the first a:gamma child, zero if there is none.
-func (v SRgbColor) Gamma() GammaTransform {
+func (v SRGBColor) Gamma() GammaTransform {
 	return GammaTransform{v.Node.Child(NS, "gamma")}
 }
 
 // EnsureGamma returns the first a:gamma child, inserting one if there is none.
-func (v SRgbColor) EnsureGamma() (GammaTransform, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 26)
+func (v SRGBColor) EnsureGamma() (GammaTransform, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 26)
 	return GammaTransform{n}, err
 }
 
 // AddGamma inserts a new a:gamma child after those there are.
-func (v SRgbColor) AddGamma() (GammaTransform, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 26)
+func (v SRGBColor) AddGamma() (GammaTransform, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 26)
 	return GammaTransform{n}, err
 }
 
 // EachGamma iterates over the a:gamma children.
-func (v SRgbColor) EachGamma() iter.Seq[GammaTransform] {
+func (v SRGBColor) EachGamma() iter.Seq[GammaTransform] {
 	return schema.Views[GammaTransform](v.Node, NS, "gamma")
 }
 
 // InvGamma returns the first a:invGamma child, zero if there is none.
-func (v SRgbColor) InvGamma() InverseGammaTransform {
+func (v SRGBColor) InvGamma() InverseGammaTransform {
 	return InverseGammaTransform{v.Node.Child(NS, "invGamma")}
 }
 
 // EnsureInvGamma returns the first a:invGamma child, inserting one if there is none.
-func (v SRgbColor) EnsureInvGamma() (InverseGammaTransform, error) {
-	n, err := schema.Ensure(v.Node, &tSRgbColor, 27)
+func (v SRGBColor) EnsureInvGamma() (InverseGammaTransform, error) {
+	n, err := schema.Ensure(v.Node, &tSRGBColor, 27)
 	return InverseGammaTransform{n}, err
 }
 
 // AddInvGamma inserts a new a:invGamma child after those there are.
-func (v SRgbColor) AddInvGamma() (InverseGammaTransform, error) {
-	n, err := schema.Insert(v.Node, &tSRgbColor, 27)
+func (v SRGBColor) AddInvGamma() (InverseGammaTransform, error) {
+	n, err := schema.Insert(v.Node, &tSRGBColor, 27)
 	return InverseGammaTransform{n}, err
 }
 
 // EachInvGamma iterates over the a:invGamma children.
-func (v SRgbColor) EachInvGamma() iter.Seq[InverseGammaTransform] {
+func (v SRGBColor) EachInvGamma() iter.Seq[InverseGammaTransform] {
 	return schema.Views[InverseGammaTransform](v.Node, NS, "invGamma")
 }
 
-var tHslColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_HslColor"}, View: "HslColor",
+var tHSLColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_HslColor"}, View: "HSLColor",
 	Attributes: []schema.Attribute{
 		{Local: "hue", Type: "a:ST_PositiveFixedAngle", Required: true},
 		{Local: "sat", Type: "a:ST_Percentage", Required: true},
@@ -2894,653 +2894,653 @@ var tHslColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_HslColor"}, 
 	},
 }
 
-// HslColor is a view of an element of the schema's a:CT_HslColor, the type of a:hslClr
+// HSLColor is a view of an element of the schema's a:CT_HslColor, the type of a:hslClr
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
-type HslColor struct{ Node markup.Node }
+type HSLColor struct{ Node markup.Node }
 
 // Hue returns the hue attribute. Text outside the schema's type reads as absent.
-func (v HslColor) Hue() (schema.Angle, bool) {
+func (v HSLColor) Hue() (schema.Angle, bool) {
 	return schema.Restrict(rAPositiveFixedAngle, v.Node, "", "hue", schema.Measure[schema.Angle])
 }
 
 // SetHue sets the hue attribute.
-func (v HslColor) SetHue(x schema.Angle) error {
+func (v HSLColor) SetHue(x schema.Angle) error {
 	return rAPositiveFixedAngle.Set(v.Node, "", "hue", strconv.FormatInt(int64(x), 10))
 }
 
 // Sat returns the sat attribute. Text outside the schema's type reads as absent.
-func (v HslColor) Sat() (schema.Percent, bool) {
+func (v HSLColor) Sat() (schema.Percent, bool) {
 	return schema.Restrict(rAPercentage, v.Node, "", "sat", schema.PercentAttr)
 }
 
 // SetSat sets the sat attribute.
-func (v HslColor) SetSat(x schema.Percent) error {
+func (v HSLColor) SetSat(x schema.Percent) error {
 	return rAPercentage.SetPercent(v.Node, "", "sat", x)
 }
 
 // Lum returns the lum attribute. Text outside the schema's type reads as absent.
-func (v HslColor) Lum() (schema.Percent, bool) {
+func (v HSLColor) Lum() (schema.Percent, bool) {
 	return schema.Restrict(rAPercentage, v.Node, "", "lum", schema.PercentAttr)
 }
 
 // SetLum sets the lum attribute.
-func (v HslColor) SetLum(x schema.Percent) error {
+func (v HSLColor) SetLum(x schema.Percent) error {
 	return rAPercentage.SetPercent(v.Node, "", "lum", x)
 }
 
 // Tint returns the first a:tint child, zero if there is none.
-func (v HslColor) Tint() PositiveFixedPercentage {
+func (v HSLColor) Tint() PositiveFixedPercentage {
 	return PositiveFixedPercentage{v.Node.Child(NS, "tint")}
 }
 
 // EnsureTint returns the first a:tint child, inserting one if there is none.
-func (v HslColor) EnsureTint() (PositiveFixedPercentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 0)
+func (v HSLColor) EnsureTint() (PositiveFixedPercentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 0)
 	return PositiveFixedPercentage{n}, err
 }
 
 // AddTint inserts a new a:tint child after those there are.
-func (v HslColor) AddTint() (PositiveFixedPercentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 0)
+func (v HSLColor) AddTint() (PositiveFixedPercentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 0)
 	return PositiveFixedPercentage{n}, err
 }
 
 // EachTint iterates over the a:tint children.
-func (v HslColor) EachTint() iter.Seq[PositiveFixedPercentage] {
+func (v HSLColor) EachTint() iter.Seq[PositiveFixedPercentage] {
 	return schema.Views[PositiveFixedPercentage](v.Node, NS, "tint")
 }
 
 // Shade returns the first a:shade child, zero if there is none.
-func (v HslColor) Shade() PositiveFixedPercentage {
+func (v HSLColor) Shade() PositiveFixedPercentage {
 	return PositiveFixedPercentage{v.Node.Child(NS, "shade")}
 }
 
 // EnsureShade returns the first a:shade child, inserting one if there is none.
-func (v HslColor) EnsureShade() (PositiveFixedPercentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 1)
+func (v HSLColor) EnsureShade() (PositiveFixedPercentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 1)
 	return PositiveFixedPercentage{n}, err
 }
 
 // AddShade inserts a new a:shade child after those there are.
-func (v HslColor) AddShade() (PositiveFixedPercentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 1)
+func (v HSLColor) AddShade() (PositiveFixedPercentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 1)
 	return PositiveFixedPercentage{n}, err
 }
 
 // EachShade iterates over the a:shade children.
-func (v HslColor) EachShade() iter.Seq[PositiveFixedPercentage] {
+func (v HSLColor) EachShade() iter.Seq[PositiveFixedPercentage] {
 	return schema.Views[PositiveFixedPercentage](v.Node, NS, "shade")
 }
 
 // Comp returns the first a:comp child, zero if there is none.
-func (v HslColor) Comp() ComplementTransform {
+func (v HSLColor) Comp() ComplementTransform {
 	return ComplementTransform{v.Node.Child(NS, "comp")}
 }
 
 // EnsureComp returns the first a:comp child, inserting one if there is none.
-func (v HslColor) EnsureComp() (ComplementTransform, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 2)
+func (v HSLColor) EnsureComp() (ComplementTransform, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 2)
 	return ComplementTransform{n}, err
 }
 
 // AddComp inserts a new a:comp child after those there are.
-func (v HslColor) AddComp() (ComplementTransform, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 2)
+func (v HSLColor) AddComp() (ComplementTransform, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 2)
 	return ComplementTransform{n}, err
 }
 
 // EachComp iterates over the a:comp children.
-func (v HslColor) EachComp() iter.Seq[ComplementTransform] {
+func (v HSLColor) EachComp() iter.Seq[ComplementTransform] {
 	return schema.Views[ComplementTransform](v.Node, NS, "comp")
 }
 
 // Inv returns the first a:inv child, zero if there is none.
-func (v HslColor) Inv() InverseTransform {
+func (v HSLColor) Inv() InverseTransform {
 	return InverseTransform{v.Node.Child(NS, "inv")}
 }
 
 // EnsureInv returns the first a:inv child, inserting one if there is none.
-func (v HslColor) EnsureInv() (InverseTransform, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 3)
+func (v HSLColor) EnsureInv() (InverseTransform, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 3)
 	return InverseTransform{n}, err
 }
 
 // AddInv inserts a new a:inv child after those there are.
-func (v HslColor) AddInv() (InverseTransform, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 3)
+func (v HSLColor) AddInv() (InverseTransform, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 3)
 	return InverseTransform{n}, err
 }
 
 // EachInv iterates over the a:inv children.
-func (v HslColor) EachInv() iter.Seq[InverseTransform] {
+func (v HSLColor) EachInv() iter.Seq[InverseTransform] {
 	return schema.Views[InverseTransform](v.Node, NS, "inv")
 }
 
 // Gray returns the first a:gray child, zero if there is none.
-func (v HslColor) Gray() GrayscaleTransform {
+func (v HSLColor) Gray() GrayscaleTransform {
 	return GrayscaleTransform{v.Node.Child(NS, "gray")}
 }
 
 // EnsureGray returns the first a:gray child, inserting one if there is none.
-func (v HslColor) EnsureGray() (GrayscaleTransform, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 4)
+func (v HSLColor) EnsureGray() (GrayscaleTransform, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 4)
 	return GrayscaleTransform{n}, err
 }
 
 // AddGray inserts a new a:gray child after those there are.
-func (v HslColor) AddGray() (GrayscaleTransform, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 4)
+func (v HSLColor) AddGray() (GrayscaleTransform, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 4)
 	return GrayscaleTransform{n}, err
 }
 
 // EachGray iterates over the a:gray children.
-func (v HslColor) EachGray() iter.Seq[GrayscaleTransform] {
+func (v HSLColor) EachGray() iter.Seq[GrayscaleTransform] {
 	return schema.Views[GrayscaleTransform](v.Node, NS, "gray")
 }
 
 // Alpha returns the first a:alpha child, zero if there is none.
-func (v HslColor) Alpha() PositiveFixedPercentage {
+func (v HSLColor) Alpha() PositiveFixedPercentage {
 	return PositiveFixedPercentage{v.Node.Child(NS, "alpha")}
 }
 
 // EnsureAlpha returns the first a:alpha child, inserting one if there is none.
-func (v HslColor) EnsureAlpha() (PositiveFixedPercentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 5)
+func (v HSLColor) EnsureAlpha() (PositiveFixedPercentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 5)
 	return PositiveFixedPercentage{n}, err
 }
 
 // AddAlpha inserts a new a:alpha child after those there are.
-func (v HslColor) AddAlpha() (PositiveFixedPercentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 5)
+func (v HSLColor) AddAlpha() (PositiveFixedPercentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 5)
 	return PositiveFixedPercentage{n}, err
 }
 
 // EachAlpha iterates over the a:alpha children.
-func (v HslColor) EachAlpha() iter.Seq[PositiveFixedPercentage] {
+func (v HSLColor) EachAlpha() iter.Seq[PositiveFixedPercentage] {
 	return schema.Views[PositiveFixedPercentage](v.Node, NS, "alpha")
 }
 
 // AlphaOff returns the first a:alphaOff child, zero if there is none.
-func (v HslColor) AlphaOff() FixedPercentage {
+func (v HSLColor) AlphaOff() FixedPercentage {
 	return FixedPercentage{v.Node.Child(NS, "alphaOff")}
 }
 
 // EnsureAlphaOff returns the first a:alphaOff child, inserting one if there is none.
-func (v HslColor) EnsureAlphaOff() (FixedPercentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 6)
+func (v HSLColor) EnsureAlphaOff() (FixedPercentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 6)
 	return FixedPercentage{n}, err
 }
 
 // AddAlphaOff inserts a new a:alphaOff child after those there are.
-func (v HslColor) AddAlphaOff() (FixedPercentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 6)
+func (v HSLColor) AddAlphaOff() (FixedPercentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 6)
 	return FixedPercentage{n}, err
 }
 
 // EachAlphaOff iterates over the a:alphaOff children.
-func (v HslColor) EachAlphaOff() iter.Seq[FixedPercentage] {
+func (v HSLColor) EachAlphaOff() iter.Seq[FixedPercentage] {
 	return schema.Views[FixedPercentage](v.Node, NS, "alphaOff")
 }
 
 // AlphaMod returns the first a:alphaMod child, zero if there is none.
-func (v HslColor) AlphaMod() PositivePercentage {
+func (v HSLColor) AlphaMod() PositivePercentage {
 	return PositivePercentage{v.Node.Child(NS, "alphaMod")}
 }
 
 // EnsureAlphaMod returns the first a:alphaMod child, inserting one if there is none.
-func (v HslColor) EnsureAlphaMod() (PositivePercentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 7)
+func (v HSLColor) EnsureAlphaMod() (PositivePercentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 7)
 	return PositivePercentage{n}, err
 }
 
 // AddAlphaMod inserts a new a:alphaMod child after those there are.
-func (v HslColor) AddAlphaMod() (PositivePercentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 7)
+func (v HSLColor) AddAlphaMod() (PositivePercentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 7)
 	return PositivePercentage{n}, err
 }
 
 // EachAlphaMod iterates over the a:alphaMod children.
-func (v HslColor) EachAlphaMod() iter.Seq[PositivePercentage] {
+func (v HSLColor) EachAlphaMod() iter.Seq[PositivePercentage] {
 	return schema.Views[PositivePercentage](v.Node, NS, "alphaMod")
 }
 
 // HueElem returns the first a:hue child, zero if there is none.
-func (v HslColor) HueElem() PositiveFixedAngle {
+func (v HSLColor) HueElem() PositiveFixedAngle {
 	return PositiveFixedAngle{v.Node.Child(NS, "hue")}
 }
 
 // EnsureHueElem returns the first a:hue child, inserting one if there is none.
-func (v HslColor) EnsureHueElem() (PositiveFixedAngle, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 8)
+func (v HSLColor) EnsureHueElem() (PositiveFixedAngle, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 8)
 	return PositiveFixedAngle{n}, err
 }
 
 // AddHueElem inserts a new a:hue child after those there are.
-func (v HslColor) AddHueElem() (PositiveFixedAngle, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 8)
+func (v HSLColor) AddHueElem() (PositiveFixedAngle, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 8)
 	return PositiveFixedAngle{n}, err
 }
 
 // EachHueElem iterates over the a:hue children.
-func (v HslColor) EachHueElem() iter.Seq[PositiveFixedAngle] {
+func (v HSLColor) EachHueElem() iter.Seq[PositiveFixedAngle] {
 	return schema.Views[PositiveFixedAngle](v.Node, NS, "hue")
 }
 
 // HueOff returns the first a:hueOff child, zero if there is none.
-func (v HslColor) HueOff() Angle {
+func (v HSLColor) HueOff() Angle {
 	return Angle{v.Node.Child(NS, "hueOff")}
 }
 
 // EnsureHueOff returns the first a:hueOff child, inserting one if there is none.
-func (v HslColor) EnsureHueOff() (Angle, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 9)
+func (v HSLColor) EnsureHueOff() (Angle, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 9)
 	return Angle{n}, err
 }
 
 // AddHueOff inserts a new a:hueOff child after those there are.
-func (v HslColor) AddHueOff() (Angle, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 9)
+func (v HSLColor) AddHueOff() (Angle, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 9)
 	return Angle{n}, err
 }
 
 // EachHueOff iterates over the a:hueOff children.
-func (v HslColor) EachHueOff() iter.Seq[Angle] {
+func (v HSLColor) EachHueOff() iter.Seq[Angle] {
 	return schema.Views[Angle](v.Node, NS, "hueOff")
 }
 
 // HueMod returns the first a:hueMod child, zero if there is none.
-func (v HslColor) HueMod() PositivePercentage {
+func (v HSLColor) HueMod() PositivePercentage {
 	return PositivePercentage{v.Node.Child(NS, "hueMod")}
 }
 
 // EnsureHueMod returns the first a:hueMod child, inserting one if there is none.
-func (v HslColor) EnsureHueMod() (PositivePercentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 10)
+func (v HSLColor) EnsureHueMod() (PositivePercentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 10)
 	return PositivePercentage{n}, err
 }
 
 // AddHueMod inserts a new a:hueMod child after those there are.
-func (v HslColor) AddHueMod() (PositivePercentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 10)
+func (v HSLColor) AddHueMod() (PositivePercentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 10)
 	return PositivePercentage{n}, err
 }
 
 // EachHueMod iterates over the a:hueMod children.
-func (v HslColor) EachHueMod() iter.Seq[PositivePercentage] {
+func (v HSLColor) EachHueMod() iter.Seq[PositivePercentage] {
 	return schema.Views[PositivePercentage](v.Node, NS, "hueMod")
 }
 
 // SatElem returns the first a:sat child, zero if there is none.
-func (v HslColor) SatElem() Percentage {
+func (v HSLColor) SatElem() Percentage {
 	return Percentage{v.Node.Child(NS, "sat")}
 }
 
 // EnsureSatElem returns the first a:sat child, inserting one if there is none.
-func (v HslColor) EnsureSatElem() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 11)
+func (v HSLColor) EnsureSatElem() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 11)
 	return Percentage{n}, err
 }
 
 // AddSatElem inserts a new a:sat child after those there are.
-func (v HslColor) AddSatElem() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 11)
+func (v HSLColor) AddSatElem() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 11)
 	return Percentage{n}, err
 }
 
 // EachSatElem iterates over the a:sat children.
-func (v HslColor) EachSatElem() iter.Seq[Percentage] {
+func (v HSLColor) EachSatElem() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "sat")
 }
 
 // SatOff returns the first a:satOff child, zero if there is none.
-func (v HslColor) SatOff() Percentage {
+func (v HSLColor) SatOff() Percentage {
 	return Percentage{v.Node.Child(NS, "satOff")}
 }
 
 // EnsureSatOff returns the first a:satOff child, inserting one if there is none.
-func (v HslColor) EnsureSatOff() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 12)
+func (v HSLColor) EnsureSatOff() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 12)
 	return Percentage{n}, err
 }
 
 // AddSatOff inserts a new a:satOff child after those there are.
-func (v HslColor) AddSatOff() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 12)
+func (v HSLColor) AddSatOff() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 12)
 	return Percentage{n}, err
 }
 
 // EachSatOff iterates over the a:satOff children.
-func (v HslColor) EachSatOff() iter.Seq[Percentage] {
+func (v HSLColor) EachSatOff() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "satOff")
 }
 
 // SatMod returns the first a:satMod child, zero if there is none.
-func (v HslColor) SatMod() Percentage {
+func (v HSLColor) SatMod() Percentage {
 	return Percentage{v.Node.Child(NS, "satMod")}
 }
 
 // EnsureSatMod returns the first a:satMod child, inserting one if there is none.
-func (v HslColor) EnsureSatMod() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 13)
+func (v HSLColor) EnsureSatMod() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 13)
 	return Percentage{n}, err
 }
 
 // AddSatMod inserts a new a:satMod child after those there are.
-func (v HslColor) AddSatMod() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 13)
+func (v HSLColor) AddSatMod() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 13)
 	return Percentage{n}, err
 }
 
 // EachSatMod iterates over the a:satMod children.
-func (v HslColor) EachSatMod() iter.Seq[Percentage] {
+func (v HSLColor) EachSatMod() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "satMod")
 }
 
 // LumElem returns the first a:lum child, zero if there is none.
-func (v HslColor) LumElem() Percentage {
+func (v HSLColor) LumElem() Percentage {
 	return Percentage{v.Node.Child(NS, "lum")}
 }
 
 // EnsureLumElem returns the first a:lum child, inserting one if there is none.
-func (v HslColor) EnsureLumElem() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 14)
+func (v HSLColor) EnsureLumElem() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 14)
 	return Percentage{n}, err
 }
 
 // AddLumElem inserts a new a:lum child after those there are.
-func (v HslColor) AddLumElem() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 14)
+func (v HSLColor) AddLumElem() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 14)
 	return Percentage{n}, err
 }
 
 // EachLumElem iterates over the a:lum children.
-func (v HslColor) EachLumElem() iter.Seq[Percentage] {
+func (v HSLColor) EachLumElem() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "lum")
 }
 
 // LumOff returns the first a:lumOff child, zero if there is none.
-func (v HslColor) LumOff() Percentage {
+func (v HSLColor) LumOff() Percentage {
 	return Percentage{v.Node.Child(NS, "lumOff")}
 }
 
 // EnsureLumOff returns the first a:lumOff child, inserting one if there is none.
-func (v HslColor) EnsureLumOff() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 15)
+func (v HSLColor) EnsureLumOff() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 15)
 	return Percentage{n}, err
 }
 
 // AddLumOff inserts a new a:lumOff child after those there are.
-func (v HslColor) AddLumOff() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 15)
+func (v HSLColor) AddLumOff() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 15)
 	return Percentage{n}, err
 }
 
 // EachLumOff iterates over the a:lumOff children.
-func (v HslColor) EachLumOff() iter.Seq[Percentage] {
+func (v HSLColor) EachLumOff() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "lumOff")
 }
 
 // LumMod returns the first a:lumMod child, zero if there is none.
-func (v HslColor) LumMod() Percentage {
+func (v HSLColor) LumMod() Percentage {
 	return Percentage{v.Node.Child(NS, "lumMod")}
 }
 
 // EnsureLumMod returns the first a:lumMod child, inserting one if there is none.
-func (v HslColor) EnsureLumMod() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 16)
+func (v HSLColor) EnsureLumMod() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 16)
 	return Percentage{n}, err
 }
 
 // AddLumMod inserts a new a:lumMod child after those there are.
-func (v HslColor) AddLumMod() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 16)
+func (v HSLColor) AddLumMod() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 16)
 	return Percentage{n}, err
 }
 
 // EachLumMod iterates over the a:lumMod children.
-func (v HslColor) EachLumMod() iter.Seq[Percentage] {
+func (v HSLColor) EachLumMod() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "lumMod")
 }
 
 // Red returns the first a:red child, zero if there is none.
-func (v HslColor) Red() Percentage {
+func (v HSLColor) Red() Percentage {
 	return Percentage{v.Node.Child(NS, "red")}
 }
 
 // EnsureRed returns the first a:red child, inserting one if there is none.
-func (v HslColor) EnsureRed() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 17)
+func (v HSLColor) EnsureRed() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 17)
 	return Percentage{n}, err
 }
 
 // AddRed inserts a new a:red child after those there are.
-func (v HslColor) AddRed() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 17)
+func (v HSLColor) AddRed() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 17)
 	return Percentage{n}, err
 }
 
 // EachRed iterates over the a:red children.
-func (v HslColor) EachRed() iter.Seq[Percentage] {
+func (v HSLColor) EachRed() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "red")
 }
 
 // RedOff returns the first a:redOff child, zero if there is none.
-func (v HslColor) RedOff() Percentage {
+func (v HSLColor) RedOff() Percentage {
 	return Percentage{v.Node.Child(NS, "redOff")}
 }
 
 // EnsureRedOff returns the first a:redOff child, inserting one if there is none.
-func (v HslColor) EnsureRedOff() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 18)
+func (v HSLColor) EnsureRedOff() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 18)
 	return Percentage{n}, err
 }
 
 // AddRedOff inserts a new a:redOff child after those there are.
-func (v HslColor) AddRedOff() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 18)
+func (v HSLColor) AddRedOff() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 18)
 	return Percentage{n}, err
 }
 
 // EachRedOff iterates over the a:redOff children.
-func (v HslColor) EachRedOff() iter.Seq[Percentage] {
+func (v HSLColor) EachRedOff() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "redOff")
 }
 
 // RedMod returns the first a:redMod child, zero if there is none.
-func (v HslColor) RedMod() Percentage {
+func (v HSLColor) RedMod() Percentage {
 	return Percentage{v.Node.Child(NS, "redMod")}
 }
 
 // EnsureRedMod returns the first a:redMod child, inserting one if there is none.
-func (v HslColor) EnsureRedMod() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 19)
+func (v HSLColor) EnsureRedMod() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 19)
 	return Percentage{n}, err
 }
 
 // AddRedMod inserts a new a:redMod child after those there are.
-func (v HslColor) AddRedMod() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 19)
+func (v HSLColor) AddRedMod() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 19)
 	return Percentage{n}, err
 }
 
 // EachRedMod iterates over the a:redMod children.
-func (v HslColor) EachRedMod() iter.Seq[Percentage] {
+func (v HSLColor) EachRedMod() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "redMod")
 }
 
 // Green returns the first a:green child, zero if there is none.
-func (v HslColor) Green() Percentage {
+func (v HSLColor) Green() Percentage {
 	return Percentage{v.Node.Child(NS, "green")}
 }
 
 // EnsureGreen returns the first a:green child, inserting one if there is none.
-func (v HslColor) EnsureGreen() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 20)
+func (v HSLColor) EnsureGreen() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 20)
 	return Percentage{n}, err
 }
 
 // AddGreen inserts a new a:green child after those there are.
-func (v HslColor) AddGreen() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 20)
+func (v HSLColor) AddGreen() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 20)
 	return Percentage{n}, err
 }
 
 // EachGreen iterates over the a:green children.
-func (v HslColor) EachGreen() iter.Seq[Percentage] {
+func (v HSLColor) EachGreen() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "green")
 }
 
 // GreenOff returns the first a:greenOff child, zero if there is none.
-func (v HslColor) GreenOff() Percentage {
+func (v HSLColor) GreenOff() Percentage {
 	return Percentage{v.Node.Child(NS, "greenOff")}
 }
 
 // EnsureGreenOff returns the first a:greenOff child, inserting one if there is none.
-func (v HslColor) EnsureGreenOff() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 21)
+func (v HSLColor) EnsureGreenOff() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 21)
 	return Percentage{n}, err
 }
 
 // AddGreenOff inserts a new a:greenOff child after those there are.
-func (v HslColor) AddGreenOff() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 21)
+func (v HSLColor) AddGreenOff() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 21)
 	return Percentage{n}, err
 }
 
 // EachGreenOff iterates over the a:greenOff children.
-func (v HslColor) EachGreenOff() iter.Seq[Percentage] {
+func (v HSLColor) EachGreenOff() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "greenOff")
 }
 
 // GreenMod returns the first a:greenMod child, zero if there is none.
-func (v HslColor) GreenMod() Percentage {
+func (v HSLColor) GreenMod() Percentage {
 	return Percentage{v.Node.Child(NS, "greenMod")}
 }
 
 // EnsureGreenMod returns the first a:greenMod child, inserting one if there is none.
-func (v HslColor) EnsureGreenMod() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 22)
+func (v HSLColor) EnsureGreenMod() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 22)
 	return Percentage{n}, err
 }
 
 // AddGreenMod inserts a new a:greenMod child after those there are.
-func (v HslColor) AddGreenMod() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 22)
+func (v HSLColor) AddGreenMod() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 22)
 	return Percentage{n}, err
 }
 
 // EachGreenMod iterates over the a:greenMod children.
-func (v HslColor) EachGreenMod() iter.Seq[Percentage] {
+func (v HSLColor) EachGreenMod() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "greenMod")
 }
 
 // Blue returns the first a:blue child, zero if there is none.
-func (v HslColor) Blue() Percentage {
+func (v HSLColor) Blue() Percentage {
 	return Percentage{v.Node.Child(NS, "blue")}
 }
 
 // EnsureBlue returns the first a:blue child, inserting one if there is none.
-func (v HslColor) EnsureBlue() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 23)
+func (v HSLColor) EnsureBlue() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 23)
 	return Percentage{n}, err
 }
 
 // AddBlue inserts a new a:blue child after those there are.
-func (v HslColor) AddBlue() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 23)
+func (v HSLColor) AddBlue() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 23)
 	return Percentage{n}, err
 }
 
 // EachBlue iterates over the a:blue children.
-func (v HslColor) EachBlue() iter.Seq[Percentage] {
+func (v HSLColor) EachBlue() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "blue")
 }
 
 // BlueOff returns the first a:blueOff child, zero if there is none.
-func (v HslColor) BlueOff() Percentage {
+func (v HSLColor) BlueOff() Percentage {
 	return Percentage{v.Node.Child(NS, "blueOff")}
 }
 
 // EnsureBlueOff returns the first a:blueOff child, inserting one if there is none.
-func (v HslColor) EnsureBlueOff() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 24)
+func (v HSLColor) EnsureBlueOff() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 24)
 	return Percentage{n}, err
 }
 
 // AddBlueOff inserts a new a:blueOff child after those there are.
-func (v HslColor) AddBlueOff() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 24)
+func (v HSLColor) AddBlueOff() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 24)
 	return Percentage{n}, err
 }
 
 // EachBlueOff iterates over the a:blueOff children.
-func (v HslColor) EachBlueOff() iter.Seq[Percentage] {
+func (v HSLColor) EachBlueOff() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "blueOff")
 }
 
 // BlueMod returns the first a:blueMod child, zero if there is none.
-func (v HslColor) BlueMod() Percentage {
+func (v HSLColor) BlueMod() Percentage {
 	return Percentage{v.Node.Child(NS, "blueMod")}
 }
 
 // EnsureBlueMod returns the first a:blueMod child, inserting one if there is none.
-func (v HslColor) EnsureBlueMod() (Percentage, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 25)
+func (v HSLColor) EnsureBlueMod() (Percentage, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 25)
 	return Percentage{n}, err
 }
 
 // AddBlueMod inserts a new a:blueMod child after those there are.
-func (v HslColor) AddBlueMod() (Percentage, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 25)
+func (v HSLColor) AddBlueMod() (Percentage, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 25)
 	return Percentage{n}, err
 }
 
 // EachBlueMod iterates over the a:blueMod children.
-func (v HslColor) EachBlueMod() iter.Seq[Percentage] {
+func (v HSLColor) EachBlueMod() iter.Seq[Percentage] {
 	return schema.Views[Percentage](v.Node, NS, "blueMod")
 }
 
 // Gamma returns the first a:gamma child, zero if there is none.
-func (v HslColor) Gamma() GammaTransform {
+func (v HSLColor) Gamma() GammaTransform {
 	return GammaTransform{v.Node.Child(NS, "gamma")}
 }
 
 // EnsureGamma returns the first a:gamma child, inserting one if there is none.
-func (v HslColor) EnsureGamma() (GammaTransform, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 26)
+func (v HSLColor) EnsureGamma() (GammaTransform, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 26)
 	return GammaTransform{n}, err
 }
 
 // AddGamma inserts a new a:gamma child after those there are.
-func (v HslColor) AddGamma() (GammaTransform, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 26)
+func (v HSLColor) AddGamma() (GammaTransform, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 26)
 	return GammaTransform{n}, err
 }
 
 // EachGamma iterates over the a:gamma children.
-func (v HslColor) EachGamma() iter.Seq[GammaTransform] {
+func (v HSLColor) EachGamma() iter.Seq[GammaTransform] {
 	return schema.Views[GammaTransform](v.Node, NS, "gamma")
 }
 
 // InvGamma returns the first a:invGamma child, zero if there is none.
-func (v HslColor) InvGamma() InverseGammaTransform {
+func (v HSLColor) InvGamma() InverseGammaTransform {
 	return InverseGammaTransform{v.Node.Child(NS, "invGamma")}
 }
 
 // EnsureInvGamma returns the first a:invGamma child, inserting one if there is none.
-func (v HslColor) EnsureInvGamma() (InverseGammaTransform, error) {
-	n, err := schema.Ensure(v.Node, &tHslColor, 27)
+func (v HSLColor) EnsureInvGamma() (InverseGammaTransform, error) {
+	n, err := schema.Ensure(v.Node, &tHSLColor, 27)
 	return InverseGammaTransform{n}, err
 }
 
 // AddInvGamma inserts a new a:invGamma child after those there are.
-func (v HslColor) AddInvGamma() (InverseGammaTransform, error) {
-	n, err := schema.Insert(v.Node, &tHslColor, 27)
+func (v HSLColor) AddInvGamma() (InverseGammaTransform, error) {
+	n, err := schema.Insert(v.Node, &tHSLColor, 27)
 	return InverseGammaTransform{n}, err
 }
 
 // EachInvGamma iterates over the a:invGamma children.
-func (v HslColor) EachInvGamma() iter.Seq[InverseGammaTransform] {
+func (v HSLColor) EachInvGamma() iter.Seq[InverseGammaTransform] {
 	return schema.Views[InverseGammaTransform](v.Node, NS, "invGamma")
 }
 
@@ -6002,37 +6002,37 @@ var tColor = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Color"}, View: 
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type Color struct{ Node markup.Node }
 
-// ScrgbClr returns the first a:scrgbClr child, zero if there is none.
-func (v Color) ScrgbClr() ScRgbColor {
-	return ScRgbColor{v.Node.Child(NS, "scrgbClr")}
+// ScRGBClr returns the first a:scrgbClr child, zero if there is none.
+func (v Color) ScRGBClr() ScRGBColor {
+	return ScRGBColor{v.Node.Child(NS, "scrgbClr")}
 }
 
-// EnsureScrgbClr returns the first a:scrgbClr child, inserting one if there is none.
-func (v Color) EnsureScrgbClr() (ScRgbColor, error) {
+// EnsureScRGBClr returns the first a:scrgbClr child, inserting one if there is none.
+func (v Color) EnsureScRGBClr() (ScRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tColor, 0)
-	return ScRgbColor{n}, err
+	return ScRGBColor{n}, err
 }
 
-// SrgbClr returns the first a:srgbClr child, zero if there is none.
-func (v Color) SrgbClr() SRgbColor {
-	return SRgbColor{v.Node.Child(NS, "srgbClr")}
+// SRGBClr returns the first a:srgbClr child, zero if there is none.
+func (v Color) SRGBClr() SRGBColor {
+	return SRGBColor{v.Node.Child(NS, "srgbClr")}
 }
 
-// EnsureSrgbClr returns the first a:srgbClr child, inserting one if there is none.
-func (v Color) EnsureSrgbClr() (SRgbColor, error) {
+// EnsureSRGBClr returns the first a:srgbClr child, inserting one if there is none.
+func (v Color) EnsureSRGBClr() (SRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tColor, 1)
-	return SRgbColor{n}, err
+	return SRGBColor{n}, err
 }
 
-// HslClr returns the first a:hslClr child, zero if there is none.
-func (v Color) HslClr() HslColor {
-	return HslColor{v.Node.Child(NS, "hslClr")}
+// HSLClr returns the first a:hslClr child, zero if there is none.
+func (v Color) HSLClr() HSLColor {
+	return HSLColor{v.Node.Child(NS, "hslClr")}
 }
 
-// EnsureHslClr returns the first a:hslClr child, inserting one if there is none.
-func (v Color) EnsureHslClr() (HslColor, error) {
+// EnsureHSLClr returns the first a:hslClr child, inserting one if there is none.
+func (v Color) EnsureHSLClr() (HSLColor, error) {
 	n, err := schema.Ensure(v.Node, &tColor, 2)
-	return HslColor{n}, err
+	return HSLColor{n}, err
 }
 
 // SysClr returns the first a:sysClr child, zero if there is none.
@@ -6083,70 +6083,70 @@ var tColorMRU = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ColorMRU"}, 
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type ColorMRU struct{ Node markup.Node }
 
-// ScrgbClr returns the first a:scrgbClr child, zero if there is none.
-func (v ColorMRU) ScrgbClr() ScRgbColor {
-	return ScRgbColor{v.Node.Child(NS, "scrgbClr")}
+// ScRGBClr returns the first a:scrgbClr child, zero if there is none.
+func (v ColorMRU) ScRGBClr() ScRGBColor {
+	return ScRGBColor{v.Node.Child(NS, "scrgbClr")}
 }
 
-// EnsureScrgbClr returns the first a:scrgbClr child, inserting one if there is none.
-func (v ColorMRU) EnsureScrgbClr() (ScRgbColor, error) {
+// EnsureScRGBClr returns the first a:scrgbClr child, inserting one if there is none.
+func (v ColorMRU) EnsureScRGBClr() (ScRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tColorMRU, 0)
-	return ScRgbColor{n}, err
+	return ScRGBColor{n}, err
 }
 
-// AddScrgbClr inserts a new a:scrgbClr child after those there are.
-func (v ColorMRU) AddScrgbClr() (ScRgbColor, error) {
+// AddScRGBClr inserts a new a:scrgbClr child after those there are.
+func (v ColorMRU) AddScRGBClr() (ScRGBColor, error) {
 	n, err := schema.Insert(v.Node, &tColorMRU, 0)
-	return ScRgbColor{n}, err
+	return ScRGBColor{n}, err
 }
 
-// EachScrgbClr iterates over the a:scrgbClr children.
-func (v ColorMRU) EachScrgbClr() iter.Seq[ScRgbColor] {
-	return schema.Views[ScRgbColor](v.Node, NS, "scrgbClr")
+// EachScRGBClr iterates over the a:scrgbClr children.
+func (v ColorMRU) EachScRGBClr() iter.Seq[ScRGBColor] {
+	return schema.Views[ScRGBColor](v.Node, NS, "scrgbClr")
 }
 
-// SrgbClr returns the first a:srgbClr child, zero if there is none.
-func (v ColorMRU) SrgbClr() SRgbColor {
-	return SRgbColor{v.Node.Child(NS, "srgbClr")}
+// SRGBClr returns the first a:srgbClr child, zero if there is none.
+func (v ColorMRU) SRGBClr() SRGBColor {
+	return SRGBColor{v.Node.Child(NS, "srgbClr")}
 }
 
-// EnsureSrgbClr returns the first a:srgbClr child, inserting one if there is none.
-func (v ColorMRU) EnsureSrgbClr() (SRgbColor, error) {
+// EnsureSRGBClr returns the first a:srgbClr child, inserting one if there is none.
+func (v ColorMRU) EnsureSRGBClr() (SRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tColorMRU, 1)
-	return SRgbColor{n}, err
+	return SRGBColor{n}, err
 }
 
-// AddSrgbClr inserts a new a:srgbClr child after those there are.
-func (v ColorMRU) AddSrgbClr() (SRgbColor, error) {
+// AddSRGBClr inserts a new a:srgbClr child after those there are.
+func (v ColorMRU) AddSRGBClr() (SRGBColor, error) {
 	n, err := schema.Insert(v.Node, &tColorMRU, 1)
-	return SRgbColor{n}, err
+	return SRGBColor{n}, err
 }
 
-// EachSrgbClr iterates over the a:srgbClr children.
-func (v ColorMRU) EachSrgbClr() iter.Seq[SRgbColor] {
-	return schema.Views[SRgbColor](v.Node, NS, "srgbClr")
+// EachSRGBClr iterates over the a:srgbClr children.
+func (v ColorMRU) EachSRGBClr() iter.Seq[SRGBColor] {
+	return schema.Views[SRGBColor](v.Node, NS, "srgbClr")
 }
 
-// HslClr returns the first a:hslClr child, zero if there is none.
-func (v ColorMRU) HslClr() HslColor {
-	return HslColor{v.Node.Child(NS, "hslClr")}
+// HSLClr returns the first a:hslClr child, zero if there is none.
+func (v ColorMRU) HSLClr() HSLColor {
+	return HSLColor{v.Node.Child(NS, "hslClr")}
 }
 
-// EnsureHslClr returns the first a:hslClr child, inserting one if there is none.
-func (v ColorMRU) EnsureHslClr() (HslColor, error) {
+// EnsureHSLClr returns the first a:hslClr child, inserting one if there is none.
+func (v ColorMRU) EnsureHSLClr() (HSLColor, error) {
 	n, err := schema.Ensure(v.Node, &tColorMRU, 2)
-	return HslColor{n}, err
+	return HSLColor{n}, err
 }
 
-// AddHslClr inserts a new a:hslClr child after those there are.
-func (v ColorMRU) AddHslClr() (HslColor, error) {
+// AddHSLClr inserts a new a:hslClr child after those there are.
+func (v ColorMRU) AddHSLClr() (HSLColor, error) {
 	n, err := schema.Insert(v.Node, &tColorMRU, 2)
-	return HslColor{n}, err
+	return HSLColor{n}, err
 }
 
-// EachHslClr iterates over the a:hslClr children.
-func (v ColorMRU) EachHslClr() iter.Seq[HslColor] {
-	return schema.Views[HslColor](v.Node, NS, "hslClr")
+// EachHSLClr iterates over the a:hslClr children.
+func (v ColorMRU) EachHSLClr() iter.Seq[HSLColor] {
+	return schema.Views[HSLColor](v.Node, NS, "hslClr")
 }
 
 // SysClr returns the first a:sysClr child, zero if there is none.
@@ -6280,16 +6280,16 @@ func (v Hyperlink) SetRID(x string) error {
 	return schema.SetAttr(v.Node, nsR, "id", x)
 }
 
-// InvalidUrl returns the invalidUrl attribute, or "" and false when it is absent.
-func (v Hyperlink) InvalidUrl() (string, bool) {
+// InvalidURL returns the invalidUrl attribute, or "" and false when it is absent.
+func (v Hyperlink) InvalidURL() (string, bool) {
 	if _, ok := v.Node.Attr("", "invalidUrl"); !ok {
 		return "", false
 	}
 	return v.Node.Attr("", "invalidUrl")
 }
 
-// SetInvalidUrl sets the invalidUrl attribute.
-func (v Hyperlink) SetInvalidUrl(x string) error {
+// SetInvalidURL sets the invalidUrl attribute.
+func (v Hyperlink) SetInvalidURL(x string) error {
 	return schema.SetAttr(v.Node, "", "invalidUrl", x)
 }
 
@@ -7322,12 +7322,12 @@ type NonVisualDrawingProps struct{ Node markup.Node }
 
 // ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v NonVisualDrawingProps) ID() (uint64, bool) {
-	return schema.Restrict(rADrawingElementId, v.Node, "", "id", schema.Uint)
+	return schema.Restrict(rADrawingElementID, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v NonVisualDrawingProps) SetID(x uint64) error {
-	return rADrawingElementId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
+	return rADrawingElementID.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // Name returns the name attribute.
@@ -7693,13 +7693,13 @@ var tGraphicalObjectData = schema.Type{Name: markup.Name{Space: NS, Local: "CT_G
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type GraphicalObjectData struct{ Node markup.Node }
 
-// Uri returns the uri attribute.
-func (v GraphicalObjectData) Uri() (string, bool) {
+// URI returns the uri attribute.
+func (v GraphicalObjectData) URI() (string, bool) {
 	return v.Node.Attr("", "uri")
 }
 
-// SetUri sets the uri attribute.
-func (v GraphicalObjectData) SetUri(x string) error {
+// SetURI sets the uri attribute.
+func (v GraphicalObjectData) SetURI(x string) error {
 	return schema.SetAttr(v.Node, "", "uri", x)
 }
 

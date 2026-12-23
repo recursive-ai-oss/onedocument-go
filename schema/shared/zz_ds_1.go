@@ -23,13 +23,13 @@ var tDatastoreSchemaRef = schema.Type{Name: markup.Name{Space: NSDs, Local: "CT_
 // (ECMA-376 Part 1, transitional/shared-customXmlDataProperties.xsd).
 type DatastoreSchemaRef struct{ Node markup.Node }
 
-// Uri returns the ds:uri attribute.
-func (v DatastoreSchemaRef) Uri() (string, bool) {
+// URI returns the ds:uri attribute.
+func (v DatastoreSchemaRef) URI() (string, bool) {
 	return v.Node.Attr(NSDs, "uri")
 }
 
-// SetUri sets the ds:uri attribute.
-func (v DatastoreSchemaRef) SetUri(x string) error {
+// SetURI sets the ds:uri attribute.
+func (v DatastoreSchemaRef) SetURI(x string) error {
 	return schema.SetAttr(v.Node, NSDs, "uri", x)
 }
 

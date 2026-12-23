@@ -189,91 +189,91 @@ func (v Vector) EachI8() iter.Seq[schema.IntElement] {
 	return schema.Views[schema.IntElement](v.Node, NSVt, "i8")
 }
 
-// Ui1 returns the first vt:ui1 child, zero if there is none.
-func (v Vector) Ui1() schema.UintElement {
+// UI1 returns the first vt:ui1 child, zero if there is none.
+func (v Vector) UI1() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSVt, "ui1")}
 }
 
-// EnsureUi1 returns the first vt:ui1 child, inserting one if there is none.
-func (v Vector) EnsureUi1() (schema.UintElement, error) {
+// EnsureUI1 returns the first vt:ui1 child, inserting one if there is none.
+func (v Vector) EnsureUI1() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tVector, 5)
 	return schema.UintElement{Node: n}, err
 }
 
-// AddUi1 inserts a new vt:ui1 child after those there are.
-func (v Vector) AddUi1() (schema.UintElement, error) {
+// AddUI1 inserts a new vt:ui1 child after those there are.
+func (v Vector) AddUI1() (schema.UintElement, error) {
 	n, err := schema.Insert(v.Node, &tVector, 5)
 	return schema.UintElement{Node: n}, err
 }
 
-// EachUi1 iterates over the vt:ui1 children.
-func (v Vector) EachUi1() iter.Seq[schema.UintElement] {
+// EachUI1 iterates over the vt:ui1 children.
+func (v Vector) EachUI1() iter.Seq[schema.UintElement] {
 	return schema.Views[schema.UintElement](v.Node, NSVt, "ui1")
 }
 
-// Ui2 returns the first vt:ui2 child, zero if there is none.
-func (v Vector) Ui2() schema.UintElement {
+// UI2 returns the first vt:ui2 child, zero if there is none.
+func (v Vector) UI2() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSVt, "ui2")}
 }
 
-// EnsureUi2 returns the first vt:ui2 child, inserting one if there is none.
-func (v Vector) EnsureUi2() (schema.UintElement, error) {
+// EnsureUI2 returns the first vt:ui2 child, inserting one if there is none.
+func (v Vector) EnsureUI2() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tVector, 6)
 	return schema.UintElement{Node: n}, err
 }
 
-// AddUi2 inserts a new vt:ui2 child after those there are.
-func (v Vector) AddUi2() (schema.UintElement, error) {
+// AddUI2 inserts a new vt:ui2 child after those there are.
+func (v Vector) AddUI2() (schema.UintElement, error) {
 	n, err := schema.Insert(v.Node, &tVector, 6)
 	return schema.UintElement{Node: n}, err
 }
 
-// EachUi2 iterates over the vt:ui2 children.
-func (v Vector) EachUi2() iter.Seq[schema.UintElement] {
+// EachUI2 iterates over the vt:ui2 children.
+func (v Vector) EachUI2() iter.Seq[schema.UintElement] {
 	return schema.Views[schema.UintElement](v.Node, NSVt, "ui2")
 }
 
-// Ui4 returns the first vt:ui4 child, zero if there is none.
-func (v Vector) Ui4() schema.UintElement {
+// UI4 returns the first vt:ui4 child, zero if there is none.
+func (v Vector) UI4() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSVt, "ui4")}
 }
 
-// EnsureUi4 returns the first vt:ui4 child, inserting one if there is none.
-func (v Vector) EnsureUi4() (schema.UintElement, error) {
+// EnsureUI4 returns the first vt:ui4 child, inserting one if there is none.
+func (v Vector) EnsureUI4() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tVector, 7)
 	return schema.UintElement{Node: n}, err
 }
 
-// AddUi4 inserts a new vt:ui4 child after those there are.
-func (v Vector) AddUi4() (schema.UintElement, error) {
+// AddUI4 inserts a new vt:ui4 child after those there are.
+func (v Vector) AddUI4() (schema.UintElement, error) {
 	n, err := schema.Insert(v.Node, &tVector, 7)
 	return schema.UintElement{Node: n}, err
 }
 
-// EachUi4 iterates over the vt:ui4 children.
-func (v Vector) EachUi4() iter.Seq[schema.UintElement] {
+// EachUI4 iterates over the vt:ui4 children.
+func (v Vector) EachUI4() iter.Seq[schema.UintElement] {
 	return schema.Views[schema.UintElement](v.Node, NSVt, "ui4")
 }
 
-// Ui8 returns the first vt:ui8 child, zero if there is none.
-func (v Vector) Ui8() schema.UintElement {
+// UI8 returns the first vt:ui8 child, zero if there is none.
+func (v Vector) UI8() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSVt, "ui8")}
 }
 
-// EnsureUi8 returns the first vt:ui8 child, inserting one if there is none.
-func (v Vector) EnsureUi8() (schema.UintElement, error) {
+// EnsureUI8 returns the first vt:ui8 child, inserting one if there is none.
+func (v Vector) EnsureUI8() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tVector, 8)
 	return schema.UintElement{Node: n}, err
 }
 
-// AddUi8 inserts a new vt:ui8 child after those there are.
-func (v Vector) AddUi8() (schema.UintElement, error) {
+// AddUI8 inserts a new vt:ui8 child after those there are.
+func (v Vector) AddUI8() (schema.UintElement, error) {
 	n, err := schema.Insert(v.Node, &tVector, 8)
 	return schema.UintElement{Node: n}, err
 }
 
-// EachUi8 iterates over the vt:ui8 children.
-func (v Vector) EachUi8() iter.Seq[schema.UintElement] {
+// EachUI8 iterates over the vt:ui8 children.
+func (v Vector) EachUI8() iter.Seq[schema.UintElement] {
 	return schema.Views[schema.UintElement](v.Node, NSVt, "ui8")
 }
 
@@ -497,25 +497,25 @@ func (v Vector) EachError() iter.Seq[schema.StringElement] {
 	return schema.Views[schema.StringElement](v.Node, NSVt, "error")
 }
 
-// Clsid returns the first vt:clsid child, zero if there is none.
-func (v Vector) Clsid() schema.StringElement {
+// CLSID returns the first vt:clsid child, zero if there is none.
+func (v Vector) CLSID() schema.StringElement {
 	return schema.StringElement{Node: v.Node.Child(NSVt, "clsid")}
 }
 
-// EnsureClsid returns the first vt:clsid child, inserting one if there is none.
-func (v Vector) EnsureClsid() (schema.StringElement, error) {
+// EnsureCLSID returns the first vt:clsid child, inserting one if there is none.
+func (v Vector) EnsureCLSID() (schema.StringElement, error) {
 	n, err := schema.Ensure(v.Node, &tVector, 19)
 	return schema.StringElement{Node: n}, err
 }
 
-// AddClsid inserts a new vt:clsid child after those there are.
-func (v Vector) AddClsid() (schema.StringElement, error) {
+// AddCLSID inserts a new vt:clsid child after those there are.
+func (v Vector) AddCLSID() (schema.StringElement, error) {
 	n, err := schema.Insert(v.Node, &tVector, 19)
 	return schema.StringElement{Node: n}, err
 }
 
-// EachClsid iterates over the vt:clsid children.
-func (v Vector) EachClsid() iter.Seq[schema.StringElement] {
+// EachCLSID iterates over the vt:clsid children.
+func (v Vector) EachCLSID() iter.Seq[schema.StringElement] {
 	return schema.Views[schema.StringElement](v.Node, NSVt, "clsid")
 }
 
@@ -690,69 +690,69 @@ func (v Array) EachInt() iter.Seq[schema.IntElement] {
 	return schema.Views[schema.IntElement](v.Node, NSVt, "int")
 }
 
-// Ui1 returns the first vt:ui1 child, zero if there is none.
-func (v Array) Ui1() schema.UintElement {
+// UI1 returns the first vt:ui1 child, zero if there is none.
+func (v Array) UI1() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSVt, "ui1")}
 }
 
-// EnsureUi1 returns the first vt:ui1 child, inserting one if there is none.
-func (v Array) EnsureUi1() (schema.UintElement, error) {
+// EnsureUI1 returns the first vt:ui1 child, inserting one if there is none.
+func (v Array) EnsureUI1() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tArray, 5)
 	return schema.UintElement{Node: n}, err
 }
 
-// AddUi1 inserts a new vt:ui1 child after those there are.
-func (v Array) AddUi1() (schema.UintElement, error) {
+// AddUI1 inserts a new vt:ui1 child after those there are.
+func (v Array) AddUI1() (schema.UintElement, error) {
 	n, err := schema.Insert(v.Node, &tArray, 5)
 	return schema.UintElement{Node: n}, err
 }
 
-// EachUi1 iterates over the vt:ui1 children.
-func (v Array) EachUi1() iter.Seq[schema.UintElement] {
+// EachUI1 iterates over the vt:ui1 children.
+func (v Array) EachUI1() iter.Seq[schema.UintElement] {
 	return schema.Views[schema.UintElement](v.Node, NSVt, "ui1")
 }
 
-// Ui2 returns the first vt:ui2 child, zero if there is none.
-func (v Array) Ui2() schema.UintElement {
+// UI2 returns the first vt:ui2 child, zero if there is none.
+func (v Array) UI2() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSVt, "ui2")}
 }
 
-// EnsureUi2 returns the first vt:ui2 child, inserting one if there is none.
-func (v Array) EnsureUi2() (schema.UintElement, error) {
+// EnsureUI2 returns the first vt:ui2 child, inserting one if there is none.
+func (v Array) EnsureUI2() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tArray, 6)
 	return schema.UintElement{Node: n}, err
 }
 
-// AddUi2 inserts a new vt:ui2 child after those there are.
-func (v Array) AddUi2() (schema.UintElement, error) {
+// AddUI2 inserts a new vt:ui2 child after those there are.
+func (v Array) AddUI2() (schema.UintElement, error) {
 	n, err := schema.Insert(v.Node, &tArray, 6)
 	return schema.UintElement{Node: n}, err
 }
 
-// EachUi2 iterates over the vt:ui2 children.
-func (v Array) EachUi2() iter.Seq[schema.UintElement] {
+// EachUI2 iterates over the vt:ui2 children.
+func (v Array) EachUI2() iter.Seq[schema.UintElement] {
 	return schema.Views[schema.UintElement](v.Node, NSVt, "ui2")
 }
 
-// Ui4 returns the first vt:ui4 child, zero if there is none.
-func (v Array) Ui4() schema.UintElement {
+// UI4 returns the first vt:ui4 child, zero if there is none.
+func (v Array) UI4() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSVt, "ui4")}
 }
 
-// EnsureUi4 returns the first vt:ui4 child, inserting one if there is none.
-func (v Array) EnsureUi4() (schema.UintElement, error) {
+// EnsureUI4 returns the first vt:ui4 child, inserting one if there is none.
+func (v Array) EnsureUI4() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tArray, 7)
 	return schema.UintElement{Node: n}, err
 }
 
-// AddUi4 inserts a new vt:ui4 child after those there are.
-func (v Array) AddUi4() (schema.UintElement, error) {
+// AddUI4 inserts a new vt:ui4 child after those there are.
+func (v Array) AddUI4() (schema.UintElement, error) {
 	n, err := schema.Insert(v.Node, &tArray, 7)
 	return schema.UintElement{Node: n}, err
 }
 
-// EachUi4 iterates over the vt:ui4 children.
-func (v Array) EachUi4() iter.Seq[schema.UintElement] {
+// EachUI4 iterates over the vt:ui4 children.
+func (v Array) EachUI4() iter.Seq[schema.UintElement] {
 	return schema.Views[schema.UintElement](v.Node, NSVt, "ui4")
 }
 
@@ -1129,46 +1129,46 @@ func (v Variant) EnsureInt() (schema.IntElement, error) {
 	return schema.IntElement{Node: n}, err
 }
 
-// Ui1 returns the first vt:ui1 child, zero if there is none.
-func (v Variant) Ui1() schema.UintElement {
+// UI1 returns the first vt:ui1 child, zero if there is none.
+func (v Variant) UI1() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSVt, "ui1")}
 }
 
-// EnsureUi1 returns the first vt:ui1 child, inserting one if there is none.
-func (v Variant) EnsureUi1() (schema.UintElement, error) {
+// EnsureUI1 returns the first vt:ui1 child, inserting one if there is none.
+func (v Variant) EnsureUI1() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tVariant, 12)
 	return schema.UintElement{Node: n}, err
 }
 
-// Ui2 returns the first vt:ui2 child, zero if there is none.
-func (v Variant) Ui2() schema.UintElement {
+// UI2 returns the first vt:ui2 child, zero if there is none.
+func (v Variant) UI2() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSVt, "ui2")}
 }
 
-// EnsureUi2 returns the first vt:ui2 child, inserting one if there is none.
-func (v Variant) EnsureUi2() (schema.UintElement, error) {
+// EnsureUI2 returns the first vt:ui2 child, inserting one if there is none.
+func (v Variant) EnsureUI2() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tVariant, 13)
 	return schema.UintElement{Node: n}, err
 }
 
-// Ui4 returns the first vt:ui4 child, zero if there is none.
-func (v Variant) Ui4() schema.UintElement {
+// UI4 returns the first vt:ui4 child, zero if there is none.
+func (v Variant) UI4() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSVt, "ui4")}
 }
 
-// EnsureUi4 returns the first vt:ui4 child, inserting one if there is none.
-func (v Variant) EnsureUi4() (schema.UintElement, error) {
+// EnsureUI4 returns the first vt:ui4 child, inserting one if there is none.
+func (v Variant) EnsureUI4() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tVariant, 14)
 	return schema.UintElement{Node: n}, err
 }
 
-// Ui8 returns the first vt:ui8 child, zero if there is none.
-func (v Variant) Ui8() schema.UintElement {
+// UI8 returns the first vt:ui8 child, zero if there is none.
+func (v Variant) UI8() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSVt, "ui8")}
 }
 
-// EnsureUi8 returns the first vt:ui8 child, inserting one if there is none.
-func (v Variant) EnsureUi8() (schema.UintElement, error) {
+// EnsureUI8 returns the first vt:ui8 child, inserting one if there is none.
+func (v Variant) EnsureUI8() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tVariant, 15)
 	return schema.UintElement{Node: n}, err
 }
@@ -1360,13 +1360,13 @@ func (v Variant) EnsureVstream() (Vstream, error) {
 	return Vstream{n}, err
 }
 
-// Clsid returns the first vt:clsid child, zero if there is none.
-func (v Variant) Clsid() schema.StringElement {
+// CLSID returns the first vt:clsid child, zero if there is none.
+func (v Variant) CLSID() schema.StringElement {
 	return schema.StringElement{Node: v.Node.Child(NSVt, "clsid")}
 }
 
-// EnsureClsid returns the first vt:clsid child, inserting one if there is none.
-func (v Variant) EnsureClsid() (schema.StringElement, error) {
+// EnsureCLSID returns the first vt:clsid child, inserting one if there is none.
+func (v Variant) EnsureCLSID() (schema.StringElement, error) {
 	n, err := schema.Ensure(v.Node, &tVariant, 33)
 	return schema.StringElement{Node: n}, err
 }

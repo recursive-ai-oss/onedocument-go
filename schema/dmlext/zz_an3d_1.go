@@ -28,13 +28,13 @@ var tAn3dEmbeddedAnimation = schema.Type{Name: markup.Name{Space: NSAn3d, Local:
 // (a Microsoft extension, microsoft/MS-ODRAWXML/34-drawing-2018-animation-model3d.xsd).
 type An3dEmbeddedAnimation struct{ Node markup.Node }
 
-// AnimId returns the animId attribute. Text outside the schema's type reads as absent.
-func (v An3dEmbeddedAnimation) AnimId() (uint64, bool) {
+// AnimID returns the animId attribute. Text outside the schema's type reads as absent.
+func (v An3dEmbeddedAnimation) AnimID() (uint64, bool) {
 	return schema.Restrict(rAn3dEmbeddedAnimationID, v.Node, "", "animId", schema.Uint)
 }
 
-// SetAnimId sets the animId attribute.
-func (v An3dEmbeddedAnimation) SetAnimId(x uint64) error {
+// SetAnimID sets the animId attribute.
+func (v An3dEmbeddedAnimation) SetAnimID(x uint64) error {
 	return rAn3dEmbeddedAnimationID.Set(v.Node, "", "animId", strconv.FormatUint(x, 10))
 }
 
@@ -71,13 +71,13 @@ var tAn3dPosterFrame = schema.Type{Name: markup.Name{Space: NSAn3d, Local: "CT_P
 // (a Microsoft extension, microsoft/MS-ODRAWXML/34-drawing-2018-animation-model3d.xsd).
 type An3dPosterFrame struct{ Node markup.Node }
 
-// AnimId returns the animId attribute. Text outside the schema's type reads as absent.
-func (v An3dPosterFrame) AnimId() (uint64, bool) {
+// AnimID returns the animId attribute. Text outside the schema's type reads as absent.
+func (v An3dPosterFrame) AnimID() (uint64, bool) {
 	return schema.Restrict(rAn3dEmbeddedAnimationID, v.Node, "", "animId", schema.Uint)
 }
 
-// SetAnimId sets the animId attribute.
-func (v An3dPosterFrame) SetAnimId(x uint64) error {
+// SetAnimID sets the animId attribute.
+func (v An3dPosterFrame) SetAnimID(x uint64) error {
 	return rAn3dEmbeddedAnimationID.Set(v.Node, "", "animId", strconv.FormatUint(x, 10))
 }
 

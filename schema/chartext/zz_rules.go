@@ -13,9 +13,9 @@ var (
 	rCsMarkerStyle                = &schema.SimpleType{Name: "cs:ST_MarkerStyle", Values: []string{"circle", "dash", "diamond", "dot", "plus", "square", "star", "triangle", "x"}}
 	rCsStyleEntryModifierList     = &schema.SimpleType{Name: "cs:ST_StyleEntryModifierList", Item: &schema.SimpleType{Union: []*schema.SimpleType{&schema.SimpleType{Values: []string{"allowNoFillOverride", "allowNoLineOverride"}}, &schema.SimpleType{}}}}
 	rCsStyleReferenceModifierList = &schema.SimpleType{Name: "cs:ST_StyleReferenceModifierList", Item: &schema.SimpleType{Union: []*schema.SimpleType{&schema.SimpleType{Values: []string{"ignoreCSTransforms"}}, &schema.SimpleType{}}}}
-	rCxAxisId                     = &schema.SimpleType{Name: "cx:ST_AxisId", Primitive: schema.Integer, Min: 0, HasMin: true, Max: 4294967295, HasMax: true}
+	rCxAxisID                     = &schema.SimpleType{Name: "cx:ST_AxisId", Primitive: schema.Integer, Min: 0, HasMin: true, Max: 4294967295, HasMax: true}
 	rCxAxisUnit                   = &schema.SimpleType{Name: "cx:ST_AxisUnit", Values: []string{"hundreds", "thousands", "tenThousands", "hundredThousands", "millions", "tenMillions", "hundredMillions", "billions", "trillions", "percentage"}}
-	rCxDataId                     = &schema.SimpleType{Name: "cx:ST_DataId", Primitive: schema.Integer, Min: 0, HasMin: true, Max: 4294967295, HasMax: true}
+	rCxDataID                     = &schema.SimpleType{Name: "cx:ST_DataId", Primitive: schema.Integer, Min: 0, HasMin: true, Max: 4294967295, HasMax: true}
 	rCxDataLabelPos               = &schema.SimpleType{Name: "cx:ST_DataLabelPos", Values: []string{"bestFit", "b", "ctr", "inBase", "inEnd", "l", "outEnd", "r", "t"}}
 	rCxDoubleOrAutomatic          = &schema.SimpleType{Name: "cx:ST_DoubleOrAutomatic", Union: []*schema.SimpleType{&schema.SimpleType{Primitive: schema.Number}, &schema.SimpleType{Values: []string{"auto"}}}}
 	rCxEntityType                 = &schema.SimpleType{Name: "cx:ST_EntityType", Values: []string{"Address", "AdminDistrict", "AdminDistrict2", "AdminDistrict3", "Continent", "CountryRegion", "Locality", "Ocean", "Planet", "PostalCode", "Region", "Unsupported"}}

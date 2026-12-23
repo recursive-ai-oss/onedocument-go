@@ -20,7 +20,7 @@ func EncryptXLS(w io.Writer, r io.ReaderAt, size int64, password string, opts ..
 	if c.properties {
 		return invalid("encrypting the document properties of a workbook is not supported")
 	}
-	filePass, cipher, err := NewFilePass(password, opts...)
+	filePass, cipher, err := newFilePass(password, opts...)
 	if err != nil {
 		return err
 	}

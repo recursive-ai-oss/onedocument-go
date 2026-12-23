@@ -312,16 +312,16 @@ var tTableProperties = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Table
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type TableProperties struct{ Node markup.Node }
 
-// Rtl returns the rtl attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
-func (v TableProperties) Rtl() (bool, bool) {
+// RTL returns the rtl attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
+func (v TableProperties) RTL() (bool, bool) {
 	if _, ok := v.Node.Attr("", "rtl"); !ok {
 		return false, false
 	}
 	return schema.Restrict(rXsdBoolean, v.Node, "", "rtl", schema.Bool)
 }
 
-// SetRtl sets the rtl attribute.
-func (v TableProperties) SetRtl(x bool) error {
+// SetRTL sets the rtl attribute.
+func (v TableProperties) SetRTL(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "rtl", x)
 }
 
@@ -502,13 +502,13 @@ func (v TableProperties) EnsureTableStyle() (TableStyle, error) {
 	return TableStyle{n}, err
 }
 
-// TableStyleId returns the first a:tableStyleId child, zero if there is none.
-func (v TableProperties) TableStyleId() schema.StringElement {
+// TableStyleID returns the first a:tableStyleId child, zero if there is none.
+func (v TableProperties) TableStyleID() schema.StringElement {
 	return schema.StringElement{Node: v.Node.Child(NS, "tableStyleId")}
 }
 
-// EnsureTableStyleId returns the first a:tableStyleId child, inserting one if there is none.
-func (v TableProperties) EnsureTableStyleId() (schema.StringElement, error) {
+// EnsureTableStyleID returns the first a:tableStyleId child, inserting one if there is none.
+func (v TableProperties) EnsureTableStyleID() (schema.StringElement, error) {
 	n, err := schema.Ensure(v.Node, &tTableProperties, 9)
 	return schema.StringElement{Node: n}, err
 }
@@ -744,37 +744,37 @@ func (v TableStyleTextStyle) EnsureFontRef() (FontReference, error) {
 	return FontReference{n}, err
 }
 
-// ScrgbClr returns the first a:scrgbClr child, zero if there is none.
-func (v TableStyleTextStyle) ScrgbClr() ScRgbColor {
-	return ScRgbColor{v.Node.Child(NS, "scrgbClr")}
+// ScRGBClr returns the first a:scrgbClr child, zero if there is none.
+func (v TableStyleTextStyle) ScRGBClr() ScRGBColor {
+	return ScRGBColor{v.Node.Child(NS, "scrgbClr")}
 }
 
-// EnsureScrgbClr returns the first a:scrgbClr child, inserting one if there is none.
-func (v TableStyleTextStyle) EnsureScrgbClr() (ScRgbColor, error) {
+// EnsureScRGBClr returns the first a:scrgbClr child, inserting one if there is none.
+func (v TableStyleTextStyle) EnsureScRGBClr() (ScRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tTableStyleTextStyle, 2)
-	return ScRgbColor{n}, err
+	return ScRGBColor{n}, err
 }
 
-// SrgbClr returns the first a:srgbClr child, zero if there is none.
-func (v TableStyleTextStyle) SrgbClr() SRgbColor {
-	return SRgbColor{v.Node.Child(NS, "srgbClr")}
+// SRGBClr returns the first a:srgbClr child, zero if there is none.
+func (v TableStyleTextStyle) SRGBClr() SRGBColor {
+	return SRGBColor{v.Node.Child(NS, "srgbClr")}
 }
 
-// EnsureSrgbClr returns the first a:srgbClr child, inserting one if there is none.
-func (v TableStyleTextStyle) EnsureSrgbClr() (SRgbColor, error) {
+// EnsureSRGBClr returns the first a:srgbClr child, inserting one if there is none.
+func (v TableStyleTextStyle) EnsureSRGBClr() (SRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tTableStyleTextStyle, 3)
-	return SRgbColor{n}, err
+	return SRGBColor{n}, err
 }
 
-// HslClr returns the first a:hslClr child, zero if there is none.
-func (v TableStyleTextStyle) HslClr() HslColor {
-	return HslColor{v.Node.Child(NS, "hslClr")}
+// HSLClr returns the first a:hslClr child, zero if there is none.
+func (v TableStyleTextStyle) HSLClr() HSLColor {
+	return HSLColor{v.Node.Child(NS, "hslClr")}
 }
 
-// EnsureHslClr returns the first a:hslClr child, inserting one if there is none.
-func (v TableStyleTextStyle) EnsureHslClr() (HslColor, error) {
+// EnsureHSLClr returns the first a:hslClr child, inserting one if there is none.
+func (v TableStyleTextStyle) EnsureHSLClr() (HSLColor, error) {
 	n, err := schema.Ensure(v.Node, &tTableStyleTextStyle, 4)
-	return HslColor{n}, err
+	return HSLColor{n}, err
 }
 
 // SysClr returns the first a:sysClr child, zero if there is none.
@@ -1113,13 +1113,13 @@ var tTableStyle = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TableStyle
 // (ECMA-376 Part 1, transitional/dml-main.xsd).
 type TableStyle struct{ Node markup.Node }
 
-// StyleId returns the styleId attribute.
-func (v TableStyle) StyleId() (string, bool) {
+// StyleID returns the styleId attribute.
+func (v TableStyle) StyleID() (string, bool) {
 	return v.Node.Attr("", "styleId")
 }
 
-// SetStyleId sets the styleId attribute.
-func (v TableStyle) SetStyleId(x string) error {
+// SetStyleID sets the styleId attribute.
+func (v TableStyle) SetStyleID(x string) error {
 	return schema.SetAttr(v.Node, "", "styleId", x)
 }
 
@@ -1793,13 +1793,13 @@ func (v TextBodyProperties) SetSpcCol(x schema.EMU) error {
 	return rAPositiveCoordinate32.Set(v.Node, "", "spcCol", strconv.FormatInt(int64(x), 10))
 }
 
-// RtlCol returns the rtlCol attribute. Text outside the schema's type reads as absent.
-func (v TextBodyProperties) RtlCol() (bool, bool) {
+// RTLCol returns the rtlCol attribute. Text outside the schema's type reads as absent.
+func (v TextBodyProperties) RTLCol() (bool, bool) {
 	return schema.Restrict(rXsdBoolean, v.Node, "", "rtlCol", schema.Bool)
 }
 
-// SetRtlCol sets the rtlCol attribute.
-func (v TextBodyProperties) SetRtlCol(x bool) error {
+// SetRTLCol sets the rtlCol attribute.
+func (v TextBodyProperties) SetRTLCol(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "rtlCol", x)
 }
 
@@ -2535,16 +2535,16 @@ func (v TextCharacterProperties) SetSmtClean(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "smtClean", x)
 }
 
-// SmtId returns the smtId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
-func (v TextCharacterProperties) SmtId() (uint64, bool) {
+// SmtID returns the smtId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
+func (v TextCharacterProperties) SmtID() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "smtId"); !ok {
 		return 0, false
 	}
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "smtId", schema.Uint)
 }
 
-// SetSmtId sets the smtId attribute.
-func (v TextCharacterProperties) SetSmtId(x uint64) error {
+// SetSmtID sets the smtId attribute.
+func (v TextCharacterProperties) SetSmtID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "smtId", strconv.FormatUint(x, 10))
 }
 
@@ -2778,13 +2778,13 @@ func (v TextCharacterProperties) EnsureHlinkMouseOver() (Hyperlink, error) {
 	return Hyperlink{n}, err
 }
 
-// Rtl returns the first a:rtl child, zero if there is none.
-func (v TextCharacterProperties) Rtl() Boolean {
+// RTL returns the first a:rtl child, zero if there is none.
+func (v TextCharacterProperties) RTL() Boolean {
 	return Boolean{v.Node.Child(NS, "rtl")}
 }
 
-// EnsureRtl returns the first a:rtl child, inserting one if there is none.
-func (v TextCharacterProperties) EnsureRtl() (Boolean, error) {
+// EnsureRTL returns the first a:rtl child, inserting one if there is none.
+func (v TextCharacterProperties) EnsureRTL() (Boolean, error) {
 	n, err := schema.Ensure(v.Node, &tTextCharacterProperties, 20)
 	return Boolean{n}, err
 }
@@ -3079,13 +3079,13 @@ func (v TextParagraphProperties) SetDefTabSz(x schema.EMU) error {
 	return rACoordinate32.Set(v.Node, "", "defTabSz", strconv.FormatInt(int64(x), 10))
 }
 
-// Rtl returns the rtl attribute. Text outside the schema's type reads as absent.
-func (v TextParagraphProperties) Rtl() (bool, bool) {
+// RTL returns the rtl attribute. Text outside the schema's type reads as absent.
+func (v TextParagraphProperties) RTL() (bool, bool) {
 	return schema.Restrict(rXsdBoolean, v.Node, "", "rtl", schema.Bool)
 }
 
-// SetRtl sets the rtl attribute.
-func (v TextParagraphProperties) SetRtl(x bool) error {
+// SetRTL sets the rtl attribute.
+func (v TextParagraphProperties) SetRTL(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "rtl", x)
 }
 

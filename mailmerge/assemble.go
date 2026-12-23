@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"recursiveai.org/go/onedocument/databind"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/binddata"
 	"recursiveai.org/go/onedocument/markup"
@@ -93,7 +94,7 @@ func (m *merger) spend(n int) error {
 func recordsOf(data any, max int) (binddata.Value, int, error) {
 	// The records of an XML document are the elements of the root, when they
 	// all have one name.
-	if x, ok := data.(binddata.XMLData); ok {
+	if x, ok := data.(databind.XMLData); ok {
 		var name string
 		same, count := true, 0
 		for n := range x.Root().Elements() {

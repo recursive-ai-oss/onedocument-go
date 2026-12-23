@@ -61,13 +61,13 @@ var tCxExtension = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Extensi
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxExtension struct{ Node markup.Node }
 
-// Uri returns the uri attribute.
-func (v CxExtension) Uri() (string, bool) {
+// URI returns the uri attribute.
+func (v CxExtension) URI() (string, bool) {
 	return v.Node.Attr("", "uri")
 }
 
-// SetUri sets the uri attribute.
-func (v CxExtension) SetUri(x string) error {
+// SetURI sets the uri attribute.
+func (v CxExtension) SetURI(x string) error {
 	return schema.SetAttr(v.Node, "", "uri", x)
 }
 
@@ -134,23 +134,23 @@ func (v CxNumberFormat) SetSourceLinked(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "sourceLinked", x)
 }
 
-var tCxRelId = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_RelId"}, View: "CxRelId",
+var tCxRelID = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_RelId"}, View: "CxRelID",
 	Attributes: []schema.Attribute{
 		{Space: nsR, Local: "id", Type: "r:ST_RelationshipId", Required: true},
 	},
 }
 
-// CxRelId is a view of an element of the schema's cx:CT_RelId, the type of cx:chart
+// CxRelID is a view of an element of the schema's cx:CT_RelId, the type of cx:chart
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
-type CxRelId struct{ Node markup.Node }
+type CxRelID struct{ Node markup.Node }
 
 // RID returns the r:id attribute.
-func (v CxRelId) RID() (string, bool) {
+func (v CxRelID) RID() (string, bool) {
 	return v.Node.Attr(nsR, "id")
 }
 
 // SetRID sets the r:id attribute.
-func (v CxRelId) SetRID(x string) error {
+func (v CxRelID) SetRID(x string) error {
 	return schema.SetAttr(v.Node, nsR, "id", x)
 }
 
@@ -264,24 +264,24 @@ func (v CxFormula) SetDir(x CxFormulaDirection) error {
 	return rCxFormulaDirection.Set(v.Node, "", "dir", string(x))
 }
 
-var tCxDataId = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_DataId"}, View: "CxDataId",
+var tCxDataID = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_DataId"}, View: "CxDataID",
 	Attributes: []schema.Attribute{
 		{Local: "val", Type: "cx:ST_DataId", Required: true},
 	},
 }
 
-// CxDataId is a view of an element of the schema's cx:CT_DataId, the type of cx:dataId
+// CxDataID is a view of an element of the schema's cx:CT_DataId, the type of cx:dataId
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
-type CxDataId struct{ Node markup.Node }
+type CxDataID struct{ Node markup.Node }
 
 // Val returns the val attribute. Text outside the schema's type reads as absent.
-func (v CxDataId) Val() (uint64, bool) {
-	return schema.Restrict(rCxDataId, v.Node, "", "val", schema.Uint)
+func (v CxDataID) Val() (uint64, bool) {
+	return schema.Restrict(rCxDataID, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
-func (v CxDataId) SetVal(x uint64) error {
-	return rCxDataId.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
+func (v CxDataID) SetVal(x uint64) error {
+	return rCxDataID.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
 var tCxStringValue = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_StringValue"}, View: "CxStringValue",
@@ -624,12 +624,12 @@ type CxData struct{ Node markup.Node }
 
 // ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v CxData) ID() (uint64, bool) {
-	return schema.Restrict(rCxDataId, v.Node, "", "id", schema.Uint)
+	return schema.Restrict(rCxDataID, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v CxData) SetID(x uint64) error {
-	return rCxDataId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
+	return rCxDataID.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // NumDim returns the first cx:numDim child, zero if there is none.
@@ -1314,12 +1314,12 @@ type CxAxis struct{ Node markup.Node }
 
 // ID returns the id attribute. Text outside the schema's type reads as absent.
 func (v CxAxis) ID() (uint64, bool) {
-	return schema.Restrict(rCxAxisId, v.Node, "", "id", schema.Uint)
+	return schema.Restrict(rCxAxisID, v.Node, "", "id", schema.Uint)
 }
 
 // SetID sets the id attribute.
 func (v CxAxis) SetID(x uint64) error {
-	return rCxAxisId.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
+	return rCxAxisID.Set(v.Node, "", "id", strconv.FormatUint(x, 10))
 }
 
 // Hidden returns the hidden attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
@@ -1796,13 +1796,13 @@ func (v CxAddress) SetLocality(x string) error {
 	return schema.SetAttr(v.Node, "", "locality", x)
 }
 
-// IsoCountryCode returns the isoCountryCode attribute.
-func (v CxAddress) IsoCountryCode() (string, bool) {
+// ISOCountryCode returns the isoCountryCode attribute.
+func (v CxAddress) ISOCountryCode() (string, bool) {
 	return v.Node.Attr("", "isoCountryCode")
 }
 
-// SetIsoCountryCode sets the isoCountryCode attribute.
-func (v CxAddress) SetIsoCountryCode(x string) error {
+// SetISOCountryCode sets the isoCountryCode attribute.
+func (v CxAddress) SetISOCountryCode(x string) error {
 	return schema.SetAttr(v.Node, "", "isoCountryCode", x)
 }
 
@@ -1971,13 +1971,13 @@ var tCxGeoPolygon = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_GeoPol
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxGeoPolygon struct{ Node markup.Node }
 
-// PolygonId returns the polygonId attribute.
-func (v CxGeoPolygon) PolygonId() (string, bool) {
+// PolygonID returns the polygonId attribute.
+func (v CxGeoPolygon) PolygonID() (string, bool) {
 	return v.Node.Attr("", "polygonId")
 }
 
-// SetPolygonId sets the polygonId attribute.
-func (v CxGeoPolygon) SetPolygonId(x string) error {
+// SetPolygonID sets the polygonId attribute.
+func (v CxGeoPolygon) SetPolygonID(x string) error {
 	return schema.SetAttr(v.Node, "", "polygonId", x)
 }
 
@@ -2094,13 +2094,13 @@ func (v CxGeoData) SetEntityName(x string) error {
 	return schema.SetAttr(v.Node, "", "entityName", x)
 }
 
-// EntityId returns the entityId attribute.
-func (v CxGeoData) EntityId() (string, bool) {
+// EntityID returns the entityId attribute.
+func (v CxGeoData) EntityID() (string, bool) {
 	return v.Node.Attr("", "entityId")
 }
 
-// SetEntityId sets the entityId attribute.
-func (v CxGeoData) SetEntityId(x string) error {
+// SetEntityID sets the entityId attribute.
+func (v CxGeoData) SetEntityID(x string) error {
 	return schema.SetAttr(v.Node, "", "entityId", x)
 }
 
@@ -2187,13 +2187,13 @@ func (v CxGeoDataEntityQuery) SetEntityType(x CxEntityType) error {
 	return rCxEntityType.Set(v.Node, "", "entityType", string(x))
 }
 
-// EntityId returns the entityId attribute.
-func (v CxGeoDataEntityQuery) EntityId() (string, bool) {
+// EntityID returns the entityId attribute.
+func (v CxGeoDataEntityQuery) EntityID() (string, bool) {
 	return v.Node.Attr("", "entityId")
 }
 
-// SetEntityId sets the entityId attribute.
-func (v CxGeoDataEntityQuery) SetEntityId(x string) error {
+// SetEntityID sets the entityId attribute.
+func (v CxGeoDataEntityQuery) SetEntityID(x string) error {
 	return schema.SetAttr(v.Node, "", "entityId", x)
 }
 
@@ -2325,13 +2325,13 @@ func (v CxGeoDataPointToEntityQuery) SetEntityType(x CxEntityType) error {
 	return rCxEntityType.Set(v.Node, "", "entityType", string(x))
 }
 
-// EntityId returns the entityId attribute.
-func (v CxGeoDataPointToEntityQuery) EntityId() (string, bool) {
+// EntityID returns the entityId attribute.
+func (v CxGeoDataPointToEntityQuery) EntityID() (string, bool) {
 	return v.Node.Attr("", "entityId")
 }
 
-// SetEntityId sets the entityId attribute.
-func (v CxGeoDataPointToEntityQuery) SetEntityId(x string) error {
+// SetEntityID sets the entityId attribute.
+func (v CxGeoDataPointToEntityQuery) SetEntityID(x string) error {
 	return schema.SetAttr(v.Node, "", "entityId", x)
 }
 
@@ -2445,13 +2445,13 @@ var tCxGeoChildEntitiesQuery = schema.Type{Name: markup.Name{Space: NSCx, Local:
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxGeoChildEntitiesQuery struct{ Node markup.Node }
 
-// EntityId returns the entityId attribute.
-func (v CxGeoChildEntitiesQuery) EntityId() (string, bool) {
+// EntityID returns the entityId attribute.
+func (v CxGeoChildEntitiesQuery) EntityID() (string, bool) {
 	return v.Node.Attr("", "entityId")
 }
 
-// SetEntityId sets the entityId attribute.
-func (v CxGeoChildEntitiesQuery) SetEntityId(x string) error {
+// SetEntityID sets the entityId attribute.
+func (v CxGeoChildEntitiesQuery) SetEntityID(x string) error {
 	return schema.SetAttr(v.Node, "", "entityId", x)
 }
 
@@ -2488,13 +2488,13 @@ func (v CxGeoHierarchyEntity) SetEntityName(x string) error {
 	return schema.SetAttr(v.Node, "", "entityName", x)
 }
 
-// EntityId returns the entityId attribute.
-func (v CxGeoHierarchyEntity) EntityId() (string, bool) {
+// EntityID returns the entityId attribute.
+func (v CxGeoHierarchyEntity) EntityID() (string, bool) {
 	return v.Node.Attr("", "entityId")
 }
 
-// SetEntityId sets the entityId attribute.
-func (v CxGeoHierarchyEntity) SetEntityId(x string) error {
+// SetEntityID sets the entityId attribute.
+func (v CxGeoHierarchyEntity) SetEntityID(x string) error {
 	return schema.SetAttr(v.Node, "", "entityId", x)
 }
 
@@ -2615,13 +2615,13 @@ var tCxGeoParentEntitiesQuery = schema.Type{Name: markup.Name{Space: NSCx, Local
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxGeoParentEntitiesQuery struct{ Node markup.Node }
 
-// EntityId returns the entityId attribute.
-func (v CxGeoParentEntitiesQuery) EntityId() (string, bool) {
+// EntityID returns the entityId attribute.
+func (v CxGeoParentEntitiesQuery) EntityID() (string, bool) {
 	return v.Node.Attr("", "entityId")
 }
 
-// SetEntityId sets the entityId attribute.
-func (v CxGeoParentEntitiesQuery) SetEntityId(x string) error {
+// SetEntityID sets the entityId attribute.
+func (v CxGeoParentEntitiesQuery) SetEntityID(x string) error {
 	return schema.SetAttr(v.Node, "", "entityId", x)
 }
 
@@ -2666,13 +2666,13 @@ var tCxGeoParentEntity = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_G
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxGeoParentEntity struct{ Node markup.Node }
 
-// EntityId returns the entityId attribute.
-func (v CxGeoParentEntity) EntityId() (string, bool) {
+// EntityID returns the entityId attribute.
+func (v CxGeoParentEntity) EntityID() (string, bool) {
 	return v.Node.Attr("", "entityId")
 }
 
-// SetEntityId sets the entityId attribute.
-func (v CxGeoParentEntity) SetEntityId(x string) error {
+// SetEntityID sets the entityId attribute.
+func (v CxGeoParentEntity) SetEntityID(x string) error {
 	return schema.SetAttr(v.Node, "", "entityId", x)
 }
 
@@ -3721,13 +3721,13 @@ var tCxSeries = schema.Type{Name: markup.Name{Space: NSCx, Local: "CT_Series"}, 
 // (a Microsoft extension, microsoft/MS-ODRAWXML/22-drawing-2014-chartex.xsd).
 type CxSeries struct{ Node markup.Node }
 
-// LayoutId returns the layoutId attribute. Text outside the schema's type reads as absent.
-func (v CxSeries) LayoutId() (CxSeriesLayout, bool) {
+// LayoutID returns the layoutId attribute. Text outside the schema's type reads as absent.
+func (v CxSeries) LayoutID() (CxSeriesLayout, bool) {
 	return schema.Restrict(rCxSeriesLayout, v.Node, "", "layoutId", schema.Enum[CxSeriesLayout])
 }
 
-// SetLayoutId sets the layoutId attribute.
-func (v CxSeries) SetLayoutId(x CxSeriesLayout) error {
+// SetLayoutID sets the layoutId attribute.
+func (v CxSeries) SetLayoutID(x CxSeriesLayout) error {
 	return rCxSeriesLayout.Set(v.Node, "", "layoutId", string(x))
 }
 
@@ -3754,13 +3754,13 @@ func (v CxSeries) SetOwnerIdx(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "ownerIdx", strconv.FormatUint(x, 10))
 }
 
-// UniqueId returns the uniqueId attribute.
-func (v CxSeries) UniqueId() (string, bool) {
+// UniqueID returns the uniqueId attribute.
+func (v CxSeries) UniqueID() (string, bool) {
 	return v.Node.Attr("", "uniqueId")
 }
 
-// SetUniqueId sets the uniqueId attribute.
-func (v CxSeries) SetUniqueId(x string) error {
+// SetUniqueID sets the uniqueId attribute.
+func (v CxSeries) SetUniqueID(x string) error {
 	return schema.SetAttr(v.Node, "", "uniqueId", x)
 }
 
@@ -3851,15 +3851,15 @@ func (v CxSeries) EnsureDataLabels() (CxDataLabels, error) {
 	return CxDataLabels{n}, err
 }
 
-// DataId returns the first cx:dataId child, zero if there is none.
-func (v CxSeries) DataId() CxDataId {
-	return CxDataId{v.Node.Child(NSCx, "dataId")}
+// DataID returns the first cx:dataId child, zero if there is none.
+func (v CxSeries) DataID() CxDataID {
+	return CxDataID{v.Node.Child(NSCx, "dataId")}
 }
 
-// EnsureDataId returns the first cx:dataId child, inserting one if there is none.
-func (v CxSeries) EnsureDataId() (CxDataId, error) {
+// EnsureDataID returns the first cx:dataId child, inserting one if there is none.
+func (v CxSeries) EnsureDataID() (CxDataID, error) {
 	n, err := schema.Ensure(v.Node, &tCxSeries, 6)
-	return CxDataId{n}, err
+	return CxDataID{n}, err
 }
 
 // LayoutPr returns the first cx:layoutPr child, zero if there is none.
@@ -3873,25 +3873,25 @@ func (v CxSeries) EnsureLayoutPr() (CxSeriesLayoutProperties, error) {
 	return CxSeriesLayoutProperties{n}, err
 }
 
-// AxisId returns the first cx:axisId child, zero if there is none.
-func (v CxSeries) AxisId() schema.UintElement {
+// AxisID returns the first cx:axisId child, zero if there is none.
+func (v CxSeries) AxisID() schema.UintElement {
 	return schema.UintElement{Node: v.Node.Child(NSCx, "axisId")}
 }
 
-// EnsureAxisId returns the first cx:axisId child, inserting one if there is none.
-func (v CxSeries) EnsureAxisId() (schema.UintElement, error) {
+// EnsureAxisID returns the first cx:axisId child, inserting one if there is none.
+func (v CxSeries) EnsureAxisID() (schema.UintElement, error) {
 	n, err := schema.Ensure(v.Node, &tCxSeries, 8)
 	return schema.UintElement{Node: n}, err
 }
 
-// AddAxisId inserts a new cx:axisId child after those there are.
-func (v CxSeries) AddAxisId() (schema.UintElement, error) {
+// AddAxisID inserts a new cx:axisId child after those there are.
+func (v CxSeries) AddAxisID() (schema.UintElement, error) {
 	n, err := schema.Insert(v.Node, &tCxSeries, 8)
 	return schema.UintElement{Node: n}, err
 }
 
-// EachAxisId iterates over the cx:axisId children.
-func (v CxSeries) EachAxisId() iter.Seq[schema.UintElement] {
+// EachAxisID iterates over the cx:axisId children.
+func (v CxSeries) EachAxisID() iter.Seq[schema.UintElement] {
 	return schema.Views[schema.UintElement](v.Node, NSCx, "axisId")
 }
 
@@ -4595,29 +4595,29 @@ func (v CxPageSetup) SetUseFirstPageNumber(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "useFirstPageNumber", x)
 }
 
-// HorizontalDpi returns the horizontalDpi attribute, or "600" and false when it is absent. Text outside the schema's type reads as absent.
-func (v CxPageSetup) HorizontalDpi() (int64, bool) {
+// HorizontalDPI returns the horizontalDpi attribute, or "600" and false when it is absent. Text outside the schema's type reads as absent.
+func (v CxPageSetup) HorizontalDPI() (int64, bool) {
 	if _, ok := v.Node.Attr("", "horizontalDpi"); !ok {
 		return 600, false
 	}
 	return schema.Restrict(rXsdInt, v.Node, "", "horizontalDpi", schema.Int)
 }
 
-// SetHorizontalDpi sets the horizontalDpi attribute.
-func (v CxPageSetup) SetHorizontalDpi(x int64) error {
+// SetHorizontalDPI sets the horizontalDpi attribute.
+func (v CxPageSetup) SetHorizontalDPI(x int64) error {
 	return rXsdInt.Set(v.Node, "", "horizontalDpi", strconv.FormatInt(x, 10))
 }
 
-// VerticalDpi returns the verticalDpi attribute, or "600" and false when it is absent. Text outside the schema's type reads as absent.
-func (v CxPageSetup) VerticalDpi() (int64, bool) {
+// VerticalDPI returns the verticalDpi attribute, or "600" and false when it is absent. Text outside the schema's type reads as absent.
+func (v CxPageSetup) VerticalDPI() (int64, bool) {
 	if _, ok := v.Node.Attr("", "verticalDpi"); !ok {
 		return 600, false
 	}
 	return schema.Restrict(rXsdInt, v.Node, "", "verticalDpi", schema.Int)
 }
 
-// SetVerticalDpi sets the verticalDpi attribute.
-func (v CxPageSetup) SetVerticalDpi(x int64) error {
+// SetVerticalDPI sets the verticalDpi attribute.
+func (v CxPageSetup) SetVerticalDPI(x int64) error {
 	return rXsdInt.Set(v.Node, "", "verticalDpi", strconv.FormatInt(x, 10))
 }
 

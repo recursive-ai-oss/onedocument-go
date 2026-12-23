@@ -95,13 +95,13 @@ var tP228TaskAssignUnassignUser = schema.Type{Name: markup.Name{Space: NSP228, L
 // (a Microsoft extension, microsoft/MS-PPTX/19-powerpoint-2022-08-main.xsd).
 type P228TaskAssignUnassignUser struct{ Node markup.Node }
 
-// AuthorId returns the authorId attribute.
-func (v P228TaskAssignUnassignUser) AuthorId() (string, bool) {
+// AuthorID returns the authorId attribute.
+func (v P228TaskAssignUnassignUser) AuthorID() (string, bool) {
 	return v.Node.Attr("", "authorId")
 }
 
-// SetAuthorId sets the authorId attribute.
-func (v P228TaskAssignUnassignUser) SetAuthorId(x string) error {
+// SetAuthorID sets the authorId attribute.
+func (v P228TaskAssignUnassignUser) SetAuthorID(x string) error {
 	return schema.SetAttr(v.Node, "", "authorId", x)
 }
 

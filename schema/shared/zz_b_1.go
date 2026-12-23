@@ -1011,25 +1011,25 @@ func (v SourceType) EachEdition() iter.Seq[schema.StringElement] {
 	return schema.Views[schema.StringElement](v.Node, NSB, "Edition")
 }
 
-// Guid returns the first b:Guid child, zero if there is none.
-func (v SourceType) Guid() schema.StringElement {
+// GUID returns the first b:Guid child, zero if there is none.
+func (v SourceType) GUID() schema.StringElement {
 	return schema.StringElement{Node: v.Node.Child(NSB, "Guid")}
 }
 
-// EnsureGuid returns the first b:Guid child, inserting one if there is none.
-func (v SourceType) EnsureGuid() (schema.StringElement, error) {
+// EnsureGUID returns the first b:Guid child, inserting one if there is none.
+func (v SourceType) EnsureGUID() (schema.StringElement, error) {
 	n, err := schema.Ensure(v.Node, &tSourceType, 18)
 	return schema.StringElement{Node: n}, err
 }
 
-// AddGuid inserts a new b:Guid child after those there are.
-func (v SourceType) AddGuid() (schema.StringElement, error) {
+// AddGUID inserts a new b:Guid child after those there are.
+func (v SourceType) AddGUID() (schema.StringElement, error) {
 	n, err := schema.Insert(v.Node, &tSourceType, 18)
 	return schema.StringElement{Node: n}, err
 }
 
-// EachGuid iterates over the b:Guid children.
-func (v SourceType) EachGuid() iter.Seq[schema.StringElement] {
+// EachGUID iterates over the b:Guid children.
+func (v SourceType) EachGUID() iter.Seq[schema.StringElement] {
 	return schema.Views[schema.StringElement](v.Node, NSB, "Guid")
 }
 

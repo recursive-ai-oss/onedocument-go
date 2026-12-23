@@ -94,13 +94,13 @@ func (v Xltc2CommentHyperlink) SetLength(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "length", strconv.FormatUint(x, 10))
 }
 
-// Url returns the url attribute.
-func (v Xltc2CommentHyperlink) Url() (string, bool) {
+// URL returns the url attribute.
+func (v Xltc2CommentHyperlink) URL() (string, bool) {
 	return v.Node.Attr("", "url")
 }
 
-// SetUrl sets the url attribute.
-func (v Xltc2CommentHyperlink) SetUrl(x string) error {
+// SetURL sets the url attribute.
+func (v Xltc2CommentHyperlink) SetURL(x string) error {
 	return schema.SetAttr(v.Node, "", "url", x)
 }
 

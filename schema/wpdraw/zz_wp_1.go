@@ -900,25 +900,25 @@ var tTxbxContent = schema.Type{Name: markup.Name{Space: NS, Local: "CT_TxbxConte
 // (ECMA-376 Part 1, transitional/dml-wordprocessingDrawing.xsd).
 type TxbxContent struct{ Node markup.Node }
 
-// CustomXml returns the first w:customXml child, zero if there is none.
-func (v TxbxContent) CustomXml() markup.Node {
+// CustomXML returns the first w:customXml child, zero if there is none.
+func (v TxbxContent) CustomXML() markup.Node {
 	return v.Node.Child(nsW, "customXml")
 }
 
-// EnsureCustomXml returns the first w:customXml child, inserting one if there is none.
-func (v TxbxContent) EnsureCustomXml() (markup.Node, error) {
+// EnsureCustomXML returns the first w:customXml child, inserting one if there is none.
+func (v TxbxContent) EnsureCustomXML() (markup.Node, error) {
 	n, err := schema.Ensure(v.Node, &tTxbxContent, 0)
 	return n, err
 }
 
-// AddCustomXml inserts a new w:customXml child after those there are.
-func (v TxbxContent) AddCustomXml() (markup.Node, error) {
+// AddCustomXML inserts a new w:customXml child after those there are.
+func (v TxbxContent) AddCustomXML() (markup.Node, error) {
 	n, err := schema.Insert(v.Node, &tTxbxContent, 0)
 	return n, err
 }
 
-// EachCustomXml iterates over the w:customXml children.
-func (v TxbxContent) EachCustomXml() iter.Seq[markup.Node] {
+// EachCustomXML iterates over the w:customXml children.
+func (v TxbxContent) EachCustomXML() iter.Seq[markup.Node] {
 	return schema.Each(v.Node, nsW, "customXml")
 }
 
@@ -1230,179 +1230,179 @@ func (v TxbxContent) EachCommentRangeEnd() iter.Seq[markup.Node] {
 	return schema.Each(v.Node, nsW, "commentRangeEnd")
 }
 
-// CustomXmlInsRangeStart returns the first w:customXmlInsRangeStart child, zero if there is none.
-func (v TxbxContent) CustomXmlInsRangeStart() markup.Node {
+// CustomXMLInsRangeStart returns the first w:customXmlInsRangeStart child, zero if there is none.
+func (v TxbxContent) CustomXMLInsRangeStart() markup.Node {
 	return v.Node.Child(nsW, "customXmlInsRangeStart")
 }
 
-// EnsureCustomXmlInsRangeStart returns the first w:customXmlInsRangeStart child, inserting one if there is none.
-func (v TxbxContent) EnsureCustomXmlInsRangeStart() (markup.Node, error) {
+// EnsureCustomXMLInsRangeStart returns the first w:customXmlInsRangeStart child, inserting one if there is none.
+func (v TxbxContent) EnsureCustomXMLInsRangeStart() (markup.Node, error) {
 	n, err := schema.Ensure(v.Node, &tTxbxContent, 15)
 	return n, err
 }
 
-// AddCustomXmlInsRangeStart inserts a new w:customXmlInsRangeStart child after those there are.
-func (v TxbxContent) AddCustomXmlInsRangeStart() (markup.Node, error) {
+// AddCustomXMLInsRangeStart inserts a new w:customXmlInsRangeStart child after those there are.
+func (v TxbxContent) AddCustomXMLInsRangeStart() (markup.Node, error) {
 	n, err := schema.Insert(v.Node, &tTxbxContent, 15)
 	return n, err
 }
 
-// EachCustomXmlInsRangeStart iterates over the w:customXmlInsRangeStart children.
-func (v TxbxContent) EachCustomXmlInsRangeStart() iter.Seq[markup.Node] {
+// EachCustomXMLInsRangeStart iterates over the w:customXmlInsRangeStart children.
+func (v TxbxContent) EachCustomXMLInsRangeStart() iter.Seq[markup.Node] {
 	return schema.Each(v.Node, nsW, "customXmlInsRangeStart")
 }
 
-// CustomXmlInsRangeEnd returns the first w:customXmlInsRangeEnd child, zero if there is none.
-func (v TxbxContent) CustomXmlInsRangeEnd() markup.Node {
+// CustomXMLInsRangeEnd returns the first w:customXmlInsRangeEnd child, zero if there is none.
+func (v TxbxContent) CustomXMLInsRangeEnd() markup.Node {
 	return v.Node.Child(nsW, "customXmlInsRangeEnd")
 }
 
-// EnsureCustomXmlInsRangeEnd returns the first w:customXmlInsRangeEnd child, inserting one if there is none.
-func (v TxbxContent) EnsureCustomXmlInsRangeEnd() (markup.Node, error) {
+// EnsureCustomXMLInsRangeEnd returns the first w:customXmlInsRangeEnd child, inserting one if there is none.
+func (v TxbxContent) EnsureCustomXMLInsRangeEnd() (markup.Node, error) {
 	n, err := schema.Ensure(v.Node, &tTxbxContent, 16)
 	return n, err
 }
 
-// AddCustomXmlInsRangeEnd inserts a new w:customXmlInsRangeEnd child after those there are.
-func (v TxbxContent) AddCustomXmlInsRangeEnd() (markup.Node, error) {
+// AddCustomXMLInsRangeEnd inserts a new w:customXmlInsRangeEnd child after those there are.
+func (v TxbxContent) AddCustomXMLInsRangeEnd() (markup.Node, error) {
 	n, err := schema.Insert(v.Node, &tTxbxContent, 16)
 	return n, err
 }
 
-// EachCustomXmlInsRangeEnd iterates over the w:customXmlInsRangeEnd children.
-func (v TxbxContent) EachCustomXmlInsRangeEnd() iter.Seq[markup.Node] {
+// EachCustomXMLInsRangeEnd iterates over the w:customXmlInsRangeEnd children.
+func (v TxbxContent) EachCustomXMLInsRangeEnd() iter.Seq[markup.Node] {
 	return schema.Each(v.Node, nsW, "customXmlInsRangeEnd")
 }
 
-// CustomXmlDelRangeStart returns the first w:customXmlDelRangeStart child, zero if there is none.
-func (v TxbxContent) CustomXmlDelRangeStart() markup.Node {
+// CustomXMLDelRangeStart returns the first w:customXmlDelRangeStart child, zero if there is none.
+func (v TxbxContent) CustomXMLDelRangeStart() markup.Node {
 	return v.Node.Child(nsW, "customXmlDelRangeStart")
 }
 
-// EnsureCustomXmlDelRangeStart returns the first w:customXmlDelRangeStart child, inserting one if there is none.
-func (v TxbxContent) EnsureCustomXmlDelRangeStart() (markup.Node, error) {
+// EnsureCustomXMLDelRangeStart returns the first w:customXmlDelRangeStart child, inserting one if there is none.
+func (v TxbxContent) EnsureCustomXMLDelRangeStart() (markup.Node, error) {
 	n, err := schema.Ensure(v.Node, &tTxbxContent, 17)
 	return n, err
 }
 
-// AddCustomXmlDelRangeStart inserts a new w:customXmlDelRangeStart child after those there are.
-func (v TxbxContent) AddCustomXmlDelRangeStart() (markup.Node, error) {
+// AddCustomXMLDelRangeStart inserts a new w:customXmlDelRangeStart child after those there are.
+func (v TxbxContent) AddCustomXMLDelRangeStart() (markup.Node, error) {
 	n, err := schema.Insert(v.Node, &tTxbxContent, 17)
 	return n, err
 }
 
-// EachCustomXmlDelRangeStart iterates over the w:customXmlDelRangeStart children.
-func (v TxbxContent) EachCustomXmlDelRangeStart() iter.Seq[markup.Node] {
+// EachCustomXMLDelRangeStart iterates over the w:customXmlDelRangeStart children.
+func (v TxbxContent) EachCustomXMLDelRangeStart() iter.Seq[markup.Node] {
 	return schema.Each(v.Node, nsW, "customXmlDelRangeStart")
 }
 
-// CustomXmlDelRangeEnd returns the first w:customXmlDelRangeEnd child, zero if there is none.
-func (v TxbxContent) CustomXmlDelRangeEnd() markup.Node {
+// CustomXMLDelRangeEnd returns the first w:customXmlDelRangeEnd child, zero if there is none.
+func (v TxbxContent) CustomXMLDelRangeEnd() markup.Node {
 	return v.Node.Child(nsW, "customXmlDelRangeEnd")
 }
 
-// EnsureCustomXmlDelRangeEnd returns the first w:customXmlDelRangeEnd child, inserting one if there is none.
-func (v TxbxContent) EnsureCustomXmlDelRangeEnd() (markup.Node, error) {
+// EnsureCustomXMLDelRangeEnd returns the first w:customXmlDelRangeEnd child, inserting one if there is none.
+func (v TxbxContent) EnsureCustomXMLDelRangeEnd() (markup.Node, error) {
 	n, err := schema.Ensure(v.Node, &tTxbxContent, 18)
 	return n, err
 }
 
-// AddCustomXmlDelRangeEnd inserts a new w:customXmlDelRangeEnd child after those there are.
-func (v TxbxContent) AddCustomXmlDelRangeEnd() (markup.Node, error) {
+// AddCustomXMLDelRangeEnd inserts a new w:customXmlDelRangeEnd child after those there are.
+func (v TxbxContent) AddCustomXMLDelRangeEnd() (markup.Node, error) {
 	n, err := schema.Insert(v.Node, &tTxbxContent, 18)
 	return n, err
 }
 
-// EachCustomXmlDelRangeEnd iterates over the w:customXmlDelRangeEnd children.
-func (v TxbxContent) EachCustomXmlDelRangeEnd() iter.Seq[markup.Node] {
+// EachCustomXMLDelRangeEnd iterates over the w:customXmlDelRangeEnd children.
+func (v TxbxContent) EachCustomXMLDelRangeEnd() iter.Seq[markup.Node] {
 	return schema.Each(v.Node, nsW, "customXmlDelRangeEnd")
 }
 
-// CustomXmlMoveFromRangeStart returns the first w:customXmlMoveFromRangeStart child, zero if there is none.
-func (v TxbxContent) CustomXmlMoveFromRangeStart() markup.Node {
+// CustomXMLMoveFromRangeStart returns the first w:customXmlMoveFromRangeStart child, zero if there is none.
+func (v TxbxContent) CustomXMLMoveFromRangeStart() markup.Node {
 	return v.Node.Child(nsW, "customXmlMoveFromRangeStart")
 }
 
-// EnsureCustomXmlMoveFromRangeStart returns the first w:customXmlMoveFromRangeStart child, inserting one if there is none.
-func (v TxbxContent) EnsureCustomXmlMoveFromRangeStart() (markup.Node, error) {
+// EnsureCustomXMLMoveFromRangeStart returns the first w:customXmlMoveFromRangeStart child, inserting one if there is none.
+func (v TxbxContent) EnsureCustomXMLMoveFromRangeStart() (markup.Node, error) {
 	n, err := schema.Ensure(v.Node, &tTxbxContent, 19)
 	return n, err
 }
 
-// AddCustomXmlMoveFromRangeStart inserts a new w:customXmlMoveFromRangeStart child after those there are.
-func (v TxbxContent) AddCustomXmlMoveFromRangeStart() (markup.Node, error) {
+// AddCustomXMLMoveFromRangeStart inserts a new w:customXmlMoveFromRangeStart child after those there are.
+func (v TxbxContent) AddCustomXMLMoveFromRangeStart() (markup.Node, error) {
 	n, err := schema.Insert(v.Node, &tTxbxContent, 19)
 	return n, err
 }
 
-// EachCustomXmlMoveFromRangeStart iterates over the w:customXmlMoveFromRangeStart children.
-func (v TxbxContent) EachCustomXmlMoveFromRangeStart() iter.Seq[markup.Node] {
+// EachCustomXMLMoveFromRangeStart iterates over the w:customXmlMoveFromRangeStart children.
+func (v TxbxContent) EachCustomXMLMoveFromRangeStart() iter.Seq[markup.Node] {
 	return schema.Each(v.Node, nsW, "customXmlMoveFromRangeStart")
 }
 
-// CustomXmlMoveFromRangeEnd returns the first w:customXmlMoveFromRangeEnd child, zero if there is none.
-func (v TxbxContent) CustomXmlMoveFromRangeEnd() markup.Node {
+// CustomXMLMoveFromRangeEnd returns the first w:customXmlMoveFromRangeEnd child, zero if there is none.
+func (v TxbxContent) CustomXMLMoveFromRangeEnd() markup.Node {
 	return v.Node.Child(nsW, "customXmlMoveFromRangeEnd")
 }
 
-// EnsureCustomXmlMoveFromRangeEnd returns the first w:customXmlMoveFromRangeEnd child, inserting one if there is none.
-func (v TxbxContent) EnsureCustomXmlMoveFromRangeEnd() (markup.Node, error) {
+// EnsureCustomXMLMoveFromRangeEnd returns the first w:customXmlMoveFromRangeEnd child, inserting one if there is none.
+func (v TxbxContent) EnsureCustomXMLMoveFromRangeEnd() (markup.Node, error) {
 	n, err := schema.Ensure(v.Node, &tTxbxContent, 20)
 	return n, err
 }
 
-// AddCustomXmlMoveFromRangeEnd inserts a new w:customXmlMoveFromRangeEnd child after those there are.
-func (v TxbxContent) AddCustomXmlMoveFromRangeEnd() (markup.Node, error) {
+// AddCustomXMLMoveFromRangeEnd inserts a new w:customXmlMoveFromRangeEnd child after those there are.
+func (v TxbxContent) AddCustomXMLMoveFromRangeEnd() (markup.Node, error) {
 	n, err := schema.Insert(v.Node, &tTxbxContent, 20)
 	return n, err
 }
 
-// EachCustomXmlMoveFromRangeEnd iterates over the w:customXmlMoveFromRangeEnd children.
-func (v TxbxContent) EachCustomXmlMoveFromRangeEnd() iter.Seq[markup.Node] {
+// EachCustomXMLMoveFromRangeEnd iterates over the w:customXmlMoveFromRangeEnd children.
+func (v TxbxContent) EachCustomXMLMoveFromRangeEnd() iter.Seq[markup.Node] {
 	return schema.Each(v.Node, nsW, "customXmlMoveFromRangeEnd")
 }
 
-// CustomXmlMoveToRangeStart returns the first w:customXmlMoveToRangeStart child, zero if there is none.
-func (v TxbxContent) CustomXmlMoveToRangeStart() markup.Node {
+// CustomXMLMoveToRangeStart returns the first w:customXmlMoveToRangeStart child, zero if there is none.
+func (v TxbxContent) CustomXMLMoveToRangeStart() markup.Node {
 	return v.Node.Child(nsW, "customXmlMoveToRangeStart")
 }
 
-// EnsureCustomXmlMoveToRangeStart returns the first w:customXmlMoveToRangeStart child, inserting one if there is none.
-func (v TxbxContent) EnsureCustomXmlMoveToRangeStart() (markup.Node, error) {
+// EnsureCustomXMLMoveToRangeStart returns the first w:customXmlMoveToRangeStart child, inserting one if there is none.
+func (v TxbxContent) EnsureCustomXMLMoveToRangeStart() (markup.Node, error) {
 	n, err := schema.Ensure(v.Node, &tTxbxContent, 21)
 	return n, err
 }
 
-// AddCustomXmlMoveToRangeStart inserts a new w:customXmlMoveToRangeStart child after those there are.
-func (v TxbxContent) AddCustomXmlMoveToRangeStart() (markup.Node, error) {
+// AddCustomXMLMoveToRangeStart inserts a new w:customXmlMoveToRangeStart child after those there are.
+func (v TxbxContent) AddCustomXMLMoveToRangeStart() (markup.Node, error) {
 	n, err := schema.Insert(v.Node, &tTxbxContent, 21)
 	return n, err
 }
 
-// EachCustomXmlMoveToRangeStart iterates over the w:customXmlMoveToRangeStart children.
-func (v TxbxContent) EachCustomXmlMoveToRangeStart() iter.Seq[markup.Node] {
+// EachCustomXMLMoveToRangeStart iterates over the w:customXmlMoveToRangeStart children.
+func (v TxbxContent) EachCustomXMLMoveToRangeStart() iter.Seq[markup.Node] {
 	return schema.Each(v.Node, nsW, "customXmlMoveToRangeStart")
 }
 
-// CustomXmlMoveToRangeEnd returns the first w:customXmlMoveToRangeEnd child, zero if there is none.
-func (v TxbxContent) CustomXmlMoveToRangeEnd() markup.Node {
+// CustomXMLMoveToRangeEnd returns the first w:customXmlMoveToRangeEnd child, zero if there is none.
+func (v TxbxContent) CustomXMLMoveToRangeEnd() markup.Node {
 	return v.Node.Child(nsW, "customXmlMoveToRangeEnd")
 }
 
-// EnsureCustomXmlMoveToRangeEnd returns the first w:customXmlMoveToRangeEnd child, inserting one if there is none.
-func (v TxbxContent) EnsureCustomXmlMoveToRangeEnd() (markup.Node, error) {
+// EnsureCustomXMLMoveToRangeEnd returns the first w:customXmlMoveToRangeEnd child, inserting one if there is none.
+func (v TxbxContent) EnsureCustomXMLMoveToRangeEnd() (markup.Node, error) {
 	n, err := schema.Ensure(v.Node, &tTxbxContent, 22)
 	return n, err
 }
 
-// AddCustomXmlMoveToRangeEnd inserts a new w:customXmlMoveToRangeEnd child after those there are.
-func (v TxbxContent) AddCustomXmlMoveToRangeEnd() (markup.Node, error) {
+// AddCustomXMLMoveToRangeEnd inserts a new w:customXmlMoveToRangeEnd child after those there are.
+func (v TxbxContent) AddCustomXMLMoveToRangeEnd() (markup.Node, error) {
 	n, err := schema.Insert(v.Node, &tTxbxContent, 22)
 	return n, err
 }
 
-// EachCustomXmlMoveToRangeEnd iterates over the w:customXmlMoveToRangeEnd children.
-func (v TxbxContent) EachCustomXmlMoveToRangeEnd() iter.Seq[markup.Node] {
+// EachCustomXMLMoveToRangeEnd iterates over the w:customXmlMoveToRangeEnd children.
+func (v TxbxContent) EachCustomXMLMoveToRangeEnd() iter.Seq[markup.Node] {
 	return schema.Each(v.Node, nsW, "customXmlMoveToRangeEnd")
 }
 

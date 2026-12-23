@@ -1069,7 +1069,7 @@ const (
 	TextVerticalTypeWordArtVert    TextVerticalType = "wordArtVert"
 	TextVerticalTypeEaVert         TextVerticalType = "eaVert"
 	TextVerticalTypeMongolianVert  TextVerticalType = "mongolianVert"
-	TextVerticalTypeWordArtVertRtl TextVerticalType = "wordArtVertRtl"
+	TextVerticalTypeWordArtVertRTL TextVerticalType = "wordArtVertRtl"
 )
 
 // TextWrappingType is the enumeration a:ST_TextWrappingType.

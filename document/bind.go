@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
+	"recursiveai.org/go/onedocument/databind"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/docprops"
-	"recursiveai.org/go/onedocument/internal/binddata"
 	"recursiveai.org/go/onedocument/internal/imagehead"
 	"recursiveai.org/go/onedocument/internal/xpath"
 	"recursiveai.org/go/onedocument/markup"
@@ -709,4 +709,4 @@ func (d *Document) RefreshControls() error {
 
 // XML reads data for [Document.BindControls] from an XML document, which has no
 // document type definition.
-func XML(data []byte) (any, error) { return binddata.XML(data) }
+func XML(data []byte) (any, error) { return databind.XML(data) }

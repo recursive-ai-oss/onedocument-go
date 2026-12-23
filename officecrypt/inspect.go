@@ -76,7 +76,7 @@ func inspectCompound(f *cfbio.Reader, c *config) (Info, error) {
 		case flags&0x0100 == 0: // fEncrypted
 			return Info{}, nil
 		case flags&0x8000 != 0: // fObfuscated
-			return (&XORCipher{}).Info(), nil
+			return (&xorCipher{}).Info(), nil
 		}
 		table := "0Table"
 		if flags&0x0200 != 0 { // fWhichTblStm
@@ -134,7 +134,7 @@ func inspectWorkbook(b []byte) (Info, error) {
 		data := b[4 : 4+size]
 		switch {
 		case size == 4 || size >= 6 && le.Uint16(data) == 0:
-			return (&XORCipher{}).Info(), nil
+			return (&xorCipher{}).Info(), nil
 		case size > 2 && le.Uint16(data) == 1:
 			h, err := parseBinaryHeader(data[2:])
 			if err != nil {

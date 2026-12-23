@@ -91,22 +91,22 @@ var tWp14Attributes = schema.Type{Name: markup.Name{Space: NSWp14, Local: "Attri
 // (a Microsoft extension, microsoft/MS-ODRAWXML/11-word-2010-wordprocessingdrawing.xsd).
 type Wp14Attributes struct{ Node markup.Node }
 
-// AnchorId returns the wp14:anchorId attribute. Text outside the schema's type reads as absent.
-func (v Wp14Attributes) AnchorId() (string, bool) {
-	return schema.Restrict(rWp14EditId, v.Node, NSWp14, "anchorId", markup.Node.Attr)
+// AnchorID returns the wp14:anchorId attribute. Text outside the schema's type reads as absent.
+func (v Wp14Attributes) AnchorID() (string, bool) {
+	return schema.Restrict(rWp14EditID, v.Node, NSWp14, "anchorId", markup.Node.Attr)
 }
 
-// SetAnchorId sets the wp14:anchorId attribute.
-func (v Wp14Attributes) SetAnchorId(x string) error {
-	return rWp14EditId.Set(v.Node, NSWp14, "anchorId", x)
+// SetAnchorID sets the wp14:anchorId attribute.
+func (v Wp14Attributes) SetAnchorID(x string) error {
+	return rWp14EditID.Set(v.Node, NSWp14, "anchorId", x)
 }
 
-// EditId returns the wp14:editId attribute. Text outside the schema's type reads as absent.
-func (v Wp14Attributes) EditId() (string, bool) {
-	return schema.Restrict(rWp14EditId, v.Node, NSWp14, "editId", markup.Node.Attr)
+// EditID returns the wp14:editId attribute. Text outside the schema's type reads as absent.
+func (v Wp14Attributes) EditID() (string, bool) {
+	return schema.Restrict(rWp14EditID, v.Node, NSWp14, "editId", markup.Node.Attr)
 }
 
-// SetEditId sets the wp14:editId attribute.
-func (v Wp14Attributes) SetEditId(x string) error {
-	return rWp14EditId.Set(v.Node, NSWp14, "editId", x)
+// SetEditID sets the wp14:editId attribute.
+func (v Wp14Attributes) SetEditID(x string) error {
+	return rWp14EditID.Set(v.Node, NSWp14, "editId", x)
 }

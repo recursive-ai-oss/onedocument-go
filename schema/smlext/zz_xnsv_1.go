@@ -144,13 +144,13 @@ var tXnsvNsvFilter = schema.Type{Name: markup.Name{Space: NSXnsv, Local: "CT_Nsv
 // (a Microsoft extension, microsoft/MS-XLSX/26-spreadsheetml-2019-namedsheetviews.xsd).
 type XnsvNsvFilter struct{ Node markup.Node }
 
-// FilterId returns the filterId attribute.
-func (v XnsvNsvFilter) FilterId() (string, bool) {
+// FilterID returns the filterId attribute.
+func (v XnsvNsvFilter) FilterID() (string, bool) {
 	return v.Node.Attr("", "filterId")
 }
 
-// SetFilterId sets the filterId attribute.
-func (v XnsvNsvFilter) SetFilterId(x string) error {
+// SetFilterID sets the filterId attribute.
+func (v XnsvNsvFilter) SetFilterID(x string) error {
 	return schema.SetAttr(v.Node, "", "filterId", x)
 }
 
@@ -164,13 +164,13 @@ func (v XnsvNsvFilter) SetRef(x string) error {
 	return schema.SetAttr(v.Node, "", "ref", x)
 }
 
-// TableId returns the tableId attribute. Text outside the schema's type reads as absent.
-func (v XnsvNsvFilter) TableId() (uint64, bool) {
+// TableID returns the tableId attribute. Text outside the schema's type reads as absent.
+func (v XnsvNsvFilter) TableID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "tableId", schema.Uint)
 }
 
-// SetTableId sets the tableId attribute.
-func (v XnsvNsvFilter) SetTableId(x uint64) error {
+// SetTableID sets the tableId attribute.
+func (v XnsvNsvFilter) SetTableID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "tableId", strconv.FormatUint(x, 10))
 }
 
@@ -234,13 +234,13 @@ var tXnsvColumnFilter = schema.Type{Name: markup.Name{Space: NSXnsv, Local: "CT_
 // (a Microsoft extension, microsoft/MS-XLSX/26-spreadsheetml-2019-namedsheetviews.xsd).
 type XnsvColumnFilter struct{ Node markup.Node }
 
-// ColId returns the colId attribute. Text outside the schema's type reads as absent.
-func (v XnsvColumnFilter) ColId() (uint64, bool) {
+// ColID returns the colId attribute. Text outside the schema's type reads as absent.
+func (v XnsvColumnFilter) ColID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "colId", schema.Uint)
 }
 
-// SetColId sets the colId attribute.
-func (v XnsvColumnFilter) SetColId(x uint64) error {
+// SetColID sets the colId attribute.
+func (v XnsvColumnFilter) SetColID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "colId", strconv.FormatUint(x, 10))
 }
 
@@ -388,13 +388,13 @@ var tXnsvSortRule = schema.Type{Name: markup.Name{Space: NSXnsv, Local: "CT_Sort
 // (a Microsoft extension, microsoft/MS-XLSX/26-spreadsheetml-2019-namedsheetviews.xsd).
 type XnsvSortRule struct{ Node markup.Node }
 
-// ColId returns the colId attribute. Text outside the schema's type reads as absent.
-func (v XnsvSortRule) ColId() (uint64, bool) {
+// ColID returns the colId attribute. Text outside the schema's type reads as absent.
+func (v XnsvSortRule) ColID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "colId", schema.Uint)
 }
 
-// SetColId sets the colId attribute.
-func (v XnsvSortRule) SetColId(x uint64) error {
+// SetColID sets the colId attribute.
+func (v XnsvSortRule) SetColID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "colId", strconv.FormatUint(x, 10))
 }
 

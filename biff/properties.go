@@ -2,8 +2,8 @@ package biff
 
 import (
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/binarycrypt"
 	"recursiveai.org/go/onedocument/internal/limits"
-	"recursiveai.org/go/onedocument/officecrypt"
 	"recursiveai.org/go/onedocument/ole/propset"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
@@ -37,7 +37,7 @@ func (b *book) summaries() map[string][]byte {
 	}
 	// CryptoAPI may encrypt the properties into a stream of their own
 	// ([MS-OFFCRYPTO] 2.3.5.4).
-	if c, ok := b.src.cipher.(*officecrypt.Cipher); ok && c.Info().PropertiesEncrypted {
+	if c, ok := b.src.cipher.(binarycrypt.PropertiesCipher); ok && c.PropertiesEncrypted() {
 		if data := read("encryption"); data != nil {
 			streams, err := c.DecryptSummary(data)
 			if err != nil {

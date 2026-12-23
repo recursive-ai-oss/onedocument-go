@@ -308,14 +308,14 @@ func (v PivotField) SetAllDrilled(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "allDrilled", x)
 }
 
-// NumFmtId returns the numFmtId attribute. Text outside the schema's type reads as absent.
-func (v PivotField) NumFmtId() (uint64, bool) {
-	return schema.Restrict(rXNumFmtId, v.Node, "", "numFmtId", schema.Uint)
+// NumFmtID returns the numFmtId attribute. Text outside the schema's type reads as absent.
+func (v PivotField) NumFmtID() (uint64, bool) {
+	return schema.Restrict(rXNumFmtID, v.Node, "", "numFmtId", schema.Uint)
 }
 
-// SetNumFmtId sets the numFmtId attribute.
-func (v PivotField) SetNumFmtId(x uint64) error {
-	return rXNumFmtId.Set(v.Node, "", "numFmtId", strconv.FormatUint(x, 10))
+// SetNumFmtID sets the numFmtId attribute.
+func (v PivotField) SetNumFmtID(x uint64) error {
+	return rXNumFmtID.Set(v.Node, "", "numFmtId", strconv.FormatUint(x, 10))
 }
 
 // Outline returns the outline attribute, or "true" and false when it is absent. Text outside the schema's type reads as absent.
@@ -1321,14 +1321,14 @@ func (v DataField) SetBaseItem(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "baseItem", strconv.FormatUint(x, 10))
 }
 
-// NumFmtId returns the numFmtId attribute. Text outside the schema's type reads as absent.
-func (v DataField) NumFmtId() (uint64, bool) {
-	return schema.Restrict(rXNumFmtId, v.Node, "", "numFmtId", schema.Uint)
+// NumFmtID returns the numFmtId attribute. Text outside the schema's type reads as absent.
+func (v DataField) NumFmtID() (uint64, bool) {
+	return schema.Restrict(rXNumFmtID, v.Node, "", "numFmtId", schema.Uint)
 }
 
-// SetNumFmtId sets the numFmtId attribute.
-func (v DataField) SetNumFmtId(x uint64) error {
-	return rXNumFmtId.Set(v.Node, "", "numFmtId", strconv.FormatUint(x, 10))
+// SetNumFmtID sets the numFmtId attribute.
+func (v DataField) SetNumFmtID(x uint64) error {
+	return rXNumFmtID.Set(v.Node, "", "numFmtId", strconv.FormatUint(x, 10))
 }
 
 // ExtLst returns the first x:extLst child, zero if there is none.
@@ -1723,14 +1723,14 @@ func (v Format) SetAction(x FormatAction) error {
 	return rXFormatAction.Set(v.Node, "", "action", string(x))
 }
 
-// DxfId returns the dxfId attribute. Text outside the schema's type reads as absent.
-func (v Format) DxfId() (uint64, bool) {
-	return schema.Restrict(rXDxfId, v.Node, "", "dxfId", schema.Uint)
+// DxfID returns the dxfId attribute. Text outside the schema's type reads as absent.
+func (v Format) DxfID() (uint64, bool) {
+	return schema.Restrict(rXDxfID, v.Node, "", "dxfId", schema.Uint)
 }
 
-// SetDxfId sets the dxfId attribute.
-func (v Format) SetDxfId(x uint64) error {
-	return rXDxfId.Set(v.Node, "", "dxfId", strconv.FormatUint(x, 10))
+// SetDxfID sets the dxfId attribute.
+func (v Format) SetDxfID(x uint64) error {
+	return rXDxfID.Set(v.Node, "", "dxfId", strconv.FormatUint(x, 10))
 }
 
 // PivotArea returns the first x:pivotArea child, zero if there is none.
@@ -3914,23 +3914,23 @@ func (v QueryTable) SetIntermediate(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "intermediate", x)
 }
 
-// ConnectionId returns the connectionId attribute. Text outside the schema's type reads as absent.
-func (v QueryTable) ConnectionId() (uint64, bool) {
+// ConnectionID returns the connectionId attribute. Text outside the schema's type reads as absent.
+func (v QueryTable) ConnectionID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "connectionId", schema.Uint)
 }
 
-// SetConnectionId sets the connectionId attribute.
-func (v QueryTable) SetConnectionId(x uint64) error {
+// SetConnectionID sets the connectionId attribute.
+func (v QueryTable) SetConnectionID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "connectionId", strconv.FormatUint(x, 10))
 }
 
-// AutoFormatId returns the autoFormatId attribute. Text outside the schema's type reads as absent.
-func (v QueryTable) AutoFormatId() (uint64, bool) {
+// AutoFormatID returns the autoFormatId attribute. Text outside the schema's type reads as absent.
+func (v QueryTable) AutoFormatID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "autoFormatId", schema.Uint)
 }
 
-// SetAutoFormatId sets the autoFormatId attribute.
-func (v QueryTable) SetAutoFormatId(x uint64) error {
+// SetAutoFormatID sets the autoFormatId attribute.
+func (v QueryTable) SetAutoFormatID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "autoFormatId", strconv.FormatUint(x, 10))
 }
 
@@ -4051,16 +4051,16 @@ func (v QueryTableRefresh) SetPreserveSortFilterLayout(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "preserveSortFilterLayout", x)
 }
 
-// FieldIdWrapped returns the fieldIdWrapped attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
-func (v QueryTableRefresh) FieldIdWrapped() (bool, bool) {
+// FieldIDWrapped returns the fieldIdWrapped attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
+func (v QueryTableRefresh) FieldIDWrapped() (bool, bool) {
 	if _, ok := v.Node.Attr("", "fieldIdWrapped"); !ok {
 		return false, false
 	}
 	return schema.Restrict(rXsdBoolean, v.Node, "", "fieldIdWrapped", schema.Bool)
 }
 
-// SetFieldIdWrapped sets the fieldIdWrapped attribute.
-func (v QueryTableRefresh) SetFieldIdWrapped(x bool) error {
+// SetFieldIDWrapped sets the fieldIdWrapped attribute.
+func (v QueryTableRefresh) SetFieldIDWrapped(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "fieldIdWrapped", x)
 }
 
@@ -4090,16 +4090,16 @@ func (v QueryTableRefresh) SetMinimumVersion(x uint64) error {
 	return rXsdUnsignedByte.Set(v.Node, "", "minimumVersion", strconv.FormatUint(x, 10))
 }
 
-// NextId returns the nextId attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
-func (v QueryTableRefresh) NextId() (uint64, bool) {
+// NextID returns the nextId attribute, or "1" and false when it is absent. Text outside the schema's type reads as absent.
+func (v QueryTableRefresh) NextID() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "nextId"); !ok {
 		return 1, false
 	}
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "nextId", schema.Uint)
 }
 
-// SetNextId sets the nextId attribute.
-func (v QueryTableRefresh) SetNextId(x uint64) error {
+// SetNextID sets the nextId attribute.
+func (v QueryTableRefresh) SetNextID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "nextId", strconv.FormatUint(x, 10))
 }
 
@@ -4377,16 +4377,16 @@ func (v QueryTableField) SetClipped(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "clipped", x)
 }
 
-// TableColumnId returns the tableColumnId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
-func (v QueryTableField) TableColumnId() (uint64, bool) {
+// TableColumnID returns the tableColumnId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
+func (v QueryTableField) TableColumnID() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "tableColumnId"); !ok {
 		return 0, false
 	}
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "tableColumnId", schema.Uint)
 }
 
-// SetTableColumnId sets the tableColumnId attribute.
-func (v QueryTableField) SetTableColumnId(x uint64) error {
+// SetTableColumnID sets the tableColumnId attribute.
+func (v QueryTableField) SetTableColumnID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "tableColumnId", strconv.FormatUint(x, 10))
 }
 
@@ -4992,14 +4992,14 @@ var tPhoneticPr = schema.Type{Name: markup.Name{Space: NS, Local: "CT_PhoneticPr
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type PhoneticPr struct{ Node markup.Node }
 
-// FontId returns the fontId attribute. Text outside the schema's type reads as absent.
-func (v PhoneticPr) FontId() (uint64, bool) {
-	return schema.Restrict(rXFontId, v.Node, "", "fontId", schema.Uint)
+// FontID returns the fontId attribute. Text outside the schema's type reads as absent.
+func (v PhoneticPr) FontID() (uint64, bool) {
+	return schema.Restrict(rXFontID, v.Node, "", "fontId", schema.Uint)
 }
 
-// SetFontId sets the fontId attribute.
-func (v PhoneticPr) SetFontId(x uint64) error {
-	return rXFontId.Set(v.Node, "", "fontId", strconv.FormatUint(x, 10))
+// SetFontID sets the fontId attribute.
+func (v PhoneticPr) SetFontID(x uint64) error {
+	return rXFontID.Set(v.Node, "", "fontId", strconv.FormatUint(x, 10))
 }
 
 // Type returns the type attribute, or "fullwidthKatakana" and false when it is absent. Text outside the schema's type reads as absent.
@@ -5052,23 +5052,23 @@ var tRevisionHeaders = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Revis
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type RevisionHeaders struct{ Node markup.Node }
 
-// Guid returns the guid attribute.
-func (v RevisionHeaders) Guid() (string, bool) {
+// GUID returns the guid attribute.
+func (v RevisionHeaders) GUID() (string, bool) {
 	return v.Node.Attr("", "guid")
 }
 
-// SetGuid sets the guid attribute.
-func (v RevisionHeaders) SetGuid(x string) error {
+// SetGUID sets the guid attribute.
+func (v RevisionHeaders) SetGUID(x string) error {
 	return schema.SetAttr(v.Node, "", "guid", x)
 }
 
-// LastGuid returns the lastGuid attribute.
-func (v RevisionHeaders) LastGuid() (string, bool) {
+// LastGUID returns the lastGuid attribute.
+func (v RevisionHeaders) LastGUID() (string, bool) {
 	return v.Node.Attr("", "lastGuid")
 }
 
-// SetLastGuid sets the lastGuid attribute.
-func (v RevisionHeaders) SetLastGuid(x string) error {
+// SetLastGUID sets the lastGuid attribute.
+func (v RevisionHeaders) SetLastGUID(x string) error {
 	return schema.SetAttr(v.Node, "", "lastGuid", x)
 }
 
@@ -5137,16 +5137,16 @@ func (v RevisionHeaders) SetExclusive(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "exclusive", x)
 }
 
-// RevisionId returns the revisionId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
-func (v RevisionHeaders) RevisionId() (uint64, bool) {
+// RevisionID returns the revisionId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
+func (v RevisionHeaders) RevisionID() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "revisionId"); !ok {
 		return 0, false
 	}
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "revisionId", schema.Uint)
 }
 
-// SetRevisionId sets the revisionId attribute.
-func (v RevisionHeaders) SetRevisionId(x uint64) error {
+// SetRevisionID sets the revisionId attribute.
+func (v RevisionHeaders) SetRevisionID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "revisionId", strconv.FormatUint(x, 10))
 }
 
@@ -5530,13 +5530,13 @@ var tRevisionHeader = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Revisi
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type RevisionHeader struct{ Node markup.Node }
 
-// Guid returns the guid attribute.
-func (v RevisionHeader) Guid() (string, bool) {
+// GUID returns the guid attribute.
+func (v RevisionHeader) GUID() (string, bool) {
 	return v.Node.Attr("", "guid")
 }
 
-// SetGuid sets the guid attribute.
-func (v RevisionHeader) SetGuid(x string) error {
+// SetGUID sets the guid attribute.
+func (v RevisionHeader) SetGUID(x string) error {
 	return schema.SetAttr(v.Node, "", "guid", x)
 }
 
@@ -5550,13 +5550,13 @@ func (v RevisionHeader) SetDateTime(x string) error {
 	return schema.SetAttr(v.Node, "", "dateTime", x)
 }
 
-// MaxSheetId returns the maxSheetId attribute. Text outside the schema's type reads as absent.
-func (v RevisionHeader) MaxSheetId() (uint64, bool) {
+// MaxSheetID returns the maxSheetId attribute. Text outside the schema's type reads as absent.
+func (v RevisionHeader) MaxSheetID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "maxSheetId", schema.Uint)
 }
 
-// SetMaxSheetId sets the maxSheetId attribute.
-func (v RevisionHeader) SetMaxSheetId(x uint64) error {
+// SetMaxSheetID sets the maxSheetId attribute.
+func (v RevisionHeader) SetMaxSheetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "maxSheetId", strconv.FormatUint(x, 10))
 }
 
@@ -5580,35 +5580,35 @@ func (v RevisionHeader) SetRID(x string) error {
 	return schema.SetAttr(v.Node, nsR, "id", x)
 }
 
-// MinRId returns the minRId attribute. Text outside the schema's type reads as absent.
-func (v RevisionHeader) MinRId() (uint64, bool) {
+// MinRID returns the minRId attribute. Text outside the schema's type reads as absent.
+func (v RevisionHeader) MinRID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "minRId", schema.Uint)
 }
 
-// SetMinRId sets the minRId attribute.
-func (v RevisionHeader) SetMinRId(x uint64) error {
+// SetMinRID sets the minRId attribute.
+func (v RevisionHeader) SetMinRID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "minRId", strconv.FormatUint(x, 10))
 }
 
-// MaxRId returns the maxRId attribute. Text outside the schema's type reads as absent.
-func (v RevisionHeader) MaxRId() (uint64, bool) {
+// MaxRID returns the maxRId attribute. Text outside the schema's type reads as absent.
+func (v RevisionHeader) MaxRID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "maxRId", schema.Uint)
 }
 
-// SetMaxRId sets the maxRId attribute.
-func (v RevisionHeader) SetMaxRId(x uint64) error {
+// SetMaxRID sets the maxRId attribute.
+func (v RevisionHeader) SetMaxRID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "maxRId", strconv.FormatUint(x, 10))
 }
 
-// SheetIdMap returns the first x:sheetIdMap child, zero if there is none.
-func (v RevisionHeader) SheetIdMap() SheetIdMap {
-	return SheetIdMap{v.Node.Child(NS, "sheetIdMap")}
+// SheetIDMap returns the first x:sheetIdMap child, zero if there is none.
+func (v RevisionHeader) SheetIDMap() SheetIDMap {
+	return SheetIDMap{v.Node.Child(NS, "sheetIdMap")}
 }
 
-// EnsureSheetIdMap returns the first x:sheetIdMap child, inserting one if there is none.
-func (v RevisionHeader) EnsureSheetIdMap() (SheetIdMap, error) {
+// EnsureSheetIDMap returns the first x:sheetIdMap child, inserting one if there is none.
+func (v RevisionHeader) EnsureSheetIDMap() (SheetIDMap, error) {
 	n, err := schema.Ensure(v.Node, &tRevisionHeader, 0)
-	return SheetIdMap{n}, err
+	return SheetIDMap{n}, err
 }
 
 // ReviewedList returns the first x:reviewedList child, zero if there is none.
@@ -5633,7 +5633,7 @@ func (v RevisionHeader) EnsureExtLst() (ExtensionList, error) {
 	return ExtensionList{n}, err
 }
 
-var tSheetIdMap = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SheetIdMap"}, View: "SheetIdMap",
+var tSheetIDMap = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SheetIdMap"}, View: "SheetIDMap",
 	Attributes: []schema.Attribute{
 		{Local: "count", Type: "xsd:unsignedInt"},
 	},
@@ -5642,59 +5642,59 @@ var tSheetIdMap = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SheetIdMap
 	},
 }
 
-// SheetIdMap is a view of an element of the schema's x:CT_SheetIdMap, the type of x:sheetIdMap
+// SheetIDMap is a view of an element of the schema's x:CT_SheetIdMap, the type of x:sheetIdMap
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type SheetIdMap struct{ Node markup.Node }
+type SheetIDMap struct{ Node markup.Node }
 
 // Count returns the count attribute. Text outside the schema's type reads as absent.
-func (v SheetIdMap) Count() (uint64, bool) {
+func (v SheetIDMap) Count() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "count", schema.Uint)
 }
 
 // SetCount sets the count attribute.
-func (v SheetIdMap) SetCount(x uint64) error {
+func (v SheetIDMap) SetCount(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "count", strconv.FormatUint(x, 10))
 }
 
-// SheetId returns the first x:sheetId child, zero if there is none.
-func (v SheetIdMap) SheetId() SheetId {
-	return SheetId{v.Node.Child(NS, "sheetId")}
+// SheetID returns the first x:sheetId child, zero if there is none.
+func (v SheetIDMap) SheetID() SheetID {
+	return SheetID{v.Node.Child(NS, "sheetId")}
 }
 
-// EnsureSheetId returns the first x:sheetId child, inserting one if there is none.
-func (v SheetIdMap) EnsureSheetId() (SheetId, error) {
-	n, err := schema.Ensure(v.Node, &tSheetIdMap, 0)
-	return SheetId{n}, err
+// EnsureSheetID returns the first x:sheetId child, inserting one if there is none.
+func (v SheetIDMap) EnsureSheetID() (SheetID, error) {
+	n, err := schema.Ensure(v.Node, &tSheetIDMap, 0)
+	return SheetID{n}, err
 }
 
-// AddSheetId inserts a new x:sheetId child after those there are.
-func (v SheetIdMap) AddSheetId() (SheetId, error) {
-	n, err := schema.Insert(v.Node, &tSheetIdMap, 0)
-	return SheetId{n}, err
+// AddSheetID inserts a new x:sheetId child after those there are.
+func (v SheetIDMap) AddSheetID() (SheetID, error) {
+	n, err := schema.Insert(v.Node, &tSheetIDMap, 0)
+	return SheetID{n}, err
 }
 
-// EachSheetId iterates over the x:sheetId children.
-func (v SheetIdMap) EachSheetId() iter.Seq[SheetId] {
-	return schema.Views[SheetId](v.Node, NS, "sheetId")
+// EachSheetID iterates over the x:sheetId children.
+func (v SheetIDMap) EachSheetID() iter.Seq[SheetID] {
+	return schema.Views[SheetID](v.Node, NS, "sheetId")
 }
 
-var tSheetId = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SheetId"}, View: "SheetId",
+var tSheetID = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SheetId"}, View: "SheetID",
 	Attributes: []schema.Attribute{
 		{Local: "val", Type: "xsd:unsignedInt", Required: true},
 	},
 }
 
-// SheetId is a view of an element of the schema's x:CT_SheetId, the type of x:sheetId
+// SheetID is a view of an element of the schema's x:CT_SheetId, the type of x:sheetId
 // (ECMA-376 Part 1, transitional/sml.xsd).
-type SheetId struct{ Node markup.Node }
+type SheetID struct{ Node markup.Node }
 
 // Val returns the val attribute. Text outside the schema's type reads as absent.
-func (v SheetId) Val() (uint64, bool) {
+func (v SheetID) Val() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "val", schema.Uint)
 }
 
 // SetVal sets the val attribute.
-func (v SheetId) SetVal(x uint64) error {
+func (v SheetID) SetVal(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "val", strconv.FormatUint(x, 10))
 }
 
@@ -5753,13 +5753,13 @@ var tReviewed = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Reviewed"}, 
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type Reviewed struct{ Node markup.Node }
 
-// RId returns the rId attribute. Text outside the schema's type reads as absent.
-func (v Reviewed) RId() (uint64, bool) {
+// RID returns the rId attribute. Text outside the schema's type reads as absent.
+func (v Reviewed) RID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "rId", schema.Uint)
 }
 
-// SetRId sets the rId attribute.
-func (v Reviewed) SetRId(x uint64) error {
+// SetRID sets the rId attribute.
+func (v Reviewed) SetRID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "rId", strconv.FormatUint(x, 10))
 }
 
@@ -5898,13 +5898,13 @@ func (v UndoInfo) SetR(x string) error {
 	return schema.SetAttr(v.Node, "", "r", x)
 }
 
-// SId returns the sId attribute. Text outside the schema's type reads as absent.
-func (v UndoInfo) SId() (uint64, bool) {
+// SID returns the sId attribute. Text outside the schema's type reads as absent.
+func (v UndoInfo) SID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sId", schema.Uint)
 }
 
-// SetSId sets the sId attribute.
-func (v UndoInfo) SetSId(x uint64) error {
+// SetSID sets the sId attribute.
+func (v UndoInfo) SetSID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "sId", strconv.FormatUint(x, 10))
 }
 
@@ -5930,13 +5930,13 @@ var tRevisionRowColumn = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Rev
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type RevisionRowColumn struct{ Node markup.Node }
 
-// RId returns the rId attribute. Text outside the schema's type reads as absent.
-func (v RevisionRowColumn) RId() (uint64, bool) {
+// RID returns the rId attribute. Text outside the schema's type reads as absent.
+func (v RevisionRowColumn) RID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "rId", schema.Uint)
 }
 
-// SetRId sets the rId attribute.
-func (v RevisionRowColumn) SetRId(x uint64) error {
+// SetRID sets the rId attribute.
+func (v RevisionRowColumn) SetRID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "rId", strconv.FormatUint(x, 10))
 }
 
@@ -5966,13 +5966,13 @@ func (v RevisionRowColumn) SetRa(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "ra", x)
 }
 
-// SId returns the sId attribute. Text outside the schema's type reads as absent.
-func (v RevisionRowColumn) SId() (uint64, bool) {
+// SID returns the sId attribute. Text outside the schema's type reads as absent.
+func (v RevisionRowColumn) SID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sId", schema.Uint)
 }
 
-// SetSId sets the sId attribute.
-func (v RevisionRowColumn) SetSId(x uint64) error {
+// SetSID sets the sId attribute.
+func (v RevisionRowColumn) SetSID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "sId", strconv.FormatUint(x, 10))
 }
 
@@ -6109,13 +6109,13 @@ var tRevisionMove = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Revision
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type RevisionMove struct{ Node markup.Node }
 
-// RId returns the rId attribute. Text outside the schema's type reads as absent.
-func (v RevisionMove) RId() (uint64, bool) {
+// RID returns the rId attribute. Text outside the schema's type reads as absent.
+func (v RevisionMove) RID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "rId", schema.Uint)
 }
 
-// SetRId sets the rId attribute.
-func (v RevisionMove) SetRId(x uint64) error {
+// SetRID sets the rId attribute.
+func (v RevisionMove) SetRID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "rId", strconv.FormatUint(x, 10))
 }
 
@@ -6145,13 +6145,13 @@ func (v RevisionMove) SetRa(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "ra", x)
 }
 
-// SheetId returns the sheetId attribute. Text outside the schema's type reads as absent.
-func (v RevisionMove) SheetId() (uint64, bool) {
+// SheetID returns the sheetId attribute. Text outside the schema's type reads as absent.
+func (v RevisionMove) SheetID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sheetId", schema.Uint)
 }
 
-// SetSheetId sets the sheetId attribute.
-func (v RevisionMove) SetSheetId(x uint64) error {
+// SetSheetID sets the sheetId attribute.
+func (v RevisionMove) SetSheetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "sheetId", strconv.FormatUint(x, 10))
 }
 
@@ -6175,16 +6175,16 @@ func (v RevisionMove) SetDestination(x string) error {
 	return schema.SetAttr(v.Node, "", "destination", x)
 }
 
-// SourceSheetId returns the sourceSheetId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
-func (v RevisionMove) SourceSheetId() (uint64, bool) {
+// SourceSheetID returns the sourceSheetId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
+func (v RevisionMove) SourceSheetID() (uint64, bool) {
 	if _, ok := v.Node.Attr("", "sourceSheetId"); !ok {
 		return 0, false
 	}
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sourceSheetId", schema.Uint)
 }
 
-// SetSourceSheetId sets the sourceSheetId attribute.
-func (v RevisionMove) SetSourceSheetId(x uint64) error {
+// SetSourceSheetID sets the sourceSheetId attribute.
+func (v RevisionMove) SetSourceSheetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "sourceSheetId", strconv.FormatUint(x, 10))
 }
 
@@ -6265,13 +6265,13 @@ var tRevisionCustomView = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Re
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type RevisionCustomView struct{ Node markup.Node }
 
-// Guid returns the guid attribute.
-func (v RevisionCustomView) Guid() (string, bool) {
+// GUID returns the guid attribute.
+func (v RevisionCustomView) GUID() (string, bool) {
 	return v.Node.Attr("", "guid")
 }
 
-// SetGuid sets the guid attribute.
-func (v RevisionCustomView) SetGuid(x string) error {
+// SetGUID sets the guid attribute.
+func (v RevisionCustomView) SetGUID(x string) error {
 	return schema.SetAttr(v.Node, "", "guid", x)
 }
 
@@ -6303,13 +6303,13 @@ var tRevisionSheetRename = schema.Type{Name: markup.Name{Space: NS, Local: "CT_R
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type RevisionSheetRename struct{ Node markup.Node }
 
-// RId returns the rId attribute. Text outside the schema's type reads as absent.
-func (v RevisionSheetRename) RId() (uint64, bool) {
+// RID returns the rId attribute. Text outside the schema's type reads as absent.
+func (v RevisionSheetRename) RID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "rId", schema.Uint)
 }
 
-// SetRId sets the rId attribute.
-func (v RevisionSheetRename) SetRId(x uint64) error {
+// SetRID sets the rId attribute.
+func (v RevisionSheetRename) SetRID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "rId", strconv.FormatUint(x, 10))
 }
 
@@ -6339,13 +6339,13 @@ func (v RevisionSheetRename) SetRa(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "ra", x)
 }
 
-// SheetId returns the sheetId attribute. Text outside the schema's type reads as absent.
-func (v RevisionSheetRename) SheetId() (uint64, bool) {
+// SheetID returns the sheetId attribute. Text outside the schema's type reads as absent.
+func (v RevisionSheetRename) SheetID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sheetId", schema.Uint)
 }
 
-// SetSheetId sets the sheetId attribute.
-func (v RevisionSheetRename) SetSheetId(x uint64) error {
+// SetSheetID sets the sheetId attribute.
+func (v RevisionSheetRename) SetSheetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "sheetId", strconv.FormatUint(x, 10))
 }
 
@@ -6395,13 +6395,13 @@ var tRevisionInsertSheet = schema.Type{Name: markup.Name{Space: NS, Local: "CT_R
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type RevisionInsertSheet struct{ Node markup.Node }
 
-// RId returns the rId attribute. Text outside the schema's type reads as absent.
-func (v RevisionInsertSheet) RId() (uint64, bool) {
+// RID returns the rId attribute. Text outside the schema's type reads as absent.
+func (v RevisionInsertSheet) RID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "rId", schema.Uint)
 }
 
-// SetRId sets the rId attribute.
-func (v RevisionInsertSheet) SetRId(x uint64) error {
+// SetRID sets the rId attribute.
+func (v RevisionInsertSheet) SetRID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "rId", strconv.FormatUint(x, 10))
 }
 
@@ -6431,13 +6431,13 @@ func (v RevisionInsertSheet) SetRa(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "ra", x)
 }
 
-// SheetId returns the sheetId attribute. Text outside the schema's type reads as absent.
-func (v RevisionInsertSheet) SheetId() (uint64, bool) {
+// SheetID returns the sheetId attribute. Text outside the schema's type reads as absent.
+func (v RevisionInsertSheet) SheetID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sheetId", schema.Uint)
 }
 
-// SetSheetId sets the sheetId attribute.
-func (v RevisionInsertSheet) SetSheetId(x uint64) error {
+// SetSheetID sets the sheetId attribute.
+func (v RevisionInsertSheet) SetSheetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "sheetId", strconv.FormatUint(x, 10))
 }
 
@@ -6491,13 +6491,13 @@ var tRevisionCellChange = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Re
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type RevisionCellChange struct{ Node markup.Node }
 
-// RId returns the rId attribute. Text outside the schema's type reads as absent.
-func (v RevisionCellChange) RId() (uint64, bool) {
+// RID returns the rId attribute. Text outside the schema's type reads as absent.
+func (v RevisionCellChange) RID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "rId", schema.Uint)
 }
 
-// SetRId sets the rId attribute.
-func (v RevisionCellChange) SetRId(x uint64) error {
+// SetRID sets the rId attribute.
+func (v RevisionCellChange) SetRID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "rId", strconv.FormatUint(x, 10))
 }
 
@@ -6527,13 +6527,13 @@ func (v RevisionCellChange) SetRa(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "ra", x)
 }
 
-// SId returns the sId attribute. Text outside the schema's type reads as absent.
-func (v RevisionCellChange) SId() (uint64, bool) {
+// SID returns the sId attribute. Text outside the schema's type reads as absent.
+func (v RevisionCellChange) SID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sId", schema.Uint)
 }
 
-// SetSId sets the sId attribute.
-func (v RevisionCellChange) SetSId(x uint64) error {
+// SetSID sets the sId attribute.
+func (v RevisionCellChange) SetSID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "sId", strconv.FormatUint(x, 10))
 }
 
@@ -6589,14 +6589,14 @@ func (v RevisionCellChange) SetDxf(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "dxf", x)
 }
 
-// NumFmtId returns the numFmtId attribute. Text outside the schema's type reads as absent.
-func (v RevisionCellChange) NumFmtId() (uint64, bool) {
-	return schema.Restrict(rXNumFmtId, v.Node, "", "numFmtId", schema.Uint)
+// NumFmtID returns the numFmtId attribute. Text outside the schema's type reads as absent.
+func (v RevisionCellChange) NumFmtID() (uint64, bool) {
+	return schema.Restrict(rXNumFmtID, v.Node, "", "numFmtId", schema.Uint)
 }
 
-// SetNumFmtId sets the numFmtId attribute.
-func (v RevisionCellChange) SetNumFmtId(x uint64) error {
-	return rXNumFmtId.Set(v.Node, "", "numFmtId", strconv.FormatUint(x, 10))
+// SetNumFmtID sets the numFmtId attribute.
+func (v RevisionCellChange) SetNumFmtID(x uint64) error {
+	return rXNumFmtID.Set(v.Node, "", "numFmtId", strconv.FormatUint(x, 10))
 }
 
 // QuotePrefix returns the quotePrefix attribute, or "false" and false when it is absent. Text outside the schema's type reads as absent.
@@ -6738,13 +6738,13 @@ var tRevisionFormatting = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Re
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type RevisionFormatting struct{ Node markup.Node }
 
-// SheetId returns the sheetId attribute. Text outside the schema's type reads as absent.
-func (v RevisionFormatting) SheetId() (uint64, bool) {
+// SheetID returns the sheetId attribute. Text outside the schema's type reads as absent.
+func (v RevisionFormatting) SheetID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sheetId", schema.Uint)
 }
 
-// SetSheetId sets the sheetId attribute.
-func (v RevisionFormatting) SetSheetId(x uint64) error {
+// SetSheetID sets the sheetId attribute.
+func (v RevisionFormatting) SetSheetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "sheetId", strconv.FormatUint(x, 10))
 }
 
@@ -6844,23 +6844,23 @@ var tRevisionAutoFormatting = schema.Type{Name: markup.Name{Space: NS, Local: "C
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type RevisionAutoFormatting struct{ Node markup.Node }
 
-// SheetId returns the sheetId attribute. Text outside the schema's type reads as absent.
-func (v RevisionAutoFormatting) SheetId() (uint64, bool) {
+// SheetID returns the sheetId attribute. Text outside the schema's type reads as absent.
+func (v RevisionAutoFormatting) SheetID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sheetId", schema.Uint)
 }
 
-// SetSheetId sets the sheetId attribute.
-func (v RevisionAutoFormatting) SetSheetId(x uint64) error {
+// SetSheetID sets the sheetId attribute.
+func (v RevisionAutoFormatting) SetSheetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "sheetId", strconv.FormatUint(x, 10))
 }
 
-// AutoFormatId returns the autoFormatId attribute. Text outside the schema's type reads as absent.
-func (v RevisionAutoFormatting) AutoFormatId() (uint64, bool) {
+// AutoFormatID returns the autoFormatId attribute. Text outside the schema's type reads as absent.
+func (v RevisionAutoFormatting) AutoFormatID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "autoFormatId", schema.Uint)
 }
 
-// SetAutoFormatId sets the autoFormatId attribute.
-func (v RevisionAutoFormatting) SetAutoFormatId(x uint64) error {
+// SetAutoFormatID sets the autoFormatId attribute.
+func (v RevisionAutoFormatting) SetAutoFormatID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "autoFormatId", strconv.FormatUint(x, 10))
 }
 
@@ -6954,13 +6954,13 @@ var tRevisionComment = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Revis
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type RevisionComment struct{ Node markup.Node }
 
-// SheetId returns the sheetId attribute. Text outside the schema's type reads as absent.
-func (v RevisionComment) SheetId() (uint64, bool) {
+// SheetID returns the sheetId attribute. Text outside the schema's type reads as absent.
+func (v RevisionComment) SheetID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sheetId", schema.Uint)
 }
 
-// SetSheetId sets the sheetId attribute.
-func (v RevisionComment) SetSheetId(x uint64) error {
+// SetSheetID sets the sheetId attribute.
+func (v RevisionComment) SetSheetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "sheetId", strconv.FormatUint(x, 10))
 }
 
@@ -6974,13 +6974,13 @@ func (v RevisionComment) SetCell(x string) error {
 	return schema.SetAttr(v.Node, "", "cell", x)
 }
 
-// Guid returns the guid attribute.
-func (v RevisionComment) Guid() (string, bool) {
+// GUID returns the guid attribute.
+func (v RevisionComment) GUID() (string, bool) {
 	return v.Node.Attr("", "guid")
 }
 
-// SetGuid sets the guid attribute.
-func (v RevisionComment) SetGuid(x string) error {
+// SetGUID sets the guid attribute.
+func (v RevisionComment) SetGUID(x string) error {
 	return schema.SetAttr(v.Node, "", "guid", x)
 }
 
@@ -7123,13 +7123,13 @@ var tRevisionDefinedName = schema.Type{Name: markup.Name{Space: NS, Local: "CT_R
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type RevisionDefinedName struct{ Node markup.Node }
 
-// RId returns the rId attribute. Text outside the schema's type reads as absent.
-func (v RevisionDefinedName) RId() (uint64, bool) {
+// RID returns the rId attribute. Text outside the schema's type reads as absent.
+func (v RevisionDefinedName) RID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "rId", schema.Uint)
 }
 
-// SetRId sets the rId attribute.
-func (v RevisionDefinedName) SetRId(x uint64) error {
+// SetRID sets the rId attribute.
+func (v RevisionDefinedName) SetRID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "rId", strconv.FormatUint(x, 10))
 }
 
@@ -7159,13 +7159,13 @@ func (v RevisionDefinedName) SetRa(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "ra", x)
 }
 
-// LocalSheetId returns the localSheetId attribute. Text outside the schema's type reads as absent.
-func (v RevisionDefinedName) LocalSheetId() (uint64, bool) {
+// LocalSheetID returns the localSheetId attribute. Text outside the schema's type reads as absent.
+func (v RevisionDefinedName) LocalSheetID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "localSheetId", schema.Uint)
 }
 
-// SetLocalSheetId sets the localSheetId attribute.
-func (v RevisionDefinedName) SetLocalSheetId(x uint64) error {
+// SetLocalSheetID sets the localSheetId attribute.
+func (v RevisionDefinedName) SetLocalSheetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "localSheetId", strconv.FormatUint(x, 10))
 }
 
@@ -7218,23 +7218,23 @@ func (v RevisionDefinedName) SetOldFunction(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "oldFunction", x)
 }
 
-// FunctionGroupId returns the functionGroupId attribute. Text outside the schema's type reads as absent.
-func (v RevisionDefinedName) FunctionGroupId() (uint64, bool) {
+// FunctionGroupID returns the functionGroupId attribute. Text outside the schema's type reads as absent.
+func (v RevisionDefinedName) FunctionGroupID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedByte, v.Node, "", "functionGroupId", schema.Uint)
 }
 
-// SetFunctionGroupId sets the functionGroupId attribute.
-func (v RevisionDefinedName) SetFunctionGroupId(x uint64) error {
+// SetFunctionGroupID sets the functionGroupId attribute.
+func (v RevisionDefinedName) SetFunctionGroupID(x uint64) error {
 	return rXsdUnsignedByte.Set(v.Node, "", "functionGroupId", strconv.FormatUint(x, 10))
 }
 
-// OldFunctionGroupId returns the oldFunctionGroupId attribute. Text outside the schema's type reads as absent.
-func (v RevisionDefinedName) OldFunctionGroupId() (uint64, bool) {
+// OldFunctionGroupID returns the oldFunctionGroupId attribute. Text outside the schema's type reads as absent.
+func (v RevisionDefinedName) OldFunctionGroupID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedByte, v.Node, "", "oldFunctionGroupId", schema.Uint)
 }
 
-// SetOldFunctionGroupId sets the oldFunctionGroupId attribute.
-func (v RevisionDefinedName) SetOldFunctionGroupId(x uint64) error {
+// SetOldFunctionGroupID sets the oldFunctionGroupId attribute.
+func (v RevisionDefinedName) SetOldFunctionGroupID(x uint64) error {
 	return rXsdUnsignedByte.Set(v.Node, "", "oldFunctionGroupId", strconv.FormatUint(x, 10))
 }
 
@@ -7430,13 +7430,13 @@ var tRevisionConflict = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Revi
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type RevisionConflict struct{ Node markup.Node }
 
-// RId returns the rId attribute. Text outside the schema's type reads as absent.
-func (v RevisionConflict) RId() (uint64, bool) {
+// RID returns the rId attribute. Text outside the schema's type reads as absent.
+func (v RevisionConflict) RID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "rId", schema.Uint)
 }
 
-// SetRId sets the rId attribute.
-func (v RevisionConflict) SetRId(x uint64) error {
+// SetRID sets the rId attribute.
+func (v RevisionConflict) SetRID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "rId", strconv.FormatUint(x, 10))
 }
 
@@ -7466,13 +7466,13 @@ func (v RevisionConflict) SetRa(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "ra", x)
 }
 
-// SheetId returns the sheetId attribute. Text outside the schema's type reads as absent.
-func (v RevisionConflict) SheetId() (uint64, bool) {
+// SheetID returns the sheetId attribute. Text outside the schema's type reads as absent.
+func (v RevisionConflict) SheetID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sheetId", schema.Uint)
 }
 
-// SetSheetId sets the sheetId attribute.
-func (v RevisionConflict) SetSheetId(x uint64) error {
+// SetSheetID sets the sheetId attribute.
+func (v RevisionConflict) SetSheetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "sheetId", strconv.FormatUint(x, 10))
 }
 
@@ -7488,13 +7488,13 @@ var tRevisionQueryTableField = schema.Type{Name: markup.Name{Space: NS, Local: "
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type RevisionQueryTableField struct{ Node markup.Node }
 
-// SheetId returns the sheetId attribute. Text outside the schema's type reads as absent.
-func (v RevisionQueryTableField) SheetId() (uint64, bool) {
+// SheetID returns the sheetId attribute. Text outside the schema's type reads as absent.
+func (v RevisionQueryTableField) SheetID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "sheetId", schema.Uint)
 }
 
-// SetSheetId sets the sheetId attribute.
-func (v RevisionQueryTableField) SetSheetId(x uint64) error {
+// SetSheetID sets the sheetId attribute.
+func (v RevisionQueryTableField) SetSheetID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "sheetId", strconv.FormatUint(x, 10))
 }
 
@@ -7508,13 +7508,13 @@ func (v RevisionQueryTableField) SetRef(x string) error {
 	return schema.SetAttr(v.Node, "", "ref", x)
 }
 
-// FieldId returns the fieldId attribute. Text outside the schema's type reads as absent.
-func (v RevisionQueryTableField) FieldId() (uint64, bool) {
+// FieldID returns the fieldId attribute. Text outside the schema's type reads as absent.
+func (v RevisionQueryTableField) FieldID() (uint64, bool) {
 	return schema.Restrict(rXsdUnsignedInt, v.Node, "", "fieldId", schema.Uint)
 }
 
-// SetFieldId sets the fieldId attribute.
-func (v RevisionQueryTableField) SetFieldId(x uint64) error {
+// SetFieldID sets the fieldId attribute.
+func (v RevisionQueryTableField) SetFieldID(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "fieldId", strconv.FormatUint(x, 10))
 }
 
@@ -7579,13 +7579,13 @@ var tSharedUser = schema.Type{Name: markup.Name{Space: NS, Local: "CT_SharedUser
 // (ECMA-376 Part 1, transitional/sml.xsd).
 type SharedUser struct{ Node markup.Node }
 
-// Guid returns the guid attribute.
-func (v SharedUser) Guid() (string, bool) {
+// GUID returns the guid attribute.
+func (v SharedUser) GUID() (string, bool) {
 	return v.Node.Attr("", "guid")
 }
 
-// SetGuid sets the guid attribute.
-func (v SharedUser) SetGuid(x string) error {
+// SetGUID sets the guid attribute.
+func (v SharedUser) SetGUID(x string) error {
 	return schema.SetAttr(v.Node, "", "guid", x)
 }
 
@@ -7963,15 +7963,15 @@ func (v Macrosheet) EnsurePicture() (SheetBackgroundPicture, error) {
 	return SheetBackgroundPicture{n}, err
 }
 
-// OleObjects returns the first x:oleObjects child, zero if there is none.
-func (v Macrosheet) OleObjects() OleObjects {
-	return OleObjects{v.Node.Child(NS, "oleObjects")}
+// OLEObjects returns the first x:oleObjects child, zero if there is none.
+func (v Macrosheet) OLEObjects() OLEObjects {
+	return OLEObjects{v.Node.Child(NS, "oleObjects")}
 }
 
-// EnsureOleObjects returns the first x:oleObjects child, inserting one if there is none.
-func (v Macrosheet) EnsureOleObjects() (OleObjects, error) {
+// EnsureOLEObjects returns the first x:oleObjects child, inserting one if there is none.
+func (v Macrosheet) EnsureOLEObjects() (OLEObjects, error) {
 	n, err := schema.Ensure(v.Node, &tMacrosheet, 25)
-	return OleObjects{n}, err
+	return OLEObjects{n}, err
 }
 
 // ExtLst returns the first x:extLst child, zero if there is none.
@@ -8153,15 +8153,15 @@ func (v Dialogsheet) EnsureDrawingHF() (DrawingHF, error) {
 	return DrawingHF{n}, err
 }
 
-// OleObjects returns the first x:oleObjects child, zero if there is none.
-func (v Dialogsheet) OleObjects() OleObjects {
-	return OleObjects{v.Node.Child(NS, "oleObjects")}
+// OLEObjects returns the first x:oleObjects child, zero if there is none.
+func (v Dialogsheet) OLEObjects() OLEObjects {
+	return OLEObjects{v.Node.Child(NS, "oleObjects")}
 }
 
-// EnsureOleObjects returns the first x:oleObjects child, inserting one if there is none.
-func (v Dialogsheet) EnsureOleObjects() (OleObjects, error) {
+// EnsureOLEObjects returns the first x:oleObjects child, inserting one if there is none.
+func (v Dialogsheet) EnsureOLEObjects() (OLEObjects, error) {
 	n, err := schema.Ensure(v.Node, &tDialogsheet, 13)
-	return OleObjects{n}, err
+	return OLEObjects{n}, err
 }
 
 // Controls returns the first x:controls child, zero if there is none.

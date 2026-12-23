@@ -95,23 +95,23 @@ func (v XltcPerson) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 
-// UserId returns the userId attribute.
-func (v XltcPerson) UserId() (string, bool) {
+// UserID returns the userId attribute.
+func (v XltcPerson) UserID() (string, bool) {
 	return v.Node.Attr("", "userId")
 }
 
-// SetUserId sets the userId attribute.
-func (v XltcPerson) SetUserId(x string) error {
+// SetUserID sets the userId attribute.
+func (v XltcPerson) SetUserID(x string) error {
 	return schema.SetAttr(v.Node, "", "userId", x)
 }
 
-// ProviderId returns the providerId attribute.
-func (v XltcPerson) ProviderId() (string, bool) {
+// ProviderID returns the providerId attribute.
+func (v XltcPerson) ProviderID() (string, bool) {
 	return v.Node.Attr("", "providerId")
 }
 
-// SetProviderId sets the providerId attribute.
-func (v XltcPerson) SetProviderId(x string) error {
+// SetProviderID sets the providerId attribute.
+func (v XltcPerson) SetProviderID(x string) error {
 	return schema.SetAttr(v.Node, "", "providerId", x)
 }
 
@@ -210,13 +210,13 @@ func (v XltcThreadedComment) SetDT(x string) error {
 	return schema.SetAttr(v.Node, "", "dT", x)
 }
 
-// PersonId returns the personId attribute.
-func (v XltcThreadedComment) PersonId() (string, bool) {
+// PersonID returns the personId attribute.
+func (v XltcThreadedComment) PersonID() (string, bool) {
 	return v.Node.Attr("", "personId")
 }
 
-// SetPersonId sets the personId attribute.
-func (v XltcThreadedComment) SetPersonId(x string) error {
+// SetPersonID sets the personId attribute.
+func (v XltcThreadedComment) SetPersonID(x string) error {
 	return schema.SetAttr(v.Node, "", "personId", x)
 }
 
@@ -230,13 +230,13 @@ func (v XltcThreadedComment) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 
-// ParentId returns the parentId attribute.
-func (v XltcThreadedComment) ParentId() (string, bool) {
+// ParentID returns the parentId attribute.
+func (v XltcThreadedComment) ParentID() (string, bool) {
 	return v.Node.Attr("", "parentId")
 }
 
-// SetParentId sets the parentId attribute.
-func (v XltcThreadedComment) SetParentId(x string) error {
+// SetParentID sets the parentId attribute.
+func (v XltcThreadedComment) SetParentID(x string) error {
 	return schema.SetAttr(v.Node, "", "parentId", x)
 }
 
@@ -328,23 +328,23 @@ var tXltcMention = schema.Type{Name: markup.Name{Space: NSXltc, Local: "CT_Menti
 // (a Microsoft extension, microsoft/MS-XLSX/23-spreadsheetml-2018-threadedcomments.xsd).
 type XltcMention struct{ Node markup.Node }
 
-// MentionpersonId returns the mentionpersonId attribute.
-func (v XltcMention) MentionpersonId() (string, bool) {
+// MentionpersonID returns the mentionpersonId attribute.
+func (v XltcMention) MentionpersonID() (string, bool) {
 	return v.Node.Attr("", "mentionpersonId")
 }
 
-// SetMentionpersonId sets the mentionpersonId attribute.
-func (v XltcMention) SetMentionpersonId(x string) error {
+// SetMentionpersonID sets the mentionpersonId attribute.
+func (v XltcMention) SetMentionpersonID(x string) error {
 	return schema.SetAttr(v.Node, "", "mentionpersonId", x)
 }
 
-// MentionId returns the mentionId attribute.
-func (v XltcMention) MentionId() (string, bool) {
+// MentionID returns the mentionId attribute.
+func (v XltcMention) MentionID() (string, bool) {
 	return v.Node.Attr("", "mentionId")
 }
 
-// SetMentionId sets the mentionId attribute.
-func (v XltcMention) SetMentionId(x string) error {
+// SetMentionID sets the mentionId attribute.
+func (v XltcMention) SetMentionID(x string) error {
 	return schema.SetAttr(v.Node, "", "mentionId", x)
 }
 

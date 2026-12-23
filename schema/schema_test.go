@@ -85,7 +85,7 @@ func TestStrictInput(t *testing.T) {
 	if v, ok := p.PPr().Jc().Val(); !ok || v != wml.JcValueStart {
 		t.Errorf("Jc = %q, %v", v, ok)
 	}
-	must(t, second(p.AddR()), p.SetRsidR("00AB12CD"))
+	must(t, second(p.AddR()), p.SetRSIDR("00AB12CD"))
 	check(t, d, `<w:p `+wStrict+` w:rsidR="00AB12CD"><w:pPr><w:jc w:val="start"/></w:pPr><w:r/></w:p>`)
 
 	// A namespace not yet declared is declared in its Strict form.
@@ -151,7 +151,7 @@ func TestDefaultsAndLists(t *testing.T) {
 // A qualified attribute on an element of the default namespace needs a prefix.
 func TestAttributeNeedsPrefix(t *testing.T) {
 	d := parse(t, `<p xmlns="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>`)
-	must(t, wml.P{Node: d.Root()}.SetRsidR("00000001"))
+	must(t, wml.P{Node: d.Root()}.SetRSIDR("00000001"))
 	check(t, d, `<p xmlns="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" w:rsidR="00000001"/>`)
 }
 
@@ -166,7 +166,7 @@ func TestZeroViews(t *testing.T) {
 	if _, err := p.EnsurePPr(); err == nil {
 		t.Error("EnsurePPr on the zero view succeeded")
 	}
-	if err := p.SetRsidR("1"); err == nil {
+	if err := p.SetRSIDR("1"); err == nil {
 		t.Error("SetRsidR on the zero view succeeded")
 	}
 }

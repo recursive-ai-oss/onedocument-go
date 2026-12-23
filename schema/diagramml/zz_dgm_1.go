@@ -192,70 +192,70 @@ func (v Colors) SetHueDir(x HueDir) error {
 	return rDgmHueDir.Set(v.Node, "", "hueDir", string(x))
 }
 
-// ScrgbClr returns the first a:scrgbClr child, zero if there is none.
-func (v Colors) ScrgbClr() dml.ScRgbColor {
-	return dml.ScRgbColor{Node: v.Node.Child(nsA, "scrgbClr")}
+// ScRGBClr returns the first a:scrgbClr child, zero if there is none.
+func (v Colors) ScRGBClr() dml.ScRGBColor {
+	return dml.ScRGBColor{Node: v.Node.Child(nsA, "scrgbClr")}
 }
 
-// EnsureScrgbClr returns the first a:scrgbClr child, inserting one if there is none.
-func (v Colors) EnsureScrgbClr() (dml.ScRgbColor, error) {
+// EnsureScRGBClr returns the first a:scrgbClr child, inserting one if there is none.
+func (v Colors) EnsureScRGBClr() (dml.ScRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tColors, 0)
-	return dml.ScRgbColor{Node: n}, err
+	return dml.ScRGBColor{Node: n}, err
 }
 
-// AddScrgbClr inserts a new a:scrgbClr child after those there are.
-func (v Colors) AddScrgbClr() (dml.ScRgbColor, error) {
+// AddScRGBClr inserts a new a:scrgbClr child after those there are.
+func (v Colors) AddScRGBClr() (dml.ScRGBColor, error) {
 	n, err := schema.Insert(v.Node, &tColors, 0)
-	return dml.ScRgbColor{Node: n}, err
+	return dml.ScRGBColor{Node: n}, err
 }
 
-// EachScrgbClr iterates over the a:scrgbClr children.
-func (v Colors) EachScrgbClr() iter.Seq[dml.ScRgbColor] {
-	return schema.Views[dml.ScRgbColor](v.Node, nsA, "scrgbClr")
+// EachScRGBClr iterates over the a:scrgbClr children.
+func (v Colors) EachScRGBClr() iter.Seq[dml.ScRGBColor] {
+	return schema.Views[dml.ScRGBColor](v.Node, nsA, "scrgbClr")
 }
 
-// SrgbClr returns the first a:srgbClr child, zero if there is none.
-func (v Colors) SrgbClr() dml.SRgbColor {
-	return dml.SRgbColor{Node: v.Node.Child(nsA, "srgbClr")}
+// SRGBClr returns the first a:srgbClr child, zero if there is none.
+func (v Colors) SRGBClr() dml.SRGBColor {
+	return dml.SRGBColor{Node: v.Node.Child(nsA, "srgbClr")}
 }
 
-// EnsureSrgbClr returns the first a:srgbClr child, inserting one if there is none.
-func (v Colors) EnsureSrgbClr() (dml.SRgbColor, error) {
+// EnsureSRGBClr returns the first a:srgbClr child, inserting one if there is none.
+func (v Colors) EnsureSRGBClr() (dml.SRGBColor, error) {
 	n, err := schema.Ensure(v.Node, &tColors, 1)
-	return dml.SRgbColor{Node: n}, err
+	return dml.SRGBColor{Node: n}, err
 }
 
-// AddSrgbClr inserts a new a:srgbClr child after those there are.
-func (v Colors) AddSrgbClr() (dml.SRgbColor, error) {
+// AddSRGBClr inserts a new a:srgbClr child after those there are.
+func (v Colors) AddSRGBClr() (dml.SRGBColor, error) {
 	n, err := schema.Insert(v.Node, &tColors, 1)
-	return dml.SRgbColor{Node: n}, err
+	return dml.SRGBColor{Node: n}, err
 }
 
-// EachSrgbClr iterates over the a:srgbClr children.
-func (v Colors) EachSrgbClr() iter.Seq[dml.SRgbColor] {
-	return schema.Views[dml.SRgbColor](v.Node, nsA, "srgbClr")
+// EachSRGBClr iterates over the a:srgbClr children.
+func (v Colors) EachSRGBClr() iter.Seq[dml.SRGBColor] {
+	return schema.Views[dml.SRGBColor](v.Node, nsA, "srgbClr")
 }
 
-// HslClr returns the first a:hslClr child, zero if there is none.
-func (v Colors) HslClr() dml.HslColor {
-	return dml.HslColor{Node: v.Node.Child(nsA, "hslClr")}
+// HSLClr returns the first a:hslClr child, zero if there is none.
+func (v Colors) HSLClr() dml.HSLColor {
+	return dml.HSLColor{Node: v.Node.Child(nsA, "hslClr")}
 }
 
-// EnsureHslClr returns the first a:hslClr child, inserting one if there is none.
-func (v Colors) EnsureHslClr() (dml.HslColor, error) {
+// EnsureHSLClr returns the first a:hslClr child, inserting one if there is none.
+func (v Colors) EnsureHSLClr() (dml.HSLColor, error) {
 	n, err := schema.Ensure(v.Node, &tColors, 2)
-	return dml.HslColor{Node: n}, err
+	return dml.HSLColor{Node: n}, err
 }
 
-// AddHslClr inserts a new a:hslClr child after those there are.
-func (v Colors) AddHslClr() (dml.HslColor, error) {
+// AddHSLClr inserts a new a:hslClr child after those there are.
+func (v Colors) AddHSLClr() (dml.HSLColor, error) {
 	n, err := schema.Insert(v.Node, &tColors, 2)
-	return dml.HslColor{Node: n}, err
+	return dml.HSLColor{Node: n}, err
 }
 
-// EachHslClr iterates over the a:hslClr children.
-func (v Colors) EachHslClr() iter.Seq[dml.HslColor] {
-	return schema.Views[dml.HslColor](v.Node, nsA, "hslClr")
+// EachHSLClr iterates over the a:hslClr children.
+func (v Colors) EachHSLClr() iter.Seq[dml.HSLColor] {
+	return schema.Views[dml.HSLColor](v.Node, nsA, "hslClr")
 }
 
 // SysClr returns the first a:sysClr child, zero if there is none.
@@ -448,16 +448,16 @@ var tColorTransform = schema.Type{Name: markup.Name{Space: NS, Local: "CT_ColorT
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type ColorTransform struct{ Node markup.Node }
 
-// UniqueId returns the uniqueId attribute, or "" and false when it is absent.
-func (v ColorTransform) UniqueId() (string, bool) {
+// UniqueID returns the uniqueId attribute, or "" and false when it is absent.
+func (v ColorTransform) UniqueID() (string, bool) {
 	if _, ok := v.Node.Attr("", "uniqueId"); !ok {
 		return "", false
 	}
 	return v.Node.Attr("", "uniqueId")
 }
 
-// SetUniqueId sets the uniqueId attribute.
-func (v ColorTransform) SetUniqueId(x string) error {
+// SetUniqueID sets the uniqueId attribute.
+func (v ColorTransform) SetUniqueID(x string) error {
 	return schema.SetAttr(v.Node, "", "uniqueId", x)
 }
 
@@ -577,13 +577,13 @@ var tColorTransformHeader = schema.Type{Name: markup.Name{Space: NS, Local: "CT_
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type ColorTransformHeader struct{ Node markup.Node }
 
-// UniqueId returns the uniqueId attribute.
-func (v ColorTransformHeader) UniqueId() (string, bool) {
+// UniqueID returns the uniqueId attribute.
+func (v ColorTransformHeader) UniqueID() (string, bool) {
 	return v.Node.Attr("", "uniqueId")
 }
 
-// SetUniqueId sets the uniqueId attribute.
-func (v ColorTransformHeader) SetUniqueId(x string) error {
+// SetUniqueID sets the uniqueId attribute.
+func (v ColorTransformHeader) SetUniqueID(x string) error {
 	return schema.SetAttr(v.Node, "", "uniqueId", x)
 }
 
@@ -597,16 +597,16 @@ func (v ColorTransformHeader) SetMinVer(x string) error {
 	return schema.SetAttr(v.Node, "", "minVer", x)
 }
 
-// ResId returns the resId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
-func (v ColorTransformHeader) ResId() (int64, bool) {
+// ResID returns the resId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
+func (v ColorTransformHeader) ResID() (int64, bool) {
 	if _, ok := v.Node.Attr("", "resId"); !ok {
 		return 0, false
 	}
 	return schema.Restrict(rXsdInt, v.Node, "", "resId", schema.Int)
 }
 
-// SetResId sets the resId attribute.
-func (v ColorTransformHeader) SetResId(x int64) error {
+// SetResID sets the resId attribute.
+func (v ColorTransformHeader) SetResID(x int64) error {
 	return rXsdInt.Set(v.Node, "", "resId", strconv.FormatInt(x, 10))
 }
 
@@ -726,13 +726,13 @@ var tPt = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Pt"}, View: "Pt",
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type Pt struct{ Node markup.Node }
 
-// ModelId returns the modelId attribute.
-func (v Pt) ModelId() (string, bool) {
+// ModelID returns the modelId attribute.
+func (v Pt) ModelID() (string, bool) {
 	return v.Node.Attr("", "modelId")
 }
 
-// SetModelId sets the modelId attribute.
-func (v Pt) SetModelId(x string) error {
+// SetModelID sets the modelId attribute.
+func (v Pt) SetModelID(x string) error {
 	return schema.SetAttr(v.Node, "", "modelId", x)
 }
 
@@ -749,16 +749,16 @@ func (v Pt) SetType(x PtType) error {
 	return rDgmPtType.Set(v.Node, "", "type", string(x))
 }
 
-// CxnId returns the cxnId attribute, or "0" and false when it is absent.
-func (v Pt) CxnId() (string, bool) {
+// CxnID returns the cxnId attribute, or "0" and false when it is absent.
+func (v Pt) CxnID() (string, bool) {
 	if _, ok := v.Node.Attr("", "cxnId"); !ok {
 		return "0", false
 	}
 	return v.Node.Attr("", "cxnId")
 }
 
-// SetCxnId sets the cxnId attribute.
-func (v Pt) SetCxnId(x string) error {
+// SetCxnID sets the cxnId attribute.
+func (v Pt) SetCxnID(x string) error {
 	return schema.SetAttr(v.Node, "", "cxnId", x)
 }
 
@@ -859,13 +859,13 @@ var tCxn = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Cxn"}, View: "Cxn
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type Cxn struct{ Node markup.Node }
 
-// ModelId returns the modelId attribute.
-func (v Cxn) ModelId() (string, bool) {
+// ModelID returns the modelId attribute.
+func (v Cxn) ModelID() (string, bool) {
 	return v.Node.Attr("", "modelId")
 }
 
-// SetModelId sets the modelId attribute.
-func (v Cxn) SetModelId(x string) error {
+// SetModelID sets the modelId attribute.
+func (v Cxn) SetModelID(x string) error {
 	return schema.SetAttr(v.Node, "", "modelId", x)
 }
 
@@ -882,23 +882,23 @@ func (v Cxn) SetType(x CxnType) error {
 	return rDgmCxnType.Set(v.Node, "", "type", string(x))
 }
 
-// SrcId returns the srcId attribute.
-func (v Cxn) SrcId() (string, bool) {
+// SrcID returns the srcId attribute.
+func (v Cxn) SrcID() (string, bool) {
 	return v.Node.Attr("", "srcId")
 }
 
-// SetSrcId sets the srcId attribute.
-func (v Cxn) SetSrcId(x string) error {
+// SetSrcID sets the srcId attribute.
+func (v Cxn) SetSrcID(x string) error {
 	return schema.SetAttr(v.Node, "", "srcId", x)
 }
 
-// DestId returns the destId attribute.
-func (v Cxn) DestId() (string, bool) {
+// DestID returns the destId attribute.
+func (v Cxn) DestID() (string, bool) {
 	return v.Node.Attr("", "destId")
 }
 
-// SetDestId sets the destId attribute.
-func (v Cxn) SetDestId(x string) error {
+// SetDestID sets the destId attribute.
+func (v Cxn) SetDestID(x string) error {
 	return schema.SetAttr(v.Node, "", "destId", x)
 }
 
@@ -922,42 +922,42 @@ func (v Cxn) SetDestOrd(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, "", "destOrd", strconv.FormatUint(x, 10))
 }
 
-// ParTransId returns the parTransId attribute, or "0" and false when it is absent.
-func (v Cxn) ParTransId() (string, bool) {
+// ParTransID returns the parTransId attribute, or "0" and false when it is absent.
+func (v Cxn) ParTransID() (string, bool) {
 	if _, ok := v.Node.Attr("", "parTransId"); !ok {
 		return "0", false
 	}
 	return v.Node.Attr("", "parTransId")
 }
 
-// SetParTransId sets the parTransId attribute.
-func (v Cxn) SetParTransId(x string) error {
+// SetParTransID sets the parTransId attribute.
+func (v Cxn) SetParTransID(x string) error {
 	return schema.SetAttr(v.Node, "", "parTransId", x)
 }
 
-// SibTransId returns the sibTransId attribute, or "0" and false when it is absent.
-func (v Cxn) SibTransId() (string, bool) {
+// SibTransID returns the sibTransId attribute, or "0" and false when it is absent.
+func (v Cxn) SibTransID() (string, bool) {
 	if _, ok := v.Node.Attr("", "sibTransId"); !ok {
 		return "0", false
 	}
 	return v.Node.Attr("", "sibTransId")
 }
 
-// SetSibTransId sets the sibTransId attribute.
-func (v Cxn) SetSibTransId(x string) error {
+// SetSibTransID sets the sibTransId attribute.
+func (v Cxn) SetSibTransID(x string) error {
 	return schema.SetAttr(v.Node, "", "sibTransId", x)
 }
 
-// PresId returns the presId attribute, or "" and false when it is absent.
-func (v Cxn) PresId() (string, bool) {
+// PresID returns the presId attribute, or "" and false when it is absent.
+func (v Cxn) PresID() (string, bool) {
 	if _, ok := v.Node.Attr("", "presId"); !ok {
 		return "", false
 	}
 	return v.Node.Attr("", "presId")
 }
 
-// SetPresId sets the presId attribute.
-func (v Cxn) SetPresId(x string) error {
+// SetPresID sets the presId attribute.
+func (v Cxn) SetPresID(x string) error {
 	return schema.SetAttr(v.Node, "", "presId", x)
 }
 
@@ -1735,13 +1735,13 @@ var tParameter = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Parameter"}
 type Parameter struct{ Node markup.Node }
 
 // Type returns the type attribute. Text outside the schema's type reads as absent.
-func (v Parameter) Type() (ParameterId, bool) {
-	return schema.Restrict(rDgmParameterId, v.Node, "", "type", schema.Enum[ParameterId])
+func (v Parameter) Type() (ParameterID, bool) {
+	return schema.Restrict(rDgmParameterID, v.Node, "", "type", schema.Enum[ParameterID])
 }
 
 // SetType sets the type attribute.
-func (v Parameter) SetType(x ParameterId) error {
-	return rDgmParameterId.Set(v.Node, "", "type", string(x))
+func (v Parameter) SetType(x ParameterID) error {
+	return rDgmParameterID.Set(v.Node, "", "type", string(x))
 }
 
 // Val returns the val attribute.
@@ -3297,16 +3297,16 @@ var tDiagramDefinition = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Dia
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type DiagramDefinition struct{ Node markup.Node }
 
-// UniqueId returns the uniqueId attribute, or "" and false when it is absent.
-func (v DiagramDefinition) UniqueId() (string, bool) {
+// UniqueID returns the uniqueId attribute, or "" and false when it is absent.
+func (v DiagramDefinition) UniqueID() (string, bool) {
 	if _, ok := v.Node.Attr("", "uniqueId"); !ok {
 		return "", false
 	}
 	return v.Node.Attr("", "uniqueId")
 }
 
-// SetUniqueId sets the uniqueId attribute.
-func (v DiagramDefinition) SetUniqueId(x string) error {
+// SetUniqueID sets the uniqueId attribute.
+func (v DiagramDefinition) SetUniqueID(x string) error {
 	return schema.SetAttr(v.Node, "", "uniqueId", x)
 }
 
@@ -3462,13 +3462,13 @@ var tDiagramDefinitionHeader = schema.Type{Name: markup.Name{Space: NS, Local: "
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type DiagramDefinitionHeader struct{ Node markup.Node }
 
-// UniqueId returns the uniqueId attribute.
-func (v DiagramDefinitionHeader) UniqueId() (string, bool) {
+// UniqueID returns the uniqueId attribute.
+func (v DiagramDefinitionHeader) UniqueID() (string, bool) {
 	return v.Node.Attr("", "uniqueId")
 }
 
-// SetUniqueId sets the uniqueId attribute.
-func (v DiagramDefinitionHeader) SetUniqueId(x string) error {
+// SetUniqueID sets the uniqueId attribute.
+func (v DiagramDefinitionHeader) SetUniqueID(x string) error {
 	return schema.SetAttr(v.Node, "", "uniqueId", x)
 }
 
@@ -3495,16 +3495,16 @@ func (v DiagramDefinitionHeader) SetDefStyle(x string) error {
 	return schema.SetAttr(v.Node, "", "defStyle", x)
 }
 
-// ResId returns the resId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
-func (v DiagramDefinitionHeader) ResId() (int64, bool) {
+// ResID returns the resId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
+func (v DiagramDefinitionHeader) ResID() (int64, bool) {
 	if _, ok := v.Node.Attr("", "resId"); !ok {
 		return 0, false
 	}
 	return schema.Restrict(rXsdInt, v.Node, "", "resId", schema.Int)
 }
 
-// SetResId sets the resId attribute.
-func (v DiagramDefinitionHeader) SetResId(x int64) error {
+// SetResID sets the resId attribute.
+func (v DiagramDefinitionHeader) SetResID(x int64) error {
 	return rXsdInt.Set(v.Node, "", "resId", strconv.FormatInt(x, 10))
 }
 
@@ -3606,7 +3606,7 @@ func (v DiagramDefinitionHeaderLst) EachLayoutDefHdr() iter.Seq[DiagramDefinitio
 	return schema.Views[DiagramDefinitionHeader](v.Node, NS, "layoutDefHdr")
 }
 
-var tRelIds = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RelIds"}, View: "RelIds",
+var tRelIDs = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RelIds"}, View: "RelIDs",
 	Attributes: []schema.Attribute{
 		{Space: nsR, Local: "dm", Type: "r:ST_RelationshipId", Required: true, Default: "", HasDefault: true},
 		{Space: nsR, Local: "lo", Type: "r:ST_RelationshipId", Required: true, Default: "", HasDefault: true},
@@ -3615,12 +3615,12 @@ var tRelIds = schema.Type{Name: markup.Name{Space: NS, Local: "CT_RelIds"}, View
 	},
 }
 
-// RelIds is a view of an element of the schema's dgm:CT_RelIds, the type of dgm:relIds
+// RelIDs is a view of an element of the schema's dgm:CT_RelIds, the type of dgm:relIds
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
-type RelIds struct{ Node markup.Node }
+type RelIDs struct{ Node markup.Node }
 
 // RDm returns the r:dm attribute, or "" and false when it is absent.
-func (v RelIds) RDm() (string, bool) {
+func (v RelIDs) RDm() (string, bool) {
 	if _, ok := v.Node.Attr(nsR, "dm"); !ok {
 		return "", false
 	}
@@ -3628,12 +3628,12 @@ func (v RelIds) RDm() (string, bool) {
 }
 
 // SetRDm sets the r:dm attribute.
-func (v RelIds) SetRDm(x string) error {
+func (v RelIDs) SetRDm(x string) error {
 	return schema.SetAttr(v.Node, nsR, "dm", x)
 }
 
 // RLo returns the r:lo attribute, or "" and false when it is absent.
-func (v RelIds) RLo() (string, bool) {
+func (v RelIDs) RLo() (string, bool) {
 	if _, ok := v.Node.Attr(nsR, "lo"); !ok {
 		return "", false
 	}
@@ -3641,12 +3641,12 @@ func (v RelIds) RLo() (string, bool) {
 }
 
 // SetRLo sets the r:lo attribute.
-func (v RelIds) SetRLo(x string) error {
+func (v RelIDs) SetRLo(x string) error {
 	return schema.SetAttr(v.Node, nsR, "lo", x)
 }
 
 // RQs returns the r:qs attribute, or "" and false when it is absent.
-func (v RelIds) RQs() (string, bool) {
+func (v RelIDs) RQs() (string, bool) {
 	if _, ok := v.Node.Attr(nsR, "qs"); !ok {
 		return "", false
 	}
@@ -3654,12 +3654,12 @@ func (v RelIds) RQs() (string, bool) {
 }
 
 // SetRQs sets the r:qs attribute.
-func (v RelIds) SetRQs(x string) error {
+func (v RelIDs) SetRQs(x string) error {
 	return schema.SetAttr(v.Node, nsR, "qs", x)
 }
 
 // RCs returns the r:cs attribute, or "" and false when it is absent.
-func (v RelIds) RCs() (string, bool) {
+func (v RelIDs) RCs() (string, bool) {
 	if _, ok := v.Node.Attr(nsR, "cs"); !ok {
 		return "", false
 	}
@@ -3667,7 +3667,7 @@ func (v RelIds) RCs() (string, bool) {
 }
 
 // SetRCs sets the r:cs attribute.
-func (v RelIds) SetRCs(x string) error {
+func (v RelIDs) SetRCs(x string) error {
 	return schema.SetAttr(v.Node, nsR, "cs", x)
 }
 
@@ -3762,63 +3762,63 @@ func (v ElemPropSet) SetPresStyleCnt(x int64) error {
 	return rXsdInt.Set(v.Node, "", "presStyleCnt", strconv.FormatInt(x, 10))
 }
 
-// LoTypeId returns the loTypeId attribute.
-func (v ElemPropSet) LoTypeId() (string, bool) {
+// LoTypeID returns the loTypeId attribute.
+func (v ElemPropSet) LoTypeID() (string, bool) {
 	return v.Node.Attr("", "loTypeId")
 }
 
-// SetLoTypeId sets the loTypeId attribute.
-func (v ElemPropSet) SetLoTypeId(x string) error {
+// SetLoTypeID sets the loTypeId attribute.
+func (v ElemPropSet) SetLoTypeID(x string) error {
 	return schema.SetAttr(v.Node, "", "loTypeId", x)
 }
 
-// LoCatId returns the loCatId attribute.
-func (v ElemPropSet) LoCatId() (string, bool) {
+// LoCatID returns the loCatId attribute.
+func (v ElemPropSet) LoCatID() (string, bool) {
 	return v.Node.Attr("", "loCatId")
 }
 
-// SetLoCatId sets the loCatId attribute.
-func (v ElemPropSet) SetLoCatId(x string) error {
+// SetLoCatID sets the loCatId attribute.
+func (v ElemPropSet) SetLoCatID(x string) error {
 	return schema.SetAttr(v.Node, "", "loCatId", x)
 }
 
-// QsTypeId returns the qsTypeId attribute.
-func (v ElemPropSet) QsTypeId() (string, bool) {
+// QsTypeID returns the qsTypeId attribute.
+func (v ElemPropSet) QsTypeID() (string, bool) {
 	return v.Node.Attr("", "qsTypeId")
 }
 
-// SetQsTypeId sets the qsTypeId attribute.
-func (v ElemPropSet) SetQsTypeId(x string) error {
+// SetQsTypeID sets the qsTypeId attribute.
+func (v ElemPropSet) SetQsTypeID(x string) error {
 	return schema.SetAttr(v.Node, "", "qsTypeId", x)
 }
 
-// QsCatId returns the qsCatId attribute.
-func (v ElemPropSet) QsCatId() (string, bool) {
+// QsCatID returns the qsCatId attribute.
+func (v ElemPropSet) QsCatID() (string, bool) {
 	return v.Node.Attr("", "qsCatId")
 }
 
-// SetQsCatId sets the qsCatId attribute.
-func (v ElemPropSet) SetQsCatId(x string) error {
+// SetQsCatID sets the qsCatId attribute.
+func (v ElemPropSet) SetQsCatID(x string) error {
 	return schema.SetAttr(v.Node, "", "qsCatId", x)
 }
 
-// CsTypeId returns the csTypeId attribute.
-func (v ElemPropSet) CsTypeId() (string, bool) {
+// CsTypeID returns the csTypeId attribute.
+func (v ElemPropSet) CsTypeID() (string, bool) {
 	return v.Node.Attr("", "csTypeId")
 }
 
-// SetCsTypeId sets the csTypeId attribute.
-func (v ElemPropSet) SetCsTypeId(x string) error {
+// SetCsTypeID sets the csTypeId attribute.
+func (v ElemPropSet) SetCsTypeID(x string) error {
 	return schema.SetAttr(v.Node, "", "csTypeId", x)
 }
 
-// CsCatId returns the csCatId attribute.
-func (v ElemPropSet) CsCatId() (string, bool) {
+// CsCatID returns the csCatId attribute.
+func (v ElemPropSet) CsCatID() (string, bool) {
 	return v.Node.Attr("", "csCatId")
 }
 
-// SetCsCatId sets the csCatId attribute.
-func (v ElemPropSet) SetCsCatId(x string) error {
+// SetCsCatID sets the csCatId attribute.
+func (v ElemPropSet) SetCsCatID(x string) error {
 	return schema.SetAttr(v.Node, "", "csCatId", x)
 }
 
@@ -4603,16 +4603,16 @@ var tStyleDefinition = schema.Type{Name: markup.Name{Space: NS, Local: "CT_Style
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type StyleDefinition struct{ Node markup.Node }
 
-// UniqueId returns the uniqueId attribute, or "" and false when it is absent.
-func (v StyleDefinition) UniqueId() (string, bool) {
+// UniqueID returns the uniqueId attribute, or "" and false when it is absent.
+func (v StyleDefinition) UniqueID() (string, bool) {
 	if _, ok := v.Node.Attr("", "uniqueId"); !ok {
 		return "", false
 	}
 	return v.Node.Attr("", "uniqueId")
 }
 
-// SetUniqueId sets the uniqueId attribute.
-func (v StyleDefinition) SetUniqueId(x string) error {
+// SetUniqueID sets the uniqueId attribute.
+func (v StyleDefinition) SetUniqueID(x string) error {
 	return schema.SetAttr(v.Node, "", "uniqueId", x)
 }
 
@@ -4743,13 +4743,13 @@ var tStyleDefinitionHeader = schema.Type{Name: markup.Name{Space: NS, Local: "CT
 // (ECMA-376 Part 1, transitional/dml-diagram.xsd).
 type StyleDefinitionHeader struct{ Node markup.Node }
 
-// UniqueId returns the uniqueId attribute.
-func (v StyleDefinitionHeader) UniqueId() (string, bool) {
+// UniqueID returns the uniqueId attribute.
+func (v StyleDefinitionHeader) UniqueID() (string, bool) {
 	return v.Node.Attr("", "uniqueId")
 }
 
-// SetUniqueId sets the uniqueId attribute.
-func (v StyleDefinitionHeader) SetUniqueId(x string) error {
+// SetUniqueID sets the uniqueId attribute.
+func (v StyleDefinitionHeader) SetUniqueID(x string) error {
 	return schema.SetAttr(v.Node, "", "uniqueId", x)
 }
 
@@ -4763,16 +4763,16 @@ func (v StyleDefinitionHeader) SetMinVer(x string) error {
 	return schema.SetAttr(v.Node, "", "minVer", x)
 }
 
-// ResId returns the resId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
-func (v StyleDefinitionHeader) ResId() (int64, bool) {
+// ResID returns the resId attribute, or "0" and false when it is absent. Text outside the schema's type reads as absent.
+func (v StyleDefinitionHeader) ResID() (int64, bool) {
 	if _, ok := v.Node.Attr("", "resId"); !ok {
 		return 0, false
 	}
 	return schema.Restrict(rXsdInt, v.Node, "", "resId", schema.Int)
 }
 
-// SetResId sets the resId attribute.
-func (v StyleDefinitionHeader) SetResId(x int64) error {
+// SetResID sets the resId attribute.
+func (v StyleDefinitionHeader) SetResID(x int64) error {
 	return rXsdInt.Set(v.Node, "", "resId", strconv.FormatInt(x, 10))
 }
 
@@ -5122,66 +5122,66 @@ const (
 	ElementTypeSibTrans ElementType = "sibTrans"
 )
 
-// ParameterId is the enumeration dgm:ST_ParameterId.
-type ParameterId string
+// ParameterID is the enumeration dgm:ST_ParameterId.
+type ParameterID string
 
-// The values of [ParameterId].
+// The values of [ParameterID].
 const (
-	ParameterIdHorzAlign        ParameterId = "horzAlign"
-	ParameterIdVertAlign        ParameterId = "vertAlign"
-	ParameterIdChDir            ParameterId = "chDir"
-	ParameterIdChAlign          ParameterId = "chAlign"
-	ParameterIdSecChAlign       ParameterId = "secChAlign"
-	ParameterIdLinDir           ParameterId = "linDir"
-	ParameterIdSecLinDir        ParameterId = "secLinDir"
-	ParameterIdStElem           ParameterId = "stElem"
-	ParameterIdBendPt           ParameterId = "bendPt"
-	ParameterIdConnRout         ParameterId = "connRout"
-	ParameterIdBegSty           ParameterId = "begSty"
-	ParameterIdEndSty           ParameterId = "endSty"
-	ParameterIdDim              ParameterId = "dim"
-	ParameterIdRotPath          ParameterId = "rotPath"
-	ParameterIdCtrShpMap        ParameterId = "ctrShpMap"
-	ParameterIdNodeHorzAlign    ParameterId = "nodeHorzAlign"
-	ParameterIdNodeVertAlign    ParameterId = "nodeVertAlign"
-	ParameterIdFallback         ParameterId = "fallback"
-	ParameterIdTxDir            ParameterId = "txDir"
-	ParameterIdPyraAcctPos      ParameterId = "pyraAcctPos"
-	ParameterIdPyraAcctTxMar    ParameterId = "pyraAcctTxMar"
-	ParameterIdTxBlDir          ParameterId = "txBlDir"
-	ParameterIdTxAnchorHorz     ParameterId = "txAnchorHorz"
-	ParameterIdTxAnchorVert     ParameterId = "txAnchorVert"
-	ParameterIdTxAnchorHorzCh   ParameterId = "txAnchorHorzCh"
-	ParameterIdTxAnchorVertCh   ParameterId = "txAnchorVertCh"
-	ParameterIdParTxLTRAlign    ParameterId = "parTxLTRAlign"
-	ParameterIdParTxRTLAlign    ParameterId = "parTxRTLAlign"
-	ParameterIdShpTxLTRAlignCh  ParameterId = "shpTxLTRAlignCh"
-	ParameterIdShpTxRTLAlignCh  ParameterId = "shpTxRTLAlignCh"
-	ParameterIdAutoTxRot        ParameterId = "autoTxRot"
-	ParameterIdGrDir            ParameterId = "grDir"
-	ParameterIdFlowDir          ParameterId = "flowDir"
-	ParameterIdContDir          ParameterId = "contDir"
-	ParameterIdBkpt             ParameterId = "bkpt"
-	ParameterIdOff              ParameterId = "off"
-	ParameterIdHierAlign        ParameterId = "hierAlign"
-	ParameterIdBkPtFixedVal     ParameterId = "bkPtFixedVal"
-	ParameterIdStBulletLvl      ParameterId = "stBulletLvl"
-	ParameterIdStAng            ParameterId = "stAng"
-	ParameterIdSpanAng          ParameterId = "spanAng"
-	ParameterIdAr               ParameterId = "ar"
-	ParameterIdLnSpPar          ParameterId = "lnSpPar"
-	ParameterIdLnSpAfParP       ParameterId = "lnSpAfParP"
-	ParameterIdLnSpCh           ParameterId = "lnSpCh"
-	ParameterIdLnSpAfChP        ParameterId = "lnSpAfChP"
-	ParameterIdRtShortDist      ParameterId = "rtShortDist"
-	ParameterIdAlignTx          ParameterId = "alignTx"
-	ParameterIdPyraLvlNode      ParameterId = "pyraLvlNode"
-	ParameterIdPyraAcctBkgdNode ParameterId = "pyraAcctBkgdNode"
-	ParameterIdPyraAcctTxNode   ParameterId = "pyraAcctTxNode"
-	ParameterIdSrcNode          ParameterId = "srcNode"
-	ParameterIdDstNode          ParameterId = "dstNode"
-	ParameterIdBegPts           ParameterId = "begPts"
-	ParameterIdEndPts           ParameterId = "endPts"
+	ParameterIDHorzAlign        ParameterID = "horzAlign"
+	ParameterIDVertAlign        ParameterID = "vertAlign"
+	ParameterIDChDir            ParameterID = "chDir"
+	ParameterIDChAlign          ParameterID = "chAlign"
+	ParameterIDSecChAlign       ParameterID = "secChAlign"
+	ParameterIDLinDir           ParameterID = "linDir"
+	ParameterIDSecLinDir        ParameterID = "secLinDir"
+	ParameterIDStElem           ParameterID = "stElem"
+	ParameterIDBendPt           ParameterID = "bendPt"
+	ParameterIDConnRout         ParameterID = "connRout"
+	ParameterIDBegSty           ParameterID = "begSty"
+	ParameterIDEndSty           ParameterID = "endSty"
+	ParameterIDDim              ParameterID = "dim"
+	ParameterIDRotPath          ParameterID = "rotPath"
+	ParameterIDCtrShpMap        ParameterID = "ctrShpMap"
+	ParameterIDNodeHorzAlign    ParameterID = "nodeHorzAlign"
+	ParameterIDNodeVertAlign    ParameterID = "nodeVertAlign"
+	ParameterIDFallback         ParameterID = "fallback"
+	ParameterIDTxDir            ParameterID = "txDir"
+	ParameterIDPyraAcctPos      ParameterID = "pyraAcctPos"
+	ParameterIDPyraAcctTxMar    ParameterID = "pyraAcctTxMar"
+	ParameterIDTxBlDir          ParameterID = "txBlDir"
+	ParameterIDTxAnchorHorz     ParameterID = "txAnchorHorz"
+	ParameterIDTxAnchorVert     ParameterID = "txAnchorVert"
+	ParameterIDTxAnchorHorzCh   ParameterID = "txAnchorHorzCh"
+	ParameterIDTxAnchorVertCh   ParameterID = "txAnchorVertCh"
+	ParameterIDParTxLTRAlign    ParameterID = "parTxLTRAlign"
+	ParameterIDParTxRTLAlign    ParameterID = "parTxRTLAlign"
+	ParameterIDShpTxLTRAlignCh  ParameterID = "shpTxLTRAlignCh"
+	ParameterIDShpTxRTLAlignCh  ParameterID = "shpTxRTLAlignCh"
+	ParameterIDAutoTxRot        ParameterID = "autoTxRot"
+	ParameterIDGrDir            ParameterID = "grDir"
+	ParameterIDFlowDir          ParameterID = "flowDir"
+	ParameterIDContDir          ParameterID = "contDir"
+	ParameterIDBkpt             ParameterID = "bkpt"
+	ParameterIDOff              ParameterID = "off"
+	ParameterIDHierAlign        ParameterID = "hierAlign"
+	ParameterIDBkPtFixedVal     ParameterID = "bkPtFixedVal"
+	ParameterIDStBulletLvl      ParameterID = "stBulletLvl"
+	ParameterIDStAng            ParameterID = "stAng"
+	ParameterIDSpanAng          ParameterID = "spanAng"
+	ParameterIDAr               ParameterID = "ar"
+	ParameterIDLnSpPar          ParameterID = "lnSpPar"
+	ParameterIDLnSpAfParP       ParameterID = "lnSpAfParP"
+	ParameterIDLnSpCh           ParameterID = "lnSpCh"
+	ParameterIDLnSpAfChP        ParameterID = "lnSpAfChP"
+	ParameterIDRtShortDist      ParameterID = "rtShortDist"
+	ParameterIDAlignTx          ParameterID = "alignTx"
+	ParameterIDPyraLvlNode      ParameterID = "pyraLvlNode"
+	ParameterIDPyraAcctBkgdNode ParameterID = "pyraAcctBkgdNode"
+	ParameterIDPyraAcctTxNode   ParameterID = "pyraAcctTxNode"
+	ParameterIDSrcNode          ParameterID = "srcNode"
+	ParameterIDDstNode          ParameterID = "dstNode"
+	ParameterIDBegPts           ParameterID = "begPts"
+	ParameterIDEndPts           ParameterID = "endPts"
 )
 
 // FunctionType is the enumeration dgm:ST_FunctionType.

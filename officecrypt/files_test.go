@@ -6,9 +6,6 @@ package officecrypt_test
 import (
 	"archive/zip"
 	"bytes"
-	"compress/flate"
-	"crypto"
-	"encoding/base64"
 	"encoding/binary"
 	"errors"
 	"io"
@@ -20,7 +17,6 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/cfbio"
-	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/officecrypt"
 )
 
@@ -78,7 +74,7 @@ func TestPackages(t *testing.T) {
 		if info := inspect(t, file); info.Scheme != want.scheme || info.Integrity != (want.scheme == officecrypt.Agile) {
 			t.Errorf("%s: %+v", name, info)
 		}
-		plain, err := officecrypt.Decrypt(file, want.password)
+		plain, err := officecrypt.DecryptBytes(file, want.password)
 		if err != nil {
 			t.Fatal(name, err)
 		}
@@ -90,7 +86,7 @@ func TestPackages(t *testing.T) {
 			wrong = append(wrong, "")
 		}
 		for _, p := range wrong {
-			if _, err := officecrypt.Decrypt(file, p); !errors.Is(err, diag.ErrPassword) {
+			if _, err := officecrypt.DecryptBytes(file, p); !errors.Is(err, diag.ErrPassword) {
 				t.Errorf("%s with %q: %v", name, p, err)
 			}
 		}
@@ -201,12 +197,12 @@ func TestPlainFiles(t *testing.T) {
 		if info := inspect(t, file); info.Scheme != officecrypt.Unencrypted {
 			t.Error(name, info.Scheme)
 		}
-		if _, err := officecrypt.Decrypt(file, password); !errors.Is(err, officecrypt.ErrNotEncrypted) {
+		if _, err := officecrypt.DecryptBytes(file, password); !errors.Is(err, officecrypt.ErrNotEncrypted) {
 			t.Error(name, err)
 		}
 	}
 	// An encrypted binary file is not a package.
-	if _, err := officecrypt.Decrypt(load(t, "rc4.xls"), password); !errors.Is(err, diag.ErrInvalid) || errors.Is(err, officecrypt.ErrNotEncrypted) {
+	if _, err := officecrypt.DecryptBytes(load(t, "rc4.xls"), password); !errors.Is(err, diag.ErrInvalid) || errors.Is(err, officecrypt.ErrNotEncrypted) {
 		t.Error(err)
 	}
 }
@@ -221,145 +217,5 @@ func TestLibreOfficeSheetProtection(t *testing.T) {
 	value, _, _ := strings.Cut(rest, `"`)
 	if got := strconv.FormatUint(uint64(officecrypt.SpreadsheetPasswordHash(password)), 16); !strings.EqualFold(got, value) {
 		t.Errorf("hash %s, LibreOffice wrote %s", got, value)
-	}
-}
-
-// odfEntries reads the encryption data of an OpenDocument manifest.
-func odfEntries(t testing.TB, manifest []byte) map[string]*officecrypt.ODFEntry {
-	t.Helper()
-	const ns = "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"
-	x := markup.NewReader(bytes.NewReader(manifest))
-	out := map[string]*officecrypt.ODFEntry{}
-	var path string
-	attr := func(name string) string {
-		v, _ := x.Attr(ns, name)
-		return string(v)
-	}
-	decoded := func(name string) []byte {
-		b, err := base64.StdEncoding.DecodeString(attr(name))
-		if err != nil {
-			t.Fatal(err)
-		}
-		return b
-	}
-	hashOf := func(uri string) crypto.Hash {
-		if strings.Contains(uri, "sha256") {
-			return crypto.SHA256
-		}
-		return crypto.SHA1
-	}
-	for {
-		ev, err := x.Next()
-		if err == io.EOF {
-			return out
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		if ev != markup.StartElement {
-			continue
-		}
-		switch {
-		case x.Is(ns, "file-entry"):
-			path = attr("full-path")
-		case x.Is(ns, "encryption-data"):
-			out[path] = &officecrypt.ODFEntry{ChecksumHash: hashOf(attr("checksum-type")), Checksum: decoded("checksum")}
-		case x.Is(ns, "algorithm"):
-			switch name := attr("algorithm-name"); {
-			case strings.HasSuffix(name, "aes256-cbc"):
-				out[path].Cipher = officecrypt.ODFAES256CBC
-			case strings.HasSuffix(name, "aes256-gcm"):
-				out[path].Cipher = officecrypt.ODFAES256GCM
-			default:
-				t.Fatal("cipher", name)
-			}
-			out[path].IV = decoded("initialisation-vector")
-		case x.Is(ns, "start-key-generation"):
-			out[path].StartKeyHash = hashOf(attr("start-key-generation-name"))
-		case x.Is(ns, "key-derivation"):
-			out[path].Salt = decoded("salt")
-			if !strings.HasSuffix(attr("key-derivation-name"), "argon2id") {
-				out[path].Iterations, _ = strconv.Atoi(attr("iteration-count"))
-				continue
-			}
-			param := func(name string) uint64 {
-				v, _ := x.Attr("urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0", name)
-				n, err := strconv.ParseUint(string(v), 10, 32)
-				if err != nil {
-					t.Fatal(name, err)
-				}
-				return n
-			}
-			out[path].Argon2id = &officecrypt.Argon2Params{Time: uint32(param("argon2-iterations")),
-				Memory: uint32(param("argon2-memory")), Threads: uint8(param("argon2-lanes"))}
-		}
-	}
-}
-
-func TestLibreOfficeODF(t *testing.T) {
-	file := load(t, "aes.odt")
-	entries := odfEntries(t, zipEntry(t, file, "META-INF/manifest.xml"))
-	if len(entries) < 4 {
-		t.Fatal("entries:", len(entries))
-	}
-	for path, e := range entries {
-		data := zipEntry(t, file, path)
-		if _, err := e.Decrypt("wrong", data); !errors.Is(err, diag.ErrPassword) {
-			t.Error(path, "wrong password:", err)
-		}
-		plain, err := e.Decrypt(password, data)
-		if err != nil {
-			t.Fatal(path, err)
-		}
-		inflated, err := io.ReadAll(flate.NewReader(bytes.NewReader(plain)))
-		if err != nil {
-			t.Fatal(path, err)
-		}
-		if path == "content.xml" && !bytes.Contains(inflated, []byte("quick brown fox")) {
-			t.Error("content.xml lacks its text")
-		}
-	}
-}
-
-// The newest ODF that LibreOffice writes: Argon2id and AES-GCM over the whole
-// package, held in one entry.
-func TestLibreOfficeArgon2(t *testing.T) {
-	file := load(t, "argon2.odt")
-	e := odfEntries(t, zipEntry(t, file, "META-INF/manifest.xml"))["encrypted-package"]
-	if e == nil || e.Argon2id == nil {
-		t.Fatal("no Argon2id entry")
-	}
-	if a := *e.Argon2id; a != (officecrypt.Argon2Params{Time: 3, Memory: 1 << 16, Threads: 4}) {
-		t.Errorf("parameters %+v", a)
-	}
-	data := zipEntry(t, file, "encrypted-package")
-	if _, err := e.Decrypt("wrong", data); !errors.Is(err, diag.ErrPassword) {
-		t.Error("wrong password:", err)
-	}
-	plain, err := e.Decrypt(password, data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	pkg, err := io.ReadAll(flate.NewReader(bytes.NewReader(plain)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Contains(zipEntry(t, pkg, "content.xml"), []byte("quick brown fox")) {
-		t.Error("the decrypted package lacks its text")
-	}
-}
-
-// A manifest whose passes and memory are each within bounds asks for too much
-// work together, and is refused before anything is derived.
-func TestODFWorkBound(t *testing.T) {
-	manifest := `<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" xmlns:loext="urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0">
-<manifest:file-entry manifest:full-path="content.xml"><manifest:encryption-data>
-<manifest:algorithm manifest:algorithm-name="http://www.w3.org/2009/xmlenc11#aes256-gcm" manifest:initialisation-vector="AAAAAAAAAAAAAAAA"/>
-<manifest:key-derivation manifest:key-derivation-name="urn:org:documentfoundation:names:experimental:office:manifest:argon2id" loext:argon2-iterations="9" loext:argon2-memory="1048576" loext:argon2-lanes="4" manifest:salt="AAAAAAAAAAAAAAAAAAAAAA=="/>
-</manifest:encryption-data></manifest:file-entry></manifest:manifest>`
-	_, err := odfEntries(t, []byte(manifest))["content.xml"].Decrypt("pw", make([]byte, 64))
-	var le *diag.LimitError
-	if !errors.As(err, &le) || le.Limit != "MaxKDFWork" || le.Max != 1<<23 {
-		t.Error(err)
 	}
 }

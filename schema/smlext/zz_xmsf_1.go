@@ -97,13 +97,13 @@ func (v XmsfMsForm) SetIsFormConnected(x bool) error {
 	return rXsdBoolean.SetBool(v.Node, "", "isFormConnected", x)
 }
 
-// MaxResponseId returns the maxResponseId attribute. Text outside the schema's type reads as absent.
-func (v XmsfMsForm) MaxResponseId() (int64, bool) {
+// MaxResponseID returns the maxResponseId attribute. Text outside the schema's type reads as absent.
+func (v XmsfMsForm) MaxResponseID() (int64, bool) {
 	return schema.Restrict(rXsdInt, v.Node, "", "maxResponseId", schema.Int)
 }
 
-// SetMaxResponseId sets the maxResponseId attribute.
-func (v XmsfMsForm) SetMaxResponseId(x int64) error {
+// SetMaxResponseID sets the maxResponseId attribute.
+func (v XmsfMsForm) SetMaxResponseID(x int64) error {
 	return rXsdInt.Set(v.Node, "", "maxResponseId", strconv.FormatInt(x, 10))
 }
 
@@ -117,25 +117,25 @@ func (v XmsfMsForm) SetLatestEventMarker(x string) error {
 	return schema.SetAttr(v.Node, "", "latestEventMarker", x)
 }
 
-// SyncedQuestionId returns the first xmsf:syncedQuestionId child, zero if there is none.
-func (v XmsfMsForm) SyncedQuestionId() markup.Node {
+// SyncedQuestionID returns the first xmsf:syncedQuestionId child, zero if there is none.
+func (v XmsfMsForm) SyncedQuestionID() markup.Node {
 	return v.Node.Child(NSXmsf, "syncedQuestionId")
 }
 
-// EnsureSyncedQuestionId returns the first xmsf:syncedQuestionId child, inserting one if there is none.
-func (v XmsfMsForm) EnsureSyncedQuestionId() (markup.Node, error) {
+// EnsureSyncedQuestionID returns the first xmsf:syncedQuestionId child, inserting one if there is none.
+func (v XmsfMsForm) EnsureSyncedQuestionID() (markup.Node, error) {
 	n, err := schema.Ensure(v.Node, &tXmsfMsForm, 0)
 	return n, err
 }
 
-// AddSyncedQuestionId inserts a new xmsf:syncedQuestionId child after those there are.
-func (v XmsfMsForm) AddSyncedQuestionId() (markup.Node, error) {
+// AddSyncedQuestionID inserts a new xmsf:syncedQuestionId child after those there are.
+func (v XmsfMsForm) AddSyncedQuestionID() (markup.Node, error) {
 	n, err := schema.Insert(v.Node, &tXmsfMsForm, 0)
 	return n, err
 }
 
-// EachSyncedQuestionId iterates over the xmsf:syncedQuestionId children.
-func (v XmsfMsForm) EachSyncedQuestionId() iter.Seq[markup.Node] {
+// EachSyncedQuestionID iterates over the xmsf:syncedQuestionId children.
+func (v XmsfMsForm) EachSyncedQuestionID() iter.Seq[markup.Node] {
 	return schema.Each(v.Node, NSXmsf, "syncedQuestionId")
 }
 

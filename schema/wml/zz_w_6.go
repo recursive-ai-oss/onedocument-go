@@ -277,15 +277,15 @@ func (v DocPartPr) EnsureDescription() (String, error) {
 	return String{n}, err
 }
 
-// Guid returns the first w:guid child, zero if there is none.
-func (v DocPartPr) Guid() Guid {
-	return Guid{v.Node.Child(NS, "guid")}
+// GUID returns the first w:guid child, zero if there is none.
+func (v DocPartPr) GUID() GUID {
+	return GUID{v.Node.Child(NS, "guid")}
 }
 
-// EnsureGuid returns the first w:guid child, inserting one if there is none.
-func (v DocPartPr) EnsureGuid() (Guid, error) {
+// EnsureGUID returns the first w:guid child, inserting one if there is none.
+func (v DocPartPr) EnsureGUID() (GUID, error) {
 	n, err := schema.Ensure(v.Node, &tDocPartPr, 6)
-	return Guid{n}, err
+	return GUID{n}, err
 }
 
 var tDocPart = schema.Type{Name: markup.Name{Space: NS, Local: "CT_DocPart"}, View: "DocPart",
@@ -1218,13 +1218,13 @@ const (
 	TextAlignmentValueAuto     TextAlignmentValue = "auto"
 )
 
-// DisplacedByCustomXml is the enumeration w:ST_DisplacedByCustomXml.
-type DisplacedByCustomXml string
+// DisplacedByCustomXML is the enumeration w:ST_DisplacedByCustomXml.
+type DisplacedByCustomXML string
 
-// The values of [DisplacedByCustomXml].
+// The values of [DisplacedByCustomXML].
 const (
-	DisplacedByCustomXmlNext DisplacedByCustomXml = "next"
-	DisplacedByCustomXmlPrev DisplacedByCustomXml = "prev"
+	DisplacedByCustomXMLNext DisplacedByCustomXML = "next"
+	DisplacedByCustomXMLPrev DisplacedByCustomXML = "prev"
 )
 
 // AnnotationVMerge is the enumeration w:ST_AnnotationVMerge.
@@ -1575,12 +1575,12 @@ type Theme string
 const (
 	ThemeMajorEastAsia Theme = "majorEastAsia"
 	ThemeMajorBidi     Theme = "majorBidi"
-	ThemeMajorAscii    Theme = "majorAscii"
-	ThemeMajorHAnsi    Theme = "majorHAnsi"
+	ThemeMajorASCII    Theme = "majorAscii"
+	ThemeMajorHANSI    Theme = "majorHAnsi"
 	ThemeMinorEastAsia Theme = "minorEastAsia"
 	ThemeMinorBidi     Theme = "minorBidi"
-	ThemeMinorAscii    Theme = "minorAscii"
-	ThemeMinorHAnsi    Theme = "minorHAnsi"
+	ThemeMinorASCII    Theme = "minorAscii"
+	ThemeMinorHANSI    Theme = "minorHAnsi"
 )
 
 // RubyAlignValue is the enumeration w:ST_RubyAlign.
@@ -1622,8 +1622,8 @@ type Direction string
 
 // The values of [Direction].
 const (
-	DirectionLtr Direction = "ltr"
-	DirectionRtl Direction = "rtl"
+	DirectionLTR Direction = "ltr"
+	DirectionRTL Direction = "rtl"
 )
 
 // TblWidthValue is the enumeration w:ST_TblWidth.

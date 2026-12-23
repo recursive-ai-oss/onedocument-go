@@ -69,7 +69,7 @@ func (p *Package) SetPassword(password string, opts ...officecrypt.Option) error
 // writeSealed writes the package encrypted: as the one entry of an outer
 // package, or each file by itself in the older forms. p.mu is held.
 func (p *Package) writeSealed(w io.Writer) error {
-	switch officecrypt.ODFCipherOf(p.random...) {
+	switch cryptSettings(p.random).cipher {
 	case officecrypt.ODFAES256CBC, officecrypt.ODFBlowfishCFB:
 		return p.writeEach(w)
 	}
@@ -81,7 +81,7 @@ func (p *Package) writeSealed(w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	spec, sealed, err := officecrypt.EncryptODF(p.seal, packed, p.random...)
+	spec, sealed, err := encryptEntry(p.seal, packed, p.random...)
 	if err != nil {
 		return err
 	}
@@ -159,7 +159,7 @@ func (p *Package) writeEach(w io.Writer) error {
 		if err != nil {
 			return err
 		}
-		spec, sealed, err := officecrypt.EncryptODF(p.seal, packed, p.random...)
+		spec, sealed, err := encryptEntry(p.seal, packed, p.random...)
 		if err != nil {
 			return err
 		}
@@ -183,7 +183,7 @@ func (p *Package) writeEach(w io.Writer) error {
 
 // describe writes how a file is encrypted into its line of the manifest
 // (Part 2, 4.4 and 4.8 to 4.13).
-func describe(line markup.Node, spec *officecrypt.ODFEntry, size int) error {
+func describe(line markup.Node, spec *cryptEntry, size int) error {
 	algorithm, start := "Blowfish CFB", ""
 	checksum, keySize := "SHA1/1K", ""
 	if spec.Cipher == officecrypt.ODFAES256CBC {
@@ -307,7 +307,7 @@ func (p *Package) decrypt(e *entry) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	packed, err := spec.Decrypt(p.password, stored, officecrypt.WithLimits(p.lim))
+	packed, err := spec.decrypt(p.password, stored, p.lim)
 	if err != nil {
 		return nil, err
 	}
@@ -339,7 +339,7 @@ const kdfShare = 10
 
 // charge counts what deriving the key of one more entry costs. A cost beyond
 // the bound of a single one is left to the decryption to refuse.
-func (p *Package) charge(spec *officecrypt.ODFEntry) error {
+func (p *Package) charge(spec *cryptEntry) error {
 	if a := spec.Argon2id; a != nil {
 		p.work += min(int64(a.Time)*int64(a.Memory), p.lim.MaxKDFWork)
 		if p.work > kdfShare*p.lim.MaxKDFWork {
@@ -378,14 +378,14 @@ func hashOf(name string) crypto.Hash {
 }
 
 // odfEntry decodes manifest:encryption-data (Part 2, 4.4 and 4.8 to 4.13).
-func odfEntry(data markup.Node, part string) (*officecrypt.ODFEntry, error) {
+func odfEntry(data markup.Node, part string) (*cryptEntry, error) {
 	bad := func(what string) error {
 		return diag.NewError(diag.ErrEncryption, "odf.encryption-data", diag.Location{Part: part}, what)
 	}
 	alg := data.Child(NSManifest, "algorithm")
 	derive := data.Child(NSManifest, "key-derivation")
 	start := data.Child(NSManifest, "start-key-generation")
-	out := &officecrypt.ODFEntry{}
+	out := &cryptEntry{}
 	switch name := strings.ToLower(attribute(alg, "algorithm-name")); {
 	case strings.Contains(name, "blowfish"):
 		out.Cipher = officecrypt.ODFBlowfishCFB
@@ -430,7 +430,7 @@ func odfEntry(data markup.Node, part string) (*officecrypt.ODFEntry, error) {
 			}
 			v[i] = n
 		}
-		out.Argon2id = &officecrypt.Argon2Params{Time: uint32(v[0]), Memory: uint32(v[1]), Threads: uint8(v[2])}
+		out.Argon2id = &argon2Params{Time: uint32(v[0]), Memory: uint32(v[1]), Threads: uint8(v[2])}
 	} else {
 		n, err := strconv.Atoi(attribute(derive, "iteration-count"))
 		if err != nil {

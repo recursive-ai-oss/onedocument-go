@@ -80,13 +80,13 @@ func (v X16ModelTimeGrouping) SetColumnName(x string) error {
 	return schema.SetAttr(v.Node, "", "columnName", x)
 }
 
-// ColumnId returns the columnId attribute.
-func (v X16ModelTimeGrouping) ColumnId() (string, bool) {
+// ColumnID returns the columnId attribute.
+func (v X16ModelTimeGrouping) ColumnID() (string, bool) {
 	return v.Node.Attr("", "columnId")
 }
 
-// SetColumnId sets the columnId attribute.
-func (v X16ModelTimeGrouping) SetColumnId(x string) error {
+// SetColumnID sets the columnId attribute.
+func (v X16ModelTimeGrouping) SetColumnID(x string) error {
 	return schema.SetAttr(v.Node, "", "columnId", x)
 }
 
@@ -135,13 +135,13 @@ func (v X16CalculatedTimeColumn) SetColumnName(x string) error {
 	return schema.SetAttr(v.Node, "", "columnName", x)
 }
 
-// ColumnId returns the columnId attribute.
-func (v X16CalculatedTimeColumn) ColumnId() (string, bool) {
+// ColumnID returns the columnId attribute.
+func (v X16CalculatedTimeColumn) ColumnID() (string, bool) {
 	return v.Node.Attr("", "columnId")
 }
 
-// SetColumnId sets the columnId attribute.
-func (v X16CalculatedTimeColumn) SetColumnId(x string) error {
+// SetColumnID sets the columnId attribute.
+func (v X16CalculatedTimeColumn) SetColumnID(x string) error {
 	return schema.SetAttr(v.Node, "", "columnId", x)
 }
 

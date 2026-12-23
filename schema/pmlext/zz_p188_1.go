@@ -64,23 +64,23 @@ func (v P188Author) SetInitials(x string) error {
 	return schema.SetAttr(v.Node, "", "initials", x)
 }
 
-// UserId returns the userId attribute.
-func (v P188Author) UserId() (string, bool) {
+// UserID returns the userId attribute.
+func (v P188Author) UserID() (string, bool) {
 	return v.Node.Attr("", "userId")
 }
 
-// SetUserId sets the userId attribute.
-func (v P188Author) SetUserId(x string) error {
+// SetUserID sets the userId attribute.
+func (v P188Author) SetUserID(x string) error {
 	return schema.SetAttr(v.Node, "", "userId", x)
 }
 
-// ProviderId returns the providerId attribute.
-func (v P188Author) ProviderId() (string, bool) {
+// ProviderID returns the providerId attribute.
+func (v P188Author) ProviderID() (string, bool) {
 	return v.Node.Attr("", "providerId")
 }
 
-// SetProviderId sets the providerId attribute.
-func (v P188Author) SetProviderId(x string) error {
+// SetProviderID sets the providerId attribute.
+func (v P188Author) SetProviderID(x string) error {
 	return schema.SetAttr(v.Node, "", "providerId", x)
 }
 
@@ -154,13 +154,13 @@ func (v P188CommentReply) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 
-// AuthorId returns the authorId attribute.
-func (v P188CommentReply) AuthorId() (string, bool) {
+// AuthorID returns the authorId attribute.
+func (v P188CommentReply) AuthorID() (string, bool) {
 	return v.Node.Attr("", "authorId")
 }
 
-// SetAuthorId sets the authorId attribute.
-func (v P188CommentReply) SetAuthorId(x string) error {
+// SetAuthorID sets the authorId attribute.
+func (v P188CommentReply) SetAuthorID(x string) error {
 	return schema.SetAttr(v.Node, "", "authorId", x)
 }
 
@@ -285,13 +285,13 @@ func (v P188Comment) SetID(x string) error {
 	return schema.SetAttr(v.Node, "", "id", x)
 }
 
-// AuthorId returns the authorId attribute.
-func (v P188Comment) AuthorId() (string, bool) {
+// AuthorID returns the authorId attribute.
+func (v P188Comment) AuthorID() (string, bool) {
 	return v.Node.Attr("", "authorId")
 }
 
-// SetAuthorId sets the authorId attribute.
-func (v P188Comment) SetAuthorId(x string) error {
+// SetAuthorID sets the authorId attribute.
+func (v P188Comment) SetAuthorID(x string) error {
 	return schema.SetAttr(v.Node, "", "authorId", x)
 }
 
@@ -343,12 +343,12 @@ func (v P188Comment) AssignedTo() ([]string, bool) {
 	if _, ok := v.Node.Attr("", "assignedTo"); !ok {
 		return []string{}, false
 	}
-	return schema.Restrict(rP188AuthorIdList, v.Node, "", "assignedTo", schema.List)
+	return schema.Restrict(rP188AuthorIDList, v.Node, "", "assignedTo", schema.List)
 }
 
 // SetAssignedTo sets the assignedTo attribute.
 func (v P188Comment) SetAssignedTo(x []string) error {
-	return rP188AuthorIdList.Set(v.Node, "", "assignedTo", strings.Join(x, " "))
+	return rP188AuthorIDList.Set(v.Node, "", "assignedTo", strings.Join(x, " "))
 }
 
 // Complete returns the complete attribute, or "0%" and false when it is absent. Text outside the schema's type reads as absent.

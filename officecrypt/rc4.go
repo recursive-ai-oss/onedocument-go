@@ -14,7 +14,7 @@ import (
 //
 // Neither scheme detects changed ciphertext, and both leave parts of the file
 // (record headers, some streams) in the clear.
-type Cipher struct {
+type rc4Cipher struct {
 	info   Info
 	secret []byte // H1 cut to five bytes (RC4), or H0 (CryptoAPI)
 	lKey   int    // length of the header the cipher was made from or for
@@ -25,10 +25,10 @@ type Cipher struct {
 }
 
 // Info says how the file is encrypted.
-func (c *Cipher) Info() Info { return c.info }
+func (c *rc4Cipher) Info() Info { return c.info }
 
 // key derives the key of one block ([MS-OFFCRYPTO] 2.3.5.2 and 2.3.6.2).
-func (c *Cipher) key(block uint32) []byte {
+func (c *rc4Cipher) key(block uint32) []byte {
 	if c.info.Scheme == RC4 {
 		return digest(crypto.MD5, c.secret, le32(block))
 	}
@@ -39,7 +39,7 @@ func (c *Cipher) key(block uint32) []byte {
 	return k
 }
 
-func (c *Cipher) newStream(block uint32) *rc4.Cipher {
+func (c *rc4Cipher) newStream(block uint32) *rc4.Cipher {
 	s, err := rc4.NewCipher(c.key(block))
 	if err != nil {
 		panic("officecrypt: " + err.Error()) // keys have 5 to 16 bytes
@@ -48,11 +48,11 @@ func (c *Cipher) newStream(block uint32) *rc4.Cipher {
 }
 
 // crypt runs a block's key stream over data from its start.
-func (c *Cipher) crypt(block uint32, data []byte) { c.newStream(block).XORKeyStream(data, data) }
+func (c *rc4Cipher) crypt(block uint32, data []byte) { c.newStream(block).XORKeyStream(data, data) }
 
 // cryptAt treats data as the bytes at offset off of a stream whose key changes
 // every size bytes.
-func (c *Cipher) cryptAt(data []byte, off, size int64) {
+func (c *rc4Cipher) cryptAt(data []byte, off, size int64) {
 	var skip [1024]byte
 	for len(data) > 0 {
 		block, within := uint32(off/size), off%size
@@ -127,16 +127,16 @@ func rc4Secret(scheme Scheme, password string, salt []byte) []byte {
 	return digest(crypto.MD5, buf)[:5]
 }
 
-// OpenHeader checks a password against the encryption header of a binary file
+// openHeader checks a password against the encryption header of a binary file
 // and returns its cipher. The header is what follows wEncryptionType in the
-// FILEPASS record of a workbook ([ParseFilePass] takes the whole record), the
-// first lKey bytes of the Table stream of a text document ([OpenDOC]), or the
+// FILEPASS record of a workbook ([parseFilePass] takes the whole record), the
+// first lKey bytes of the Table stream of a text document ([openDOC]), or the
 // data of the CryptSession10Container record of a presentation.
 //
 // An empty password tries [DefaultPassword] and then
 // [DefaultPresentationPassword]. A wrong one is an error matching
 // [diag.ErrPassword].
-func OpenHeader(header []byte, password string) (*Cipher, error) {
+func openHeader(header []byte, password string) (*rc4Cipher, error) {
 	h, err := parseBinaryHeader(header)
 	if err != nil {
 		return nil, err
@@ -146,7 +146,7 @@ func OpenHeader(header []byte, password string) (*Cipher, error) {
 		tries = []string{DefaultPassword, DefaultPresentationPassword}
 	}
 	for _, try := range tries {
-		c := &Cipher{info: h.info, secret: rc4Secret(h.info.Scheme, try, h.salt), lKey: len(header)}
+		c := &rc4Cipher{info: h.info, secret: rc4Secret(h.info.Scheme, try, h.salt), lKey: len(header)}
 		// The verifier and its hash are one run of the key stream.
 		b := append(append([]byte{}, h.verifier...), h.verifierHash...)
 		c.crypt(0, b)
@@ -161,11 +161,11 @@ func OpenHeader(header []byte, password string) (*Cipher, error) {
 	return nil, wrongPassword(password)
 }
 
-// NewCipher makes the cipher and the encryption header for a binary file that
+// newCipher makes the cipher and the encryption header for a binary file that
 // is about to be written: RC4 CryptoAPI with 128-bit keys, unless the options
-// say otherwise. [WithScheme], [WithKeyBits], [WithEncryptedProperties] and
+// say otherwise. [WithScheme], [WithKeyBits], [withEncryptedProperties] and
 // [WithRandom] apply.
-func NewCipher(password string, opts ...Option) (*Cipher, []byte, error) {
+func newCipher(password string, opts ...Option) (*rc4Cipher, []byte, error) {
 	cfg := newConfig(opts)
 	if err := checkNewPassword(password); err != nil {
 		return nil, nil, err
@@ -177,7 +177,7 @@ func NewCipher(password string, opts ...Option) (*Cipher, []byte, error) {
 	salt, verifier := rnd[:16], rnd[16:]
 	switch cfg.scheme {
 	case RC4:
-		c := &Cipher{info: Info{Scheme: RC4, Cipher: "RC4", KeyBits: 40, Hash: crypto.MD5},
+		c := &rc4Cipher{info: Info{Scheme: RC4, Cipher: "RC4", KeyBits: 40, Hash: crypto.MD5},
 			secret: rc4Secret(RC4, password, salt), lKey: 52}
 		sealed := append(append([]byte{}, verifier...), digest(crypto.MD5, verifier)...)
 		c.crypt(0, sealed)
@@ -191,7 +191,7 @@ func NewCipher(password string, opts ...Option) (*Cipher, []byte, error) {
 		if bits < 40 || bits > 128 || bits%8 != 0 {
 			return nil, nil, invalid("an RC4 key has 40 to 128 bits in steps of 8")
 		}
-		c := &Cipher{info: Info{Scheme: CryptoAPI, Cipher: "RC4", KeyBits: bits, Hash: crypto.SHA1,
+		c := &rc4Cipher{info: Info{Scheme: CryptoAPI, Cipher: "RC4", KeyBits: bits, Hash: crypto.SHA1,
 			PropertiesEncrypted: cfg.properties}, secret: rc4Secret(CryptoAPI, password, salt)}
 		sealed := append(append([]byte{}, verifier...), digest(crypto.SHA1, verifier)...)
 		c.crypt(0, sealed)

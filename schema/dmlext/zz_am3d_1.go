@@ -910,13 +910,13 @@ func (v Am3dModel3D) EnsureTrans() (Am3dModel3DTransform, error) {
 	return Am3dModel3DTransform{n}, err
 }
 
-// AttrSrcUrl returns the first am3d:attrSrcUrl child, zero if there is none.
-func (v Am3dModel3D) AttrSrcUrl() A1611PictureAttributionSourceURL {
+// AttrSrcURL returns the first am3d:attrSrcUrl child, zero if there is none.
+func (v Am3dModel3D) AttrSrcURL() A1611PictureAttributionSourceURL {
 	return A1611PictureAttributionSourceURL{v.Node.Child(NSAm3d, "attrSrcUrl")}
 }
 
-// EnsureAttrSrcUrl returns the first am3d:attrSrcUrl child, inserting one if there is none.
-func (v Am3dModel3D) EnsureAttrSrcUrl() (A1611PictureAttributionSourceURL, error) {
+// EnsureAttrSrcURL returns the first am3d:attrSrcUrl child, inserting one if there is none.
+func (v Am3dModel3D) EnsureAttrSrcURL() (A1611PictureAttributionSourceURL, error) {
 	n, err := schema.Ensure(v.Node, &tAm3dModel3D, 3)
 	return A1611PictureAttributionSourceURL{n}, err
 }

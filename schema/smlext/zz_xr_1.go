@@ -37,13 +37,13 @@ func (v XrRevisionPtr) SetRevIDLastSave(x uint64) error {
 	return rXrXrevid.Set(v.Node, "", "revIDLastSave", strconv.FormatUint(x, 10))
 }
 
-// DocumentId returns the documentId attribute.
-func (v XrRevisionPtr) DocumentId() (string, bool) {
+// DocumentID returns the documentId attribute.
+func (v XrRevisionPtr) DocumentID() (string, bool) {
 	return v.Node.Attr("", "documentId")
 }
 
-// SetDocumentId sets the documentId attribute.
-func (v XrRevisionPtr) SetDocumentId(x string) error {
+// SetDocumentID sets the documentId attribute.
+func (v XrRevisionPtr) SetDocumentID(x string) error {
 	return schema.SetAttr(v.Node, "", "documentId", x)
 }
 
@@ -73,12 +73,12 @@ func (v XrRevisionPtr) SetXr6CoauthVersionMax(x uint64) error {
 	return rXsdUnsignedInt.Set(v.Node, NSXr6, "coauthVersionMax", strconv.FormatUint(x, 10))
 }
 
-// Xr10UidLastSave returns the xr10:uidLastSave attribute.
-func (v XrRevisionPtr) Xr10UidLastSave() (string, bool) {
+// Xr10UIDLastSave returns the xr10:uidLastSave attribute.
+func (v XrRevisionPtr) Xr10UIDLastSave() (string, bool) {
 	return v.Node.Attr(NSXr10, "uidLastSave")
 }
 
-// SetXr10UidLastSave sets the xr10:uidLastSave attribute.
-func (v XrRevisionPtr) SetXr10UidLastSave(x string) error {
+// SetXr10UIDLastSave sets the xr10:uidLastSave attribute.
+func (v XrRevisionPtr) SetXr10UIDLastSave(x string) error {
 	return schema.SetAttr(v.Node, NSXr10, "uidLastSave", x)
 }

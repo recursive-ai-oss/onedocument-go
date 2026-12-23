@@ -540,15 +540,15 @@ func (v XmWorksheet) EnsurePicture() (sml.SheetBackgroundPicture, error) {
 	return sml.SheetBackgroundPicture{Node: n}, err
 }
 
-// OleObjects returns the first xm:oleObjects child, zero if there is none.
-func (v XmWorksheet) OleObjects() sml.OleObjects {
-	return sml.OleObjects{Node: v.Node.Child(NSXm, "oleObjects")}
+// OLEObjects returns the first xm:oleObjects child, zero if there is none.
+func (v XmWorksheet) OLEObjects() sml.OLEObjects {
+	return sml.OLEObjects{Node: v.Node.Child(NSXm, "oleObjects")}
 }
 
-// EnsureOleObjects returns the first xm:oleObjects child, inserting one if there is none.
-func (v XmWorksheet) EnsureOleObjects() (sml.OleObjects, error) {
+// EnsureOLEObjects returns the first xm:oleObjects child, inserting one if there is none.
+func (v XmWorksheet) EnsureOLEObjects() (sml.OLEObjects, error) {
 	n, err := schema.Ensure(v.Node, &tXmWorksheet, 31)
-	return sml.OleObjects{Node: n}, err
+	return sml.OLEObjects{Node: n}, err
 }
 
 // Controls returns the first xm:controls child, zero if there is none.
