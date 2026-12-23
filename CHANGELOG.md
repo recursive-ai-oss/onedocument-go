@@ -8,11 +8,18 @@ The first release: a pure-Go library for Word, Excel and PowerPoint documents.
   template and Flat OPC forms, keeping what is not changed byte for byte.
 - XLSB, RTF, OpenDocument, CSV, HTML and Markdown in both directions; XLS
   read and written; DOC, PPT and the Office 2003 XML formats read.
-- Formulas and recalculation, pivot tables, fields and tracked changes.
+- Formulas and recalculation, pivot tables, fields and tracked changes. A
+  formula shared by or filled into many cells is evaluated without being
+  copied for each (`calc.Evaluator.EvalShifted`).
 - Templates for all three kinds of document, and mail merge.
-- Layout and rendering to PDF (tagged), SVG and pictures.
+- Layout and rendering to PDF (tagged), SVG and pictures, including charts,
+  SmartArt, equations, cell patterns and gradients. Render results and loss
+  reports name every font that was replaced by another.
+- `presentation.Resolutions` works out what many slides inherit while reading
+  each layout and master once.
 - Tables that name one of PowerPoint's built-in styles without defining it are
   formatted with definitions of our own, measured from PowerPoint's output.
+- Damaged ZIP packages are recovered where possible.
 - Encryption, digital signatures, redaction, sanitising and accessibility
   checks.
 - The `onedocument` command.

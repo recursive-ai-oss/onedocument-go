@@ -44,6 +44,7 @@ type Workbook struct {
 	protection *officecrypt.Protection // what saves encrypt with, or nil
 
 	linksRead atomic.Bool // external link defects have been reported
+	reported  sync.Map    // what defectOnce has reported
 	// written is the package\'s count of edits when it was last written.
 	written uint64
 	pkg     *opc.Package
@@ -385,6 +386,15 @@ func (w *Workbook) Defects() []diag.Defect {
 
 func (w *Workbook) defect(code string, sev diag.Severity, part, msg string) {
 	w.log.Add(diag.Defect{Code: code, Severity: sev, Message: msg, Location: diag.Location{Part: part}})
+}
+
+// defectOnce reports a part that could not be used, the first time it is met.
+// id tells apart the missing parts of one source. Such a part is left out of
+// what is read, so its severity is [diag.Dropped].
+func (w *Workbook) defectOnce(code, part, id, msg string) {
+	if _, seen := w.reported.LoadOrStore([3]string{code, part, id}, true); !seen {
+		w.defect(code, diag.Dropped, part, msg)
+	}
 }
 
 // Format returns the format the workbook is written in.

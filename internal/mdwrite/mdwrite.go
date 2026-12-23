@@ -225,7 +225,6 @@ type level struct {
 	ordered bool
 	marker  string // "-" or "*", "." or ")"
 	width   int    // of the marker and its space
-	open    bool
 }
 
 // blocks writes a sequence of blocks after prefix.

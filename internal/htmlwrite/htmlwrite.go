@@ -46,12 +46,10 @@ func NewConfig[O any](opts []O) Config {
 }
 
 type writer struct {
-	w    *bufio.Writer
-	c    Config
-	d    *flow.Document
-	loss *diag.LossReport
-	// format is the prefix of loss codes.
-	format string
+	w      *bufio.Writer
+	c      Config
+	d      *flow.Document
+	loss   *diag.LossReport
 	images int
 	refs   []int // how often each note has been referred to
 }

@@ -301,20 +301,32 @@ type PivotTable struct {
 	part *opc.Part
 }
 
-// PivotTables returns the pivot tables of the sheet. One that cannot be read
-// is reported as a defect and left out.
+// PivotTables returns the pivot tables of the sheet. One that is missing or
+// cannot be read is reported as a defect and left out; one whose cache is
+// missing or cannot be read is returned and reported. Each is reported once.
 func (s *Sheet) PivotTables() []*PivotTable {
 	if !s.ok() {
 		return nil
 	}
 	var out []*PivotTable
-	for _, part := range s.related(relPivotTable) {
-		x, err := s.wb.xml(part)
-		if err != nil || !x.root().Is(nsMain, "pivotTableDefinition") {
-			s.defect("xlsx.pivot-table-unreadable", diag.Dropped, "a pivot table cannot be read", Ref{})
+	rels, err := s.part.Relationships()
+	if err != nil {
+		return nil
+	}
+	for rel := range rels.ByType(relType(s.wb.pkg, relPivotTable)) {
+		part := rels.Part(rel)
+		if part == nil {
+			s.wb.defectOnce("xlsx.pivot-table-part-missing", s.part.Name(), rel.ID, "a pivot table is not there")
 			continue
 		}
-		out = append(out, &PivotTable{s, part})
+		x, err := s.wb.xml(part)
+		if err != nil || !x.root().Is(nsMain, "pivotTableDefinition") {
+			s.wb.defectOnce("xlsx.pivot-table-unreadable", part.Name(), "", "a pivot table cannot be read")
+			continue
+		}
+		t := &PivotTable{s, part}
+		t.checkCache()
+		out = append(out, t)
 	}
 	return out
 }
@@ -342,6 +354,18 @@ func (p *PivotTable) Sheet() *Sheet { return p.s }
 func (p *PivotTable) Location() Range {
 	g, _ := ParseRange(attr(p.root().Child(nsMain, "location"), "ref"))
 	return g
+}
+
+// checkCache reports a table whose cache cannot be had.
+func (p *PivotTable) checkCache() {
+	part := p.cachePart()
+	if part == nil {
+		p.s.wb.defectOnce("xlsx.pivot-cache-part-missing", p.part.Name(), "", "the cache of a pivot table is not there")
+		return
+	}
+	if x, err := p.s.wb.xml(part); err != nil || !x.root().Is(nsMain, "pivotCacheDefinition") {
+		p.s.wb.defectOnce("xlsx.pivot-cache-unreadable", part.Name(), "", "a pivot cache cannot be read")
+	}
 }
 
 // cache returns the definition part of the table's cache, or nil.

@@ -142,6 +142,7 @@ func TestParseErrors(t *testing.T) {
 		"yyyy.0":      MixedCodes,
 		"ss.0000":     InvalidDateCode,
 		"# ?/123456":  InvalidFixedDenominator,
+		"# ?/???????": InvalidFixedDenominator,
 	} {
 		var e *Error
 		_, err := Parse(code)
@@ -381,6 +382,18 @@ func TestLongDateRuns(t *testing.T) {
 			continue
 		}
 		if got, _ := f.FormatNumber(45000.5243, Options{}); got != want {
+			t.Errorf("%q = %q, want %q", code, got, want)
+		}
+	}
+}
+
+func TestLongDenominators(t *testing.T) {
+	for code, want := range map[string]string{
+		"# ??????/??????": "45000   5243/10000 ",
+		"# ?/0":           "45000 1/2",
+		"# ?/12345":       "45000 6472/12345",
+	} {
+		if got, _ := MustParse(code).FormatNumber(45000.5243, Options{}); got != want {
 			t.Errorf("%q = %q, want %q", code, got, want)
 		}
 	}

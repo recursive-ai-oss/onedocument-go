@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/builtinstyle"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/numfmt"
 )
@@ -518,7 +519,7 @@ func (s *Styles) read() {
 	s.names = map[int]string{}
 	for _, n := range s.list("cellStyles", "cellStyle") {
 		if attrInt(n, "builtinId", -1) != 0 {
-			s.names[attrInt(n, "xfId", 0)] = attr(n, "name")
+			s.names[attrInt(n, "xfId", 0)] = styleName(n)
 		}
 	}
 	s.palette = nil
@@ -541,12 +542,23 @@ func (s *Styles) defect(code string, sev diag.Severity, msg string) {
 // Len returns the number of cell formats.
 func (s *Styles) Len() int { return len(s.xfs) }
 
-// NamedStyles returns the names of the named cell styles, Normal aside.
+// styleName is the name of a cell style element. A built-in style goes by its
+// built-in name, as in Excel, whatever the file calls it.
+func styleName(n markup.Node) string {
+	if name, ok := builtinstyle.Name(attrInt(n, "builtinId", -1), attrInt(n, "iLevel", 0)); ok {
+		return name
+	}
+	return attr(n, "name")
+}
+
+// NamedStyles returns the names of the named cell styles, Normal aside. A
+// built-in style is listed by its built-in name ("Good"), whatever the file
+// calls it.
 func (s *Styles) NamedStyles() []string {
 	var out []string
 	for _, n := range s.list("cellStyles", "cellStyle") {
 		if attrInt(n, "builtinId", -1) != 0 {
-			out = append(out, attr(n, "name"))
+			out = append(out, styleName(n))
 		}
 	}
 	return out

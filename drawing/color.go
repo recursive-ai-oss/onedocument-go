@@ -553,12 +553,6 @@ func fromHSL(h, s, l, a float64) rgba {
 // Spreadsheets and word processing documents apply their own tints and shades
 // to theme colours, both to the HSL luminance rather than in linear light.
 
-func scaleLum(c RGB, f func(l float64) float64) RGB {
-	h, s, l := toHSL(from8(c))
-	v := fromHSL(h, s, clamp01(f(l)), 1)
-	return RGB{to255(v.r), to255(v.g), to255(v.b)}
-}
-
 // SheetTint applies the tint attribute of a spreadsheet colour, from -1
 // (black) through 0 (unchanged) to 1 (white). ECMA-376 Part 1, 18.3.1.15. The
 // result is Excel's to the unit: it works with hue, luminance and saturation

@@ -83,15 +83,8 @@ func (f *Formula) Shift(dRow, dCol int) *Formula {
 	return f.with(shifter(dRow, dCol, false))
 }
 
-// shiftWrapped moves relative references around the edges of the sheet, which
-// is how the formulas of defined names are stored.
-func (f *Formula) shiftWrapped(dRow, dCol int) Node {
-	if dRow == 0 && dCol == 0 {
-		return f.Root
-	}
-	return rewrite(f.Root, shifter(dRow, dCol, true))
-}
-
+// shifter moves relative references. around moves them around the edges of the
+// sheet, which is how the formulas of defined names are stored.
 func shifter(dRow, dCol int, around bool) func(Node) Node {
 	return func(n Node) Node {
 		r, ok := n.(*RefNode)

@@ -24,7 +24,7 @@ func FuzzParse(f *testing.F) {
 	f.Add("0;0;0;@;0")                           // a fifth section
 	f.Add("# ?/99999")                           // the largest fixed denominator
 	f.Add("# ?/100000")                          // one digit more
-	f.Add("# ??????/??????")                     // too many denominator placeholders
+	f.Add("# ???????/???????")                   // too many denominator placeholders
 	f.Add("[" + strings.Repeat("h", 1000) + "]") // a very wide elapsed count
 	f.Add(strings.Repeat("mmmm", 200) + "yyyy")
 	f.Fuzz(func(t *testing.T, code string) {

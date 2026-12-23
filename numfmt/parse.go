@@ -787,7 +787,9 @@ func (p *parser) analyseNumber(s *section) error {
 					s.fixedDen = s.fixedDen*10 + int(u.ch-'0')
 				}
 			}
-		} else if denEnd-denStart > 5 {
+		} else if denEnd-denStart > 6 {
+			// Excel takes six placeholders, one more than the digits of a
+			// fixed denominator.
 			return p.fail(s.toks[a].off, InvalidFixedDenominator)
 		}
 		break

@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"recursiveai.org/go/onedocument/internal/builtinstyle"
 )
 
 // fontRecord is a Font record ([MS-XLS] 2.4.122).
@@ -369,13 +371,8 @@ func (b *book) styleSheet() []byte {
 }
 
 func builtinStyle(id, level int) string {
-	names := []string{"Normal", "RowLevel_", "ColLevel_", "Comma", "Currency", "Percent", "Comma [0]", "Currency [0]",
-		"Hyperlink", "Followed Hyperlink"}
-	switch {
-	case id == 1 || id == 2:
-		return names[id] + itoa(level+1)
-	case id >= 0 && id < len(names):
-		return names[id]
+	if name, ok := builtinstyle.Name(id, level); ok {
+		return name
 	}
 	return "Style " + itoa(id)
 }

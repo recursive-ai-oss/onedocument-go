@@ -136,7 +136,7 @@ func (e *Evaluator) EvalShifted(ctx context.Context, f *Formula, at Cell, dRow, 
 	}
 	at.Row, at.Column = max(at.Row, 1), max(at.Column, 1)
 	c := calls.Get().(*Call)
-	*c = Call{e: e, ctx: ctx, at: at, stack: c.stack[:0], array: f.Array, shift: copyOffset{dRow, dColumn}}
+	*c = Call{e: e, ctx: ctx, at: at, stack: c.stack[:0], array: f.Array, shift: copyOffset{rows: dRow, columns: dColumn}}
 	defer func() {
 		if r := recover(); r != nil {
 			a, ok := r.(abort)
@@ -183,13 +183,19 @@ func (s *scope) lookup(name string) (Value, bool) {
 
 // copyOffset is how far the formula being evaluated was copied from where its
 // tree was written: relative references move by it as they are read.
-type copyOffset struct{ rows, columns int }
+type copyOffset struct {
+	rows, columns int
+	around        bool // a reference pushed off the sheet comes back at the other edge
+}
 
-// move returns the reference as the copy reads, as [Formula.Shift] would
-// rewrite it. ok is false when it is pushed off the sheet.
+// none reports that nothing moves.
+func (o copyOffset) none() bool { return o.rows == 0 && o.columns == 0 }
+
+// move returns the reference as the copy reads, as [shifter] would rewrite it.
+// ok is false when it is pushed off the sheet.
 func (o copyOffset) move(n *RefNode) (from, to CellRef, ok bool) {
 	from, to, ok = n.From, n.To, true
-	if o == (copyOffset{}) {
+	if o.none() {
 		return
 	}
 	if n.Shape == RefCell {
@@ -198,10 +204,16 @@ func (o copyOffset) move(n *RefNode) (from, to CellRef, ok bool) {
 	for _, c := range [...]*CellRef{&from, &to} {
 		if n.Shape != RefColumns && !c.AbsRow {
 			c.Row += o.rows
+			if o.around {
+				c.Row = wrap(c.Row, MaxRows)
+			}
 			ok = ok && c.Row >= 1 && c.Row <= MaxRows
 		}
 		if n.Shape != RefRows && !c.AbsColumn {
 			c.Column += o.columns
+			if o.around {
+				c.Column = wrap(c.Column, MaxColumns)
+			}
 			ok = ok && c.Column >= 1 && c.Column <= MaxColumns
 		}
 	}
@@ -721,11 +733,13 @@ func (c *Call) definedName(sheet SheetSpec, name string) (Value, bool) {
 	if c.recursion >= c.e.maxRecur {
 		return ErrorValue(ErrorNum), true
 	}
-	root := d.Formula.shiftWrapped(c.at.Row-1, c.at.Column-1)
+	// A defined name is written as it reads in A1, and its relative references
+	// go around the edges of the sheet.
+	offset := copyOffset{rows: c.at.Row - 1, columns: c.at.Column - 1, around: true}
 	env := c.env
 	c.env = nil
 	c.recursion++
-	v := c.evalAt(root, copyOffset{})
+	v := c.evalAt(d.Formula.Root, offset)
 	c.recursion--
 	c.env = env
 	return v, true
@@ -766,11 +780,11 @@ func (c *Call) call(n *CallNode) Value {
 // reach them through Eval, which reads them shifted. One added by the caller
 // may look at the nodes themselves, so it gets a shifted copy.
 func (c *Call) lazy(f *Function, args []Node) Value {
-	if c.shift == (copyOffset{}) || builtins[f.Name] == f {
+	if c.shift.none() || builtins[f.Name] == f {
 		return f.Lazy(c, args)
 	}
 	saved := c.shift
-	move := shifter(saved.rows, saved.columns, false)
+	move := shifter(saved.rows, saved.columns, saved.around)
 	moved := make([]Node, len(args))
 	for i, a := range args {
 		moved[i] = rewrite(a, move)
