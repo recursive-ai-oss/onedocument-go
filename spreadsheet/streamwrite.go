@@ -471,7 +471,11 @@ func (sh *SheetWriter) Cell(c OutCell) error {
 			return invalid("xlsx.invalid-formula", "a formula has 1 to 8,192 characters")
 		}
 		var err error
-		if formula, err = storedFormula(text); err != nil {
+		table := ""
+		if sh.table != nil {
+			table = sh.table.Name
+		}
+		if formula, err = storedFormula(text, table); err != nil {
 			return err
 		}
 	}

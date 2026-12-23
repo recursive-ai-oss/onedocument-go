@@ -627,7 +627,7 @@ func (c Cell) setFormula(f formula, anchor Ref) error {
 	if len(f.text) > MaxFormulaLength {
 		return &diag.LimitError{Limit: "MaxFormulaLength", Max: MaxFormulaLength, Location: c.location()}
 	}
-	stored, err := storedFormula(f.text)
+	stored, err := storedFormula(f.text, c.s.tableNameAt(c.ref))
 	if err != nil {
 		return err
 	}

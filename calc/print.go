@@ -85,6 +85,7 @@ type printer struct {
 	b     strings.Builder
 	cfg   formatConfig
 	bound []string // names in scope of the enclosing LET and LAMBDA
+	eta   bool     // the node printed stands where a function is taken
 }
 
 // Binding strengths, loosest first.
@@ -216,7 +217,7 @@ func (p *printer) print(n Node, min int) {
 			p.print(n.Fn, precUnion)
 			p.b.WriteByte(')')
 		}
-		p.args(n.Args)
+		p.args("", n.Args)
 	}
 }
 
@@ -259,11 +260,19 @@ func (p *printer) unary(n *UnaryNode) {
 	}
 }
 
-func (p *printer) args(args []Node) {
+func (p *printer) args(function string, args []Node) {
+	outer := p.eta
+	defer func() { p.eta = outer }()
 	p.b.WriteByte('(')
 	for i, a := range args {
 		if i > 0 {
 			p.b.WriteByte(p.cfg.sep.List)
+		}
+		p.eta = takesFunction(function, i, len(args), outer)
+		switch a.(type) {
+		case *NameNode, *CallNode:
+		default:
+			p.eta = false
 		}
 		p.print(a, precCompare)
 	}
@@ -302,9 +311,10 @@ func (p *printer) call(n *CallNode) {
 	mark := len(p.bound)
 	scoped := upper == "LET" || upper == "LAMBDA"
 	if !scoped {
-		p.args(n.Args)
+		p.args(upper, n.Args)
 		return
 	}
+	p.eta = false
 	p.b.WriteByte('(')
 	for i, a := range n.Args {
 		if i > 0 {
@@ -351,6 +361,10 @@ func (p *printer) name(n *NameNode) {
 		return
 	case bound && p.cfg.stored:
 		p.b.WriteString("_xlpm.")
+	case p.eta && p.cfg.stored && !bound && n.Sheet.IsZero() && isExcelName(strings.ToUpper(n.Name)):
+		// A function passed by name, as in BYROW(A1:B2,SUM).
+		p.b.WriteString("_xleta." + strings.ToUpper(n.Name))
+		return
 	}
 	p.b.WriteString(n.Name)
 }
@@ -581,4 +595,22 @@ func (p *printer) table(n *TableNode) {
 			columns()
 		}
 	}
+}
+
+// takesFunction reports whether argument i of a call is one that takes a
+// function. HSTACK and VSTACK pass that on, as GROUPBY's list of functions.
+func takesFunction(function string, i, args int, outer bool) bool {
+	switch function {
+	case "BYROW", "BYCOL":
+		return i == 1
+	case "MAP":
+		return i == args-1
+	case "REDUCE", "SCAN", "MAKEARRAY", "GROUPBY":
+		return i == 2
+	case "PIVOTBY":
+		return i == 3
+	case "HSTACK", "VSTACK":
+		return outer
+	}
+	return false
 }

@@ -74,3 +74,48 @@ func TestNewerFunctionsInEveryPlace(t *testing.T) {
 		}
 	}
 }
+
+// A reference to the cell's own row is stored with the table's name: Excel
+// loads it as #REF! without one.
+func TestOwnRowReferenceNamesTheTable(t *testing.T) {
+	w := spreadsheet.New()
+	s := w.SheetAt(0)
+	for _, err := range []error{
+		s.Cell("A1").SetString("x"),
+		s.Cell("B1").SetString("double"),
+		s.Cell("A2").SetNumber(1),
+	} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	area, err := spreadsheet.ParseRange("A1:B2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AddTable("Data", area, spreadsheet.TableOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Cell("B2").SetFormula("[@x]*2+[@[x]]"); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if _, err := w.WriteTo(&out); err != nil {
+		t.Fatal(err)
+	}
+	z, err := zip.NewReader(bytes.NewReader(out.Bytes()), int64(out.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := z.Open("xl/worksheets/sheet1.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := io.ReadAll(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "<f>Data[[#This Row],[x]]*2+Data[[#This Row],[x]]</f>"; !strings.Contains(string(b), want) {
+		t.Errorf("the cell is not stored as %s:\n%s", want, b)
+	}
+}

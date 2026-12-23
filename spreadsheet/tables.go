@@ -383,6 +383,16 @@ func (t *Table) calcTable() calc.Table {
 		Columns: t.columnNames()}
 }
 
+// tableNameAt returns the name of the table a cell lies in, or "".
+func (s *Sheet) tableNameAt(at Ref) string {
+	for _, t := range s.Tables() {
+		if t.Range().Contains(at) {
+			return t.Name()
+		}
+	}
+	return ""
+}
+
 // headerAt returns the table whose header row holds a cell, and the position
 // of the cell's column in it, or nil.
 func (s *Sheet) headerAt(at Ref) (*Table, int) {

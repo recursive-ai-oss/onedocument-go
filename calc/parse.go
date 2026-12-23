@@ -216,7 +216,7 @@ func Parse(text string, opts ...ParseOption) (f *Formula, err error) {
 		f.read = &spelling{
 			root: f.Root, text: strings.Trim(p.s[start:], " \t\r\n"),
 			r1c1: p.cfg.r1c1, origin: p.cfg.origin, sep: p.cfg.sep,
-			stored: strings.Contains(lower, "_xlfn.") || strings.Contains(lower, "_xlpm.") || strings.Contains(lower, "_xlws."),
+			stored: strings.Contains(lower, "_xlfn.") || strings.Contains(lower, "_xlpm.") || strings.Contains(lower, "_xlws.") || strings.Contains(lower, "_xleta."),
 		}
 	}
 	return f, nil
@@ -906,6 +906,10 @@ func (p *parser) identifier(start int) Node {
 		word = rest
 	} else if rest, ok := cutFoldPrefix(word, "_xlop."); ok && rest != "" {
 		word, optional = rest, true
+	} else if rest, ok := cutFoldPrefix(word, "_xleta."); ok && isExcelName(strings.ToUpper(rest)) &&
+		// Alone, these two read as cells.
+		!strings.EqualFold(rest, "LOG10") && !strings.EqualFold(rest, "ATAN2") {
+		word = rest
 	}
 	if p.cfg.template && strings.Contains(word, ".") {
 		parts := strings.Split(word, ".")

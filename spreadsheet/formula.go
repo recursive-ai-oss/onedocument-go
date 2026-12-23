@@ -11,10 +11,16 @@ import (
 // The text of formulas is read and rewritten here alone.
 
 // storedFormula checks a formula as typed and returns it as a file holds it.
-func storedFormula(text string) (string, error) {
+// table is the table the cell lies in, or "".
+func storedFormula(text, table string) (string, error) {
 	f, err := calc.Parse(text)
 	if err != nil || f.Array {
 		return "", diag.NewError(diag.ErrInvalid, "xlsx.invalid-formula", diag.Location{}, "not a formula: "+strconv.Quote(text))
+	}
+	if table != "" {
+		if g := f.Qualify(table); g != f {
+			return g.Format(calc.Stored()), nil
+		}
 	}
 	if stored := f.Format(calc.Stored()); stored != f.Format() {
 		return stored, nil
