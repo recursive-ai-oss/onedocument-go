@@ -16,8 +16,8 @@
 // Both directions are conversions between two formats, so each returns a
 // report of what did not map; it is empty when nothing was lost. To change an
 // OpenDocument file without losing anything, edit its XML through package odf
-// instead. Charts, embedded objects, media and animations are not converted
-// and are reported.
+// instead. Charts become chart objects, and chart objects charts. Other
+// embedded objects, media and animations are not converted and are reported.
 //
 // Each master page becomes a slide master with one layout. OpenDocument has no
 // theme: colors and fonts are written out in full.

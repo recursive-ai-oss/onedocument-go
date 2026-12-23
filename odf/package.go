@@ -429,12 +429,15 @@ func (p *Package) Body() (markup.Node, error) {
 }
 
 // Set adds a file to the package or replaces one, and lists it in the manifest
-// with the media type. The data is kept and must not be changed.
+// with the media type. The data is kept and must not be changed. A name that
+// ends in a slash lists a folder, such as that of an embedded object, with the
+// media type of what it holds; it takes no data.
 func (p *Package) Set(name, mediaType string, data []byte) error {
 	if p.flat != nil {
 		return invalidError("odf.flat", name, "a flat document holds no files")
 	}
-	if !safeName(name) || name == mimetypePart || name == manifestPart || strings.HasSuffix(name, "/") {
+	folder := strings.HasSuffix(name, "/")
+	if !safeName(strings.TrimSuffix(name, "/")) || name == mimetypePart || name == manifestPart || folder && len(data) > 0 {
 		return invalidError("odf.entry-name", name, "not a name a file of the package can have")
 	}
 	p.mu.Lock()
@@ -443,6 +446,10 @@ func (p *Package) Set(name, mediaType string, data []byte) error {
 		if err := p.unseal(); err != nil {
 			return err
 		}
+	}
+	if folder {
+		p.changed = true
+		return p.list(name, mediaType)
 	}
 	e := p.byName[name]
 	if e == nil {

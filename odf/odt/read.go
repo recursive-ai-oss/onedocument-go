@@ -13,6 +13,7 @@ import (
 	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/odf"
+	"recursiveai.org/go/onedocument/odf/internal/odfchart"
 )
 
 // The bounds that keep a small file from describing an enormous document. A
@@ -45,6 +46,7 @@ type reader struct {
 	noteParts                     map[string]*part
 	media                         []media
 	mediaByName                   map[string]int
+	charts                        []*odfchart.Chart
 	ends                          map[string]bool // comments that have a range end
 
 	// keepsLastSpace is set for a producer that means a trailing space.

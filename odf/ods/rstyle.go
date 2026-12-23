@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/odf"
+	"recursiveai.org/go/onedocument/odf/internal/numstyle"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
@@ -18,7 +18,7 @@ const cellFamily = "table-cell"
 // once however many cells use it.
 type styleBook struct {
 	set      *odf.StyleSet
-	data     dataStyles
+	data     numstyle.Reader
 	faces    map[string]string
 	into     *spreadsheet.Styles
 	base     spreadsheet.Style
@@ -172,7 +172,7 @@ func (b *styleBook) style(chain []odf.Style) spreadsheet.Style {
 	}
 	for _, c := range chain {
 		if n := attr(c.Node, odf.NSStyle, "data-style-name"); n != "" {
-			if code := b.data.code(n); code != "" {
+			if code := b.data.Code(n); code != "" {
 				s.NumberFormat = code
 				if code == "General" {
 					s.NumberFormat = ""
@@ -363,7 +363,7 @@ func (b *styleBook) differential(name string) (spreadsheet.DifferentialStyle, bo
 	}
 	for _, c := range chain {
 		if n := attr(c.Node, odf.NSStyle, "data-style-name"); n != "" {
-			d.NumberFormat = b.data.code(n)
+			d.NumberFormat = b.data.Code(n)
 			break
 		}
 	}
@@ -371,8 +371,8 @@ func (b *styleBook) differential(name string) (spreadsheet.DifferentialStyle, bo
 }
 
 // readDataStyles collects the number styles and the font faces of a file.
-func readDataStyles(p *odf.Package) (dataStyles, map[string]string, error) {
-	d := dataStyles{nodes: map[string]markup.Node{}, codes: map[string]string{}}
+func readDataStyles(p *odf.Package) (numstyle.Reader, map[string]string, error) {
+	d := numstyle.NewReader()
 	faces := map[string]string{}
 	for _, section := range [...]string{"font-face-decls", "styles", "automatic-styles"} {
 		holders, err := p.Elements(section)
@@ -384,8 +384,8 @@ func readDataStyles(p *odf.Package) (dataStyles, map[string]string, error) {
 				name := attr(n, odf.NSStyle, "name")
 				switch {
 				case n.NamespaceURI() == odf.NSNumber:
-					if _, ok := d.nodes[name]; !ok {
-						d.nodes[name] = n
+					if _, ok := d.Nodes[name]; !ok {
+						d.Nodes[name] = n
 					}
 				case n.Is(odf.NSStyle, "font-face"):
 					if family := strings.Trim(attr(n, odf.NSSVG, "font-family"), `'"`); family != "" {

@@ -9,6 +9,7 @@ import (
 
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/odf"
+	"recursiveai.org/go/onedocument/odf/internal/odfchart"
 )
 
 type media struct {
@@ -18,6 +19,7 @@ type media struct {
 
 const (
 	nsA   = "http://schemas.openxmlformats.org/drawingml/2006/main"
+	nsC   = "http://schemas.openxmlformats.org/drawingml/2006/chart"
 	nsPic = "http://schemas.openxmlformats.org/drawingml/2006/picture"
 	nsWP  = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
 )
@@ -126,6 +128,11 @@ func (w *inline) drawing(n markup.Node, st runState, depth int) error {
 	if box := n.Child(odf.NSDraw, "text-box"); !box.IsZero() {
 		return w.textBox(n, box, st, depth)
 	}
+	if x := n.Child(odf.NSDraw, "object"); !x.IsZero() {
+		if done, err := w.chart(n, x, st); done || err != nil {
+			return err
+		}
+	}
 	object := !n.Child(odf.NSDraw, "object").IsZero() || !n.Child(odf.NSDraw, "object-ole").IsZero()
 	if object {
 		r.lose("embedded-objects", "an embedded object keeps only its preview picture")
@@ -147,16 +154,31 @@ func (w *inline) drawing(n markup.Node, st runState, depth int) error {
 }
 
 func (r *reader) pictureXML(frame markup.Node, p *part, i int) string {
+	id, name, size := r.frameSize(frame, 914400, 914400, "Picture ")
+	rel := p.relate("image", "media/"+r.media[i].name, false)
+	graphic := `<a:graphic xmlns:a="` + nsA + `"><a:graphicData uri="` + nsPic + `"><pic:pic xmlns:pic="` + nsPic + `"><pic:nvPicPr>` +
+		element("pic:cNvPr", "id", "0", "name", name) + `<pic:cNvPicPr/></pic:nvPicPr><pic:blipFill>` +
+		element("a:blip", "r:embed", rel) + `<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/>` +
+		element("a:ext", size...) + `</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>`
+	return anchored(frame, id, name, size, graphic)
+}
+
+// frameSize gives a frame an id, a name and the cx and cy of its extent.
+func (r *reader) frameSize(frame markup.Node, width, height int64, kind string) (id, name string, size []string) {
 	cx, cy := emu(attr(frame, odf.NSSVG, "width")), emu(attr(frame, odf.NSSVG, "height"))
 	if cx == 0 || cy == 0 {
-		cx, cy = 914400, 914400
+		cx, cy = width, height
 	}
-	size := []string{"cx", strconv.FormatInt(cx, 10), "cy", strconv.FormatInt(cy, 10)}
-	id := r.id()
-	name := attr(frame, odf.NSDraw, "name")
+	id = r.id()
+	name = attr(frame, odf.NSDraw, "name")
 	if name == "" {
-		name = "Picture " + id
+		name = kind + id
 	}
+	return id, name, []string{"cx", strconv.FormatInt(cx, 10), "cy", strconv.FormatInt(cy, 10)}
+}
+
+// anchored places a graphic in the line or at the anchor of its frame.
+func anchored(frame markup.Node, id, name string, size []string, graphic string) string {
 	doc := []string{"id", id, "name", name}
 	if descr := frame.Child(odf.NSSVG, "desc").Text(); descr != "" {
 		doc = append(doc, "descr", descr)
@@ -164,11 +186,6 @@ func (r *reader) pictureXML(frame markup.Node, p *part, i int) string {
 	if title := frame.Child(odf.NSSVG, "title").Text(); title != "" {
 		doc = append(doc, "title", title)
 	}
-	rel := p.relate("image", "media/"+r.media[i].name, false)
-	graphic := `<a:graphic xmlns:a="` + nsA + `"><a:graphicData uri="` + nsPic + `"><pic:pic xmlns:pic="` + nsPic + `"><pic:nvPicPr>` +
-		element("pic:cNvPr", "id", "0", "name", name) + `<pic:cNvPicPr/></pic:nvPicPr><pic:blipFill>` +
-		element("a:blip", "r:embed", rel) + `<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/>` +
-		element("a:ext", size...) + `</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>`
 	anchor := attr(frame, odf.NSText, "anchor-type")
 	if anchor == "as-char" {
 		return `<w:drawing><wp:inline xmlns:wp="` + nsWP + `" distT="0" distB="0" distL="0" distR="0">` +
@@ -188,6 +205,37 @@ func (r *reader) pictureXML(frame markup.Node, p *part, i int) string {
 		`<wp:positionV relativeFrom="` + vertical + `">` + offset(attr(frame, odf.NSSVG, "y")) + `</wp:positionV>` +
 		element("wp:extent", size...) + `<wp:wrapSquare wrapText="bothSides"/>` + element("wp:docPr", doc...) + graphic +
 		`</wp:anchor></w:drawing>`
+}
+
+// chart writes the chart of a draw:object, and reports whether the object is
+// one.
+func (w *inline) chart(frame, object markup.Node, st runState) (bool, error) {
+	r := w.s.r
+	d, err := odfchart.Find(r.p, object)
+	if err != nil {
+		r.lose("charts", "a chart that cannot be read is left out")
+		return false, nil
+	}
+	if d == nil {
+		return false, nil
+	}
+	c, losses := d.Convert(false)
+	for _, l := range losses {
+		r.lose(l.Code, l.Message)
+	}
+	if c == nil {
+		return false, nil
+	}
+	if err := r.grow(len(c.XML)); err != nil {
+		return true, err
+	}
+	r.charts = append(r.charts, c)
+	id, name, size := r.frameSize(frame, 5486400, 3200400, "Chart ")
+	rel := w.s.part.relate("chart", "charts/chart"+strconv.Itoa(len(r.charts))+".xml", false)
+	graphic := `<a:graphic xmlns:a="` + nsA + `"><a:graphicData uri="` + nsC + `"><c:chart xmlns:c="` + nsC +
+		`" xmlns:r="` + nsR + `" r:id="` + rel + `"/></a:graphicData></a:graphic>`
+	w.child(st, anchored(frame, id, name, size, graphic))
+	return true, nil
 }
 
 // textBox writes the text of a box or shape as a VML text box.

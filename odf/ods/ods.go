@@ -16,7 +16,8 @@
 // Both directions are conversions between two formats, so each returns a
 // report of what did not map; it is empty when nothing was lost. To change an
 // OpenDocument file without losing anything, edit its XML through package odf
-// instead. Charts and pivot tables are not converted and are reported.
+// instead. Charts become chart objects, and chart objects charts; what has no
+// counterpart is reported, as pivot tables are, which are not converted.
 package ods
 
 import (

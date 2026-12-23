@@ -109,21 +109,7 @@ func (s *Sheet) AddPicture(at Ref, p Picture) error {
 			shapes = max(shapes, attrInt(n, "id", 0)+1)
 		}
 	}
-	// The far corner, counting the sizes of the columns and rows it covers.
-	corner := func(n int, left int64, size func(int) int64, limit int) (int, int64) {
-		for n < limit && left >= size(n) {
-			left -= size(n)
-			n++
-		}
-		return n, min(left, size(n))
-	}
-	col, colOff := corner(at.Column, int64(p.Width), s.columnEMU, MaxColumns)
-	row, rowOff := corner(at.Row, int64(p.Height), s.rowEMU, MaxRows)
-	marker := func(name string, col int, colOff int64, row int, rowOff int64) string {
-		return "<xdr:" + name + "><xdr:col>" + itoa(col-1) + "</xdr:col><xdr:colOff>" + strconv.FormatInt(colOff, 10) +
-			"</xdr:colOff><xdr:row>" + itoa(row-1) + "</xdr:row><xdr:rowOff>" + strconv.FormatInt(rowOff, 10) +
-			"</xdr:rowOff></xdr:" + name + ">"
-	}
+	from, to := s.anchorMarkers(at, int64(p.Width), int64(p.Height))
 	var descr bytes.Buffer
 	escapeAttr(&descr, p.Description)
 	spaces := nsSD
@@ -133,7 +119,7 @@ func (s *Sheet) AddPicture(at Ref, p Picture) error {
 	}
 	cx, cy := strconv.FormatInt(int64(p.Width), 10), strconv.FormatInt(int64(p.Height), 10)
 	fragment := `<xdr:twoCellAnchor xmlns:xdr="` + spaces + `" xmlns:a="` + drawing + `" editAs="oneCell">` +
-		marker("from", at.Column, 0, at.Row, 0) + marker("to", col, colOff, row, rowOff) +
+		from + to +
 		`<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="` + itoa(shapes) + `" name="Picture ` + itoa(shapes) + `" descr="` + descr.String() + `"/>` +
 		`<xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill>` +
 		`<a:blip xmlns:r="` + rel + `" r:embed="` + id + `"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>` +
@@ -144,6 +130,27 @@ func (s *Sheet) AddPicture(at Ref, p Picture) error {
 	}
 	x.touch()
 	return nil
+}
+
+// anchorMarkers are the xdr:from and xdr:to of an object of a size with its
+// top-left corner at a cell.
+func (s *Sheet) anchorMarkers(at Ref, width, height int64) (from, to string) {
+	// The far corner, counting the sizes of the columns and rows it covers.
+	corner := func(n int, left int64, size func(int) int64, limit int) (int, int64) {
+		for n < limit && left >= size(n) {
+			left -= size(n)
+			n++
+		}
+		return n, min(left, size(n))
+	}
+	col, colOff := corner(at.Column, width, s.columnEMU, MaxColumns)
+	row, rowOff := corner(at.Row, height, s.rowEMU, MaxRows)
+	marker := func(name string, col int, colOff int64, row int, rowOff int64) string {
+		return "<xdr:" + name + "><xdr:col>" + itoa(col-1) + "</xdr:col><xdr:colOff>" + strconv.FormatInt(colOff, 10) +
+			"</xdr:colOff><xdr:row>" + itoa(row-1) + "</xdr:row><xdr:rowOff>" + strconv.FormatInt(rowOff, 10) +
+			"</xdr:rowOff></xdr:" + name + ">"
+	}
+	return marker("from", at.Column, 0, at.Row, 0), marker("to", col, colOff, row, rowOff)
 }
 
 func escapeAttr(b *bytes.Buffer, s string) {

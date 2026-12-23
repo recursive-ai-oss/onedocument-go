@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/numfmt"
+	"recursiveai.org/go/onedocument/odf/internal/numstyle"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
@@ -67,7 +68,7 @@ func (w *styleWriter) dataStyle(code string, out *strings.Builder, prefix string
 		return name
 	}
 	name := prefix + itoa(len(w.data)+1)
-	xml, exact := numberStyles(name, code)
+	xml, exact := numstyle.Styles(name, code)
 	if xml == "" {
 		name = ""
 	}

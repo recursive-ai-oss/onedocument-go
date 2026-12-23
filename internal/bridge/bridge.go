@@ -5,6 +5,7 @@ package bridge
 
 import (
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
 )
@@ -52,6 +53,9 @@ var (
 	// verifier of older Excel files, four hexadecimal digits (ECMA-376 Part 4,
 	// 14.7.1).
 	SetLegacyPassword func(target any, verifier string) error
+	// AddChart puts a chart part into the drawing of a sheet, in a frame of the
+	// size, in EMUs, with its top-left corner at a cell.
+	AddChart func(sheet any, row, column int, width, height drawing.EMU, chart []byte, name, description string) error
 	// EditDrawings calls f with the root element (xdr:wsDr) of each drawing of
 	// a sheet; the drawing is written again when f reports a change.
 	EditDrawings func(sheet any, f func(root markup.Node) (changed bool)) error

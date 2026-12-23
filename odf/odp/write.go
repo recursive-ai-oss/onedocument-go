@@ -13,6 +13,7 @@ import (
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/odf"
+	"recursiveai.org/go/onedocument/odf/internal/odfchart"
 	"recursiveai.org/go/onedocument/presentation"
 )
 
@@ -27,6 +28,8 @@ type writer struct {
 	common    strings.Builder // office:styles
 	named     map[string]string
 	files     map[[32]byte]string
+	charts    odfchart.Charts
+	objects   int
 
 	masters     strings.Builder
 	masterNames map[*presentation.Layout]string

@@ -87,8 +87,8 @@ lists name the main losses; the report of a conversion names those of that file.
 | writing RTF | shapes, charts and diagrams; content controls (their content stays); table styles (written as the formatting they give); floating pictures are written in the line |
 | reading ODT | index marks, form controls, ruby text, geometry of some shapes; indexes are kept as text |
 | writing ODT | content controls (their content stays), equations (written as text), shapes other than pictures and text boxes |
-| reading or writing ODS | charts, embedded objects and pivot tables (their cells stay); what either format cannot express in formulas, conditional formats and page setup |
-| reading or writing ODP | charts, embedded objects, media and animations; some transitions, fills, effects and shape geometry |
+| reading or writing ODS | embedded objects other than charts, and pivot tables (their cells stay); chart types and settings with no counterpart; what either format cannot express in formulas, conditional formats and page setup |
+| reading or writing ODP | embedded objects other than charts, media and animations; chart types and settings with no counterpart; some transitions, fills, effects and shape geometry |
 | writing HTML | a document loses comments, headers, footers and shapes, and tracked changes are written as accepted; a workbook loses formulas (their results are shown), comments and drawings; a presentation loses layouts and positions |
 | writing Markdown | formatting other than bold, italic, strikethrough and code; merged cells, comments, headers, footers, equations and shapes |
 | reading CSV and TSV | nothing but what does not fit the grid; fields are typed as Excel types them |

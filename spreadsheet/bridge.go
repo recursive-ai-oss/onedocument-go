@@ -2,6 +2,7 @@ package spreadsheet
 
 import (
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
@@ -27,6 +28,9 @@ func init() {
 			return w.setLegacyPassword(verifier)
 		}
 		return v.(*Sheet).setLegacyPassword(verifier)
+	}
+	bridge.AddChart = func(v any, row, column int, width, height drawing.EMU, chart []byte, name, description string) error {
+		return v.(*Sheet).addChart(Ref{Row: row, Column: column}, width, height, chart, name, description)
 	}
 	bridge.EditDrawings = func(v any, f func(markup.Node) bool) error { return v.(*Sheet).editDrawings(f) }
 	bridge.EditTextBoxes = func(v any, f func([]markup.Node) bool) error { return v.(*Sheet).editTextBoxes(f) }

@@ -380,7 +380,10 @@ func (t *tree) frame(n markup.Node) (box, bool, error) {
 		return t.table(n, table)
 	}
 	if !object.IsZero() {
-		t.r.lose("objects", "a chart or embedded object was left out; its picture is kept if it has one")
+		if b, done, err := t.chart(n, object, class); done || err != nil {
+			return b, done, err
+		}
+		t.r.lose("objects", "an embedded object was left out; its picture is kept if it has one")
 	}
 	if len(images) > 0 {
 		return t.picture(n, images, class)

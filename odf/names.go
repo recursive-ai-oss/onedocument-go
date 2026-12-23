@@ -12,6 +12,7 @@ const (
 	NSMeta         = urn + "meta:1.0"
 	NSNumber       = urn + "datastyle:1.0"
 	NSPresentation = urn + "presentation:1.0"
+	NSChart        = urn + "chart:1.0"
 	NSManifest     = urn + "manifest:1.0"
 	NSFO           = urn + "xsl-fo-compatible:1.0"
 	NSSVG          = urn + "svg-compatible:1.0"

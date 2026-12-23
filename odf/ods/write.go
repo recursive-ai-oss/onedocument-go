@@ -19,6 +19,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/numfmt"
 	"recursiveai.org/go/onedocument/odf"
+	"recursiveai.org/go/onedocument/odf/internal/odfchart"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
 
@@ -39,7 +40,11 @@ type writer struct {
 	pages       int
 	files       []file
 	filed       map[string]string
-	cells       int
+
+	charts       odfchart.Charts
+	chartObjects []*odfchart.Object
+	objects      int
+	cells        int
 }
 
 type file struct {
@@ -179,6 +184,9 @@ func export(wb *spreadsheet.Workbook, c config) (*odf.Package, *diag.LossReport,
 		if err := p.Set(odf.SettingsPart, "text/xml", part("document-settings", x)); err != nil {
 			return nil, nil, err
 		}
+	}
+	if err := w.storeCharts(p); err != nil {
+		return nil, nil, err
 	}
 	for _, f := range w.files {
 		if err := p.Set(f.name, f.mediaType, f.data); err != nil {
@@ -1078,11 +1086,17 @@ func (w *writer) drawings(s *spreadsheet.Sheet, at func(spreadsheet.Ref) *extra)
 			}
 			continue
 		}
+		if extendedChart(n) {
+			w.lose("chart-types", "a chart of a kind OpenDocument does not have, such as a waterfall or a treemap, is left out")
+			continue
+		}
 		object := drawing.SheetObject(n)
 		switch object.LocalName() {
 		case "pic":
 		case "graphicFrame":
-			w.lose("charts", "charts are left out")
+			if err := w.chart(s, part, object, a, at); err != nil {
+				return err
+			}
 			continue
 		default:
 			w.lose("shapes", "drawn shapes are left out")

@@ -32,6 +32,8 @@ func (p *Package) WriteFlatTo(w io.Writer) (int64, error) {
 	return int64(n), err
 }
 
+const mediaChart = mediaBase + "chart"
+
 // The children of office:document in the order of the schema.
 var flatOrder = []string{"meta", "settings", "scripts", "font-face-decls", "styles", "automatic-styles", "master-styles", "body"}
 
@@ -134,9 +136,82 @@ func (p *Package) flatten() ([]byte, error) {
 	return out.Bytes(), nil
 }
 
+// inlineObjects replaces links to the chart objects of the package by the
+// documents themselves (Part 3, 10.4.6.2).
+func (p *Package) inlineObjects(d *markup.Document, budget *int64) error {
+	var objects []markup.Node
+	for n := range d.Root().Descendants() {
+		if n.Is(NSDraw, "object") {
+			objects = append(objects, n)
+		}
+	}
+	for _, n := range objects {
+		href, ok := n.Attr(NSXLink, "href")
+		if !ok {
+			continue
+		}
+		dir := strings.TrimSuffix(strings.TrimPrefix(href, "./"), "/")
+		content, err := p.copyOf(dir + "/" + ContentPart)
+		if err != nil {
+			return err
+		}
+		if content == nil || content.Root().Child(NSOffice, "body").Child(NSOffice, "chart").IsZero() {
+			continue
+		}
+		styles, err := p.copyOf(dir + "/" + StylesPart)
+		if err != nil {
+			return err
+		}
+		var inner bytes.Buffer
+		if styles != nil {
+			if common := styles.Root().Child(NSOffice, "styles"); !common.IsZero() {
+				inner.Write(common.XML())
+			}
+		}
+		for _, local := range []string{"automatic-styles", "body"} {
+			if section := content.Root().Child(NSOffice, local); !section.IsZero() {
+				inner.Write(section.XML())
+			}
+		}
+		if *budget -= int64(inner.Len()); *budget < 0 {
+			return limits.Exceeded("MaxPartSize", p.lim.MaxPartSize, diag.Location{Part: dir})
+		}
+		for _, a := range []string{"href", "type", "show", "actuate"} {
+			n.RemoveAttr(NSXLink, a)
+		}
+		if _, err := n.PrependXML("<office:document" + declarations(content, styles) + ` office:version="` + markup.Escape(p.Version()) +
+			`" office:mimetype="` + mediaChart + `">` + inner.String() + "</office:document>"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// declarations are the namespace declarations of the roots of the parts.
+func declarations(parts ...*markup.Document) string {
+	var b strings.Builder
+	seen := map[string]bool{"office": true}
+	b.WriteString(` xmlns:office="` + NSOffice + `"`)
+	for _, d := range parts {
+		if d == nil {
+			continue
+		}
+		for a := range d.Root().Attrs() {
+			if prefix, ok := strings.CutPrefix(a.Prefix+":"+a.Name.Local, "xmlns:"); ok && !seen[prefix] {
+				seen[prefix] = true
+				b.WriteString(" xmlns:" + prefix + `="` + markup.Escape(a.Value) + `"`)
+			}
+		}
+	}
+	return b.String()
+}
+
 // embed replaces links to pictures of the package by their base64 data
 // (Part 3, 10.4.5). budget bounds what a picture used many times can grow to.
 func (p *Package) embed(d *markup.Document, budget *int64) error {
+	if err := p.inlineObjects(d, budget); err != nil {
+		return err
+	}
 	var pictures []markup.Node
 	for n := range d.Root().Descendants() {
 		if n.Is(NSDraw, "image") || n.Is(NSDraw, "fill-image") || n.Is(NSStyle, "background-image") {

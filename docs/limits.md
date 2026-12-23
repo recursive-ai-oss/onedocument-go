@@ -8,7 +8,14 @@ What this library does not do, or does differently from Office.
   the XLS files of Excel 2 to 95.
 - Of Word 6 and 95 files only the text and some structure is read.
 - A conversion between formats is not lossless: see [Formats](formats.md).
-- Charts in OpenDocument files are not converted in either direction.
+- Charts in OpenDocument files are converted in both directions. Waterfall,
+  treemap, sunburst, funnel, histogram, Pareto, box and whisker and map charts
+  have no OpenDocument counterpart and are left out. What else has none is
+  drawn more simply and named in the loss report: pie of pie, drop lines, data
+  tables, date axes, display units, the scale of bubbles, gradient fills and
+  the like. A chart written to OpenDocument has no replacement picture, so a
+  program that cannot draw charts shows an empty frame. LibreOffice has no
+  surface charts and shows them as columns.
 
 ## Calculation
 

@@ -15,6 +15,7 @@ import (
 	"recursiveai.org/go/onedocument/format"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/odf"
+	"recursiveai.org/go/onedocument/odf/internal/odfchart"
 	"recursiveai.org/go/onedocument/opc"
 )
 
@@ -49,6 +50,8 @@ type exporter struct {
 	bookmarks      map[string]string // name by id
 	pictures       map[string]string // entry name by part name
 	entries        []picture
+	charts         odfchart.Charts
+	objects        []*odfchart.Object
 	tables, frames int
 	nesting        int
 }
@@ -495,6 +498,17 @@ func wAttr(n markup.Node, local string) string {
 	return v
 }
 
+// nsChartEx is the namespace of the newer kinds of chart.
+const nsChartEx = "http://schemas.microsoft.com/office/drawing/2014/chartex"
+
+// extended reports a chart of the newer kinds, of which only the fallback of
+// its mc:AlternateContent is read.
+func (x *exporter) extended(n markup.Node) {
+	if !find(n, nsChartEx, "chart").IsZero() {
+		x.lose("chart-types", "a chart of a kind OpenDocument does not have, such as a waterfall or a treemap, is left out")
+	}
+}
+
 // alternative is the branch of mc:AlternateContent that the document model
 // reads: the fallback, which needs no extension to be understood.
 func alternative(n markup.Node) markup.Node {
@@ -528,6 +542,7 @@ func (w *walker) walk(n markup.Node, rev revision, depth int) error {
 				fl.tokens.Chars("", b.String())
 			}
 		case space == nsMC && local == "AlternateContent":
+			x.extended(c)
 			err = w.walk(alternative(c), rev, depth+1)
 		case space != nsW:
 			err = w.walk(c, rev, depth+1)
@@ -719,6 +734,7 @@ func (w *walker) run(r markup.Node, rev revision, depth int) error {
 	content = func(c markup.Node) error {
 		space, local := markup.Canonical(c.NamespaceURI()), c.LocalName()
 		if space == nsMC && local == "AlternateContent" {
+			x.extended(c)
 			for n := range alternative(c).Elements() {
 				if err := content(n); err != nil {
 					return err
@@ -898,6 +914,13 @@ func (w *walker) drawing(n markup.Node, span string, t *tokens) error {
 		}
 		t.Spanned(span, s+"</draw:frame>")
 	}
+	if reference := find(n, nsC, "chart"); !reference.IsZero() {
+		id, _ := reference.Attr(nsR, "id")
+		if object := x.chart(w.p.Part(), id, width, height); object != "" {
+			frame(object)
+		}
+		return nil
+	}
 	if !find(n, nsW, "txbxContent").IsZero() && len(w.boxes) > 0 {
 		box := w.boxes[0]
 		w.boxes = w.boxes[1:]
@@ -944,6 +967,30 @@ func (w *walker) drawing(n markup.Node, span string, t *tokens) error {
 		x.lose("shapes", "a drawing that is not a picture or a text box was left out")
 	}
 	return nil
+}
+
+// chart writes a chart of a part as a chart object and returns the element
+// that shows it, "" when it has no counterpart.
+func (x *exporter) chart(host *opc.Part, id, width, height string) string {
+	x.charts.Package = x.d.Package()
+	c := x.charts.Of(host, id)
+	if c == nil {
+		x.lose("charts", "a chart that cannot be read is left out")
+		return ""
+	}
+	points := func(s string) float64 {
+		v, _ := odf.ParseLength(s)
+		return v
+	}
+	o, losses := odfchart.Write(c, odfchart.Options{Width: points(width), Height: points(height)})
+	for _, l := range losses {
+		x.lose(l.Code, l.Message)
+	}
+	if o == nil {
+		return ""
+	}
+	x.objects = append(x.objects, o)
+	return odfchart.Reference(len(x.objects), o)
 }
 
 func (x *exporter) picture(part *opc.Part) (string, error) {
@@ -1343,6 +1390,11 @@ func export(d *document.Document, c config) (*odf.Package, *diag.LossReport, err
 		"</office:automatic-styles><office:master-styles>" + masters.String() + "</office:master-styles>"
 	if err := p.Set(odf.StylesPart, "text/xml", part("document-styles", styles)); err != nil {
 		return nil, nil, err
+	}
+	for i, o := range x.objects {
+		if err := odfchart.Store(p, i+1, o); err != nil {
+			return nil, nil, err
+		}
 	}
 	for _, f := range x.entries {
 		if err := p.Set(f.name, f.mediaType, f.data); err != nil {

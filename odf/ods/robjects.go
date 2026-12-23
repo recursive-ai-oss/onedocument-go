@@ -39,6 +39,9 @@ func (r *reader) features(wb *spreadsheet.Workbook, body markup.Node, sheets []*
 				r.lose("comments", "a comment cannot be stored")
 			}
 		}
+		for _, c := range s.charts {
+			r.addChart(wb, s, c)
+		}
 		for _, p := range s.pics {
 			if err := s.out.AddPicture(p.at, p.picture); err != nil {
 				r.lose("pictures", "a picture cannot be stored")
@@ -690,7 +693,11 @@ var pictureTypes = map[string]string{"png": "image/png", "jpg": "image/jpeg", "j
 // picture takes a frame anchored at a cell.
 func (r *reader) picture(s *sheetState, frame markup.Node, at spreadsheet.Ref) {
 	image := frame.Child(odf.NSDraw, "image")
-	if image.IsZero() || !frame.Child(odf.NSDraw, "object").IsZero() {
+	if object := frame.Child(odf.NSDraw, "object"); !object.IsZero() {
+		r.chart(s, frame, object, at)
+		return
+	}
+	if image.IsZero() {
 		r.lose("charts", "charts and embedded objects are left out")
 		return
 	}
@@ -733,7 +740,7 @@ func (r *reader) floating(s *sheetState) {
 		at := spreadsheet.Ref{Row: 1 + int(min(max(y, 0)/15, spreadsheet.MaxRows-1)),
 			Column: 1 + int(min(max(x, 0)/48, spreadsheet.MaxColumns-1))}
 		if x > 0 || y > 0 {
-			r.approximate("picture-positions", "a picture placed on the sheet starts at a cell")
+			r.approximate("picture-positions", "a picture or chart placed on the sheet starts at a cell")
 		}
 		r.picture(s, n, at)
 	}

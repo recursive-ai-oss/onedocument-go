@@ -66,6 +66,7 @@ type reader struct {
 	chars   int
 	cells   int
 	images  int
+	charts  int
 }
 
 // master is a master page, which becomes a slide master with one layout.

@@ -109,6 +109,7 @@ type sheetState struct {
 	links  []link
 	notes  []comment
 	pics   []picture
+	charts []chartFrame
 
 	validated map[string]*area
 	styled    map[string]*area // cell styles that have maps
@@ -1404,4 +1405,11 @@ func parseDuration(s string) (float64, bool) {
 		s = s[i+1:]
 	}
 	return sign * days, true
+}
+
+func itoa(n int) string { return strconv.Itoa(n) }
+
+func attr(n markup.Node, space, local string) string {
+	v, _ := n.Attr(space, local)
+	return v
 }

@@ -256,7 +256,9 @@ func (w *writer) shape(out *strings.Builder, at place, sh *presentation.Shape, d
 		return nil
 	case presentation.KindTable:
 		return w.table(out, at, sh)
-	case presentation.KindChart, presentation.KindDiagram, presentation.KindGraphicFrame, presentation.KindContentPart,
+	case presentation.KindChart:
+		return w.chart(out, at, sh)
+	case presentation.KindDiagram, presentation.KindGraphicFrame, presentation.KindContentPart,
 		presentation.KindOLEObject:
 		w.lose("objects", "a chart, diagram or embedded object is left out")
 		return nil

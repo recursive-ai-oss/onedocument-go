@@ -343,6 +343,12 @@ func (r *reader) assemble(s *story, h *headers, settings string, c config) (*doc
 			return nil, err
 		}
 	}
+	for i, c := range r.charts {
+		n := strconv.Itoa(i + 1)
+		if _, err := c.Add(pkg, "/word/charts/chart"+n+".xml", "/word/embeddings/Microsoft_Excel_Worksheet"+n+".xlsx"); err != nil {
+			return nil, err
+		}
+	}
 	mainRels, err := main.Relationships()
 	if err != nil {
 		return nil, err

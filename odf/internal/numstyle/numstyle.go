@@ -1,4 +1,6 @@
-package ods
+// Package numstyle turns the number styles of OpenDocument into number format
+// codes and back.
+package numstyle
 
 import (
 	"slices"
@@ -7,12 +9,15 @@ import (
 
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/odf"
+	"recursiveai.org/go/onedocument/odf/internal/odftext"
 )
 
 // Number styles (OpenDocument 1.3 Part 3, 16.29) and the number format codes
 // of ECMA-376 Part 1, 18.8.31 say the same things in two ways.
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+func escape(s string) string { return odftext.Escape(s) }
 
 const (
 	maxDigits       = 30
@@ -21,10 +26,15 @@ const (
 	maxFormatLength = 4096
 )
 
-// dataStyles converts number styles into format codes.
-type dataStyles struct {
-	nodes map[string]markup.Node
+// Reader converts number styles into format codes.
+type Reader struct {
+	Nodes map[string]markup.Node
 	codes map[string]string
+}
+
+// NewReader returns a Reader without styles.
+func NewReader() Reader {
+	return Reader{Nodes: map[string]markup.Node{}, codes: map[string]string{}}
 }
 
 var colorNames = map[string]string{"#000000": "Black", "#0000ff": "Blue", "#00ffff": "Cyan", "#00ff00": "Green",
@@ -47,12 +57,12 @@ func count(n markup.Node, local string, fallback int) int {
 	return max(0, min(i, maxDigits))
 }
 
-// code returns the format code of the data style of a name, "" for none.
-func (d *dataStyles) code(name string) string {
+// Code returns the format code of the data style of a name, "" for none.
+func (d *Reader) Code(name string) string {
 	if c, ok := d.codes[name]; ok {
 		return c
 	}
-	n, ok := d.nodes[name]
+	n, ok := d.Nodes[name]
 	code := ""
 	if ok {
 		code = d.style(n)
@@ -62,14 +72,14 @@ func (d *dataStyles) code(name string) string {
 }
 
 // style writes one number style with the styles its maps choose.
-func (d *dataStyles) style(n markup.Node) string {
+func (d *Reader) style(n markup.Node) string {
 	own := section(n)
 	var sections, conditions []string
 	for m := range n.Elements() {
 		if !m.Is(odf.NSStyle, "map") || len(sections) == 3 {
 			continue
 		}
-		other, ok := d.nodes[attr(m, odf.NSStyle, "apply-style-name")]
+		other, ok := d.Nodes[attr(m, odf.NSStyle, "apply-style-name")]
 		if !ok {
 			continue
 		}
@@ -411,9 +421,9 @@ func splitFormat(code string) (sections [][]formatToken, conditions, colors []st
 	return
 }
 
-// numberStyles writes the number styles that a format code needs, the one of
+// Styles writes the number styles that a format code needs, the one of
 // the given name last, and reports whether they say everything the code does.
-func numberStyles(name, code string) (string, bool) {
+func Styles(name, code string) (string, bool) {
 	sections, conditions, colors := splitFormat(code)
 	if len(sections) > 4 {
 		return "", false
