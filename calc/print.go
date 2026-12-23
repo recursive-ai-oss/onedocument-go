@@ -15,6 +15,7 @@ type formatConfig struct {
 	origin Cell
 	stored bool
 	asRead bool
+	of     bool
 	sep    Separators
 }
 
@@ -154,6 +155,9 @@ func (p *printer) print(n Node, min int) {
 		} else {
 			p.b.WriteString("FALSE")
 		}
+		if p.cfg.of {
+			p.b.WriteString("()")
+		}
 	case *ErrorLit:
 		p.sheet(n.Sheet)
 		p.b.WriteString(n.Code.String())
@@ -187,9 +191,14 @@ func (p *printer) print(n Node, min int) {
 		p.unary(n)
 	case *BinaryNode:
 		p.print(n.X, prec)
-		if n.Op == OpUnion {
+		switch {
+		case p.cfg.of && n.Op == OpUnion:
+			p.b.WriteByte('~')
+		case p.cfg.of && n.Op == OpIntersect:
+			p.b.WriteByte('!')
+		case n.Op == OpUnion:
 			p.b.WriteByte(p.cfg.sep.List)
-		} else {
+		default:
 			p.b.WriteString(n.Op.String())
 		}
 		p.print(n.Y, prec+1)
@@ -214,7 +223,9 @@ func (p *printer) unary(n *UnaryNode) {
 		p.print(n.X, precPercent)
 		p.b.WriteByte('%')
 	case OpSpill:
-		if !p.cfg.stored {
+		if p.cfg.of {
+			p.b.WriteString("COM.MICROSOFT.ANCHORARRAY(")
+		} else if !p.cfg.stored {
 			if spillable(n.X) {
 				p.print(n.X, precPrimary)
 				p.b.WriteByte('#')
@@ -227,8 +238,12 @@ func (p *printer) unary(n *UnaryNode) {
 		p.print(n.X, precCompare)
 		p.b.WriteByte(')')
 	case OpImplicit:
-		if p.cfg.stored {
-			p.b.WriteString("_xlfn.SINGLE(")
+		if p.cfg.stored || p.cfg.of {
+			if p.cfg.of {
+				p.b.WriteString("COM.MICROSOFT.SINGLE(")
+			} else {
+				p.b.WriteString("_xlfn.SINGLE(")
+			}
 			p.print(n.X, precCompare)
 			p.b.WriteByte(')')
 			return
@@ -259,7 +274,13 @@ func (p *printer) call(n *CallNode) {
 	if known {
 		name = upper
 	}
-	if p.cfg.stored {
+	if p.cfg.of {
+		if known {
+			name = openFormulaName(upper)
+		} else {
+			p.b.WriteString(n.Prefix)
+		}
+	} else if p.cfg.stored {
 		switch prefix := StoragePrefix(upper); {
 		case p.isBound(n.Name):
 			p.b.WriteString("_xlpm.")
@@ -391,7 +412,7 @@ func needsQuotes(name string) bool {
 }
 
 func (p *printer) sheet(s SheetSpec) {
-	if s.IsZero() {
+	if s.IsZero() || p.cfg.of {
 		return
 	}
 	quote := s.Path != "" || needsQuotes(s.First) || needsQuotes(s.Last) || strings.ContainsAny(s.Book, " '!()+-,;=&")
@@ -417,6 +438,10 @@ func (p *printer) sheet(s SheetSpec) {
 var trimText = [...]string{":", ".:", ":.", ".:."}
 
 func (p *printer) ref(n *RefNode) {
+	if p.cfg.of {
+		p.openFormulaRef(n)
+		return
+	}
 	p.sheet(n.Sheet)
 	p.corner(n.Shape, n.From)
 	sep := trimText[n.Trim&3]

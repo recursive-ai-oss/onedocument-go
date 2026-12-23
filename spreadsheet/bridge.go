@@ -8,7 +8,7 @@ import (
 
 func init() {
 	bridge.Open = func(p *opc.Package, lim diag.Limits, defects []diag.Defect) (any, error) {
-		w, err := open(p, config{lim.WithDefaults()})
+		w, err := open(p, config{lim: lim.WithDefaults()})
 		if err != nil {
 			return nil, err
 		}

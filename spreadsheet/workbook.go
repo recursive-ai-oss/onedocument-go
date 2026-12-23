@@ -19,7 +19,10 @@ import (
 	"recursiveai.org/go/onedocument/opc"
 )
 
-type config struct{ lim diag.Limits }
+type config struct {
+	lim     diag.Limits
+	defects []diag.Defect
+}
 
 // Option configures [Open] and [New].
 type Option interface{ apply(*config) }
@@ -151,6 +154,9 @@ func OpenFile(path string, opts ...Option) (*Workbook, error) {
 
 func open(p *opc.Package, c config) (*Workbook, error) {
 	w := &Workbook{pkg: p, lim: c.lim, log: diag.NewLog(c.lim.MaxDefects)}
+	for _, d := range c.defects {
+		w.log.Add(d)
+	}
 	main := p.MainPart()
 	if main == nil {
 		return nil, diag.NewError(diag.ErrFormat, "xlsx.no-workbook", diag.Location{}, "the package has no main part")
