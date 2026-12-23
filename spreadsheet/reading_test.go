@@ -237,4 +237,8 @@ func TestCompressionLevel(t *testing.T) {
 	if stored < 3*usual {
 		t.Errorf("stored %d, default %d", stored, usual)
 	}
+	// The default is the documented level.
+	if four := size(spreadsheet.WithCompressionLevel(4)); four != usual {
+		t.Errorf("level 4 %d, default %d", four, usual)
+	}
 }

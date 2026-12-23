@@ -73,6 +73,19 @@ func TestStreamWritingKeepsNoRows(t *testing.T) {
 	}
 }
 
+func TestStreamWritingAllocatesNothingPerCell(t *testing.T) {
+	sw := spreadsheet.NewStreamWriter(io.Discard)
+	sheet, err := sw.NewSheet("S", spreadsheet.SheetOptions{})
+	must(t, err)
+	// The values are boxed once, so that what is counted is the writer's own.
+	values := []any{12345, 0.25, "shared", true, "a longer shared string"}
+	must(t, sheet.WriteRow(values...))
+	if n := testing.AllocsPerRun(5_000, func() { must(t, sheet.WriteRow(values...)) }); n != 0 {
+		t.Errorf("%v allocations a row", n)
+	}
+	must(t, sw.Close())
+}
+
 func TestStreamReadingKeepsNoRows(t *testing.T) {
 	held := func(rows int) int64 {
 		w := opened(t, mixedBook(t, rows))

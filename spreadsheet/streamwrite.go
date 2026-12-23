@@ -26,10 +26,14 @@ const (
 	DefaultMaxSharedStrings = 1 << 16
 	// maxSharedBytes bounds the memory of the shared strings.
 	maxSharedBytes = 16 << 20
+	// streamLevel is the default compression of a streamed workbook. Sheet
+	// XML is so repetitive that 4 gives a file only a tenth to a quarter larger
+	// than 6 does, in well under half the time.
+	streamLevel = 4
 )
 
 type writerConfig struct {
-	level     *int
+	level     int
 	inline    bool
 	maxShared int
 	date1904  bool
@@ -69,11 +73,12 @@ func StyleSheetXML(styles []byte) StreamWriterOption {
 
 // WithCompressionLevel sets how hard the parts of the workbook are compressed:
 // 0 stores them, 1 is fastest and 9 smallest, as in compress/flate. A level
-// outside that, or none, is the default.
+// outside that, or none, is the default, 4: a streamed workbook is written for
+// speed, and 6 makes it a tenth to a fifth smaller at more than twice the time.
 func WithCompressionLevel(level int) StreamWriterOption {
 	return writerOption(func(c *writerConfig) {
 		if level >= 0 && level <= 9 {
-			c.level = &level
+			c.level = level
 		}
 	})
 }
@@ -112,14 +117,12 @@ type tablePart struct {
 
 // NewStreamWriter returns a StreamWriter to w, which it does not close.
 func NewStreamWriter(w io.Writer, opts ...StreamWriterOption) *StreamWriter {
-	sw := &StreamWriter{cfg: writerConfig{maxShared: DefaultMaxSharedStrings}, zw: zipio.NewWriter(w),
+	sw := &StreamWriter{cfg: writerConfig{level: streamLevel, maxShared: DefaultMaxSharedStrings},
 		shared: map[string]int{}, formats: map[string]int{}, tableNames: map[string]bool{}}
 	for _, o := range opts {
 		o.applyWriter(&sw.cfg)
 	}
-	if sw.cfg.level != nil {
-		sw.zw = zipio.NewWriterLevel(w, *sw.cfg.level)
-	}
+	sw.zw = zipio.NewWriterLevel(w, sw.cfg.level)
 	sw.hold = New()
 	if sw.cfg.date1904 {
 		sw.dates = numfmt.Date1904
