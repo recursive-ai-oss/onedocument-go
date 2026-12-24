@@ -519,10 +519,11 @@ func alternative(n markup.Node) markup.Node {
 }
 
 func (w *walker) walk(n markup.Node, rev revision, depth int) error {
+	fl, x := w.fl, w.fl.x
 	if depth > maxDepth {
+		x.lose("nesting", "content nested too deeply was left out")
 		return nil
 	}
-	fl, x := w.fl, w.fl.x
 	for c := range n.Elements() {
 		if err := x.c.stop.Step(); err != nil {
 			return err
@@ -875,6 +876,28 @@ func cssSize(style, key, fallback string) string {
 	return fallback
 }
 
+// boxCount is the number of text boxes of a drawing, those inside them not
+// counted.
+func boxCount(n markup.Node) int {
+	count := 0
+	stack := []markup.Node{n}
+	for len(stack) > 0 {
+		c := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		switch {
+		case c.Is(nsW, "txbxContent"):
+			count++
+		case markup.Canonical(c.NamespaceURI()) == nsMC && c.LocalName() == "AlternateContent":
+			stack = append(stack, alternative(c))
+		default:
+			for e := range c.Elements() {
+				stack = append(stack, e)
+			}
+		}
+	}
+	return count
+}
+
 // drawing writes a picture or a text box as a frame.
 func (w *walker) drawing(n markup.Node, span string, t *tokens) error {
 	x := w.fl.x
@@ -914,21 +937,27 @@ func (w *walker) drawing(n markup.Node, span string, t *tokens) error {
 		}
 		t.Spanned(span, s+"</draw:frame>")
 	}
+	// The boxes come first: what they hold is theirs, not the drawing's.
+	if count := min(boxCount(n), len(w.boxes)); count > 0 {
+		boxes := w.boxes[:count]
+		w.boxes = w.boxes[count:]
+		for i, box := range boxes {
+			inner := x.newFlow()
+			if err := x.nested(inner, box.Blocks()); err != nil {
+				return err
+			}
+			if i > 0 {
+				x.frames++
+			}
+			frame("<draw:text-box>" + inner.result() + "</draw:text-box>")
+		}
+		return nil
+	}
 	if reference := find(n, nsC, "chart"); !reference.IsZero() {
 		id, _ := reference.Attr(nsR, "id")
 		if object := x.chart(w.p.Part(), id, width, height); object != "" {
 			frame(object)
 		}
-		return nil
-	}
-	if !find(n, nsW, "txbxContent").IsZero() && len(w.boxes) > 0 {
-		box := w.boxes[0]
-		w.boxes = w.boxes[1:]
-		inner := x.newFlow()
-		if err := x.nested(inner, box.Blocks()); err != nil {
-			return err
-		}
-		frame("<draw:text-box>" + inner.result() + "</draw:text-box>")
 		return nil
 	}
 	id, linked := "", false

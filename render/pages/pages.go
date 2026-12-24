@@ -575,28 +575,42 @@ func (b *builder) object(l *layout.Line, r *layout.Run, run document.Run, conten
 		switch item.Kind {
 		case document.DrawingItem:
 			g, ok := item.Drawing()
-			if !ok || g.Floating {
+			// A floating box set in the line has its text there.
+			if !ok || g.Floating && b.inlineText[g.Node()] == nil {
 				continue
 			}
 			if next--; next < 0 {
 				height := layout.Length(max(0, min(g.Height, 1<<36))) * 10
 				box := layout.Rect{X: r.X, Y: l.Baseline - r.Raise - height, Width: r.Width, Height: height}
-				if g.Node().LocalName() == "inline" {
+				if g.Node().LocalName() == "inline" || g.Floating {
 					b.p.Graphic(b.on(g.Node()), g.Node(), box)
 					b.boxText(g.Node(), box, content)
 				}
 			}
 		case document.VMLItem:
+			var shapes []markup.Node
 			for shape := range item.Node().Elements() {
 				style, _ := shape.Attr("", "style")
 				if shape.LocalName() == "shapetype" || shape.LocalName() == "OLEObject" ||
-					strings.Contains(strings.ReplaceAll(style, " ", ""), "position:absolute") {
+					strings.Contains(strings.ReplaceAll(style, " ", ""), "position:absolute") && b.inlineText[shape] == nil {
 					continue
 				}
-				if next--; next < 0 {
-					box := layout.Rect{X: r.X, Y: l.Top, Width: r.Width, Height: l.Baseline - r.Raise - l.Top}
+				shapes = append(shapes, shape)
+			}
+			if len(shapes) == 0 {
+				continue
+			}
+			if next--; next < 0 {
+				// The shapes of one w:pict stand side by side.
+				x := r.X
+				for _, shape := range shapes {
+					box := layout.Rect{X: x, Y: l.Top, Width: r.Width, Height: l.Baseline - r.Raise - l.Top}
+					if text := b.inlineText[shape]; text != nil && len(shapes) > 1 {
+						box.Width = text.Width
+					}
 					b.p.VML(b.on(shape), shape, box)
 					b.boxText(shape, box, content)
+					x += box.Width
 				}
 			}
 		}

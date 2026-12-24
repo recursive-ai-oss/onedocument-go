@@ -150,6 +150,8 @@ type exporter struct {
 	marks    map[document.Paragraph][]mark
 	notes    map[[2]int]*document.Story // by kind and id
 	comments map[int]*document.Comment
+
+	boxDepth int // text boxes being written, one inside the other
 }
 
 // mark is the start or end of a bookmark or comment range in a paragraph.

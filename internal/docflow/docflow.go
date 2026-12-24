@@ -3,6 +3,7 @@
 package docflow
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -16,7 +17,7 @@ import (
 	"recursiveai.org/go/onedocument/markup"
 )
 
-// maxDepth is the deepest tables and text boxes are followed.
+// maxDepth is the deepest tables and text boxes are followed, counted together.
 const maxDepth = 16
 
 type converter struct {
@@ -34,7 +35,6 @@ type converter struct {
 	pending []*document.Story          // the stories of out.Notes, in order
 	fields  []*field
 	link    *flow.Link // the last link made, shared by runs with the same target
-	budget  int        // text boxes that may still be read
 	err     error
 }
 
@@ -53,7 +53,7 @@ type styleKind struct {
 // Convert reads the body and the notes of d. Losses are named format+".name".
 func Convert(d *document.Document, format string, hidden bool, loss *diag.LossReport, check *stop.Check) (*flow.Document, error) {
 	c := &converter{d: d, stop: check, out: &flow.Document{}, loss: loss, format: format, hidden: hidden, styles: map[string]styleKind{},
-		marks: map[document.Paragraph][]string{}, stories: map[[2]int]*document.Story{}, noted: map[[2]int]int{}, budget: 1000}
+		marks: map[document.Paragraph][]string{}, stories: map[[2]int]*document.Story{}, noted: map[[2]int]int{}}
 	sections, err := d.Sections()
 	if err != nil {
 		return nil, err
@@ -380,7 +380,7 @@ func (c *converter) paragraph(dst *[]*flow.Block, p document.Paragraph, depth in
 				block.Inlines = append(block.Inlines, &flow.Inline{Kind: flow.Picture, Format: format, Link: link, Image: img})
 			}
 		case document.VMLItem:
-			c.lose("drawings", diag.Omitted, "shapes and embedded objects are not written")
+			c.vml(it, &boxes)
 		case document.FootnoteReferenceItem, document.EndnoteReferenceItem:
 			k := 0
 			if it.Kind == document.EndnoteReferenceItem {
@@ -406,22 +406,56 @@ func (c *converter) paragraph(dst *[]*flow.Block, p document.Paragraph, depth in
 	if sawHidden {
 		c.lose("hidden", diag.Omitted, "hidden text is not written")
 		if block.Empty() && added == 0 {
-			return nil
+			first = nil
 		}
 	}
-	if added == 0 || !block.Empty() {
+	if first != nil && (added == 0 || !block.Empty()) {
 		emit()
 	}
 	// The text of the boxes anchored here follows the paragraph.
 	for _, story := range boxes {
-		if depth >= maxDepth || c.budget <= 0 {
+		if depth >= maxDepth {
+			c.lose("text-box-depth", diag.Omitted, "the text of text boxes nested too deeply is left out")
 			break
 		}
-		c.budget--
 		c.lose("text-boxes", diag.Approximated, "the text of a text box follows the paragraph it is anchored in")
+		// A field of the box's text ends in the box, and none around it
+		// reaches into it.
+		fields := c.fields
+		c.fields = nil
 		c.blocks(dst, story.Blocks(), depth+1)
+		c.fields = fields
 	}
 	return first
+}
+
+// vml collects the text boxes of a VML shape, group or embedded object, and
+// reports what of it is not written.
+func (c *converter) vml(it document.Item, boxes *[]*document.Story) {
+	before := len(*boxes)
+	*boxes = slices.AppendSeq(*boxes, it.TextBoxes())
+	if len(*boxes) == before {
+		c.lose("drawings", diag.Omitted, "shapes and embedded objects are not written")
+		return
+	}
+	// What the boxes hold reports for itself.
+	stack := []markup.Node{it.Node()}
+	for len(stack) > 0 {
+		n := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		switch n.LocalName() {
+		case "txbxContent":
+			continue
+		case "imagedata", "OLEObject":
+			c.lose("drawings", diag.Omitted, "shapes and embedded objects are not written")
+		}
+		if style, ok := n.Attr("", "style"); ok && strings.Contains(strings.ReplaceAll(style, " ", ""), "position:absolute") {
+			c.lose("floating-pictures", diag.Approximated, "a floating picture is written in the line")
+		}
+		for e := range n.Elements() {
+			stack = append(stack, e)
+		}
+	}
 }
 
 func (c *converter) math(block *flow.Block, n markup.Node) {
@@ -547,25 +581,13 @@ func (c *converter) drawing(it document.Item, boxes *[]*document.Story) *flow.Im
 		return nil
 	}
 	before := len(*boxes)
-	for s := range g.TextBoxes() {
-		if len(*boxes) < 100 {
-			*boxes = append(*boxes, s)
-		}
+	*boxes = slices.AppendSeq(*boxes, g.TextBoxes())
+	img := &flow.Image{Alt: g.Description}
+	if g.Width > 0 && g.Height > 0 && g.Width < 1<<40 && g.Height < 1<<40 {
+		img.Width, img.Height = int((g.Width+4762)/9525), int((g.Height+4762)/9525)
 	}
-	img := &flow.Image{}
-	for n := range g.Node().Descendants() {
-		switch n.LocalName() {
-		case "docPr":
-			img.Alt = attr(n, "descr")
-		case "extent":
-			cx, _ := strconv.ParseInt(attr(n, "cx"), 10, 64)
-			cy, _ := strconv.ParseInt(attr(n, "cy"), 10, 64)
-			if cx > 0 && cy > 0 && cx < 1<<40 && cy < 1<<40 {
-				img.Width, img.Height = int((cx+4762)/9525), int((cy+4762)/9525)
-			}
-		case "anchor":
-			c.lose("floating-pictures", diag.Approximated, "a floating picture is written in the line")
-		}
+	if g.Floating {
+		c.lose("floating-pictures", diag.Approximated, "a floating picture is written in the line")
 	}
 	part := g.Image()
 	if part == nil {
@@ -626,6 +648,10 @@ func (c *converter) table(t document.Table, depth int) *flow.Grid {
 		}
 	}
 	for r := range t.Rows() {
+		if len(g.Rows) >= 100_000 {
+			c.lose("table-size", diag.Omitted, "the further cells of a very large table are left out")
+			break
+		}
 		row := &flow.Row{}
 		if pr := child(r.Node(), "trPr"); !pr.IsZero() {
 			if h := child(pr, "tblHeader"); !h.IsZero() {
@@ -634,9 +660,6 @@ func (c *converter) table(t document.Table, depth int) *flow.Grid {
 			}
 		}
 		g.Rows = append(g.Rows, row)
-		if len(g.Rows) > 100_000 {
-			break
-		}
 	}
 	cells := 0
 	for lc := range t.Logical().Cells() {

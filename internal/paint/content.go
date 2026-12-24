@@ -115,7 +115,11 @@ type placement struct {
 }
 
 func (p *Painter) object(o *Objects, n markup.Node, box layout.Rect, in placement, depth int) {
-	if p.ctx.Err() != nil || depth > maxGroups {
+	if p.ctx.Err() != nil {
+		return
+	}
+	if depth > maxGroups {
+		p.Report(ContentSkipped)
 		return
 	}
 	switch n.LocalName() {

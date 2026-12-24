@@ -17,8 +17,12 @@ type flowContext struct {
 	section bool // \sect ends the last paragraph
 }
 
-// maxDepth is the deepest tables are written; further ones are left out.
-const maxDepth = 16
+// maxDepth is the deepest tables are written, and maxBoxDepth the deepest text
+// boxes; further ones are left out.
+const (
+	maxDepth    = 16
+	maxBoxDepth = 32
+)
 
 func (e *exporter) blocks(blocks []document.Block, c flowContext) {
 	open := &fieldStack{e: e}
@@ -353,7 +357,8 @@ func (e *exporter) paragraph(p document.Paragraph, depth int, fields *fieldStack
 				e.drawing(g)
 			}
 		case document.VMLItem:
-			e.lose("rtf.shape", diag.Omitted, "a VML shape or embedded object is left out")
+			closeRun()
+			e.vml(it)
 		case document.MathItem:
 			leave()
 			e.math(it.Node())

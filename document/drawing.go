@@ -202,7 +202,14 @@ func offsetOf(n markup.Node) Offset {
 // a picture. linked reports a picture that is referenced, not stored; it is
 // never fetched.
 func (g Drawing) ImageID() (id string, linked bool) {
-	for c := range g.node.Descendants() {
+	// A picture inside a text box of the drawing is the box's, not this one's.
+	stack := []markup.Node{g.node}
+	for len(stack) > 0 {
+		c := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if !isW(c, "txbxContent") {
+			stack = pushKids(stack, c)
+		}
 		if c.Is(nsA, "blip") {
 			if id, ok := c.Attr(nsR, "embed"); ok {
 				return id, false
@@ -229,6 +236,23 @@ func (g Drawing) Image() *opc.Part {
 		return nil
 	}
 	return rels.Part(rel)
+}
+
+// TextBoxes iterates over the stories of the text boxes of a DrawingItem or
+// VMLItem: every box of the drawing, shape or group, in order, but not the
+// boxes inside them. A box that the file holds twice, for newer and older
+// readers, is yielded once. Other items have none.
+func (i Item) TextBoxes() iter.Seq[*Story] {
+	return func(yield func(*Story) bool) {
+		if i.Kind != DrawingItem && i.Kind != VMLItem || !mayHoldBoxes(i.node) {
+			return
+		}
+		for _, box := range findBoxes(i.node) {
+			if !yield(&Story{container{i.d, i.part, box}, TextBoxStory, 0}) {
+				return
+			}
+		}
+	}
 }
 
 // TextBoxes iterates over the stories of the text boxes of the drawing.

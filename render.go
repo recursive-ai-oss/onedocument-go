@@ -137,6 +137,11 @@ func (f *File) renderTo(ctx context.Context, w io.Writer, to format.Format) (*di
 	if len(painted.Substitutions) > 0 {
 		report.Add(to.String()+".font-substituted", diag.Approximated, diag.Location{}, replacedFonts(painted.Substitutions))
 	}
+	for _, note := range painted.Notes {
+		if l, ok := textBoxLosses[note]; ok {
+			report.Add(to.String()+l.code, l.kind, diag.Location{}, l.message)
+		}
+	}
 	if to != format.PDF && to != format.TIFF && f.paint.pages != "" && len(chosen.Pages) > 1 {
 		return nil, invalid("a file of this format holds one page, and several are asked for")
 	}
@@ -159,6 +164,17 @@ func (f *File) renderTo(ctx context.Context, w io.Writer, to format.Format) (*di
 		image.Format = format.PNG
 	}
 	return report, chosen.WriteImageContext(ctx, w, 0, image)
+}
+
+// textBoxLosses are the notes of a layout that concern the text of text boxes.
+var textBoxLosses = map[string]struct {
+	code    string
+	kind    diag.LossKind
+	message string
+}{
+	"layout.text-box-overflow":  {".text-box-overflow", diag.Omitted, "text that does not fit its text box is left out"},
+	"layout.text-box-depth":     {".text-box-depth", diag.Omitted, "the text of text boxes nested too deeply is left out"},
+	"layout.nested-box-in-line": {".text-box-in-line", diag.Approximated, "a floating text box inside a text box or note is set in the line"},
 }
 
 // replacedFonts names the fonts that were not there and those that stood in.

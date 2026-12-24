@@ -3,9 +3,12 @@ package rtfdoc
 import (
 	"bytes"
 	"slices"
+	"strconv"
+	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/markup"
 )
 
 // defaultCellMargin is Word's margin at each side of a cell, in twips.
@@ -173,6 +176,78 @@ func (e *exporter) rowDefinition(row document.Row, f document.TableFormat, cells
 	}
 }
 
+// textBox writes the text of a box as a shape of the size given in twips.
+func (e *exporter) textBox(box *document.Story, width, height int) {
+	if e.boxDepth >= maxBoxDepth {
+		e.lose("rtf.text-box-depth", diag.Omitted, "the text of text boxes nested too deeply is left out")
+		return
+	}
+	e.boxDepth++
+	defer func() { e.boxDepth-- }()
+	w := e.w
+	e.lose("rtf.shape-position", diag.Approximated, "the anchor and wrapping of a text box are left out")
+	w.OpenGroup()
+	w.Word("shp")
+	w.OpenDestination("shpinst")
+	w.WordParam("shpleft", 0)
+	w.WordParam("shptop", 0)
+	w.WordParam("shpright", width)
+	w.WordParam("shpbottom", height)
+	shapeProperty(e, "shapeType", "202")
+	w.OpenGroup()
+	w.Word("shptxt")
+	e.blocks(slices.Collect(box.Blocks()), flowContext{})
+	w.CloseGroup()
+	w.CloseGroup()
+	w.CloseGroup()
+}
+
+// vml writes the text boxes of a VML shape, group or embedded object.
+func (e *exporter) vml(it document.Item) {
+	boxes := slices.Collect(it.TextBoxes())
+	if len(boxes) == 0 {
+		e.lose("rtf.shape", diag.Omitted, "a VML shape or embedded object is left out")
+		return
+	}
+	for _, box := range boxes {
+		// The box is in a v:textbox of the shape whose size it has.
+		style, _ := box.Node().Parent().Parent().Attr("", "style")
+		e.textBox(box, vmlTwips(style, "width", 144*20), vmlTwips(style, "height", 72*20))
+	}
+	stack := []markup.Node{it.Node()}
+	for len(stack) > 0 {
+		n := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if name := n.LocalName(); name == "imagedata" || name == "OLEObject" {
+			e.lose("rtf.shape", diag.Omitted, "a VML shape or embedded object is left out")
+		} else if name != "txbxContent" {
+			for c := range n.Elements() {
+				stack = append(stack, c)
+			}
+		}
+	}
+}
+
+// vmlTwips reads a length of a VML style, in twips; def where there is none
+// with a unit, as for the shapes of a group, which count in the group's own.
+func vmlTwips(style, name string, def int) int {
+	for property := range strings.SplitSeq(style, ";") {
+		key, value, _ := strings.Cut(property, ":")
+		if strings.TrimSpace(key) != name {
+			continue
+		}
+		value = strings.TrimSpace(value)
+		for unit, twips := range map[string]float64{"pt": 20, "in": 1440, "cm": 1440 / 2.54, "mm": 1440 / 25.4, "pc": 240, "px": 15} {
+			if number, ok := strings.CutSuffix(value, unit); ok {
+				if v, err := strconv.ParseFloat(number, 64); err == nil && v >= 0 && v <= 1e6 {
+					return min(int(float64(v*twips)), 31680)
+				}
+			}
+		}
+	}
+	return def
+}
+
 // drawing writes a picture or the text of a text box.
 func (e *exporter) drawing(g document.Drawing) {
 	w := e.w
@@ -180,21 +255,10 @@ func (e *exporter) drawing(g document.Drawing) {
 	width, height := int(g.Width/635), int(g.Height/635)
 	if len(boxes) > 0 {
 		for _, box := range boxes {
-			e.lose("rtf.shape-position", diag.Approximated, "the anchor and wrapping of a text box are left out")
-			w.OpenGroup()
-			w.Word("shp")
-			w.OpenDestination("shpinst")
-			w.WordParam("shpleft", 0)
-			w.WordParam("shptop", 0)
-			w.WordParam("shpright", width)
-			w.WordParam("shpbottom", height)
-			shapeProperty(e, "shapeType", "202")
-			w.OpenGroup()
-			w.Word("shptxt")
-			e.blocks(slices.Collect(box.Blocks()), flowContext{})
-			w.CloseGroup()
-			w.CloseGroup()
-			w.CloseGroup()
+			e.textBox(box, width, height)
+		}
+		if id, _ := g.ImageID(); id != "" {
+			e.lose("rtf.picture", diag.Omitted, "a picture grouped with a text box is left out")
 		}
 		return
 	}

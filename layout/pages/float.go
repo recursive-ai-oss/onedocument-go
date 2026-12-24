@@ -36,9 +36,9 @@ type anchor struct {
 	hor, ver axis
 	// relW and relH, where set, size the object from its page.
 	relW, relH document.RelativeSize
-	// box is the text of a text box, kept to be set again in a box of another
-	// size.
-	box *textBox
+	// boxes are the texts of the object: one for a text box, one for each box
+	// of a group. They are kept to be set again in an object of another size.
+	boxes []*textBox
 
 	// simple places the object at sx, sy on the page.
 	simple bool
@@ -54,13 +54,6 @@ type anchor struct {
 	z       uint32
 	// apart keeps the object from lying over another (allowOverlap="0").
 	apart bool
-
-	// The text of a text box, laid out, and where it starts in the box.
-	frags        []frag
-	textX, textY layout.Length
-	// turn takes the text of a box that runs down or up it to its place, both
-	// from the corner of the object.
-	turn layout.Turn
 
 	watermark string
 }
@@ -89,7 +82,7 @@ func emuAttr(n markup.Node, name string, def layout.Length) layout.Length {
 // maxBoxDepth bounds text boxes inside text boxes, and maxPolygon the points of
 // an outline.
 const (
-	maxBoxDepth = 2
+	maxBoxDepth = 16
 	maxPolygon  = 1000
 	// maxExclusions bounds the objects of one page that text goes around, as
 	// every line is held against each.
@@ -132,33 +125,102 @@ func (b *builder) drawingAnchor(g document.Drawing, pos int) (*anchor, error) {
 			a.polygon = append(a.polygon, point{layout.Length(max(-216000, min(vx, 216000))), layout.Length(max(-216000, min(vy, 216000)))})
 		}
 	}
-	for n := range node.Descendants() {
-		if n.Is(nsWPS, "wsp") {
-			body := n.Child(nsWPS, "bodyPr")
-			inset := [4]layout.Length{
-				emuAttr(body, "lIns", 91440*emu), emuAttr(body, "tIns", 45720*emu),
-				emuAttr(body, "rIns", 91440*emu), emuAttr(body, "bIns", 45720*emu),
-			}
-			valign, _ := body.Attr("", "anchor")
-			vert, _ := body.Attr("", "vert")
-			var angle int32
-			switch vert {
-			case "vert":
-				angle = layout.FullTurn / 4
-			case "eaVert", "mongolianVert":
-				angle = layout.FullTurn / 4
-				b.note("layout.vertical-text")
-			case "vert270":
-				angle = layout.FullTurn / 4 * 3
-			}
-			// A box that grows with its text shows all of it.
-			clips := (valign == "" || valign == "t") && !grows(body)
-			for story := range g.TextBoxes() {
-				return a, b.textBox(a, story, textBox{inset: inset, valign: valign, clips: clips, angle: angle})
+	var boxes []*textBox
+	var stories []*document.Story
+	for story := range g.TextBoxes() {
+		// The content is in the wps:txbx of its shape.
+		shape := story.Node().Parent().Parent()
+		body := shape.Child(nsWPS, "bodyPr")
+		box := &textBox{at: placeInGroup(shape, node, g.Width, g.Height), inset: [4]layout.Length{
+			emuAttr(body, "lIns", 91440*emu), emuAttr(body, "tIns", 45720*emu),
+			emuAttr(body, "rIns", 91440*emu), emuAttr(body, "bIns", 45720*emu),
+		}}
+		box.valign, _ = body.Attr("", "anchor")
+		vert, _ := body.Attr("", "vert")
+		switch vert {
+		case "vert":
+			box.angle = layout.FullTurn / 4
+		case "eaVert", "mongolianVert":
+			box.angle = layout.FullTurn / 4
+			b.note("layout.vertical-text")
+		case "vert270":
+			box.angle = layout.FullTurn / 4 * 3
+		}
+		// A box that grows with its text shows all of it.
+		box.clips = (box.valign == "" || box.valign == "t") && !grows(body)
+		boxes, stories = append(boxes, box), append(stories, story)
+	}
+	return a, b.textBoxes(a, stories, boxes)
+}
+
+// placeInGroup is where a shape of a group or drawing canvas stands in the
+// object, as parts of its width and height (ECMA-376 Part 1, 20.1.7.5). A
+// shape on its own fills the object.
+func placeInGroup(shape, object markup.Node, width, height document.EMU) [4]float64 {
+	full := [4]float64{0, 0, 1, 1}
+	pair := func(xfrm markup.Node, name, first, second string) (float64, float64) {
+		for c := range xfrm.Elements() {
+			if c.LocalName() == name {
+				return float64(emuAttr(c, first, 0)), float64(emuAttr(c, second, 0))
 			}
 		}
+		return 0, 0
 	}
-	return a, nil
+	transform := func(n markup.Node, properties string) markup.Node {
+		for c := range n.Elements() {
+			if c.LocalName() == properties {
+				for x := range c.Elements() {
+					if x.LocalName() == "xfrm" {
+						return x
+					}
+				}
+			}
+		}
+		return markup.Node{}
+	}
+	own := transform(shape, "spPr")
+	x, y := pair(own, "off", "x", "y")
+	w, h := pair(own, "ext", "cx", "cy")
+	// part is a place as parts of a room that starts at ox, oy.
+	part := func(ox, oy, cw, ch float64) [4]float64 {
+		if cw <= 0 || ch <= 0 || w <= 0 || h <= 0 {
+			return full
+		}
+		return inside([4]float64{(x - ox) / cw, (y - oy) / ch, w / cw, h / ch})
+	}
+	for p := shape.Parent(); !p.IsZero() && p != object; p = p.Parent() {
+		switch p.LocalName() {
+		case "grpSp":
+			group := transform(p, "grpSpPr")
+			gx, gy := pair(group, "off", "x", "y")
+			gw, gh := pair(group, "ext", "cx", "cy")
+			ox, oy := pair(group, "chOff", "x", "y")
+			cw, ch := pair(group, "chExt", "cx", "cy")
+			if cw > 0 && ch > 0 {
+				x, y = gx+float64((x-ox)*gw)/cw, gy+float64((y-oy)*gh)/ch
+				w, h = float64(w*gw)/cw, float64(h*gh)/ch
+			}
+		case "wgp":
+			group := transform(p, "grpSpPr")
+			ox, oy := pair(group, "chOff", "x", "y")
+			cw, ch := pair(group, "chExt", "cx", "cy")
+			return part(ox, oy, cw, ch)
+		case "wpc":
+			return part(0, 0, float64(fromEMU(width)), float64(fromEMU(height)))
+		}
+	}
+	return full
+}
+
+// inside bounds a place to something near the object it is part of.
+func inside(at [4]float64) [4]float64 {
+	for i, v := range at {
+		if !(v >= -4) {
+			v = -4
+		}
+		at[i] = min(v, 4)
+	}
+	return at
 }
 
 // grows reports a wps:bodyPr of a box that takes the height of its text.
@@ -179,95 +241,147 @@ func (b *builder) inlineBox(g document.Drawing, at int) {
 }
 
 // keepInline keeps the text of an object set in the line, from its corner.
+// One without text is kept too, so that the painter knows it has its place.
 func (b *builder) keepInline(a *anchor) {
-	if len(a.frags) == 0 {
-		return
-	}
-	out := &Float{Rect: layout.Rect{Width: a.w, Height: a.h}, Turn: a.turn, Node: a.node}
-	var fills [layers][]layout.Fill
-	emit(a.frags, a.textX, a.textY, sink{lines: &out.Lines, tables: &out.Tables, fills: &fills})
-	for _, l := range fills {
-		out.Fills = append(out.Fills, l...)
-	}
+	out := &Float{Rect: layout.Rect{Width: a.w, Height: a.h}, Node: a.node}
+	a.emitText(out, 0, 0)
 	if b.inlineText == nil {
 		b.inlineText = map[markup.Node]*Float{}
 	}
 	b.inlineText[a.node] = out
 }
 
-// textBox lays out the text of a box inside its insets.
-func (b *builder) textBox(a *anchor, s *document.Story, box textBox) error {
-	if b.boxDepth >= maxBoxDepth {
-		b.note("layout.drawing-skipped")
+// emitText puts the text of an object whose corner is at x, y into out.
+func (a *anchor) emitText(out *Float, x, y layout.Length) {
+	var fills [layers][]layout.Fill
+	for _, t := range a.boxes {
+		emit(t.frags, x+t.x, y+t.y, sink{lines: &out.Lines, tables: &out.Tables, fills: &fills})
+		// Only the text of an object with one box is turned.
+		if t.turn.Angle != 0 {
+			out.Turn = layout.Turn{Angle: t.turn.Angle, X: x + t.turn.X, Y: y + t.turn.Y}
+		}
+	}
+	for _, l := range fills {
+		out.Fills = append(out.Fills, l...)
+	}
+}
+
+// textBoxes lays out the texts of the boxes of an object inside their insets.
+func (b *builder) textBoxes(a *anchor, stories []*document.Story, boxes []*textBox) error {
+	if len(boxes) > 0 && b.boxDepth >= maxBoxDepth {
+		b.note("layout.text-box-depth")
 		return nil
 	}
-	var content []document.Block
-	for bl := range s.Blocks() {
-		content = append(content, bl)
+	for i, box := range boxes {
+		var content []document.Block
+		for bl := range stories[i].Blocks() {
+			content = append(content, bl)
+		}
+		b.boxDepth++
+		fields := b.fields
+		b.fields = nil
+		blocks, err := b.blocks(content, 0, 0)
+		b.fields = fields
+		b.boxDepth--
+		if err != nil {
+			return err
+		}
+		if len(boxes) > 1 && box.angle != 0 {
+			box.angle = 0
+			b.note("layout.vertical-text")
+		}
+		box.blocks, box.holds = blocks, b.holds
+		a.boxes = append(a.boxes, box)
 	}
-	b.boxDepth++
-	fields := b.fields
-	b.fields = nil
-	blocks, err := b.blocks(content, 0, 0)
-	b.fields = fields
-	b.boxDepth--
-	if err != nil {
-		return err
+	if a.setBoxes() {
+		b.note("layout.text-box-overflow")
 	}
-	box.blocks = blocks
-	a.box = &box
-	a.setBox()
 	return nil
 }
 
-// textBox is the text of a box before it is set in it.
+// textBox is the text of a box, and after setBoxes where it stands.
 type textBox struct {
 	blocks []block
+	// at is the box as parts of its object: left, top, width and height.
+	at     [4]float64
 	inset  [4]layout.Length
 	valign string
-	// clips leaves out the lines that do not fit.
+	// clips leaves out the lines that do not fit, except those of the runs in
+	// holds: they hold a box of their own, which would be lost with them.
 	clips bool
+	holds map[markup.Node]bool
 	// angle turns text that runs down or up the box, clockwise.
 	angle int32
+
+	// The text laid out, where it starts from the corner of the object, and
+	// the turn that takes it to its place.
+	frags []frag
+	x, y  layout.Length
+	turn  layout.Turn
 }
 
-// setBox sets the text of a box in the size the object has.
-func (a *anchor) setBox() {
-	inset := a.box.inset
+// setBoxes sets the texts in the size the object has, and reports whether some
+// of it does not fit and is left out.
+func (a *anchor) setBoxes() (cut bool) {
+	for _, t := range a.boxes {
+		share := func(of layout.Length, part float64) layout.Length {
+			return clamp(layout.Length(float64(float64(of) * part)))
+		}
+		cut = t.set(share(a.w, t.at[0]), share(a.h, t.at[1]), share(a.w, t.at[2]), share(a.h, t.at[3])) || cut
+	}
+	return cut
+}
+
+func (t *textBox) set(left, top, w, h layout.Length) (cut bool) {
 	// The text is set level in a room that the turn brings onto the box
 	// inside its insets.
-	x, y := inset[0], inset[1]
-	width, depth := a.w-inset[0]-inset[2], a.h-inset[1]-inset[3]
-	a.turn = layout.Turn{}
-	if a.box.angle != 0 {
-		a.turn = layout.Turn{Angle: a.box.angle, X: x + width/2, Y: y + depth/2}
+	x, y := left+t.inset[0], top+t.inset[1]
+	width, depth := w-t.inset[0]-t.inset[2], h-t.inset[1]-t.inset[3]
+	t.turn = layout.Turn{}
+	if t.angle != 0 {
+		t.turn = layout.Turn{Angle: t.angle, X: x + width/2, Y: y + depth/2}
 		width, depth = depth, width
-		x, y = a.turn.X-width/2, a.turn.Y-depth/2
+		x, y = t.turn.X-width/2, t.turn.Y-depth/2
 	}
-	frags, height := stack(a.box.blocks, max(layout.Point, width))
+	frags, height := stack(t.blocks, max(layout.Point, width))
 	free := depth - height
 	// Word shows nothing of a line that starts its letters below the box. A
 	// line that only reaches past it stays, as fonts that stand in for the
 	// document's may be a little taller.
-	if a.box.clips && a.h > 0 && free < 0 {
+	if t.clips && h > 0 && free < 0 {
 		frags = slices.DeleteFunc(slices.Clone(frags), func(f frag) bool {
-			return f.line != nil && f.y+f.line.Baseline > depth
+			if f.line == nil || f.y+f.line.Baseline <= depth || t.held(f.line) {
+				return false
+			}
+			cut = cut || strings.TrimSpace(f.line.Text) != ""
+			return true
 		})
 	}
-	a.frags, a.textX, a.textY = frags, x, y
-	switch a.box.valign {
+	t.frags, t.x, t.y = frags, x, y
+	switch t.valign {
 	case "ctr":
-		a.textY += free / 2
+		t.y += free / 2
 	case "b":
-		a.textY += free
+		t.y += free
 	}
+	return cut
+}
+
+// held reports a line with a text box of its own.
+func (t *textBox) held(l *layout.Line) bool {
+	for i := range l.Runs {
+		if run, ok := l.Runs[i].Source.(document.Run); ok && l.Runs[i].Kind == layout.ObjectRun && t.holds[run.Node()] {
+			return true
+		}
+	}
+	return false
 }
 
 // resize gives an object that is sized from its page the size it has on the
 // page of r ([MS-DOCX], wp14:sizeRelH and sizeRelV).
-func (a *anchor) resize(r region) {
+func (a *anchor) resize(r region) (cut bool) {
 	if a.relW.Percent <= 0 && a.relH.Percent <= 0 {
-		return
+		return false
 	}
 	p := r.page
 	odd := p.printed%2 == 1
@@ -303,12 +417,10 @@ func (a *anchor) resize(r region) {
 	// Inside is the top margin and outside the bottom one.
 	h := share(a.relH, a.h, p.Height, r.top, p.Height-r.bottom, r.top, p.Height-r.bottom)
 	if w == a.w && h == a.h {
-		return
+		return false
 	}
 	a.w, a.h = w, h
-	if a.box != nil {
-		a.setBox()
-	}
+	return a.setBoxes()
 }
 
 // cssLength reads a length of a VML style, such as "12pt" or "1.5in"; def where
@@ -378,8 +490,9 @@ func cssStyle(n markup.Node) map[string]string {
 }
 
 // vml reads the shapes of a w:pict: floating ones become anchors, one set in
-// the line is returned with its size.
-func (b *builder) vml(n markup.Node, pos int) (anchors []*anchor, inline point, err error) {
+// the line is returned with its size. Where nothing can float, inLine sets the
+// floating text boxes in the line too.
+func (b *builder) vml(n markup.Node, pos int, inLine bool) (anchors []*anchor, inline point, err error) {
 	for shape := range n.Elements() {
 		if shape.NamespaceURI() != nsVML {
 			continue
@@ -388,13 +501,27 @@ func (b *builder) vml(n markup.Node, pos int) (anchors []*anchor, inline point, 
 		case "rect", "shape", "oval", "roundrect", "image":
 		case "shapetype":
 			continue
+		case "group":
+			// Its shapes are not drawn, but their texts are set.
+			b.note("layout.drawing-skipped")
+			if !b.holdsText(shape) {
+				continue
+			}
 		default:
 			b.note("layout.drawing-skipped")
 			continue
 		}
 		css := cssStyle(shape)
 		w, h := max(0, cssLength(css["width"], emu, 0)), max(0, cssLength(css["height"], emu, 0))
-		if css["position"] != "absolute" {
+		floating := css["position"] == "absolute"
+		if floating && inLine {
+			if !b.holdsText(shape) {
+				b.note("layout.drawing-skipped")
+				continue
+			}
+			b.note("layout.nested-box-in-line")
+		}
+		if !floating || inLine {
 			inline = point{inline.x + w, max(inline.y, h)}
 			a := &anchor{pos: pos, node: shape, w: w, h: h}
 			if err := b.vmlText(a, shape); err != nil {
@@ -473,38 +600,98 @@ func (b *builder) vml(n markup.Node, pos int) (anchors []*anchor, inline point, 
 	return anchors, inline, nil
 }
 
-// vmlText lays out the text of a VML shape, if it has a text box.
-func (b *builder) vmlText(a *anchor, shape markup.Node) error {
-	box := shape.Child(nsVML, "textbox")
-	if box.IsZero() {
-		return nil
-	}
-	inset := [4]layout.Length{36 * layout.Point / 5, 18 * layout.Point / 5, 36 * layout.Point / 5, 18 * layout.Point / 5}
-	if v, ok := box.Attr("", "inset"); ok {
-		for i, part := range strings.SplitN(v, ",", 4) {
-			inset[i] = cssLength(part, emu, inset[i])
-		}
-	}
-	style := cssStyle(box)
-	clips := style["mso-fit-shape-to-text"] != "t"
-	// Text set down a box, or up it (ECMA-376 Part 4, 19.1.2.22).
-	var angle int32
-	if style["layout-flow"] == "vertical" || style["layout-flow"] == "vertical-ideographic" {
-		angle = layout.FullTurn / 4
-		if style["mso-layout-flow-alt"] == "bottom-to-top" {
-			angle = layout.FullTurn / 4 * 3
-		}
-	}
-	content := box.Child(shape.Parent().Parent().NamespaceURI(), "txbxContent")
-	if content.IsZero() {
-		return nil
-	}
+// holdsText reports a VML shape or group with a text box.
+func (b *builder) holdsText(shape markup.Node) bool {
 	for story := range b.para.TextBoxes() {
-		if story.Node() == content {
-			return b.textBox(a, story, textBox{inset: inset, clips: clips, angle: angle})
+		if within(story.Node(), shape) {
+			return true
 		}
 	}
-	return nil
+	return false
+}
+
+// within reports content that stands in a VML shape or group.
+func within(content, shape markup.Node) bool {
+	for n := content.Parent(); !n.IsZero(); n = n.Parent() {
+		switch n.LocalName() {
+		case "pict", "object", "r":
+			return false
+		}
+		if n == shape {
+			return true
+		}
+	}
+	return false
+}
+
+// vmlText lays out the texts of a VML shape or group, if it has text boxes.
+func (b *builder) vmlText(a *anchor, shape markup.Node) error {
+	var boxes []*textBox
+	var stories []*document.Story
+	for story := range b.para.TextBoxes() {
+		if !within(story.Node(), shape) {
+			continue
+		}
+		// The content is in the v:textbox of its shape.
+		box := story.Node().Parent()
+		if !box.Is(nsVML, "textbox") {
+			continue
+		}
+		inset := [4]layout.Length{36 * layout.Point / 5, 18 * layout.Point / 5, 36 * layout.Point / 5, 18 * layout.Point / 5}
+		if v, ok := box.Attr("", "inset"); ok {
+			for i, part := range strings.SplitN(v, ",", 4) {
+				inset[i] = cssLength(part, emu, inset[i])
+			}
+		}
+		style := cssStyle(box)
+		// Text set down a box, or up it (ECMA-376 Part 4, 19.1.2.22).
+		var angle int32
+		if style["layout-flow"] == "vertical" || style["layout-flow"] == "vertical-ideographic" {
+			angle = layout.FullTurn / 4
+			if style["mso-layout-flow-alt"] == "bottom-to-top" {
+				angle = layout.FullTurn / 4 * 3
+			}
+		}
+		boxes = append(boxes, &textBox{at: placeInVML(box.Parent(), shape), inset: inset,
+			clips: style["mso-fit-shape-to-text"] != "t", angle: angle})
+		stories = append(stories, story)
+	}
+	return b.textBoxes(a, stories, boxes)
+}
+
+// placeInVML is where a shape of a group stands in the outermost group, as
+// parts of its width and height. The shapes of a group are placed in its
+// coordinates (ECMA-376 Part 4, 19.1.2.7).
+func placeInVML(shape, group markup.Node) [4]float64 {
+	at := [4]float64{0, 0, 1, 1}
+	number := func(s string) float64 { return float64(cssLength(s, 1, 0)) }
+	pair := func(n markup.Node, name string, x, y float64) (float64, float64) {
+		if v, ok := n.Attr("", name); ok {
+			first, second, _ := strings.Cut(v, ",")
+			if first != "" {
+				x = number(first)
+			}
+			if second != "" {
+				y = number(second)
+			}
+		}
+		return x, y
+	}
+	for n := shape; n != group && !n.IsZero(); n = n.Parent() {
+		parent := n.Parent()
+		css := cssStyle(n)
+		x, y := number(css["left"])+number(css["margin-left"]), number(css["top"])+number(css["margin-top"])
+		w, h := number(css["width"]), number(css["height"])
+		ox, oy := pair(parent, "coordorigin", 0, 0)
+		cw, ch := pair(parent, "coordsize", 1000, 1000)
+		if cw <= 0 || ch <= 0 || w <= 0 || h <= 0 {
+			continue
+		}
+		// at is a place in n; it becomes one in the parent.
+		at = inside([4]float64{(x - ox + float64(at[0]*w)) / cw, (y - oy + float64(at[1]*h)) / ch,
+			float64(at[2]*w) / cw, float64(at[3]*h) / ch})
+	}
+	return at
 }
 
 // region is what positions are measured from.
@@ -728,7 +915,9 @@ func (f *flow) region() region {
 
 // float puts an object on the page. wraps says whether text keeps out of it.
 func (f *flow) float(a *anchor, r region, wraps bool) {
-	a.resize(r)
+	if a.resize(r) {
+		f.b.note("layout.text-box-overflow")
+	}
 	box := a.place(r)
 	// An object placed from the text stays on its page.
 	if a.inText() && box.Y+box.Height > f.page.Height {
@@ -741,16 +930,7 @@ func (f *flow) float(a *anchor, r region, wraps bool) {
 	}
 	box = f.clearOfFloats(a, box)
 	out := &Float{Rect: box, Behind: a.behind, ZOrder: a.z, Node: a.node, inText: a.inText(), apart: a.apart}
-	if len(a.frags) > 0 {
-		var fills [layers][]layout.Fill
-		emit(a.frags, box.X+a.textX, box.Y+a.textY, sink{lines: &out.Lines, tables: &out.Tables, fills: &fills})
-		if a.turn.Angle != 0 {
-			out.Turn = layout.Turn{Angle: a.turn.Angle, X: box.X + a.turn.X, Y: box.Y + a.turn.Y}
-		}
-		for _, l := range fills {
-			out.Fills = append(out.Fills, l...)
-		}
-	}
+	a.emitText(out, box.X, box.Y)
 	f.page.Floats = append(f.page.Floats, out)
 	if e, ok := a.exclusionOf(box); ok {
 		if !wraps || len(f.excl) >= maxExclusions {

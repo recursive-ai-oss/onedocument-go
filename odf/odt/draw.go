@@ -102,6 +102,7 @@ func (r *reader) picture(n markup.Node) (int, bool, error) {
 func (w *inline) drawing(n markup.Node, st runState, depth int) error {
 	r := w.s.r
 	if depth > maxDepth {
+		r.lose("nesting", "content nested too deeply was left out")
 		return nil
 	}
 	switch n.LocalName() {

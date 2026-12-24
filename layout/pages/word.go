@@ -282,7 +282,9 @@ type builder struct {
 	header   *headerContext
 	inNote   *noteInfo
 	boxDepth int
-	dynamic  bool
+	// holds are the runs inside text boxes that hold boxes themselves.
+	holds   map[markup.Node]bool
+	dynamic bool
 	// para is the paragraph being read and block the one being made.
 	para  document.Paragraph
 	block *paraBlock
@@ -315,6 +317,13 @@ type headerContext struct {
 func (b *builder) inBody() bool { return b.header == nil && b.inNote == nil && b.boxDepth == 0 }
 
 func (b *builder) note(code string) { b.notes[code] = true }
+
+func (b *builder) hold(run markup.Node) {
+	if b.holds == nil {
+		b.holds = map[markup.Node]bool{}
+	}
+	b.holds[run] = true
+}
 
 func (p *paraBlock) text() *layout.Shaped {
 	if p.shaped == nil {
@@ -552,11 +561,24 @@ func (b *builder) spans(p document.Paragraph, out []layout.Span) []layout.Span {
 				b.note("layout.drawing-skipped")
 				continue
 			}
-			if g.Floating {
+			// Nothing floats inside a text box or a note: a floating box there
+			// is set in the line.
+			holds := false
+			for range it.TextBoxes() {
+				holds = true
+				break
+			}
+			if holds && b.boxDepth > 0 {
+				b.hold(run.Node())
+			}
+			inLine := b.boxDepth > 0 || b.inNote != nil
+			if g.Floating && inLine && holds && !g.Hidden {
+				b.note("layout.nested-box-in-line")
+			} else if g.Floating {
 				if g.Hidden {
 					continue
 				}
-				if b.block == nil || b.boxDepth > 0 || b.inNote != nil {
+				if b.block == nil || inLine {
 					b.note("layout.drawing-skipped")
 					continue
 				}
@@ -574,12 +596,18 @@ func (b *builder) spans(p document.Paragraph, out []layout.Span) []layout.Span {
 			sp.Height = layout.Length(max(0, min(g.Height, 1<<36))) * emu
 			b.inlineBox(g, at)
 		case document.VMLItem:
-			if b.block == nil || b.boxDepth > 0 || b.inNote != nil {
+			if b.block == nil {
 				b.note("layout.drawing-skipped")
 				continue
 			}
+			if b.boxDepth > 0 {
+				for range it.TextBoxes() {
+					b.hold(run.Node())
+					break
+				}
+			}
 			block := b.block
-			anchors, inline, err := b.vml(it.Node(), at)
+			anchors, inline, err := b.vml(it.Node(), at, b.boxDepth > 0 || b.inNote != nil)
 			if err != nil || len(anchors) == 0 && inline == (point{}) {
 				b.note("layout.drawing-skipped")
 				continue
