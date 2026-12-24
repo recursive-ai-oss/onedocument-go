@@ -56,6 +56,13 @@ func init() {
 	bridge.Shown = func(ctx context.Context, v any, sheets []string, now time.Time) (any, int, error) {
 		return v.(*Workbook).shown(ctx, sheets, now)
 	}
+	bridge.TextFits = func(v any) error {
+		if s, ok := v.(*Sheet); ok {
+			return s.wb.textFits([]*Sheet{s})
+		}
+		w := v.(*Workbook)
+		return w.textFits(w.sheets)
+	}
 	bridge.Prepare = func(v any) error {
 		w := v.(*Workbook)
 		for _, s := range w.sheets {

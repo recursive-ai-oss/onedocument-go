@@ -168,16 +168,20 @@ const maxChain = 64
 // parents ends where it closes, which loop reports; at most 64 styles are
 // followed.
 func (s *StyleSet) Chain(st Style) (chain []Style, loop bool) {
-	seen := map[markup.Node]bool{}
+	// Every style of a file may be asked for its chain, so a loop is looked for
+	// in the chain itself: a chain is short, and a set of its own for each
+	// would cost more than the walk.
+	chain = make([]Style, 0, 4)
 	for {
 		chain = append(chain, st)
-		seen[st.Node] = true
 		parent := s.common[styleKey{st.Family, st.Parent}]
 		if st.Parent == "" || parent == nil || len(chain) == maxChain {
 			return chain, false
 		}
-		if seen[parent.Node] {
-			return chain, true
+		for i := range chain {
+			if chain[i].Node == parent.Node {
+				return chain, true
+			}
 		}
 		st = *parent
 	}

@@ -163,6 +163,8 @@ type conversion struct {
 
 	blips    []officeart.StoreEntry
 	media    map[int]*opc.Part
+	expand   *officeart.Expander
+	shared   map[*byte]*opc.Part // by picture data, which entries may share
 	images   int
 	embeds   map[uint32]*opc.Part
 	defaults map[uint16]officeart.Property
@@ -212,7 +214,8 @@ func (c *conversion) relate(from *opc.Part, typ string, to *opc.Part) (string, e
 func (f *File) Presentation() (*presentation.Presentation, *diag.LossReport, error) {
 	c := &conversion{f: f, pkg: opc.New(opc.WithLimits(f.lim)), loss: &diag.LossReport{}, log: diag.NewLog(f.lim.MaxDefects),
 		styles: map[int]*textStyle{}, links: map[uint32]hyperlink{}, objects: map[uint32]oleObject{}, shows: map[string]int{},
-		slideParts: map[uint32]*opc.Part{}, media: map[int]*opc.Part{}, embeds: map[uint32]*opc.Part{},
+		slideParts: map[uint32]*opc.Part{}, media: map[int]*opc.Part{}, shared: map[*byte]*opc.Part{},
+		expand: officeart.NewExpander(f.lim, len(f.stream)+len(f.pictures)), embeds: map[uint32]*opc.Part{},
 		layoutOf: map[layoutKey]*layout{}}
 	if err := c.convert(); err != nil {
 		return nil, nil, err

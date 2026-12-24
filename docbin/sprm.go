@@ -245,11 +245,12 @@ func (f *File) checkDataSprms(grpprl []byte) {
 	}
 }
 
-// spend counts the bytes of modifiers applied, which a file can multiply by
-// naming one long list from many places.
+// spend counts the modifiers applied, which a file can multiply by naming one
+// long list from many places. Each costs what it takes to keep, and its
+// operand what writing it out may.
 func (f *File) spend(work *int64, list []Sprm) error {
 	for _, s := range list {
-		*work += int64(2 + len(s.Operand))
+		*work += int64(16 + 2*len(s.Operand))
 	}
 	limit := max(64<<20, 16*int64(len(f.word)))
 	if *work > limit {

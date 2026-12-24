@@ -103,10 +103,11 @@ type NotesEntry struct {
 // File is a PowerPoint binary file that has been read. It may be used by
 // several goroutines at once.
 type File struct {
-	lim  diag.Limits
-	stop *stop.Check // nil unless [ReadContext] is reading
-	log  *diag.Log
-	cfb  *cfbio.Reader
+	claimed int // bytes of the objects the lists name
+	lim     diag.Limits
+	stop    *stop.Check // nil unless [ReadContext] is reading
+	log     *diag.Log
+	cfb     *cfbio.Reader
 
 	stream   []byte // "PowerPoint Document"
 	pictures []byte // "Pictures"

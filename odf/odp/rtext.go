@@ -602,7 +602,7 @@ func (t *tree) link(href, action string) (string, error) {
 			r.lose("links", "a link to a place inside the file was left out")
 			return "", nil
 		}
-		id, err := relate(t.part, "slide", s.part)
+		id, err := t.r.relate(t.part, "slide", s.part)
 		if err != nil {
 			return "", err
 		}

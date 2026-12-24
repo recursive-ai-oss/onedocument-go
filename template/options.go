@@ -21,6 +21,11 @@ type Limits struct {
 	// MaxIterations is the number of loop iterations in one rendering, all
 	// loops together. The default is 1,000,000.
 	MaxIterations int
+	// MaxSteps bounds the work of all the expressions of one rendering
+	// together, counted as [calc.WithMaxSteps] counts it: a short expression
+	// over long data, repeated by a loop, takes much of it. A member collected
+	// from a collection counts as 8. The default is 1,000,000,000.
+	MaxSteps int
 	// MaxBlockDepth bounds nested blocks and includes together. The default
 	// is 64.
 	MaxBlockDepth int
@@ -28,7 +33,8 @@ type Limits struct {
 	// is 64 Mi.
 	MaxOutputCharacters int
 	// MaxOutputSize bounds, in bytes, the markup one rendering repeats or
-	// writes, so that a loop over a large block stops. The default is
+	// writes, so that a loop over a large block stops; every piece of
+	// text in a paragraph counts for 64 of them besides. The default is
 	// 256 MiB.
 	MaxOutputSize int64
 	// File bounds the reading of the template file and of its formulas.
@@ -43,6 +49,7 @@ func (l Limits) withDefaults() Limits {
 	}
 	def(&l.MaxRows, 1<<20)
 	def(&l.MaxIterations, 1_000_000)
+	def(&l.MaxSteps, 1_000_000_000)
 	def(&l.MaxBlockDepth, 64)
 	def(&l.MaxOutputCharacters, 64<<20)
 	if l.MaxOutputSize <= 0 {

@@ -26,6 +26,8 @@ type converter struct {
 	hidden bool
 	lists  int
 	stop   *stop.Check
+	// The pictures read, each once however often it is shown.
+	data map[*opc.Part][]byte
 }
 
 // Convert reads the slides of p, hidden slides and shapes too if hidden is
@@ -311,7 +313,16 @@ func (c *converter) image(section *flow.Block, sh *presentation.Shape, part *opc
 		c.lose("pictures", diag.Omitted, "a linked or missing picture is not written")
 		return
 	}
-	data, err := part.Data()
+	data, ok := c.data[part]
+	var err error
+	if !ok {
+		if data, err = part.Data(); err == nil {
+			if c.data == nil {
+				c.data = map[*opc.Part][]byte{}
+			}
+			c.data[part] = data
+		}
+	}
 	if err != nil {
 		c.lose("pictures", diag.Omitted, "a picture that cannot be read is not written")
 		return

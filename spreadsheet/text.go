@@ -78,7 +78,8 @@ func (w *Workbook) WriteText(out io.Writer, opts ...textops.ExtractOption) error
 
 // WriteTextContext is [Workbook.WriteText], abandoned between rows when ctx
 // is done, with the context's error. out is not closed. No extraction option
-// applies to a workbook's cells.
+// applies to a workbook's cells. Cells that together hold more text than half
+// of MaxPartSize give a [diag.LimitError], and nothing is written.
 func (w *Workbook) WriteTextContext(ctx context.Context, out io.Writer, _ ...textops.ExtractOption) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -91,6 +92,9 @@ func (w *Workbook) WriteTextContext(ctx context.Context, out io.Writer, _ ...tex
 	}
 	w, _, err := w.shown(ctx, names, time.Time{})
 	if err != nil {
+		return err
+	}
+	if err := w.textFits(w.sheets); err != nil {
 		return err
 	}
 	b := bufio.NewWriter(out)
@@ -133,6 +137,31 @@ func (w *Workbook) WriteTextContext(ctx context.Context, out io.Writer, _ ...tex
 		s.writeShapeText(b)
 	}
 	return b.Flush()
+}
+
+// textFits refuses sheets whose cells together hold more text than half of
+// MaxPartSize. A string is stored once however many cells show it, so a small
+// file can describe gigabytes of output.
+func (w *Workbook) textFits(sheets []*Sheet) error {
+	left := w.lim.WithDefaults().MaxPartSize / 2
+	for _, s := range sheets {
+		if s.kind != Worksheet || s.Load() != nil {
+			continue // the caller says what is wrong with it
+		}
+		for i := range s.data.rows {
+			r := &s.data.rows[i]
+			for j := range r.cells {
+				x := &r.cells[j]
+				if x.kind != kShared && x.kind != kStr && x.kind != kInline {
+					continue
+				}
+				if left -= int64(len(Cell{s: s, ref: Ref{int(r.num), int(x.col)}}.str(x).text)); left < 0 {
+					return &diag.LimitError{Limit: "MaxPartSize", Max: w.lim.WithDefaults().MaxPartSize}
+				}
+			}
+		}
+	}
+	return nil
 }
 
 // NormalizedText lists the text cells of the worksheets in tab and row order,

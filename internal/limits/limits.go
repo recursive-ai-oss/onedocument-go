@@ -64,3 +64,52 @@ func FormatFits(code string, n int) bool {
 	}
 	return units <= n
 }
+
+// expandFloor is what the compressed data of any file may expand to, whatever
+// its size.
+const expandFloor = 32 << 20
+
+// Expanded is how much the compressed data within a file of size bytes may
+// expand to, all together: MaxExpansionRatio times the size and no less than
+// 32 MiB, within MaxTotalSize. Each piece on its own would pass a bound on one
+// part, but a small file can hold many.
+func Expanded(lim diag.Limits, size int64) int64 {
+	lim = lim.WithDefaults()
+	most := lim.MaxTotalSize
+	if size <= most/lim.MaxExpansionRatio {
+		most = size * lim.MaxExpansionRatio
+	}
+	return min(max(most, expandFloor), lim.MaxTotalSize)
+}
+
+// repeatedPictures is how much picture data an output may hold a second time
+// and later.
+const repeatedPictures = 64 << 20
+
+// Repeats bounds what an output holds again of the same picture. A format that
+// writes a picture at each place it is shown turns a small file into a huge one
+// when one picture is shown thousands of times. The zero value is ready.
+type Repeats struct {
+	seen  map[*byte]bool
+	spent int64
+}
+
+// Allow reports whether a picture may be written. The first time a picture is
+// asked for it always may.
+func (r *Repeats) Allow(data []byte) bool {
+	if len(data) == 0 {
+		return true
+	}
+	if !r.seen[&data[0]] {
+		if r.seen == nil {
+			r.seen = map[*byte]bool{}
+		}
+		r.seen[&data[0]] = true
+		return true
+	}
+	if r.spent+int64(len(data)) > repeatedPictures {
+		return false
+	}
+	r.spent += int64(len(data))
+	return true
+}

@@ -567,6 +567,8 @@ func (f *File) readSections() {
 	b := f.region(pairSections, "the section table")
 	cps, data := plc(b, 12)
 	last := 0
+	// Sections may name one list, which is then read once.
+	read := map[int32][]Sprm{}
 	for i, sed := range data {
 		s := Section{Start: last, End: cps[i+1]}
 		if s.End <= s.Start || s.End > len(f.text) {
@@ -581,8 +583,12 @@ func (f *File) readSections() {
 				n = int(le.Uint16(f.word[at:]))
 				ok = n <= len(f.word)-int(at)-2
 			}
-			if ok {
-				s.Modifiers, ok = parseSprms(f.word[int(at)+2 : int(at)+2+n])
+			if list, seen := read[at]; seen {
+				s.Modifiers = list
+			} else if ok {
+				if s.Modifiers, ok = parseSprms(f.word[int(at)+2 : int(at)+2+n]); ok {
+					read[at] = slices.Clip(s.Modifiers)
+				}
 			}
 			if !ok {
 				f.defect("doc.section-properties", diag.Dropped, "WordDocument", int(at), "the properties of a section cannot be read")

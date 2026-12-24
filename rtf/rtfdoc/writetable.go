@@ -284,10 +284,18 @@ func (e *exporter) picture(p picture) {
 		e.lose("rtf.picture", diag.Omitted, "a linked or missing picture is left out")
 		return
 	}
-	data, err := p.part.Data()
-	if err != nil {
-		e.lose("rtf.picture", diag.Omitted, "a picture that cannot be read is left out")
-		return
+	// Every read of a part of a file expands it anew, so a picture is read once.
+	data, ok := e.pictures[p.part]
+	if !ok {
+		var err error
+		if data, err = p.part.Data(); err != nil {
+			e.lose("rtf.picture", diag.Omitted, "a picture that cannot be read is left out")
+			return
+		}
+		if e.pictures == nil {
+			e.pictures = map[*opc.Part][]byte{}
+		}
+		e.pictures[p.part] = data
 	}
 	width, height, crop := p.width, p.height, p.crop
 	info, known := imagehead.Read(data)
@@ -311,6 +319,10 @@ func (e *exporter) picture(p picture) {
 		kind, data = "dibitmap", data[14:] // without the file header
 	default:
 		e.lose("rtf.picture-format", diag.Omitted, "a picture in a format RTF cannot hold is left out")
+		return
+	}
+	if !e.shown.Allow(data) {
+		e.lose("rtf.repeated-picture", diag.Omitted, "a picture shown very many times is left out after the first times")
 		return
 	}
 	if p.floating {

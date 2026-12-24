@@ -26,6 +26,7 @@ type run struct {
 	err  error
 
 	iterations, chars, depth int
+	steps                    int // of all expressions so far
 	size                     int64
 	draws                    uint64
 	active                   map[*block]bool
@@ -182,6 +183,9 @@ func (r *run) renderUnit(n *node, from, to int, env *scope) *out {
 	return o
 }
 
+// pieceSize is what one piece of a paragraph counts for against MaxOutputSize.
+const pieceSize = 64
+
 // pieces renders the tokens of a unit in [from, to).
 func (r *run) pieces(list []piece, n *node, from, to int, env *scope) []piece {
 	for at := from; at < to && !r.stopped(); {
@@ -214,6 +218,9 @@ func (r *run) token(list []piece, n *node, t *token, env *scope) []piece {
 	case tokText:
 		if t.text != "" {
 			r.count(t.text)
+			// A loop inside a paragraph repeats its text without repeating
+			// markup that would be counted.
+			r.grow(pieceSize)
 			list = append(list, piece{kind: pieceText, seg: t.seg, text: t.text})
 		}
 	case tokObject:
@@ -290,6 +297,7 @@ func (r *run) output(list []piece, n *node, t *token, env *scope) []piece {
 			return list
 		}
 		r.count(label)
+		r.grow(pieceSize)
 		p := piece{kind: pieceText, seg: t.seg, text: label}
 		if linkAllowed(url) {
 			p.kind, p.url = pieceLink, url
@@ -303,6 +311,7 @@ func (r *run) output(list []piece, n *node, t *token, env *scope) []piece {
 		return list
 	}
 	r.count(s)
+	r.grow(pieceSize)
 	// The value goes too, for a format that can hold it as it is.
 	return append(list, piece{kind: pieceText, seg: t.seg, text: s, value: v, failed: o.formula && o.result.IsError()})
 }

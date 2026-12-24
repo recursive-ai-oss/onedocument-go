@@ -35,6 +35,9 @@ var (
 	// AddDefects adds what a reader of another format found wrong to those a
 	// *spreadsheet.Workbook reports.
 	AddDefects func(workbook any, defects []diag.Defect)
+	// TextFits refuses a *spreadsheet.Workbook or *spreadsheet.Sheet whose
+	// cells together show too much text to be written out, cell by cell.
+	TextFits func(target any) error
 	// AddDocumentDefects is AddDefects for a *document.Document. Package
 	// document sets it.
 	AddDocumentDefects func(document any, defects []diag.Defect)

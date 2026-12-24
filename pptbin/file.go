@@ -300,6 +300,17 @@ func (f *File) checkCount(n int) error {
 	return nil
 }
 
+// claim counts the bytes of the object a list names. Objects of their own lie
+// one after another in the stream, so those that add up to more than the stream
+// are the same bytes named again, which would be converted again each time.
+func (f *File) claim(c record) bool {
+	if f.claimed += len(c.Data) + 8; f.claimed <= len(f.stream) {
+		return true
+	}
+	f.defect("ppt.shared-object", diag.Dropped, 0, "entries of a list name the same data")
+	return false
+}
+
 func (f *File) readMasterList() error {
 	list, _ := instance(f.document, rtSlideList, 1)
 	seen := map[uint32]bool{}
@@ -320,6 +331,9 @@ func (f *File) readMasterList() error {
 		c, ok := f.object(id, 0)
 		if !ok || c.Type != rtMainMaster && c.Type != rtSlide {
 			f.defect("ppt.missing-master", diag.Dropped, 0, "a master of the list is not there")
+			continue
+		}
+		if !f.claim(c) {
 			continue
 		}
 		f.masters = append(f.masters, MasterEntry{MasterID: le.Uint32(r.Data[12:]), Title: c.Type == rtSlide, persistID: id})
@@ -365,6 +379,9 @@ func (f *File) readSlideLists() error {
 			f.defect("ppt.missing-slide", diag.Dropped, 0, "a slide of the list is not there")
 			continue
 		}
+		if !f.claim(c) {
+			continue
+		}
 		e := SlideEntry{SlideID: le.Uint32(r.Data[12:]), persistID: id}
 		if atom := child(c.Data, rtSlideAtom); len(atom) >= 22 {
 			e.MasterID, e.NotesID = le.Uint32(atom[12:]), le.Uint32(atom[16:])
@@ -392,6 +409,9 @@ func (f *File) readSlideLists() error {
 		c, ok := f.object(id, rtNotes)
 		if !ok {
 			f.defect("ppt.missing-notes", diag.Dropped, 0, "a notes slide of the list is not there")
+			continue
+		}
+		if !f.claim(c) {
 			continue
 		}
 		e := NotesEntry{NotesID: le.Uint32(r.Data[12:]), persistID: id}

@@ -686,7 +686,7 @@ func (t *tree) embed(n markup.Node) (string, error) {
 		}
 		key = strings.TrimPrefix(href, "./")
 		if p := r.media[key]; p != nil {
-			return relate(t.part, "image", p)
+			return t.r.relate(t.part, "image", p)
 		}
 		if !r.p.Has(key) {
 			r.defect("missing-picture", "a picture is not in the package")
@@ -710,7 +710,7 @@ func (t *tree) embed(n markup.Node) (string, error) {
 		sum := sha256.Sum256(data)
 		key = string(sum[:])
 		if p := r.media[key]; p != nil {
-			return relate(t.part, "image", p)
+			return t.r.relate(t.part, "image", p)
 		}
 	}
 	ext, contentType := pictureType(data)
@@ -728,7 +728,7 @@ func (t *tree) embed(n markup.Node) (string, error) {
 		return "", err
 	}
 	r.media[key] = p
-	return relate(t.part, "image", p)
+	return t.r.relate(t.part, "image", p)
 }
 
 func (t *tree) picture(n markup.Node, images []markup.Node, class string) (box, bool, error) {

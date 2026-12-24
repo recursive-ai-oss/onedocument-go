@@ -156,7 +156,8 @@ type Cell struct {
 // Layout lays out the sheets of w as they print. The workbook is not changed,
 // and must not be while Layout runs. It fails with [diag.ErrUnsupported] when
 // there is text and no font to draw it with, and with [diag.ErrLimit] for a
-// workbook with more cells to print than layout will place.
+// workbook with more cells to print than layout will place, or whose cells
+// together hold more text than half of MaxPartSize.
 func Layout(w *spreadsheet.Workbook, options ...Option) (*Result, error) {
 	return LayoutContext(context.Background(), w, options...)
 }
@@ -196,6 +197,9 @@ func LayoutContext(ctx context.Context, w *spreadsheet.Workbook, options ...Opti
 		return nil, err
 	}
 	w = shown.(*spreadsheet.Workbook)
+	if err := bridge.TextFits(w); err != nil {
+		return nil, err
+	}
 	b := newBuilder(ctx, w, c)
 	if blank > 0 {
 		b.note("layout.formulas-not-calculated")

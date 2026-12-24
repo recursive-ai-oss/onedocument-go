@@ -87,6 +87,9 @@ func export(wb *spreadsheet.Workbook, c config) (*odf.Package, *diag.LossReport,
 	w.masters.WriteString(`<style:master-page style:name="Default" style:page-layout-name="pm0"><style:header style:display="false"/>` +
 		`<style:footer style:display="false"/></style:master-page>`)
 
+	if err := bridge.TextFits(wb); err != nil {
+		return nil, nil, err
+	}
 	names := wb.Names()
 	var tables, ranges, settings strings.Builder
 	database := 0
@@ -868,6 +871,11 @@ func (w *writer) rows(out *strings.Builder, s *spreadsheet.Sheet, rows map[int]*
 	var pendingLevel int
 	var pendingClosed, pendingTitle bool
 	times := 0
+	// A column filled with one value makes many rows alike: the body of such a
+	// row is written once and used for those that follow.
+	var plain *rowContent
+	var plainBody string
+	var plainStyled bool
 	flush := func() {
 		if times == 0 {
 			return
@@ -915,7 +923,17 @@ func (w *writer) rows(out *strings.Builder, s *spreadsheet.Sheet, rows map[int]*
 		if styled && rowStyle != 0 {
 			open.WriteString(` table:default-cell-style-name="` + w.s.cell(rowStyle) + `"`)
 		}
-		body := w.rowBody(rows[from], from, active, extras, columns, styled && rowStyle != 0)
+		content, rowStyled := rows[from], styled && rowStyle != 0
+		// Merged cells, validations, comments and the like make a row's body
+		// depend on where it stands.
+		alone := len(active) == 0 && len(extras) == 0
+		body := plainBody
+		if !alone || content == nil || plain == nil || rowStyled != plainStyled || !slices.EqualFunc(content.cells, plain.cells, sameContent) {
+			body = w.rowBody(content, from, active, extras, columns, rowStyled)
+			if alone {
+				plain, plainBody, plainStyled = content, body, rowStyled
+			}
+		}
 		element := open.String() + "\x00" + body
 		if times > 0 && (element != pending || level != pendingLevel || closed != pendingClosed || title != pendingTitle) {
 			flush()
@@ -928,6 +946,21 @@ func (w *writer) rows(out *strings.Builder, s *spreadsheet.Sheet, rows map[int]*
 }
 
 // rowBody writes the cells of a row.
+// sameContent reports that two cells of one column are written alike. Only
+// numbers, booleans and blanks without a formula are compared.
+func sameContent(a, b spreadsheet.Cell) bool {
+	if a.Ref().Column != b.Ref().Column || a.StyleIndex() != b.StyleIndex() {
+		return false
+	}
+	v := a.Value()
+	if v.Type != spreadsheet.Number && v.Type != spreadsheet.Bool && v.Type != spreadsheet.Empty || v != b.Value() {
+		return false
+	}
+	_, f := a.Formula()
+	_, g := b.Formula()
+	return !f && !g
+}
+
 func (w *writer) rowBody(r *rowContent, number int, active []span, extras map[spreadsheet.Ref]*extra,
 	columns map[int]spreadsheet.Column, rowStyled bool) string {
 	var cells []spreadsheet.Cell

@@ -32,7 +32,7 @@ const (
 // The bounds that keep a small file from describing an enormous workbook. A
 // repeat count is not an allocation until it is checked against them.
 const (
-	maxCopies     = 4 << 20 // cells and rows that repeat another
+	maxCopies     = 2 << 20 // cells and rows that repeat another
 	maxCopiedText = 256 << 20
 	maxBlankArea  = 10_000 // formatted empty cells that are made at once
 	maxRowRecords = 1 << 16

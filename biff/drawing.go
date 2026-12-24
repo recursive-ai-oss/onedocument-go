@@ -178,19 +178,18 @@ func (b *book) readBlips() error {
 		if !ok {
 			continue
 		}
-		budget := b.lim.MaxPartSize
+		pictures := officeart.NewExpander(b.lim, len(b.drawGroup))
 		for entry := range officeart.Records(store.Data) {
 			if len(b.blips) >= b.lim.MaxParts {
 				break
 			}
 			var p blip
 			if e := officeart.Entry(entry); e.Embedded {
-				picture, ok, err := officeart.ReadBlip(e.Blip, budget)
+				picture, ok, err := pictures.Read(e.Blip)
 				if err != nil {
 					return err
 				}
 				if ok {
-					budget -= int64(len(picture.Data))
 					p = blip{picture, true}
 				}
 			}

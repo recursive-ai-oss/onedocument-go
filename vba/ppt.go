@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/internal/zipio"
 	"recursiveai.org/go/onedocument/ole"
 )
@@ -96,7 +97,7 @@ func readPresentation(f *ole.File, lim diag.Limits) (*presentation, error) {
 	slices.Sort(p.info)
 	p.persistDirectory()
 
-	budget := lim.MaxTotalSize
+	budget := limits.Expanded(lim, int64(len(doc)))
 	for _, r := range p.top {
 		if r.kind != pptStorage {
 			continue

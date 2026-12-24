@@ -3,6 +3,7 @@ package template_test
 import (
 	"bytes"
 	"errors"
+	"io"
 	"iter"
 	"slices"
 	"strings"
@@ -233,4 +234,32 @@ func FuzzDocument(f *testing.F) {
 		tpl.Fields()
 		tpl.Render(&bytes.Buffer{}, map[string]any{"a": []int{1, 2}, "b": "<p>x</p>"})
 	})
+}
+
+// The expressions of one rendering are bounded together, not only one by one.
+func TestMaxSteps(t *testing.T) {
+	tm, err := template.ParseText("{% for i in SEQUENCE(100) %}{{ SUM(SEQUENCE(1000)) }}{% endfor %}",
+		template.WithLimits(template.Limits{MaxSteps: 20_000}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = tm.Render(io.Discard, nil)
+	var limit *diag.LimitError
+	if !errors.As(err, &limit) || limit.Limit != "MaxSteps" {
+		t.Fatal(err)
+	}
+}
+
+// The pieces of a paragraph count against the output, however little each says.
+func TestPiecesAreBounded(t *testing.T) {
+	tm, err := template.ParseText("{% for i in SEQUENCE(1000) %}{% if i %}x{% endif %}{% endfor %}",
+		template.WithLimits(template.Limits{MaxOutputSize: 32_000}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = tm.Render(io.Discard, nil)
+	var limit *diag.LimitError
+	if !errors.As(err, &limit) || limit.Limit != "MaxOutputSize" {
+		t.Fatal(err)
+	}
 }

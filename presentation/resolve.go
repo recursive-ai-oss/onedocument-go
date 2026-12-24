@@ -348,6 +348,15 @@ func (r *Resolution) BackgroundPicture() *opc.Part {
 func (r *Resolution) text(body drawing.TextBody, props drawing.BodyProperties, styles []*drawing.ListStyle) Text {
 	d := r.drawer()
 	t := Text{Body: props.Inherit(drawing.DefaultBodyProperties)}
+	// A resolved paragraph is large: room for all of them at once keeps a long
+	// body from being copied each time it outgrows its place.
+	n := 0
+	for range body.Paragraphs() {
+		n++
+	}
+	if n > 0 {
+		t.Paragraphs = make([]ResolvedParagraph, 0, n)
+	}
 	for p := range body.Paragraphs() {
 		inherited := inherit(styles, p.Properties())
 		out := ResolvedParagraph{Node: p.Node, Properties: d.Paragraph(inherited),

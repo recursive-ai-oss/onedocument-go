@@ -39,7 +39,7 @@ func (t *tree) chart(n, object markup.Node, class string) (box, bool, error) {
 	if err != nil {
 		return box{}, false, err
 	}
-	rel, err := relate(t.part, "chart", part)
+	rel, err := t.r.relate(t.part, "chart", part)
 	if err != nil {
 		return box{}, false, err
 	}

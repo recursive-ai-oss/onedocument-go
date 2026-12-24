@@ -39,6 +39,9 @@ type converter struct {
 	fields  []*field
 	link    *flow.Link // the last link made, shared by runs with the same target
 	err     error
+	// The pictures read, each once however often it is shown: a part of a
+	// file is expanded anew by every read.
+	data map[*opc.Part][]byte
 }
 
 type field struct {
@@ -657,7 +660,7 @@ func (c *converter) picture(img *flow.Image, part *opc.Part, linked, explained b
 		}
 		return img
 	}
-	data, err := part.Data()
+	data, err := c.read(part)
 	if err != nil {
 		if c.err == nil {
 			c.err = err
@@ -666,6 +669,21 @@ func (c *converter) picture(img *flow.Image, part *opc.Part, linked, explained b
 	}
 	Fill(img, data)
 	return img
+}
+
+// read returns the content of a part, the same data for the same part.
+func (c *converter) read(part *opc.Part) ([]byte, error) {
+	if data, ok := c.data[part]; ok {
+		return data, nil
+	}
+	data, err := part.Data()
+	if err == nil {
+		if c.data == nil {
+			c.data = map[*opc.Part][]byte{}
+		}
+		c.data[part] = data
+	}
+	return data, err
 }
 
 // Fill gives img its data and the type its header shows; a picture of a type

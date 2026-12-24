@@ -142,6 +142,16 @@ func TestRepeats(t *testing.T) {
 	}
 }
 
+// Copies are bounded on their own, far below what a sheet may hold.
+func TestCopiesBound(t *testing.T) {
+	file := flat(`<table:table table:name="S"><table:table-row table:number-rows-repeated="1048576">` +
+		`<table:table-cell table:number-columns-repeated="3" office:value-type="float" office:value="1"/></table:table-row></table:table>`)
+	var limit *diag.LimitError
+	if _, _, err := ods.ReadBytes(file); !errors.As(err, &limit) || limit.Limit != "MaxCells" || limit.Max != 1<<21 {
+		t.Fatal(err)
+	}
+}
+
 // A link that would run something is not carried into a file.
 func TestScriptLink(t *testing.T) {
 	wb := spreadsheet.New()
@@ -171,4 +181,38 @@ func FuzzRead(f *testing.F) {
 		lim := diag.Limits{MaxCells: 10_000, MaxTotalSize: 1 << 22, MaxPartSize: 1 << 20, MaxXMLNodes: 1 << 16}
 		ods.ReadBytes(data, ods.WithLimits(lim))
 	})
+}
+
+// Rows alike share what is written for them; rows that differ in a value, a
+// style or a formula do not.
+func TestRowsAlikeAndNot(t *testing.T) {
+	wb := spreadsheet.New()
+	s := wb.SheetAt(0)
+	for _, c := range []string{"A1", "A2", "A3", "A4", "A5"} {
+		s.Cell(c).SetNumber(1)
+	}
+	s.Cell("A3").SetNumber(2)
+	s.Cell("A4").SetFormula("A3")
+	style := s.Cell("A5").Style()
+	style.NumberFormat = "0.00"
+	if err := s.Cell("A5").SetStyle(style); err != nil {
+		t.Fatal(err)
+	}
+	var file bytes.Buffer
+	if _, err := ods.Write(&file, wb, ods.WithFormat(format.FODS)); err != nil {
+		t.Fatal(err)
+	}
+	back, _, err := ods.ReadBytes(file.Bytes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, c := range []string{"A1", "A2", "A3", "A4", "A5"} {
+		cell := back.SheetAt(0).Cell(c)
+		f, _ := cell.Formula()
+		got = append(got, fmt.Sprint(cell.Value().Number, f.Text, cell.Style().NumberFormat == "0.00"))
+	}
+	if want := "[1false 1false 2false 0A3false 1true]"; fmt.Sprint(got) != want {
+		t.Error(got)
+	}
 }

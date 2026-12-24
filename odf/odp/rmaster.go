@@ -38,10 +38,10 @@ func (r *reader) addMasters(pages []markup.Node) error {
 		if err != nil {
 			return err
 		}
-		if _, err := relate(m.part, "theme", th); err != nil {
+		if _, err := r.relate(m.part, "theme", th); err != nil {
 			return err
 		}
-		if _, err := relate(m.layout, "slideMaster", m.part); err != nil {
+		if _, err := r.relate(m.layout, "slideMaster", m.part); err != nil {
 			return err
 		}
 		r.masters = append(r.masters, m)
@@ -212,7 +212,7 @@ func (r *reader) slide(s *slide) error {
 			r.lose("animations", "animations were left out")
 		}
 	}
-	if _, err := relate(s.part, "slideLayout", s.master.layout); err != nil {
+	if _, err := r.relate(s.part, "slideLayout", s.master.layout); err != nil {
 		return err
 	}
 	name := ""
@@ -378,7 +378,7 @@ func (r *reader) writeMaster(m *master) error {
 	}
 
 	layoutID := itoa(1<<31 + 2*int64(m.number-1) + 1)
-	rid, err := relate(m.part, "slideLayout", m.layout)
+	rid, err := r.relate(m.part, "slideLayout", m.layout)
 	if err != nil {
 		return err
 	}

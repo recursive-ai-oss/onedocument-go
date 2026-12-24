@@ -14,6 +14,7 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/flow"
+	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/internal/safeout"
 )
 
@@ -53,7 +54,8 @@ type writer struct {
 	d      *flow.Document
 	loss   *diag.LossReport
 	images int
-	refs   []int // how often each note has been referred to
+	shown  limits.Repeats // of the pictures written into the page itself
+	refs   []int          // how often each note has been referred to
 }
 
 // Write writes d as an HTML5 page, or as its content alone for a fragment.
@@ -698,6 +700,11 @@ func (w *writer) picture(img *flow.Image) {
 		if u, ok := w.c.Sink(Image{Name: "image" + strconv.Itoa(w.images) + "." + img.Ext, ContentType: img.ContentType, Data: img.Data}); ok {
 			src = safeout.Attr(u)
 		}
+	}
+	if src == "" && !w.shown.Allow(img.Data) {
+		w.loss.Add("html.repeated-picture", diag.Omitted, diag.Location{}, "a picture shown very many times is written as its description after the first times")
+		w.s(safeout.Text(img.Alt))
+		return
 	}
 	w.s(`<img src="`)
 	if src != "" {

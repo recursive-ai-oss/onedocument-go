@@ -59,16 +59,17 @@ func (c *conversion) picture(p *page, index int) (string, *opc.Part, error) {
 				record, _, _ = officeart.Next(c.f.pictures[e.Offset:])
 			}
 		}
-		pic, ok, err := officeart.ReadBlip(record, c.f.lim.MaxPartSize)
+		pic, ok, err := c.expand.Read(record)
 		if err != nil || !ok {
 			c.defect("ppt.picture", "a picture is missing or cannot be read")
 			c.omit("ppt.pictures", "a picture that cannot be read is left out")
-		} else {
+		} else if part = c.shared[&pic.Data[0]]; part == nil {
 			c.images++
 			part, err = c.add("/ppt/media/image"+itoa(c.images)+"."+pic.Extension, pic.ContentType, pic.Data)
 			if err != nil {
 				return "", nil, err
 			}
+			c.shared[&pic.Data[0]] = part
 		}
 		c.media[index] = part
 	}

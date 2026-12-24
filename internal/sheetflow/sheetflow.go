@@ -36,6 +36,9 @@ func Convert(w *spreadsheet.Workbook, format string, hidden bool, loss *diag.Los
 		return nil, err
 	}
 	w = shown.(*spreadsheet.Workbook)
+	if err := bridge.TextFits(w); err != nil {
+		return nil, err
+	}
 	out := &flow.Document{}
 	lose := func(name string, kind diag.LossKind, message string) {
 		loss.Add(format+"."+name, kind, diag.Location{}, message)

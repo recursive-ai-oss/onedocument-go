@@ -49,6 +49,12 @@ func (b *styleBook) property(chain []odf.Style, element, space, local string) (s
 
 func (b *styleBook) chain(st odf.Style) []odf.Style {
 	chain, _ := b.set.Chain(st)
+	// Each property is looked for along the whole chain, so a style that states
+	// nothing is left out: a file may hang thousands of styles under others.
+	chain = slices.DeleteFunc(chain, func(c odf.Style) bool {
+		_, data := c.Node.Attr(odf.NSStyle, "data-style-name")
+		return !data && c.Node.FirstElement().IsZero()
+	})
 	if d, ok := b.set.Default(st.Family); ok {
 		chain = append(chain, odf.Style{Node: d, Family: st.Family})
 	}

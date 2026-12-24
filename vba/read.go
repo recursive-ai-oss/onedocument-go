@@ -89,7 +89,7 @@ func (r *reader) stream(name string) ([]byte, bool, error) {
 func (r *reader) expand(data []byte) (out []byte, damaged bool, err error) {
 	out, err = Decompress(data, min(r.lim.MaxPartSize, max(r.budget, 1)))
 	if errors.Is(err, diag.ErrLimit) {
-		return nil, false, limits.Exceeded("MaxTotalSize", r.lim.MaxTotalSize, diag.Location{})
+		return nil, false, limits.Exceeded("MaxExpansionRatio", r.lim.MaxExpansionRatio, diag.Location{})
 	}
 	r.budget -= int64(len(out))
 	return out, err != nil, nil
@@ -113,12 +113,19 @@ func readProject(f *ole.File, root string, lim diag.Limits) (*Project, error) {
 		return nil, nil
 	}
 	p := &Project{CodePage: 1252, SysKind: Win32, id: "{00000000-0000-0000-0000-000000000000}"}
-	r := &reader{lim: lim, f: f, prefix: prefix, p: p, budget: lim.MaxTotalSize}
+	r := &reader{lim: lim, f: f, prefix: prefix, p: p}
 	src, err := copyStorage(f, prefix, lim)
 	if err != nil {
 		return nil, err
 	}
 	p.src = src
+	var stored int64
+	for e := range src.Entries() {
+		if !e.Storage {
+			stored += e.Size
+		}
+	}
+	r.budget = limits.Expanded(lim, stored)
 
 	version := -1
 	cache, ok, err := r.stream("VBA/_VBA_PROJECT")

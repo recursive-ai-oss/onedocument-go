@@ -134,7 +134,15 @@ type picture struct {
 // media adds the picture as a part, once, and relates the writer's part to it.
 func (w *partWriter) media(p officeart.Picture) (string, error) {
 	c := w.c
-	sum := sha256.Sum256(p.Data)
+	// A picture shown many times is summed once.
+	var sum [sha256.Size]byte
+	if len(p.Data) > 0 {
+		first, ok := &p.Data[0], false
+		if sum, ok = c.sums[first]; !ok {
+			sum = sha256.Sum256(p.Data)
+			c.sums[first] = sum
+		}
+	}
 	part, ok := c.media[string(sum[:])]
 	if !ok {
 		if err := c.grow(len(p.Data)); err != nil {
@@ -164,7 +172,7 @@ func (c *conversion) blip(e officeart.StoreEntry) (officeart.Picture, bool) {
 			return officeart.Picture{}, false
 		}
 	}
-	p, ok, err := officeart.ReadBlip(r, c.f.lim.MaxPartSize)
+	p, ok, err := c.expand.Read(r)
 	if err != nil {
 		c.defect("doc.picture", diag.Dropped, "WordDocument", int(e.Offset), "a picture cannot be expanded: "+err.Error())
 		return p, false

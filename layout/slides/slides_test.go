@@ -207,3 +207,30 @@ func TestHiddenSlidesAndLimits(t *testing.T) {
 		t.Errorf("a table of 21000 cells: %v", err)
 	}
 }
+
+// What a layout draws is drawn on every slide, so the total is bounded.
+func TestTooManyShapes(t *testing.T) {
+	p := presentation.New()
+	master := p.Layout("Blank")
+	tree := master.Node().FirstElement()
+	for tree.LocalName() != "cSld" {
+		tree = tree.NextElement()
+	}
+	var shapes strings.Builder
+	for i := range 2000 {
+		fmt.Fprintf(&shapes, `<p:sp><p:nvSpPr><p:cNvPr id="%d" name="s"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="0" y="0"/>`+
+			`<a:ext cx="10000" cy="10000"/></a:xfrm><a:prstGeom prst="rect"/><a:solidFill><a:srgbClr val="000000"/></a:solidFill></p:spPr></p:sp>`, i+2)
+	}
+	if _, err := tree.FirstElement().AppendXML(shapes.String()); err != nil {
+		t.Fatal(err)
+	}
+	for range 30 {
+		if _, err := p.AddSlide(master); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err := slides.Layout(p, slides.WithFonts(fonts(t)), slides.WithMaxPages(100))
+	if !errors.Is(err, diag.ErrLimit) {
+		t.Fatal(err)
+	}
+}

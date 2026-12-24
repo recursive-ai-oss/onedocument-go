@@ -32,6 +32,7 @@ type Evaluator struct {
 	res       Resolver
 	functions *Registry
 	maxSteps  int
+	spent     *int // see WithStepCounter
 	maxCells  int
 	maxRecur  int
 	clock     func() time.Time
@@ -64,6 +65,15 @@ func WithFunctions(r *Registry) EvalOption {
 
 // WithMaxSteps changes the bound on the work of one evaluation.
 func WithMaxSteps(n int) EvalOption { return evalOption(func(e *Evaluator) { e.maxSteps = n }) }
+
+// WithStepCounter adds to *total the work of each evaluation, counted as
+// [WithMaxSteps] counts it, so that a caller who evaluates many formulas can
+// bound them together. It is added also when an evaluation is stopped. An
+// evaluator with a counter must not be used by several goroutines at once. The
+// default, nil, counts nothing.
+func WithStepCounter(total *int) EvalOption {
+	return evalOption(func(e *Evaluator) { e.spent = total })
+}
 
 // WithMaxArrayCells changes the bound on the size of one array.
 func WithMaxArrayCells(n int) EvalOption { return evalOption(func(e *Evaluator) { e.maxCells = n }) }
@@ -149,6 +159,9 @@ func (e *Evaluator) EvalShifted(ctx context.Context, f *Formula, at Cell, dRow, 
 				panic(r)
 			}
 			result, err = Value{}, a.err
+		}
+		if e.spent != nil {
+			*e.spent += c.steps
 		}
 		clear(c.stack[:cap(c.stack)])
 		*c = Call{stack: c.stack[:0], visited: c.visited, spare: c.spare}

@@ -198,6 +198,9 @@ func WriteSheetContext(ctx context.Context, w io.Writer, s *spreadsheet.Sheet, o
 	}
 	wb := shown.(*spreadsheet.Workbook)
 	s = wb.Sheet(s.Name())
+	if err := bridge.TextFits(s); err != nil {
+		return nil, err
+	}
 	loss := &diag.LossReport{}
 	lose := func(code, message string) {
 		loss.Add(code, diag.Omitted, diag.Location{Sheet: s.Name()}, message)

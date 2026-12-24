@@ -48,10 +48,11 @@ func attr(n markup.Node, space, local string) string {
 }
 
 type reader struct {
-	p   *odf.Package
-	c   config
-	s   *styles
-	pkg *opc.Package
+	related map[relation]string
+	p       *odf.Package
+	c       config
+	s       *styles
+	pkg     *opc.Package
 
 	loss diag.LossReport
 	said map[string]bool
@@ -111,17 +112,31 @@ func (r *reader) add(name, contentType string) (*opc.Part, error) {
 	return r.pkg.Add(name, contentType, []byte{})
 }
 
-func relate(from *opc.Part, typ string, to *opc.Part) (string, error) {
+// relation is a relationship from one part to another.
+type relation struct {
+	from, to *opc.Part
+	typ      string
+}
+
+// relate returns the identifier of the relationship from one part to another,
+// adding it when it is not there. Every relationship of this kind is made here
+// and remembered: looking for it among those of the part would cost their
+// number each time, and a part may have thousands.
+func (r *reader) relate(from *opc.Part, typ string, to *opc.Part) (string, error) {
+	key := relation{from, to, typ}
+	if id, ok := r.related[key]; ok {
+		return id, nil
+	}
 	rels, err := from.Relationships()
 	if err != nil {
 		return "", err
 	}
-	for rel := range rels.ByType(nsR + "/" + typ) {
-		if rels.Part(rel) == to {
-			return rel.ID, nil
-		}
+	if r.related == nil {
+		r.related = map[relation]string{}
 	}
-	return rels.Add(nsR+"/"+typ, to).ID, nil
+	id := rels.Add(nsR+"/"+typ, to).ID
+	r.related[key] = id
+	return id, nil
 }
 
 func part(root, attrs, content string) []byte {
@@ -367,7 +382,7 @@ func (r *reader) writeMain(main *opc.Part, shows markup.Node) error {
 	var b strings.Builder
 	b.WriteString("<p:sldMasterIdLst>")
 	for i, m := range r.masters {
-		id, err := relate(main, "slideMaster", m.part)
+		id, err := r.relate(main, "slideMaster", m.part)
 		if err != nil {
 			return err
 		}
@@ -378,7 +393,7 @@ func (r *reader) writeMain(main *opc.Part, shows markup.Node) error {
 	if len(r.slides) > 0 {
 		b.WriteString("<p:sldIdLst>")
 		for i, s := range r.slides {
-			id, err := relate(main, "slide", s.part)
+			id, err := r.relate(main, "slide", s.part)
 			if err != nil {
 				return err
 			}

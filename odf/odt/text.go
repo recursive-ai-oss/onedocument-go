@@ -35,6 +35,23 @@ type story struct {
 	// run across paragraphs.
 	inserting, formatting []string
 	breakBefore           bool
+	// The deletions already written out.
+	shown map[*change]bool
+}
+
+// show reports whether the content of a deletion is still to be written. One
+// mark stands for one deleted place (Part 3, 5.5.2): a file that names a
+// region again would have all its content written again.
+func (s *story) show(c *change) bool {
+	if s.shown[c] {
+		s.r.defect("repeated-change", "a deletion is marked at more than one place")
+		return false
+	}
+	if s.shown == nil {
+		s.shown = map[*change]bool{}
+	}
+	s.shown[c] = true
+	return true
 }
 
 func (s *story) String() string {
@@ -691,6 +708,9 @@ func (r *reader) paragraphs(content []markup.Node) []markup.Node {
 // the text before the mark and its last into the text after it (Part 3, 5.5.5).
 func (w *inline) deletion(c *change) error {
 	r := w.s.r
+	if !w.s.show(c) {
+		return nil
+	}
 	w.flushSpace()
 	paragraphs := r.paragraphs(c.content)
 	here, mark := w.p, w.mark

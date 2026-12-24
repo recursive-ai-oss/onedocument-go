@@ -13,7 +13,9 @@ import (
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/internal/atomicfile"
+	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/internal/unseal"
+	"recursiveai.org/go/onedocument/opc"
 	"recursiveai.org/go/onedocument/rtf"
 )
 
@@ -152,6 +154,8 @@ type exporter struct {
 	comments map[int]*document.Comment
 
 	boxDepth int // text boxes being written, one inside the other
+	shown    limits.Repeats
+	pictures map[*opc.Part][]byte
 }
 
 // mark is the start or end of a bookmark or comment range in a paragraph.

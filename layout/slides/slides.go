@@ -45,6 +45,12 @@ import (
 	"recursiveai.org/go/onedocument/smartart"
 )
 
+// The slides of one layout draw together at most blocksPerPage shapes, table
+// cells and the like for each page [WithMaxPages] allows, counted as no fewer
+// than 1,000 pages: 500,000 by default. A master's shapes are drawn on every
+// slide, so a small file can ask for millions.
+const blocksPerPage = 50
+
 // DefaultMaxPages is the number of slides laid out without [WithMaxPages].
 const DefaultMaxPages = 10_000
 
@@ -112,7 +118,9 @@ type Result struct {
 
 // Layout lays out the slides of p. The presentation is not changed, and must
 // not be while Layout runs. It fails with [diag.ErrUnsupported] when there is
-// text and no font to draw it with.
+// text and no font to draw it with, and with [diag.ErrLimit] when the slides
+// together draw more than 50 shapes, table cells and the like for each page
+// that [WithMaxPages] allows, or 50,000 if that is more.
 func Layout(p *presentation.Presentation, options ...Option) (*Result, error) {
 	return LayoutContext(context.Background(), p, options...)
 }
@@ -151,7 +159,7 @@ func LayoutContext(ctx context.Context, p *presentation.Presentation, options ..
 	}
 	res := &Result{}
 	size := p.SlideSize()
-	index := 0
+	index, drawn := 0, 0
 	for s := range p.Slides() {
 		number := b.firstNumber() + index
 		index++
@@ -171,6 +179,10 @@ func LayoutContext(ctx context.Context, p *presentation.Presentation, options ..
 		page := &layout.Canvas{Width: emu(size.CX), Height: emu(size.CY), Source: s}
 		if err := b.slide(page, s, number); err != nil {
 			return nil, err
+		}
+		if drawn += len(page.Blocks); drawn/blocksPerPage >= max(c.maxPages, 1000) {
+			return nil, diag.NewError(diag.ErrLimit, "layout.too-many-shapes", diag.Location{},
+				"the slides together draw too many shapes")
 		}
 		res.Pages = append(res.Pages, page)
 	}

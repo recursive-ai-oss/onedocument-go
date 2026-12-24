@@ -70,6 +70,7 @@ const maxDataDepth = 100
 type source struct {
 	maxRows int
 	err     error // the first problem, which stops the rendering
+	lifted  int   // members collected from collections, not yet counted
 }
 
 func (s *source) fail(err error) {
@@ -442,6 +443,7 @@ func (s *source) lift(list []value, name string) (value, bool) {
 			return s.tooLong(), true
 		}
 	}
+	s.lifted += len(out)
 	if !found {
 		if strings.EqualFold(name, "length") || strings.EqualFold(name, "count") {
 			return number(float64(len(list))), true

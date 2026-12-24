@@ -3,6 +3,7 @@ package docbin
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"errors"
 	"io"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/internal/cfbio"
 	"recursiveai.org/go/onedocument/internal/lcid"
+	"recursiveai.org/go/onedocument/internal/officeart"
 	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/officecrypt"
 	"recursiveai.org/go/onedocument/opc"
@@ -93,6 +95,8 @@ type conversion struct {
 	authors   []string // of tracked changes
 	shapes    drawingLayer
 	media     map[string]*opc.Part
+	expand    *officeart.Expander
+	sums      map[*byte][sha256.Size]byte // of the pictures already added
 	images    int
 	objects   int
 	nextID    int // of revisions and bookmarks
@@ -182,7 +186,8 @@ func (c *conversion) grow(n int) error {
 // Document converts the file to a document. Every call converts anew.
 func (f *File) Document() (*document.Document, *diag.LossReport, error) {
 	c := &conversion{f: f, pkg: opc.New(opc.WithLimits(f.lim)), loss: &diag.LossReport{}, log: diag.NewLog(f.lim.MaxDefects),
-		toggles: map[int][toggleCount]bool{}, media: map[string]*opc.Part{}, markers: map[int][]marker{},
+		toggles: map[int][toggleCount]bool{}, media: map[string]*opc.Part{}, sums: map[*byte][sha256.Size]byte{},
+		expand: officeart.NewExpander(f.lim, len(f.word)+len(f.data)), markers: map[int][]marker{},
 		footnotes: map[int]int{}, endnotes: map[int]int{}, comments: map[int]int{}, customMarks: map[int]bool{},
 		usedBoxes: map[int]bool{}, stops: make([]bool, len(f.text)+1), stories: map[int][][2]int{}, styleOps: map[int][toggleCount]uint8{},
 		formats: map[formatKey]*cachedFormat{}}

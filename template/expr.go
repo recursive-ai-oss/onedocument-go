@@ -277,6 +277,14 @@ func (o *outcome) miss(parts []string) {
 // eval evaluates an expression that is not a link.
 func (r *run) eval(e *expr, env *scope) outcome {
 	var out outcome
+	// A member of every item of a collection is collected anew each time, which
+	// costs more than a step of a formula.
+	r.steps += 8 * r.data.lifted
+	r.data.lifted = 0
+	if r.steps >= r.t.cfg.lim.MaxSteps {
+		r.fail(limitError("MaxSteps", int64(r.t.cfg.lim.MaxSteps)))
+		return out
+	}
 	if e.path != nil {
 		v, ok := r.lookup(env, e.path)
 		if !ok {
@@ -297,12 +305,18 @@ func (r *run) eval(e *expr, env *scope) outcome {
 		r.draws++
 		seed += r.draws * 0x9e3779b97f4a7c15
 	}
-	opts = append(opts, calc.WithRandomSeed(seed))
+	// An evaluation has what the rendering has left, up to the bound on one.
+	left := r.t.cfg.lim.MaxSteps - r.steps
+	opts = append(opts, calc.WithRandomSeed(seed), calc.WithStepCounter(&r.steps),
+		calc.WithMaxSteps(min(left, calc.DefaultMaxSteps)))
 	result, err := calc.NewEvaluator(resolver{r, e, env, &out}, opts...).Eval(r.ctx, e.f, calc.Cell{})
 	if err != nil {
 		var le *calc.LimitError
 		if errors.As(err, &le) {
 			err = limitError("formula evaluation", 0)
+			if r.steps > r.t.cfg.lim.MaxSteps {
+				err = limitError("MaxSteps", int64(r.t.cfg.lim.MaxSteps))
+			}
 			if ctxErr := context.Cause(r.ctx); ctxErr != nil {
 				err = ctxErr
 			}

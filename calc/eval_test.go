@@ -391,3 +391,25 @@ func TestTextLongerThanACell(t *testing.T) {
 		}
 	}
 }
+
+// The counter adds up the work of evaluations, those that were stopped too.
+func TestStepCounter(t *testing.T) {
+	f, err := calc.Parse("SUM(SEQUENCE(1000))")
+	if err != nil {
+		t.Fatal(err)
+	}
+	total := 0
+	for range 2 {
+		if _, err := calc.NewEvaluator(nil, calc.WithStepCounter(&total)).Eval(context.Background(), f, calc.Cell{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if total < 4000 {
+		t.Error(total)
+	}
+	before := total
+	_, err = calc.NewEvaluator(nil, calc.WithStepCounter(&total), calc.WithMaxSteps(10)).Eval(context.Background(), f, calc.Cell{})
+	if err == nil || total <= before {
+		t.Error(err, total-before)
+	}
+}

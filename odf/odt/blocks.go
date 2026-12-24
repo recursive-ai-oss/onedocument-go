@@ -271,6 +271,9 @@ func (s *story) deletedBlocks(id string) error {
 		r.defect("unknown-change", "a change mark names no tracked change")
 		return nil
 	}
+	if !s.show(c) {
+		return nil
+	}
 	paragraphs := r.paragraphs(c.content)
 	// The last, empty paragraph only marks where the deletion ends.
 	if n := len(paragraphs); n > 1 && paragraphs[n-1].FirstChild().IsZero() {

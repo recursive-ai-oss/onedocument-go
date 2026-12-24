@@ -102,6 +102,7 @@ type deck struct {
 	extra   []byte   // further records of the document container
 	persist [][]byte // further persist objects, identifiers from 100
 	outline []byte   // text records of the first slide in the slide list
+	sharing int      // further entries of the slide list that name the first slide's data
 }
 
 // streams writes one user edit: the objects, the persist directory and the
@@ -123,6 +124,10 @@ func (d deck) streams() (document, user []byte) {
 			slides = join(slides, d.outline)
 		}
 	}
+	for i := range d.sharing {
+		persist[uint32(150+i)] = nil
+		slides = join(slides, atom(0x03F3, words(uint32(150+i), 4, 0, uint32(500+i), 0)))
+	}
 	for i, p := range d.persist {
 		persist[uint32(100+i)] = p
 	}
@@ -135,13 +140,20 @@ func (d deck) streams() (document, user []byte) {
 
 	var ids []uint32
 	for id := uint32(0); id < 200; id++ {
-		if persist[id] != nil {
+		if _, ok := persist[id]; ok {
 			ids = append(ids, id)
 		}
 	}
 	var directory []byte
+	var first uint32
 	for _, id := range ids {
-		directory = join(directory, words(id|1<<20, uint32(len(document))))
+		at := uint32(len(document))
+		if id == 3 {
+			first = at
+		} else if persist[id] == nil {
+			at = first
+		}
+		directory = join(directory, words(id|1<<20, at))
 		document = append(document, persist[id]...)
 	}
 	at := uint32(len(document))
