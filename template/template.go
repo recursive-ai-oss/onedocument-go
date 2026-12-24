@@ -6,13 +6,13 @@ import (
 	"io"
 	"maps"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
 	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/internal/atomicfile"
 )
 
 // Template is a parsed template. It can be rendered any number of times, from
@@ -219,26 +219,12 @@ func (t *Template) RenderContext(ctx context.Context, w io.Writer, data any) (*R
 }
 
 // RenderFile renders to a file, which is replaced only when rendering
-// succeeds. The format is the template's, or that of [WithOutputFormat],
+// succeeds; an existing file keeps its permissions. The format is the template's, or that of [WithOutputFormat],
 // whatever the name of the file ends in.
 func (t *Template) RenderFile(path string, data any) (report *Report, err error) {
-	f, err := os.CreateTemp(filepath.Dir(path), ".template-*")
-	if err != nil {
-		return nil, err
-	}
-	defer func() {
-		if cerr := f.Close(); err == nil {
-			err = cerr
-		}
-		if err == nil {
-			err = os.Rename(f.Name(), path)
-		}
-		if err != nil {
-			os.Remove(f.Name())
-		}
-	}()
-	if err := f.Chmod(0o644); err != nil {
-		return nil, err
-	}
-	return t.Render(f, data)
+	err = atomicfile.Write(context.Background(), path, nil, func(w io.Writer) error {
+		report, err = t.Render(w, data)
+		return err
+	})
+	return report, err
 }

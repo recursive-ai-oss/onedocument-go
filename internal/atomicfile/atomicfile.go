@@ -112,17 +112,22 @@ func Write(ctx context.Context, path string, from *Source, write func(io.Writer)
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
-	if err != nil {
-		return err
-	}
+	pending := NewTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
+	done := false
 	defer func() {
-		if err != nil {
-			tmp.Close()
-			os.Remove(tmp.Name())
+		// Also when write panics.
+		if !done {
+			pending.Remove()
 		}
 	}()
-	if err = write(Writer(ctx, tmp)); err != nil {
+	if err = write(Writer(ctx, pending)); err != nil {
+		if failed := pending.Err(); failed != nil {
+			return failed
+		}
+		return err
+	}
+	tmp, err := pending.File()
+	if err != nil {
 		return err
 	}
 	if err = ctx.Err(); err != nil {
@@ -146,5 +151,9 @@ func Write(ctx context.Context, path string, from *Source, write func(io.Writer)
 			return err
 		}
 	}
-	return os.Rename(tmp.Name(), path)
+	if err = os.Rename(tmp.Name(), path); err != nil {
+		return err
+	}
+	done = true
+	return nil
 }

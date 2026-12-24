@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"recursiveai.org/go/onedocument/internal/atomicfile"
 	"recursiveai.org/go/onedocument/internal/zipio"
 )
 
@@ -186,17 +187,22 @@ func (p *Package) SaveFileFunc(ctx context.Context, path string, write func(io.W
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
-	if err != nil {
-		return err
-	}
+	pending := atomicfile.NewTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
+	done := false
 	defer func() {
-		if err != nil {
-			tmp.Close()
-			os.Remove(tmp.Name())
+		// Also when write panics.
+		if !done {
+			pending.Remove()
 		}
 	}()
-	if err = write(tmp); err != nil {
+	if err = write(pending); err != nil {
+		if failed := pending.Err(); failed != nil {
+			return failed
+		}
+		return err
+	}
+	tmp, err := pending.File()
+	if err != nil {
 		return err
 	}
 	if err = ctx.Err(); err != nil {

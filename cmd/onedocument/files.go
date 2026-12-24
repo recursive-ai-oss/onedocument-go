@@ -12,10 +12,12 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"recursiveai.org/go/onedocument"
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/internal/atomicfile"
 	"recursiveai.org/go/onedocument/officecrypt"
 )
 
@@ -197,8 +199,36 @@ type outputs struct {
 }
 
 type staged struct {
-	path, temp string
-	replace    bool // an existing file may be replaced
+	path    string
+	temp    *atomicfile.Temp
+	replace bool // an existing file may be replaced
+}
+
+// pending are the files of the outputs that are not yet in place, which a
+// second interrupt removes.
+var pending struct {
+	sync.Mutex
+	files map[*atomicfile.Temp]bool
+}
+
+func newPending(dir string) *atomicfile.Temp {
+	t := atomicfile.NewTemp(dir, ".onedocument-*.tmp")
+	pending.Lock()
+	defer pending.Unlock()
+	if pending.files == nil {
+		pending.files = map[*atomicfile.Temp]bool{}
+	}
+	pending.files[t] = true
+	return t
+}
+
+// removePending removes every such file and does not let go of the lock, so
+// that no further one is named: the process is about to end.
+func removePending() {
+	pending.Lock()
+	for t := range pending.files {
+		t.Remove()
+	}
 }
 
 func (c *invocation) outputs() *outputs { return &outputs{c: c} }
@@ -206,7 +236,10 @@ func (c *invocation) outputs() *outputs { return &outputs{c: c} }
 // discard removes what was not put in place.
 func (o *outputs) discard() {
 	for _, s := range o.staged {
-		os.Remove(s.temp)
+		s.temp.Remove()
+		pending.Lock()
+		delete(pending.files, s.temp)
+		pending.Unlock()
 	}
 	o.staged = nil
 }
@@ -262,23 +295,28 @@ func (o *outputs) add(path string, inPlace bool, write func(io.Writer) error) (e
 	if slices.ContainsFunc(o.staged, func(s staged) bool { return s.path == target }) {
 		return usagef("two outputs have the name %s", path)
 	}
-	temp, err := os.CreateTemp(filepath.Dir(target), ".onedocument-*.tmp")
+	temp := newPending(filepath.Dir(target))
+	o.staged = append(o.staged, staged{target, temp, c.force || inPlace})
+	err = write(contextWriter{c.ctx, temp})
+	if failed := temp.Err(); failed != nil {
+		return inFile(path, failed)
+	}
+	if err != nil {
+		return err
+	}
+	file, err := temp.File()
 	if err != nil {
 		return inFile(path, err)
 	}
-	o.staged = append(o.staged, staged{target, temp.Name(), c.force || inPlace})
 	defer func() {
-		if e := temp.Close(); err == nil {
+		if e := file.Close(); err == nil {
 			err = inFile(path, e)
 		}
 	}()
-	if err := write(contextWriter{c.ctx, temp}); err != nil {
-		return err
-	}
-	if err := temp.Chmod(mode); err != nil && !errors.Is(err, errors.ErrUnsupported) {
+	if err := file.Chmod(mode); err != nil && !errors.Is(err, errors.ErrUnsupported) {
 		return inFile(path, err)
 	}
-	return inFile(path, temp.Sync())
+	return inFile(path, file.Sync())
 }
 
 // commit puts every output in its place.
@@ -307,11 +345,16 @@ func (o *outputs) commit() error {
 }
 
 func put(s staged) error {
+	file, err := s.temp.File()
+	if err != nil {
+		return err
+	}
+	temp := file.Name()
 	if s.replace {
-		return os.Rename(s.temp, s.path)
+		return os.Rename(temp, s.path)
 	}
 	// A link fails when the name has been taken meanwhile; a rename would not.
-	err := os.Link(s.temp, s.path)
+	err = os.Link(temp, s.path)
 	if err == nil || errors.Is(err, fs.ErrExist) {
 		return err
 	}
@@ -319,7 +362,7 @@ func put(s staged) error {
 	if _, err := os.Lstat(s.path); err == nil {
 		return fs.ErrExist
 	}
-	return os.Rename(s.temp, s.path)
+	return os.Rename(temp, s.path)
 }
 
 // write writes one output and puts it in place.

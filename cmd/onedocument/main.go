@@ -21,6 +21,7 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"time"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/inspect"
@@ -43,12 +44,30 @@ var version string
 func main() {
 	// A crash in a goroutine of the library prints no traces.
 	debug.SetTraceback("none")
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	// A second interrupt ends the process at once.
-	context.AfterFunc(ctx, stop)
-	status := run(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr)
-	stop()
-	os.Exit(status)
+	os.Exit(run(interruptible(), os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+}
+
+// interruptible returns a context that the first interrupt cancels, so that
+// the command ends in its own time. A second one ends the process at once,
+// without the files it had not finished.
+func interruptible() context.Context {
+	ctx, cancel := context.WithCancel(context.Background())
+	signals := make(chan os.Signal, 2)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		<-signals
+		cancel()
+		second := <-signals
+		removePending()
+		// Ended by the signal itself where a process can send it, so that the
+		// shell sees an interrupted command.
+		signal.Reset(second)
+		if self, err := os.FindProcess(os.Getpid()); err == nil && self.Signal(second) == nil {
+			time.Sleep(time.Second)
+		}
+		os.Exit(exitFailure)
+	}()
+	return ctx
 }
 
 // usageError is a wrong command line.
