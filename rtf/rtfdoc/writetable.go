@@ -8,7 +8,10 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/document"
-	"recursiveai.org/go/onedocument/markup"
+	"recursiveai.org/go/onedocument/internal/dmlpicture"
+	"recursiveai.org/go/onedocument/internal/imagehead"
+	"recursiveai.org/go/onedocument/internal/vmlshape"
+	"recursiveai.org/go/onedocument/opc"
 )
 
 // defaultCellMargin is Word's margin at each side of a cell, in twips.
@@ -202,29 +205,28 @@ func (e *exporter) textBox(box *document.Story, width, height int) {
 	w.CloseGroup()
 }
 
-// vml writes the text boxes of a VML shape, group or embedded object.
+// vml writes the pictures and text boxes of a VML shape, group or embedded
+// object.
 func (e *exporter) vml(it document.Item) {
 	boxes := slices.Collect(it.TextBoxes())
-	if len(boxes) == 0 {
+	content := vmlshape.Read(it.Node())
+	pictures := false
+	for p := range it.VMLPictures() {
+		pictures = true
+		_, linked := p.ImageID()
+		e.picture(picture{part: p.Image(), linked: linked, description: p.Description, floating: p.Floating,
+			width: int(p.Width / 635), height: int(p.Height / 635), crop: p.Crop})
+	}
+	if content.Object && pictures {
+		e.lose("rtf.ole-objects", diag.Approximated, "an embedded object is written as its preview picture")
+	}
+	if content.Others || !pictures && len(boxes) == 0 {
 		e.lose("rtf.shape", diag.Omitted, "a VML shape or embedded object is left out")
-		return
 	}
 	for _, box := range boxes {
 		// The box is in a v:textbox of the shape whose size it has.
 		style, _ := box.Node().Parent().Parent().Attr("", "style")
 		e.textBox(box, vmlTwips(style, "width", 144*20), vmlTwips(style, "height", 72*20))
-	}
-	stack := []markup.Node{it.Node()}
-	for len(stack) > 0 {
-		n := stack[len(stack)-1]
-		stack = stack[:len(stack)-1]
-		if name := n.LocalName(); name == "imagedata" || name == "OLEObject" {
-			e.lose("rtf.shape", diag.Omitted, "a VML shape or embedded object is left out")
-		} else if name != "txbxContent" {
-			for c := range n.Elements() {
-				stack = append(stack, c)
-			}
-		}
 	}
 }
 
@@ -248,34 +250,50 @@ func vmlTwips(style, name string, def int) int {
 	return def
 }
 
-// drawing writes a picture or the text of a text box.
+// drawing writes the pictures and text boxes of a drawing.
 func (e *exporter) drawing(g document.Drawing) {
-	w := e.w
 	boxes := slices.Collect(g.TextBoxes())
-	width, height := int(g.Width/635), int(g.Height/635)
-	if len(boxes) > 0 {
-		for _, box := range boxes {
-			e.textBox(box, width, height)
-		}
-		if id, _ := g.ImageID(); id != "" {
-			e.lose("rtf.picture", diag.Omitted, "a picture grouped with a text box is left out")
-		}
-		return
+	content := dmlpicture.Read(g.Node())
+	pictures := false
+	for p := range g.Pictures() {
+		pictures = true
+		_, linked := p.ImageID()
+		e.picture(picture{part: p.Image(), linked: linked, description: p.Description, floating: g.Floating,
+			width: int(p.Width / 635), height: int(p.Height / 635), crop: p.Crop})
 	}
-	id, linked := g.ImageID()
-	if id == "" {
+	if content.Others || !pictures && len(boxes) == 0 {
 		e.lose("rtf.shape", diag.Omitted, "a shape, chart or diagram is left out")
-		return
 	}
-	part := g.Image()
-	if linked || part == nil {
+	for _, box := range boxes {
+		e.textBox(box, int(g.Width/635), int(g.Height/635))
+	}
+}
+
+// picture is a picture to write, its size in twips.
+type picture struct {
+	part             *opc.Part
+	linked, floating bool
+	description      string
+	width, height    int
+	crop             [4]int
+}
+
+func (e *exporter) picture(p picture) {
+	w := e.w
+	if p.linked || p.part == nil {
 		e.lose("rtf.picture", diag.Omitted, "a linked or missing picture is left out")
 		return
 	}
-	data, err := part.Data()
+	data, err := p.part.Data()
 	if err != nil {
 		e.lose("rtf.picture", diag.Omitted, "a picture that cannot be read is left out")
 		return
+	}
+	width, height, crop := p.width, p.height, p.crop
+	info, known := imagehead.Read(data)
+	if known && (width <= 0 || height <= 0) {
+		// A shape that states no size shows its picture at 96 pixels to the inch.
+		width, height = min(info.Width, 2000)*15, min(info.Height, 2000)*15
 	}
 	var kind string
 	switch {
@@ -295,19 +313,8 @@ func (e *exporter) drawing(g document.Drawing) {
 		e.lose("rtf.picture-format", diag.Omitted, "a picture in a format RTF cannot hold is left out")
 		return
 	}
-	if g.Floating {
+	if p.floating {
 		e.lose("rtf.floating-picture", diag.Approximated, "a floating picture is written in the line")
-	}
-	// The crop, as parts of the picture in thousandths of a percent.
-	var crop [4]int
-	for n := range g.Node().Descendants() {
-		if n.Is(nsA, "srcRect") {
-			for i, name := range [4]string{"l", "t", "r", "b"} {
-				v, _ := n.Attr("", name)
-				crop[i] = atoiBounded(v, 100_000)
-			}
-			break
-		}
 	}
 	// RTF crops the picture at its goal size, and then scales it.
 	goal := func(shown, a, b int) int {
@@ -319,9 +326,9 @@ func (e *exporter) drawing(g document.Drawing) {
 	gw, gh := goal(width, crop[0], crop[2]), goal(height, crop[1], crop[3])
 	w.OpenGroup()
 	w.Word("pict")
-	if g.Description != "" {
+	if p.description != "" {
 		w.OpenDestination("picprop")
-		shapeProperty(e, "wzDescription", g.Description)
+		shapeProperty(e, "wzDescription", p.description)
 		w.CloseGroup()
 	}
 	if kind == "wmetafile" {
@@ -335,8 +342,14 @@ func (e *exporter) drawing(g document.Drawing) {
 		w.WordParam("picw", gw*2540/1440)
 		w.WordParam("pich", gh*2540/1440)
 	} else {
-		w.WordParam("picw", gw/15)
-		w.WordParam("pich", gh/15)
+		// The size of a bitmap in pixels (RTF 1.9.1, Picture Size, Scaling, and
+		// Cropping); where its header does not tell, the size at 96 to the inch.
+		pw, ph := gw/15, gh/15
+		if known && info.Width > 0 && info.Height > 0 {
+			pw, ph = min(info.Width, 1<<30), min(info.Height, 1<<30)
+		}
+		w.WordParam("picw", pw)
+		w.WordParam("pich", ph)
 	}
 	w.WordParam("picwgoal", gw)
 	w.WordParam("pichgoal", gh)
@@ -354,17 +367,6 @@ func (e *exporter) drawing(g document.Drawing) {
 	w.Newline()
 	w.HexData(data)
 	w.CloseGroup()
-}
-
-func atoiBounded(s string, bound int) int {
-	n, sign := 0, 1
-	if len(s) > 0 && s[0] == '-' {
-		sign, s = -1, s[1:]
-	}
-	for i := 0; i < len(s) && s[i] >= '0' && s[i] <= '9'; i++ {
-		n = min(n*10+int(s[i]-'0'), bound)
-	}
-	return n * sign
 }
 
 func shapeProperty(e *exporter, name, value string) {

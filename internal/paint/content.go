@@ -1,10 +1,13 @@
 package paint
 
 import (
+	"math"
+	"strconv"
 	"strings"
 
 	"recursiveai.org/go/onedocument/chart"
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/vmlshape"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
@@ -272,8 +275,17 @@ func (p *Painter) group(o *Objects, n markup.Node, box layout.Rect, in placement
 // box: its picture, or its plain outline and fill. Its text is not painted by
 // this.
 func (p *Painter) VML(o *Objects, shape markup.Node, box layout.Rect) {
+	if shape.LocalName() == "group" {
+		p.vmlGroup(o, shape, box, 0)
+		return
+	}
 	if data := child(shape, "imagedata"); !data.IsZero() {
-		if pic := PartPicture(Related(o.Part, relID(data, "id")), nil); pic != nil {
+		var blip *drawing.BlipFill
+		if c := vmlshape.Crop(data); c != [4]int{} {
+			blip = &drawing.BlipFill{Source: drawing.Set(drawing.RelativeRect{Left: drawing.Percentage(c[0]), Top: drawing.Percentage(c[1]),
+				Right: drawing.Percentage(c[2]), Bottom: drawing.Percentage(c[3])})}
+		}
+		if pic := PartPicture(Related(o.Part, relID(data, "id")), blip); pic != nil {
 			p.Shape(Shape{Box: box, Picture: pic})
 		} else {
 			p.Report(PictureMissing)
@@ -308,6 +320,68 @@ func (p *Painter) VML(o *Objects, shape markup.Node, box layout.Rect) {
 		return
 	}
 	p.Report(ContentSkipped)
+}
+
+// vmlGroup paints the pictures of a VML group, each in its place in the group's
+// coordinates (ECMA-376 Part 4, 19.1.2.7). The other shapes are not painted.
+func (p *Painter) vmlGroup(o *Objects, group markup.Node, box layout.Rect, depth int) {
+	if depth >= 16 {
+		p.Report(ContentSkipped)
+		return
+	}
+	pair := func(name string, x, y float64) (float64, float64) {
+		v, _ := group.Attr("", name)
+		first, second, _ := strings.Cut(v, ",")
+		if f, err := strconv.ParseFloat(strings.TrimSpace(first), 64); err == nil && math.Abs(f) < 1e12 {
+			x = f
+		}
+		if f, err := strconv.ParseFloat(strings.TrimSpace(second), 64); err == nil && math.Abs(f) < 1e12 {
+			y = f
+		}
+		return x, y
+	}
+	ox, oy := pair("coordorigin", 0, 0)
+	cw, ch := pair("coordsize", 1000, 1000)
+	if cw <= 0 || ch <= 0 {
+		p.Report(ContentSkipped)
+		return
+	}
+	for c := range group.Elements() {
+		if c.LocalName() != "group" && child(c, "imagedata").IsZero() {
+			if name := c.LocalName(); name != "shapetype" && child(c, "textbox").IsZero() {
+				p.Report(ContentSkipped)
+			}
+			continue
+		}
+		var at [4]float64 // left, top, width, height
+		style, _ := c.Attr("", "style")
+		for property := range strings.SplitSeq(style, ";") {
+			key, value, _ := strings.Cut(property, ":")
+			v, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+			if err != nil || !(math.Abs(v) < 1e12) {
+				continue
+			}
+			switch strings.TrimSpace(key) {
+			case "left", "margin-left":
+				at[0] += v
+			case "top", "margin-top":
+				at[1] += v
+			case "width":
+				at[2] = v
+			case "height":
+				at[3] = v
+			}
+		}
+		length := func(v float64) layout.Length { return layout.Length(max(-1e11, min(v, 1e11))) }
+		kx, ky := float64(box.Width)/cw, float64(box.Height)/ch
+		inner := layout.Rect{X: box.X + length(float64((at[0]-ox)*kx)), Y: box.Y + length(float64((at[1]-oy)*ky)),
+			Width: length(float64(at[2] * kx)), Height: length(float64(at[3] * ky))}
+		if c.LocalName() == "group" {
+			p.vmlGroup(o, c, inner, depth+1)
+		} else {
+			p.VML(o, c, inner)
+		}
+	}
 }
 
 var vmlColors = map[string]string{"black": "000000", "white": "FFFFFF", "red": "FF0000", "green": "008000",

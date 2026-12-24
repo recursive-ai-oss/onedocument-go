@@ -153,7 +153,7 @@ func parse(data []byte, utf8 bool, o htmlread.Options) (*File, error) {
 	if err != nil {
 		return nil, err
 	}
-	d, err := flowdocx.Build(res.Document, o.Limits, o.Stop)
+	d, err := flowdocx.Build(res.Document, o.Limits, o.Stop, "html", &res.Loss)
 	if err != nil {
 		return nil, err
 	}

@@ -493,6 +493,12 @@ func (s *story) place(out *runs, format *runFormat, a anchor, shape *officeart.S
 		crop := p
 		crop.look(shape)
 		crop.cx, crop.cy = p.cx, p.cy // the anchor already has the size shown
+		if s.inLine && depth == 0 {
+			docPr, graphic := c.graphic(&crop)
+			out.element(c, format, `<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent `+extent(crop.cx, crop.cy)+`/>`+
+				docPr+graphic+"</wp:inline></w:drawing>")
+			return nil
+		}
 		out.element(c, format, "<w:drawing>"+c.anchored(a, shape, &crop)+"</w:drawing>")
 		return nil
 	}

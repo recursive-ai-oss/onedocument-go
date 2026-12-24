@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/internal/vmlshape"
 	"recursiveai.org/go/onedocument/markup"
 )
 
@@ -502,10 +503,12 @@ func (b *builder) vml(n markup.Node, pos int, inLine bool) (anchors []*anchor, i
 		case "shapetype":
 			continue
 		case "group":
-			// Its shapes are not drawn, but their texts are set.
-			b.note("layout.drawing-skipped")
-			if !b.holdsText(shape) {
-				continue
+			// Its pictures are drawn and its texts set, its other shapes not.
+			if len(vmlshape.Read(shape).Pictures) == 0 {
+				b.note("layout.drawing-skipped")
+				if !b.holdsText(shape) {
+					continue
+				}
 			}
 		default:
 			b.note("layout.drawing-skipped")

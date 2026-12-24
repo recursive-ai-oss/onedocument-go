@@ -13,6 +13,8 @@ import (
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/document"
 	"recursiveai.org/go/onedocument/format"
+	"recursiveai.org/go/onedocument/internal/dmlpicture"
+	"recursiveai.org/go/onedocument/internal/vmlshape"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/odf"
 	"recursiveai.org/go/onedocument/odf/internal/odfchart"
@@ -951,6 +953,38 @@ func (w *walker) drawing(n markup.Node, span string, t *tokens) error {
 			}
 			frame("<draw:text-box>" + inner.result() + "</draw:text-box>")
 		}
+	}
+	// The pictures of VML shapes, or of a DrawingML group.
+	type shown struct {
+		id            string
+		linked        bool
+		width, height int64
+		description   string
+	}
+	var shapes []shown
+	others := false // a shape beside them that is not written
+	if n.LocalName() != "drawing" {
+		content := vmlshape.Read(n)
+		others = content.Others && len(content.Pictures) > 0
+		for _, p := range content.Pictures {
+			id, _ := p.Data.Attr(nsR, "id")
+			_, byRelation := p.Data.Attr(nsR, "href")
+			shapes = append(shapes, shown{id, id == "" && byRelation, p.Width, p.Height, p.Description})
+		}
+	} else {
+		content := dmlpicture.Read(n)
+		others = content.Others && len(content.Pictures) > 0
+		for _, p := range content.Pictures {
+			id, _ := p.Blip.Attr(nsR, "embed")
+			linked := false
+			if id == "" {
+				_, linked = p.Blip.Attr(nsR, "link")
+			}
+			shapes = append(shapes, shown{id, linked, p.Width, p.Height, p.Description})
+		}
+	}
+	boxed := boxCount(n) > 0
+	if boxed && len(shapes) == 0 {
 		return nil
 	}
 	if reference := find(n, nsC, "chart"); !reference.IsZero() {
@@ -960,42 +994,62 @@ func (w *walker) drawing(n markup.Node, span string, t *tokens) error {
 		}
 		return nil
 	}
+	if n.LocalName() == "object" {
+		x.lose("ole-objects", "an embedded object keeps only its preview picture")
+	}
+	// show writes the frame of the picture a relationship names.
+	show := func(id string, linked bool) error {
+		entry := ""
+		if id != "" {
+			rels, err := w.p.Part().Relationships()
+			if err != nil {
+				return err
+			}
+			if rel, ok := rels.ByID(id); ok {
+				if rel.External {
+					linked = true
+				} else if part := rels.Part(rel); part != nil {
+					if entry, err = x.picture(part); err != nil {
+						return err
+					}
+				}
+			}
+		}
+		switch {
+		case entry != "":
+			frame(`<draw:image xlink:href="` + entry + `" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>`)
+		case linked:
+			x.lose("linked-images", "a linked picture was left out")
+		case n.LocalName() != "object":
+			x.lose("shapes", "a drawing that is not a picture or a text box was left out")
+		}
+		return nil
+	}
+	if others {
+		x.lose("shapes", "a drawing that is not a picture or a text box was left out")
+	}
+	for i, p := range shapes {
+		if i > 0 || boxed {
+			x.frames++
+		}
+		if p.width > 0 && p.height > 0 {
+			width, height = emuLength(strconv.FormatInt(p.width, 10)), emuLength(strconv.FormatInt(p.height, 10))
+		}
+		desc = p.description
+		if err := show(p.id, p.linked); err != nil {
+			return err
+		}
+	}
+	if len(shapes) > 0 {
+		return nil
+	}
 	id, linked := "", false
 	if blip := find(n, nsA, "blip"); !blip.IsZero() {
 		if id, _ = blip.Attr(nsR, "embed"); id == "" {
 			_, linked = blip.Attr(nsR, "link")
 		}
-	} else if data := find(n, nsV, "imagedata"); !data.IsZero() {
-		id, _ = data.Attr(nsR, "id")
 	}
-	if n.LocalName() == "object" {
-		x.lose("ole-objects", "an embedded object keeps only its preview picture")
-	}
-	entry := ""
-	if id != "" {
-		rels, err := w.p.Part().Relationships()
-		if err != nil {
-			return err
-		}
-		if rel, ok := rels.ByID(id); ok {
-			if rel.External {
-				linked = true
-			} else if part := rels.Part(rel); part != nil {
-				if entry, err = x.picture(part); err != nil {
-					return err
-				}
-			}
-		}
-	}
-	switch {
-	case entry != "":
-		frame(`<draw:image xlink:href="` + entry + `" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>`)
-	case linked:
-		x.lose("linked-images", "a linked picture was left out")
-	case n.LocalName() != "object":
-		x.lose("shapes", "a drawing that is not a picture or a text box was left out")
-	}
-	return nil
+	return show(id, linked)
 }
 
 // chart writes a chart of a part as a chart object and returns the element

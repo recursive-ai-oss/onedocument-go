@@ -249,7 +249,7 @@ func parse(source []byte, c config) (*File, error) {
 		r.blocks(&list, r.pending[i], place{}, 0)
 		r.out.Notes[i].Blocks = list
 	}
-	d, err := flowdocx.Build(r.out, lim, c.stop)
+	d, err := flowdocx.Build(r.out, lim, c.stop, "markdown", r.loss)
 	if err != nil {
 		return nil, err
 	}

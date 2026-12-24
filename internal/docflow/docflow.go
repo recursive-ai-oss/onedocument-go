@@ -12,9 +12,12 @@ import (
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/docprops"
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/internal/dmlpicture"
 	"recursiveai.org/go/onedocument/internal/flow"
 	"recursiveai.org/go/onedocument/internal/imagehead"
+	"recursiveai.org/go/onedocument/internal/vmlshape"
 	"recursiveai.org/go/onedocument/markup"
+	"recursiveai.org/go/onedocument/opc"
 )
 
 // maxDepth is the deepest tables and text boxes are followed, counted together.
@@ -76,6 +79,19 @@ func Convert(d *document.Document, format string, hidden bool, loss *diag.LossRe
 		c.out.Notes[i].Blocks = list
 	}
 	return c.out, c.err
+}
+
+// holds reports a story with something to see: text or a drawing.
+func holds(s *document.Story) bool {
+	if strings.TrimSpace(s.Text()) != "" {
+		return true
+	}
+	for n := range s.Node().Descendants() {
+		if name := n.LocalName(); name == "drawing" || name == "pict" || name == "object" {
+			return true
+		}
+	}
+	return false
 }
 
 // trimNote drops the space Word writes between a note's number and its text.
@@ -158,7 +174,7 @@ func (c *converter) collect(sections []*document.Section) error {
 		for _, t := range []document.HeaderType{0, 1, 2} {
 			header, ok1 := s.OwnHeader(t)
 			footer, ok2 := s.OwnFooter(t)
-			if ok1 && strings.TrimSpace(header.Text()) != "" || ok2 && strings.TrimSpace(footer.Text()) != "" {
+			if ok1 && holds(header) || ok2 && holds(footer) {
 				c.lose("headers-footers", diag.Omitted, "headers and footers are not written")
 				return nil
 			}
@@ -376,11 +392,13 @@ func (c *converter) paragraph(dst *[]*flow.Block, p document.Paragraph, depth in
 			next.Inlines, next.List = nil, nil
 			block = &next
 		case document.DrawingItem:
-			if img := c.drawing(it, &boxes); img != nil {
+			for _, img := range c.drawing(it, &boxes) {
 				block.Inlines = append(block.Inlines, &flow.Inline{Kind: flow.Picture, Format: format, Link: link, Image: img})
 			}
 		case document.VMLItem:
-			c.vml(it, &boxes)
+			for _, img := range c.vml(it, &boxes) {
+				block.Inlines = append(block.Inlines, &flow.Inline{Kind: flow.Picture, Format: format, Link: link, Image: img})
+			}
 		case document.FootnoteReferenceItem, document.EndnoteReferenceItem:
 			k := 0
 			if it.Kind == document.EndnoteReferenceItem {
@@ -429,33 +447,35 @@ func (c *converter) paragraph(dst *[]*flow.Block, p document.Paragraph, depth in
 	return first
 }
 
-// vml collects the text boxes of a VML shape, group or embedded object, and
-// reports what of it is not written.
-func (c *converter) vml(it document.Item, boxes *[]*document.Story) {
+// vml is the pictures of a VML shape, group or embedded object; it collects
+// the text boxes and reports what is not written.
+func (c *converter) vml(it document.Item, boxes *[]*document.Story) []*flow.Image {
 	before := len(*boxes)
 	*boxes = slices.AppendSeq(*boxes, it.TextBoxes())
-	if len(*boxes) == before {
+	content := vmlshape.Read(it.Node())
+	if content.Floating {
+		c.lose("floating-pictures", diag.Approximated, "a floating picture is written in the line")
+	}
+	var out []*flow.Image
+	pictures := false
+	for p := range it.VMLPictures() {
+		pictures = true
+		img := &flow.Image{Alt: p.Description, Width: pixels(p.Width), Height: pixels(p.Height)}
+		_, linked := p.ImageID()
+		if img = c.picture(img, p.Image(), linked, false); img != nil {
+			if p.Crop != [4]int{} && img.Data != nil {
+				c.cropped()
+			}
+			out = append(out, img)
+		}
+	}
+	if content.Object && pictures {
+		c.lose("ole-objects", diag.Approximated, "an embedded object is written as its preview picture")
+	}
+	if content.Others || !pictures && len(*boxes) == before {
 		c.lose("drawings", diag.Omitted, "shapes and embedded objects are not written")
-		return
 	}
-	// What the boxes hold reports for itself.
-	stack := []markup.Node{it.Node()}
-	for len(stack) > 0 {
-		n := stack[len(stack)-1]
-		stack = stack[:len(stack)-1]
-		switch n.LocalName() {
-		case "txbxContent":
-			continue
-		case "imagedata", "OLEObject":
-			c.lose("drawings", diag.Omitted, "shapes and embedded objects are not written")
-		}
-		if style, ok := n.Attr("", "style"); ok && strings.Contains(strings.ReplaceAll(style, " ", ""), "position:absolute") {
-			c.lose("floating-pictures", diag.Approximated, "a floating picture is written in the line")
-		}
-		for e := range n.Elements() {
-			stack = append(stack, e)
-		}
-	}
+	return out
 }
 
 func (c *converter) math(block *flow.Block, n markup.Node) {
@@ -573,27 +593,63 @@ func attr(n markup.Node, name string) string {
 	return ""
 }
 
-// drawing is the picture of a drawing, if it has one, and collects its text
-// boxes.
-func (c *converter) drawing(it document.Item, boxes *[]*document.Story) *flow.Image {
+// drawing is the pictures of a drawing, and collects its text boxes.
+func (c *converter) drawing(it document.Item, boxes *[]*document.Story) []*flow.Image {
 	g, ok := it.Drawing()
 	if !ok {
 		return nil
 	}
 	before := len(*boxes)
 	*boxes = slices.AppendSeq(*boxes, g.TextBoxes())
-	img := &flow.Image{Alt: g.Description}
-	if g.Width > 0 && g.Height > 0 && g.Width < 1<<40 && g.Height < 1<<40 {
-		img.Width, img.Height = int((g.Width+4762)/9525), int((g.Height+4762)/9525)
-	}
 	if g.Floating {
 		c.lose("floating-pictures", diag.Approximated, "a floating picture is written in the line")
 	}
-	part := g.Image()
+	var out []*flow.Image
+	pictures := false
+	for p := range g.Pictures() {
+		pictures = true
+		img := &flow.Image{Alt: p.Description, Width: pixels(p.Width), Height: pixels(p.Height)}
+		if img.Width == 0 || img.Height == 0 {
+			img.Width, img.Height = 0, 0
+		}
+		_, linked := p.ImageID()
+		if img = c.picture(img, p.Image(), linked, false); img != nil {
+			if p.Crop != [4]int{} && img.Data != nil {
+				c.cropped()
+			}
+			out = append(out, img)
+		}
+	}
+	if content := dmlpicture.Read(g.Node()); content.Others || !pictures && len(*boxes) == before {
+		// A drawing that is no picture may still be described.
+		if !pictures && g.Description != "" && !content.Grouped {
+			out = append(out, &flow.Image{Alt: g.Description})
+		}
+		c.lose("drawings", diag.Omitted, "shapes and charts are not written")
+	}
+	return out
+}
+
+func (c *converter) cropped() {
+	c.lose("cropped-pictures", diag.Approximated, "a cropped picture is written whole")
+}
+
+// pixels is a length in pixels at 96 to the inch, 0 if it is none.
+func pixels(v document.EMU) int {
+	if v <= 0 || v >= 1<<40 {
+		return 0
+	}
+	return int((v + 4762) / 9525)
+}
+
+// picture gives img the data of its part. Where there is none it reports why,
+// and keeps the picture only for its description. explained says that the
+// drawing holds something else, which accounts for the missing data.
+func (c *converter) picture(img *flow.Image, part *opc.Part, linked, explained bool) *flow.Image {
 	if part == nil {
-		if _, linked := g.ImageID(); linked {
+		if linked {
 			c.lose("external-image", diag.Omitted, "a linked picture is not fetched")
-		} else if len(*boxes) == before {
+		} else if !explained {
 			c.lose("drawings", diag.Omitted, "shapes and charts are not written")
 		}
 		if img.Alt == "" {

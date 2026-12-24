@@ -41,10 +41,13 @@ type story struct {
 }
 
 type builder struct {
-	stop *stop.Check
-	d    *flow.Document
-	pkg  *opc.Package
-	err  error
+	// format names the source, for the codes of losses.
+	format string
+	loss   *diag.LossReport
+	stop   *stop.Check
+	d      *flow.Document
+	pkg    *opc.Package
+	err    error
 
 	story     *story
 	note      bool // writing a note
@@ -81,9 +84,9 @@ type list struct {
 
 // Build makes a document of d. d.Styles gives the formatting of the styles the
 // blocks name; runs state only what differs from their paragraph's style.
-func Build(d *flow.Document, lim diag.Limits, check *stop.Check) (*document.Document, error) {
+func Build(d *flow.Document, lim diag.Limits, check *stop.Check, format string, loss *diag.LossReport) (*document.Document, error) {
 	lim = lim.WithDefaults()
-	b := &builder{stop: check, d: d, pkg: opc.New(opc.WithLimits(lim)), styleIDs: map[string]string{}, ids: map[string]bool{},
+	b := &builder{stop: check, d: d, format: format, loss: loss, pkg: opc.New(opc.WithLimits(lim)), styleIDs: map[string]string{}, ids: map[string]bool{},
 		lists: map[int]*list{}, media: map[[32]byte]*opc.Part{}, noteID: make([]int, len(d.Notes)), names: map[string]bool{}}
 	for _, id := range []string{"Normal", "Hyperlink", "InlineCode", "TableGrid", "FootnoteText", "FootnoteReference",
 		"EndnoteText", "EndnoteReference"} {
@@ -523,6 +526,9 @@ func (b *builder) listOf(it *flow.Item) int {
 	return l.num
 }
 
+// maxTables is the deepest tables are nested.
+const maxTables = 32
+
 // blocks writes blocks; depth is the number of tables around them.
 func (b *builder) blocks(w *bytes.Buffer, list []*flow.Block, depth int) {
 	table := false
@@ -880,7 +886,11 @@ func (b *builder) table(w *bytes.Buffer, t *flow.Grid, depth int) {
 		}
 	}
 	columns = min(columns, 1000)
-	if columns == 0 || len(t.Rows) == 0 || depth > 32 {
+	if columns == 0 || len(t.Rows) == 0 {
+		return
+	}
+	if depth > maxTables {
+		b.loss.Add(b.format+".depth", diag.Omitted, diag.Location{}, "tables nested more than 32 deep are left out")
 		return
 	}
 	total := textWidth

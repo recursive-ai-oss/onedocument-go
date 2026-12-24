@@ -202,7 +202,20 @@ func offsetOf(n markup.Node) Offset {
 // a picture. linked reports a picture that is referenced, not stored; it is
 // never fetched.
 func (g Drawing) ImageID() (id string, linked bool) {
-	// A picture inside a text box of the drawing is the box's, not this one's.
+	blip := g.blip()
+	if blip.IsZero() {
+		return "", false
+	}
+	if id, ok := blip.Attr(nsR, "embed"); ok {
+		return id, false
+	}
+	id, ok := blip.Attr(nsR, "link")
+	return id, ok
+}
+
+// blip is the first a:blip of the drawing. A picture inside a text box of the
+// drawing is the box's, not this one's.
+func (g Drawing) blip() markup.Node {
 	stack := []markup.Node{g.node}
 	for len(stack) > 0 {
 		c := stack[len(stack)-1]
@@ -211,23 +224,23 @@ func (g Drawing) ImageID() (id string, linked bool) {
 			stack = pushKids(stack, c)
 		}
 		if c.Is(nsA, "blip") {
-			if id, ok := c.Attr(nsR, "embed"); ok {
-				return id, false
-			}
-			id, ok := c.Attr(nsR, "link")
-			return id, ok
+			return c
 		}
 	}
-	return "", false
+	return markup.Node{}
 }
 
 // Image returns the part holding the picture, or nil.
 func (g Drawing) Image() *opc.Part {
 	id, linked := g.ImageID()
+	return imagePart(g.part, id, linked)
+}
+
+func imagePart(host *opc.Part, id string, linked bool) *opc.Part {
 	if id == "" || linked {
 		return nil
 	}
-	rels, err := g.part.Relationships()
+	rels, err := host.Relationships()
 	if err != nil {
 		return nil
 	}

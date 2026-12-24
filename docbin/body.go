@@ -3,6 +3,7 @@ package docbin
 import (
 	"slices"
 	"strings"
+	"unicode/utf16"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/opc"
@@ -58,6 +59,9 @@ type story struct {
 
 	chars int      // index of the current run
 	text  []uint16 // the room for the characters of a run, used again
+
+	// inLine sets the next shape in the line, not where its anchor has it.
+	inLine bool
 }
 
 type openField struct {
@@ -65,6 +69,9 @@ type openField struct {
 	instruction bool
 	object      int // the number of the embedded object, when hasObject
 	hasObject   bool
+	// shape marks the result of a SHAPE field, and drawn that its shape has
+	// been written.
+	shape, drawn bool
 }
 
 // blocks converts the text from start to end to paragraphs and tables. sections
@@ -624,6 +631,12 @@ func (s *story) character(out *runs, format *runFormat, cp int) error {
 			element("<w:pgNum/>")
 			return nil
 		case 0x01:
+			// The picture after the shape of a SHAPE field is only that shape's
+			// place in the line.
+			if f := s.shapeField(); f != nil && f.drawn {
+				f.drawn = false
+				return nil
+			}
 			xml, err := s.picture(p, cp)
 			if err != nil || xml == "" {
 				return err
@@ -650,7 +663,15 @@ func (s *story) character(out *runs, format *runFormat, cp int) error {
 			}
 			return nil
 		case 0x08:
-			return s.shape(out, format, cp)
+			f := s.shapeField()
+			s.inLine = f != nil && cp+1 < len(c.f.text) && c.f.text[cp+1] == 0x01 && s.special(cp+1)
+			before := c.drawingID
+			err := s.shape(out, format, cp)
+			s.inLine = false
+			if f != nil && c.drawingID > before {
+				f.drawn = true
+			}
+			return err
 		case 0x13, 0x14, 0x15:
 			if !s.fieldChars[cp] {
 				return nil
@@ -662,6 +683,7 @@ func (s *story) character(out *runs, format *runFormat, cp int) error {
 			case 0x14:
 				if n := len(s.fields); n > 0 {
 					s.fields[n-1].instruction = false
+					s.fields[n-1].shape = c.isShapeField(s.fields[n-1].begin, cp)
 					if p.ole2 && p.hasPicture {
 						s.fields[n-1].object, s.fields[n-1].hasObject = p.picture, true
 					}
@@ -708,6 +730,24 @@ func (s *story) character(out *runs, format *runFormat, cp int) error {
 		}
 	}
 	return nil
+}
+
+// shapeField is the SHAPE field whose result is being written, or nil.
+func (s *story) shapeField() *openField {
+	if n := len(s.fields); n > 0 && s.fields[n-1].shape && !s.fields[n-1].instruction {
+		return &s.fields[n-1]
+	}
+	return nil
+}
+
+// isShapeField reports a field whose instruction, between begin and separator,
+// is SHAPE (ECMA-376 Part 1, 17.16.5).
+func (c *conversion) isShapeField(begin, separator int) bool {
+	code := c.f.text[begin+1 : min(separator, begin+64, len(c.f.text))]
+	for len(code) > 0 && code[0] == ' ' {
+		code = code[1:]
+	}
+	return len(code) >= 5 && strings.EqualFold(string(utf16.Decode(code[:5])), "SHAPE")
 }
 
 func (s *story) noteReference(out *runs, format *runFormat, kind string, n, cp int) error {
