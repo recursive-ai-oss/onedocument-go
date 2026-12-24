@@ -266,12 +266,7 @@ func (b *builder) page(number int, page *layout.Canvas) {
 			b.p.VML(&paint.Objects{Part: src.Part}, src.Shape, src.Box)
 			continue
 		case *sheetlayout.Object:
-			paint := func() { b.object(number, src) }
-			if block.Clip != nil {
-				b.p.Clip(*block.Clip, paint)
-			} else {
-				paint()
-			}
+			b.object(number, src, block.Clip)
 			continue
 		}
 		b.p.Block(block)
@@ -279,13 +274,25 @@ func (b *builder) page(number int, page *layout.Canvas) {
 }
 
 // object paints a drawing object, unless it is left out, and then what the
-// options put where it is.
-func (b *builder) object(page int, src *sheetlayout.Object) {
+// options put where it is, all inside clip but the text of shapes, which has
+// its own area.
+func (b *builder) object(page int, src *sheetlayout.Object, clip *layout.Rect) {
 	if !b.config.NoDrawings {
 		objects := b.objects
 		objects.Part = src.Drawing
+		objects.Clip, objects.TextArea, objects.Scale = clip, &src.Area, src.Scale
 		b.p.SheetObject(&objects, drawing.SheetObject(src.Anchor), src.Box)
 	}
+	rest := func() { b.painted(page, src) }
+	if clip != nil {
+		b.p.Clip(*clip, rest)
+	} else {
+		rest()
+	}
+}
+
+// painted paints what the options put where an object is.
+func (b *builder) painted(page int, src *sheetlayout.Object) {
 	if b.config.ObjectPainter != nil {
 		b.config.ObjectPainter(paint.SheetObject{Sheet: src.Sheet.Name(), Page: page, Anchor: src.Anchor,
 			Box: src.Box, List: b.p.List(), NewID: b.p.NewID})

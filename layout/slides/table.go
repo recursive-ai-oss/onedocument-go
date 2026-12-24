@@ -2,6 +2,7 @@ package slides
 
 import (
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/dmltext"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/presentation"
 )
@@ -133,7 +134,7 @@ func (b *builder) table(page *layout.Canvas, obj *Object) error {
 				return err
 			}
 		} else {
-			block.Fills = anchor(tc.lines, tc.textHeight, area, tc.text.Body)
+			block.Fills = dmltext.Anchor(tc.lines, tc.textHeight, area, tc.text.Body)
 			block.Lines = tc.lines
 		}
 		if !isEmpty(tc.text) {

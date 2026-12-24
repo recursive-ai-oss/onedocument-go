@@ -23,6 +23,11 @@ type Objects struct {
 	// Other paints an object of a kind the painter has none for: n is the element in a:graphicData. It reports whether it did;
 	// without it, or when it did not, the object is reported as skipped.
 	Other func(p *Painter, n markup.Node, box layout.Rect) bool
+	// Clip, when set, is what the objects show in, and TextArea what the text
+	// of shapes does, which may reach past its shape.
+	Clip, TextArea *layout.Rect
+	// Scale is the percentage the text of shapes is set at, 0 for 100.
+	Scale int
 }
 
 // Related returns the part a relationship of the part points at, nil when
@@ -117,18 +122,20 @@ func (p *Painter) object(o *Objects, n markup.Node, box layout.Rect, in placemen
 	case "pic":
 		// Inside a frame or group that has a description of its own, the
 		// picture's is nested in it.
-		p.Figure(alternative(n), func() { p.drawingShape(o, n, box, in) })
+		p.Figure(alternative(n), func() { p.clippedTo(o.Clip, func() { p.drawingShape(o, n, box, in) }) })
 	case "wsp", "sp", "cxnSp":
-		p.drawingShape(o, n, box, in)
+		var look drawing.Shape
+		var placed Shape
+		p.clippedTo(o.Clip, func() { look, placed = p.drawingShape(o, n, box, in) })
 		if body := child(n, "txBody"); !body.IsZero() {
-			p.textBody(o, body, box)
+			p.shapeText(o, body, box, look, placed)
 		}
 	case "wgp", "grpSp":
 		p.group(o, n, box, in, depth)
 	case "chart":
 		if o.Charts != nil {
 			if c := o.Charts(o.Part, relID(n, "id")); c != nil {
-				p.Chart(box, c)
+				p.clippedTo(o.Clip, func() { p.Chart(box, c) })
 				return
 			}
 		}
@@ -138,9 +145,11 @@ func (p *Painter) object(o *Objects, n markup.Node, box layout.Rect, in placemen
 			p.object(o, c, box, in, depth+1)
 		}
 	case "relIds":
-		if !p.smartArt(o, n, box) {
-			p.Report(ContentSkipped)
-		}
+		p.clippedTo(o.Clip, func() {
+			if !p.smartArt(o, n, box) {
+				p.Report(ContentSkipped)
+			}
+		})
 	case "AlternateContent":
 		// A choice that only newer programs read.
 		for c := range office.Children(n.Parent()) {
@@ -150,14 +159,15 @@ func (p *Painter) object(o *Objects, n markup.Node, box layout.Rect, in placemen
 		}
 	case "cNvPr", "cNvGrpSpPr", "grpSpPr", "nvGrpSpPr", "extLst":
 	default:
-		if o.Other != nil && o.Other(p, n, box) {
-			return
-		}
-		p.Report(ContentSkipped)
+		p.clippedTo(o.Clip, func() {
+			if o.Other == nil || !o.Other(p, n, box) {
+				p.Report(ContentSkipped)
+			}
+		})
 	}
 }
 
-func (p *Painter) drawingShape(o *Objects, n markup.Node, box layout.Rect, in placement) {
+func (p *Painter) drawingShape(o *Objects, n markup.Node, box layout.Rect, in placement) (drawing.Shape, Shape) {
 	properties := child(n, "spPr")
 	r := o.Drawing
 	if r == nil {
@@ -180,6 +190,7 @@ func (p *Painter) drawingShape(o *Objects, n markup.Node, box layout.Rect, in pl
 		s.Picture = p.BlipPicture(o.Part, drawing.ParseFill(blip).Resolve(s.Colors))
 	}
 	p.Shape(s)
+	return look, s
 }
 
 // BlipPicture reads the picture a picture fill of a part names, and reports

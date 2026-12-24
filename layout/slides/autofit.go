@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/dmltext"
 	"recursiveai.org/go/onedocument/internal/refit"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/presentation"
@@ -17,15 +18,6 @@ var shrinkSteps = [...]struct{ scale, reduction drawing.Percentage }{
 	{100000, 0}, {100000, 10000}, {100000, 20000}, {92500, 10000}, {92500, 20000}, {85000, 20000},
 	{77500, 20000}, {70000, 20000}, {62500, 20000}, {55000, 20000}, {47500, 20000}, {40000, 20000},
 	{32500, 20000}, {25000, 20000},
-}
-
-// turned reports text that runs down or up the shape.
-func turned(p drawing.BodyProperties) bool {
-	switch p.Vertical.Value {
-	case "vert", "eaVert", "mongolianVert", "vert270":
-		return true
-	}
-	return stacked(p.Vertical.Value)
 }
 
 // autofit fits the text of a shape to it, or the shape to its text (ECMA-376
@@ -59,9 +51,9 @@ func (b *builder) autofit(obj *Object, text *presentation.Text, turn bool) error
 
 // shrink takes the first step at which the text fits, the last when none does.
 func (b *builder) shrink(obj *Object, text *presentation.Text, turn bool) error {
-	inner := inset(b.textArea(obj), text.Body)
+	inner := dmltext.Inset(b.textArea(obj), text.Body)
 	width, height := inner.Width, inner.Height
-	if turn && !stacked(text.Body.Vertical.Value) {
+	if turn && !dmltext.Stacked(text.Body.Vertical.Value) {
 		width, height = height, width
 	}
 	at := func(i int) {
@@ -111,7 +103,7 @@ func (b *builder) shrink(obj *Object, text *presentation.Text, turn bool) error 
 // left alone where it is within a point of that.
 func (b *builder) resize(obj *Object, text presentation.Text, mode layout.Autofit) error {
 	area := b.textArea(obj)
-	inner := inset(area, text.Body)
+	inner := dmltext.Inset(area, text.Body)
 	_, tall, err := b.flow(text, inner.Width, inner.Height)
 	if err != nil {
 		return err

@@ -1,12 +1,11 @@
 package slides
 
 import (
-	"math"
 	"strconv"
 
-	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/internal/dmlmath"
+	"recursiveai.org/go/onedocument/internal/dmltext"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/presentation"
@@ -179,26 +178,7 @@ func (b *builder) object(s *presentation.Shape) *Object {
 
 // textArea is the part of a shape's box that its geometry leaves to text.
 func (b *builder) textArea(obj *Object) layout.Rect {
-	box := obj.Box
-	if obj.Look.Geometry.IsZero() || box.Width <= 0 || box.Height <= 0 {
-		return box
-	}
-	g, adjust, err := drawing.GeometryOf(obj.Look.Geometry, diag.Limits{})
-	if err != nil || g == nil {
-		return box
-	}
-	r := g.Evaluate(drawing.EMU(box.Width/10), drawing.EMU(box.Height/10), adjust).TextRect
-	at := func(v float64) layout.Length {
-		if !(v > -float64(maxLength/10) && v < float64(maxLength/10)) {
-			return 0
-		}
-		return layout.Length(math.Round(v)) * 10
-	}
-	out := layout.Rect{X: box.X + at(r.Left), Y: box.Y + at(r.Top), Width: at(r.Right) - at(r.Left), Height: at(r.Bottom) - at(r.Top)}
-	if out.Width <= 0 || out.Height <= 0 {
-		return box
-	}
-	return out
+	return dmltext.Area(obj.Look.Geometry, obj.Box)
 }
 
 func (b *builder) shapeText(page *layout.Canvas, obj *Object, text presentation.Text) error {
@@ -213,11 +193,11 @@ func (b *builder) shapeText(page *layout.Canvas, obj *Object, text presentation.
 			turn = (turn + layout.FullTurn/2) % layout.FullTurn
 		}
 	}
-	if err := b.autofit(obj, &text, turned(props)); err != nil {
+	if err := b.autofit(obj, &text, dmltext.Turned(props)); err != nil {
 		return err
 	}
 	// The box may have changed.
-	inner := inset(b.textArea(obj), props)
+	inner := dmltext.Inset(b.textArea(obj), props)
 	block := &layout.Block{Source: obj}
 	lines, fills, err := b.body(text, inner, block)
 	if err != nil {
@@ -229,12 +209,6 @@ func (b *builder) shapeText(page *layout.Canvas, obj *Object, text presentation.
 	}
 	page.Blocks = append(page.Blocks, block)
 	return nil
-}
-
-func inset(r layout.Rect, p drawing.BodyProperties) layout.Rect {
-	left, top := emu(p.InsetLeft.Value), emu(p.InsetTop.Value)
-	return layout.Rect{X: r.X + left, Y: r.Y + top,
-		Width: r.Width - left - emu(p.InsetRight.Value), Height: r.Height - top - emu(p.InsetBottom.Value)}
 }
 
 func isEmpty(t presentation.Text) bool {

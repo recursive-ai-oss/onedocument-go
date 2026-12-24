@@ -213,9 +213,17 @@ func (b *builder) quadrant(out *canvas, f frame) error {
 		}
 		bounds, seen := o.bounds(p), o.seen(p)
 		box := f.rect(bounds.X, bounds.Y, bounds.X+bounds.Width, bounds.Y+bounds.Height)
-		if c, ok := intersect(f.rect(seen.X, seen.Y, seen.X+seen.Width, seen.Y+seen.Height), clip); ok {
+		shown := f.rect(seen.X, seen.Y, seen.X+seen.Width, seen.Y+seen.Height)
+		if c, ok := intersect(shown, clip); ok {
+			// Text reaches past a shape that is whole on the page as far as the
+			// margins; one cut between pages keeps to the cells of this one.
+			area := clip
+			if c == shown {
+				m := &p.setup
+				area = layout.Rect{X: m.left, Y: m.top, Width: max(0, m.width-m.left-m.right), Height: max(0, m.height-m.top-m.bottom)}
+			}
 			out.objects = append(out.objects, &layout.Block{Clip: &c,
-				Source: &Object{Sheet: p.src, Anchor: o.node, Drawing: o.part, Box: box}})
+				Source: &Object{Sheet: p.src, Anchor: o.node, Drawing: o.part, Box: box, Area: area, Scale: p.scale}})
 		}
 	}
 	if p.setup.gridlines {

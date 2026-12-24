@@ -55,7 +55,7 @@ func (b *builder) chartPage(p *plan, pageNumber, pages int) (*layout.Canvas, err
 	for _, o := range p.objects {
 		clip := box
 		page.Blocks = append(page.Blocks, &layout.Block{Clip: &clip,
-			Source: &Object{Sheet: p.src, Anchor: o.node, Drawing: o.part, Box: box}})
+			Source: &Object{Sheet: p.src, Anchor: o.node, Drawing: o.part, Box: box, Area: box, Scale: 100}})
 	}
 	marks, err := b.headerFooter(p, true, pageNumber, pages)
 	if err != nil {

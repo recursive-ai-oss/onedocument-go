@@ -24,6 +24,12 @@ type Object struct {
 	Drawing *opc.Part
 	// Box is where the whole object is on the page.
 	Box layout.Rect
+	// Area is the part of the page that the text of a shape may reach into,
+	// past its box and past the Clip of the block.
+	Area layout.Rect
+	// Scale is the percentage of its size the sheet is printed at. Box is
+	// scaled already; the text of a shape is set at this percentage.
+	Scale int
 }
 
 type object struct {
