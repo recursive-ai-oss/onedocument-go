@@ -226,13 +226,13 @@ func (r *Resolution) Text(s *Shape) (Text, bool) {
 }
 
 // CellText returns the text of a table cell as it is shown: its own formatting
-// first, then what the table style gives the cell, then the default text style
-// of the presentation. The anchor, direction and insets of the body are those
+// first, then what the table style gives the cell, then the other style of the
+// master, then the default text style of the presentation. The anchor, direction and insets of the body are those
 // of the cell. A covered cell shows nothing of its own, but its text is
 // returned all the same, formatted as the cell that covers it.
 func (r *Resolution) CellText(c *Cell) Text {
 	body := c.TextBody()
-	styles := make([]*drawing.ListStyle, 0, 3)
+	styles := make([]*drawing.ListStyle, 0, 4)
 	if !body.Node.IsZero() {
 		styles = append(styles, listStyle(listStyleElement(body)))
 	}
@@ -240,7 +240,13 @@ func (r *Resolution) CellText(c *Cell) Text {
 	// take away the colour a header row has, as a font reference of a shape
 	// does (ECMA-376 Part 1, 20.1.4.2.30).
 	cell := r.Cell(c).Text
-	styles = append(styles, &cell, r.defaults)
+	styles = append(styles, &cell)
+	// PowerPoint gives a table the style the master keeps for text that is
+	// neither title nor body (ECMA-376 Part 1, 19.3.1.35).
+	if other := r.masterStyles["otherStyle"]; other != nil {
+		styles = append(styles, other)
+	}
+	styles = append(styles, r.defaults)
 	return r.text(body, c.bodyProperties(), styles)
 }
 

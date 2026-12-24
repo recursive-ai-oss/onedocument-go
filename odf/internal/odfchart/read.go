@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/odf"
 	"recursiveai.org/go/onedocument/odf/internal/numstyle"
@@ -242,6 +243,10 @@ func (r *reader) readTable(t markup.Node) {
 			if st, ok := r.d.styles[attr(c, odf.NSTable, "style-name")]; ok {
 				if name := attr(st, odf.NSStyle, "data-style-name"); name != "" {
 					cell.format = r.d.numbers.Code(name)
+					if !limits.FormatFits(cell.format, limits.NumberFormatLength) {
+						r.lose("number-formats", "a number format of more than 254 characters is left out")
+						cell.format = ""
+					}
 				}
 			}
 			switch attr(c, odf.NSOffice, "value-type") {

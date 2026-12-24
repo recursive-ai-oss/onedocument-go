@@ -329,7 +329,7 @@ func (b *book) styleSheet() []byte {
 		var formats []string
 		for _, id := range b.formatOrder {
 			var f xmlWriter
-			f.empty("numFmt", "numFmtId", itoa(id), "formatCode", b.formats[id])
+			f.empty("numFmt", "numFmtId", itoa(id), "formatCode", b.writable(b.formats[id]))
 			formats = append(formats, string(f.b))
 		}
 		w.list("numFmts", formats)

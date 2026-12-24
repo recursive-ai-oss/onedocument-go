@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/drawing"
+	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/spreadsheet"
 	"recursiveai.org/go/onedocument/xml2003/internal/common"
@@ -437,7 +438,10 @@ func (s *styles) style(r *rawStyle) spreadsheet.Style {
 		if named, ok := namedFormats[code]; ok {
 			code = named
 		}
-		if code != "General" {
+		switch {
+		case !limits.FormatFits(code, limits.NumberFormatLength):
+			s.c.Omit(at, "number-format", "a number format of more than 254 characters is left out")
+		case code != "General":
 			st.NumberFormat = code
 		}
 	}

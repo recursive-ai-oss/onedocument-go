@@ -135,7 +135,7 @@ func (b *book) differential(data []byte) int {
 			for b.formats[id] != "" {
 				id++
 			}
-			numFmt.empty("numFmt", "numFmtId", itoa(id), "formatCode", code)
+			numFmt.empty("numFmt", "numFmtId", itoa(id), "formatCode", b.writable(code))
 		} else {
 			f.u8()
 			id := f.u8()
@@ -143,7 +143,7 @@ func (b *book) differential(data []byte) int {
 			if code == "" {
 				code = builtinFormat(id)
 			}
-			numFmt.empty("numFmt", "numFmtId", itoa(id), "formatCode", code)
+			numFmt.empty("numFmt", "numFmtId", itoa(id), "formatCode", b.writable(code))
 		}
 	}
 	if flags&(1<<26) != 0 {

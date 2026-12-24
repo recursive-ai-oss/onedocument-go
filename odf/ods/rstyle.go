@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/odf"
 	"recursiveai.org/go/onedocument/odf/internal/numstyle"
 	"recursiveai.org/go/onedocument/spreadsheet"
@@ -25,6 +26,8 @@ type styleBook struct {
 	ids      map[string]int
 	variants map[variant]int
 	named    map[string]string // style:name of a common style to its name in the workbook
+	// lose records what the workbook cannot hold.
+	lose func(code, message string)
 }
 
 // variant is a cell style with another number format.
@@ -78,6 +81,16 @@ func (b *styleBook) id(name string) (id int, found bool, err error) {
 	}
 	b.ids[name] = id
 	return id, true, nil
+}
+
+// code is the format code of a data style, "" for one too long to be written.
+func (b *styleBook) code(name string) string {
+	code := b.data.Code(name)
+	if !limits.FormatFits(code, limits.NumberFormatLength) {
+		b.lose("number-format", "a number format of more than 254 characters is left out")
+		return ""
+	}
+	return code
 }
 
 // formatted returns the style id with another number format.
@@ -172,7 +185,7 @@ func (b *styleBook) style(chain []odf.Style) spreadsheet.Style {
 	}
 	for _, c := range chain {
 		if n := attr(c.Node, odf.NSStyle, "data-style-name"); n != "" {
-			if code := b.data.Code(n); code != "" {
+			if code := b.code(n); code != "" {
 				s.NumberFormat = code
 				if code == "General" {
 					s.NumberFormat = ""
@@ -363,7 +376,7 @@ func (b *styleBook) differential(name string) (spreadsheet.DifferentialStyle, bo
 	}
 	for _, c := range chain {
 		if n := attr(c.Node, odf.NSStyle, "data-style-name"); n != "" {
-			d.NumberFormat = b.data.Code(n)
+			d.NumberFormat = b.code(n)
 			break
 		}
 	}

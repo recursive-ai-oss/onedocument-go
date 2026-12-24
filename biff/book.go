@@ -86,6 +86,16 @@ func (b *book) defect(code, message string) {
 	b.defects = append(b.defects, diag.Defect{Code: code, Severity: diag.Dropped, Message: message, Location: loc})
 }
 
+// writable returns a format code as the workbook can hold it: one that is too
+// long becomes General, and the loss is recorded.
+func (b *book) writable(code string) string {
+	if limits.FormatFits(code, limits.NumberFormatLength) {
+		return code
+	}
+	b.lose("xls.number-format", "a number format code of more than 254 characters is replaced with General")
+	return "General"
+}
+
 func (b *book) lose(code, message string) {
 	loc := diag.Location{}
 	if b.current >= 0 && b.current < len(b.sheets) {

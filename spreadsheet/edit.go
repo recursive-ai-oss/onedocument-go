@@ -289,7 +289,8 @@ func (e shift) edit(sheet string) calc.Edit {
 
 // InsertRows inserts n empty rows above row at. Cells, merged ranges, tables,
 // names, formulas, conditional formats, validations, links, comments, drawings
-// and charts that refer to what moves are adjusted. It refuses to split an
+// and charts that refer to what moves are adjusted. A validation or conditional
+// format that ends just above the new rows is extended over them. It refuses to split an
 // array formula or to push cells off the sheet.
 func (s *Sheet) InsertRows(at, n int) error { return s.shift(shift{true, at, n}, n) }
 
@@ -298,7 +299,8 @@ func (s *Sheet) InsertRows(at, n int) error { return s.shift(shift{true, at, n},
 // only go with the whole table.
 func (s *Sheet) DeleteRows(at, n int) error { return s.shift(shift{true, at, -n}, n) }
 
-// InsertColumns is [Sheet.InsertRows] for columns, to the left of column at.
+// InsertColumns is [Sheet.InsertRows] for columns, to the left of column at: a
+// validation or conditional format that ends in the column before is extended.
 func (s *Sheet) InsertColumns(at, n int) error { return s.shift(shift{false, at, n}, n) }
 
 // DeleteColumns is [Sheet.DeleteRows] for columns.
@@ -659,16 +661,21 @@ func (s *Sheet) shiftRanges(e shift) {
 	}
 }
 
-// grow lengthens the ranges that end just above inserted rows: in Excel the
-// new rows take the validation and the conditional formats of the row above.
+// grow lengthens the ranges that end just above inserted rows, or just left of
+// inserted columns: in Excel the new cells take the validation and the
+// conditional formats of the row above or of the column to the left.
 func (e shift) grow(list string) string {
-	if !e.rows || e.count <= 0 {
+	if e.count <= 0 {
 		return list
 	}
 	ranges := parseList(list)
-	for i, g := range ranges {
-		if g.To.Row == e.at-1 {
-			ranges[i].To.Row = min(g.To.Row+e.count, MaxRows)
+	for i := range ranges {
+		to := &ranges[i].To.Column
+		if e.rows {
+			to = &ranges[i].To.Row
+		}
+		if *to == e.at-1 {
+			*to = min(*to+e.count, e.limit())
 		}
 	}
 	return formatList(ranges)

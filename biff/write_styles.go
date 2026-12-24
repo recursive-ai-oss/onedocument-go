@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/numfmt"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
@@ -187,6 +188,16 @@ func (w *styleWriter) fontAt(i int) int {
 	return 0
 }
 
+// formatFits reports whether a format record can hold the code, and records
+// the loss when it cannot: a code cut short would be another format.
+func (w *styleWriter) formatFits(code string) bool {
+	if limits.FormatFits(code, limits.BinaryNumberFormatLength) {
+		return true
+	}
+	w.approximate("xls.number-format", "a number format code of more than 255 characters is left out")
+	return false
+}
+
 // format returns the number of a number format.
 func (w *styleWriter) format(code string) int {
 	if code == "" || strings.EqualFold(code, "General") {
@@ -195,9 +206,8 @@ func (w *styleWriter) format(code string) int {
 	if id, ok := numfmt.BuiltInID(code, nil); ok {
 		return id
 	}
-	u := units(code, 255)
-	if len(u) < len([]rune(code)) {
-		w.approximate("xls.number-format", "a format code of more than 255 characters is cut short")
+	if !w.formatFits(code) {
+		return 0
 	}
 	i := slices.Index(w.formats, code)
 	if i < 0 {
@@ -351,7 +361,7 @@ func (w *styleWriter) write(r *records) {
 	for i, code := range w.formats {
 		var b body
 		b.u16(164 + i)
-		b.long(string([]rune(code)[:min(len([]rune(code)), 255)]))
+		b.long(code)
 		r.put(recFormat, b)
 	}
 	for _, x := range w.xfs {
@@ -391,7 +401,7 @@ func (w *styleWriter) differential(d spreadsheet.DifferentialStyle) []byte {
 	flags := 0x001FFFFF
 	var more int
 	var number, font, border, fill body
-	if d.NumberFormat != "" {
+	if d.NumberFormat != "" && w.formatFits(d.NumberFormat) {
 		flags &^= 1 << 19
 		flags |= 1 << 25
 		if id, ok := numfmt.BuiltInID(d.NumberFormat, nil); ok {

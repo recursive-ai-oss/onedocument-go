@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/opc"
 )
 
@@ -143,6 +144,9 @@ func (t *table) workbook() ([]byte, error) {
 	styles := make([]int, len(t.columns))
 	for i, c := range t.columns {
 		if f := c.values.FormatCode; f != "" && f != "General" && c.values.Numbers != nil {
+			if !limits.FormatFits(f, limits.NumberFormatLength) {
+				return nil, invalidSpec("a number format has at most 254 characters")
+			}
 			j := slices.Index(formats, f)
 			if j < 0 {
 				j = len(formats)

@@ -9,6 +9,7 @@ import (
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/builtinstyle"
+	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/numfmt"
 )
@@ -763,6 +764,11 @@ func (s *Styles) save() error {
 	return nil
 }
 
+// MaxNumberFormatLength is the longest number format code, in UTF-16 code
+// units, that can be added to a workbook ([MS-OI29500], on ECMA-376 Part 1,
+// 18.8.30). A longer code is refused; one a file already holds is kept.
+const MaxNumberFormatLength = limits.NumberFormatLength
+
 func (s *Styles) numberFormatID(code string) (int, error) {
 	if code == "" || strings.EqualFold(code, "General") {
 		return 0, nil
@@ -787,6 +793,11 @@ func (s *Styles) numberFormatID(code string) (int, error) {
 		if _, overridden := s.numFmts[id]; !overridden {
 			return id, nil
 		}
+	}
+	// A code the file already holds is used as it is, above; a new one must be
+	// one the format allows.
+	if !limits.FormatFits(code, MaxNumberFormatLength) {
+		return 0, invalid("xlsx.number-format-length", "a number format code has at most "+strconv.Itoa(MaxNumberFormatLength)+" characters")
 	}
 	if err := s.appendTo("numFmts", el("numFmt").num("numFmtId", next).set("formatCode", code)); err != nil {
 		return 0, err

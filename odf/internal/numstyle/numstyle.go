@@ -20,8 +20,10 @@ func itoa(n int) string { return strconv.Itoa(n) }
 func escape(s string) string { return odftext.Escape(s) }
 
 const (
-	maxDigits       = 30
-	maxFormatText   = 200
+	maxDigits = 30
+	// A literal of this many bytes is longer than any workbook takes, so one
+	// that is clipped is never mistaken for one that fits.
+	maxFormatText   = 1024
 	maxFormatParts  = 100
 	maxFormatLength = 4096
 )

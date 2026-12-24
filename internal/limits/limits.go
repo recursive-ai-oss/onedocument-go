@@ -4,6 +4,7 @@ package limits
 import (
 	"io"
 	"slices"
+	"unicode/utf16"
 
 	"recursiveai.org/go/onedocument/diag"
 )
@@ -34,4 +35,26 @@ func ReadAll(r io.Reader, lim diag.Limits, loc diag.Location) ([]byte, error) {
 			return nil, err
 		}
 	}
+}
+
+// The longest number format code, in UTF-16 code units, that a file of each
+// form may hold: [MS-OI29500] 2.1, on ECMA-376 Part 1, 18.8.30, asks for fewer
+// than 255 characters in SpreadsheetML; [MS-XLS] 2.4.126 and [MS-XLSB] BrtFmt
+// allow 255 in the binary forms.
+const (
+	NumberFormatLength       = 254
+	BinaryNumberFormatLength = 255
+)
+
+// FormatFits reports whether a number format code is at most n UTF-16 code
+// units long.
+func FormatFits(code string, n int) bool {
+	if len(code) <= n {
+		return true
+	}
+	units := 0
+	for _, r := range code {
+		units += utf16.RuneLen(r)
+	}
+	return units <= n
 }

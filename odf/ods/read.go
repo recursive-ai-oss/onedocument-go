@@ -276,7 +276,7 @@ func convert(p *odf.Package, c config) (*spreadsheet.Workbook, *diag.LossReport,
 		}
 	}
 	r.styles = styleBook{set: r.set, data: data, faces: faces, into: base.Styles(), base: base.Styles().Style(0),
-		ids: map[string]int{}, variants: map[variant]int{}, named: map[string]string{}}
+		ids: map[string]int{}, variants: map[variant]int{}, named: map[string]string{}, lose: r.lose}
 	r.styles.addNamed()
 
 	r.sheetNames(sheets)

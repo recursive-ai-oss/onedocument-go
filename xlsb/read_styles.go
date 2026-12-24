@@ -3,6 +3,8 @@ package xlsb
 import (
 	"strconv"
 
+	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/numfmt"
 )
 
@@ -424,6 +426,16 @@ func dxfXML(w *xmlWriter, f *fields) {
 	w.close("dxf")
 }
 
+// writable returns a format code as the workbook can hold it: one that is too
+// long becomes General, and the loss is recorded.
+func (im *importer) writable(part, code string) string {
+	if limits.FormatFits(code, limits.NumberFormatLength) {
+		return code
+	}
+	im.loss.Add("xlsb.number-format", diag.Omitted, diag.Location{Part: part}, "a number format code of more than 254 characters is replaced with General")
+	return "General"
+}
+
 func (im *importer) styles(part string, data []byte) ([]byte, error) {
 	sections := map[string]*xmlWriter{}
 	counts := map[string]int{}
@@ -438,7 +450,7 @@ func (im *importer) styles(part string, data []byte) ([]byte, error) {
 	err := im.records(part, data, func(typ int, f *fields) error {
 		switch typ {
 		case rtFmt:
-			id, code := f.u16(), f.wide()
+			id, code := f.u16(), im.writable(part, f.wide())
 			add("numFmts").empty("numFmt", "numFmtId", itoa(id), "formatCode", code)
 		case rtFont:
 			font := readFont(f)
