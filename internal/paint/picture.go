@@ -1,6 +1,7 @@
 package paint
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"image"
 	"image/color"
@@ -54,6 +55,12 @@ const (
 	maxDocumentPixels = 256 << 20
 )
 
+// contentKey names a picture by its bytes and what is done to them.
+type contentKey struct {
+	sum     [sha256.Size]byte
+	effects string
+}
+
 type pictureKey struct {
 	first   *byte
 	size    int
@@ -83,7 +90,13 @@ func (p *Painter) decode(data []byte, effects []drawing.BlipEffect) *picture {
 	if pic, ok := p.cache[key]; ok {
 		return pic
 	}
-	p.cache[key] = nil
+	// Reading a part again gives other bytes that say the same. The picture is
+	// then neither decoded nor written to the file a second time.
+	sum := contentKey{sha256.Sum256(data), key.effects}
+	if pic, ok := p.contents[sum]; ok {
+		return pic
+	}
+	p.cache[key], p.contents[sum] = nil, nil
 	info, err := oneimage.IdentifyBytes(data)
 	if err != nil || info.Width <= 0 || info.Height <= 0 {
 		return nil
@@ -104,7 +117,7 @@ func (p *Painter) decode(data []byte, effects []drawing.BlipEffect) *picture {
 	p.budget -= bounds.Dx() * bounds.Dy()
 	recolor(out.Pix, effects)
 	pic := &picture{p.addPixels(Pixels{bounds.Dx(), bounds.Dy(), out.Pix}), bounds.Dx(), bounds.Dy()}
-	p.cache[key] = pic
+	p.cache[key], p.contents[sum] = pic, pic
 	return pic
 }
 

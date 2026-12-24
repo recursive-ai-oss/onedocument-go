@@ -51,7 +51,12 @@ type Result struct {
 
 const (
 	maxCells = 200_000
-	maxSpan  = 1000
+	// maxGrid bounds the rows times the columns of all tables together. A span
+	// claims room without content, and whatever writes a table visits every
+	// place of it, so the cells alone do not bound the work. A table with no
+	// gaps has as many places as cells; the quarter more is for short rows.
+	maxGrid = maxCells + maxCells/4
+	maxSpan = 1000
 	// bodySize is the size of text in half points that needs no naming: 16px.
 	bodySize = 24
 )
@@ -71,6 +76,7 @@ type reader struct {
 
 	lists    int
 	cells    int
+	grid     int // places taken by the tables read so far
 	pictures int64
 
 	dst        *[]*flow.Block
@@ -1152,6 +1158,10 @@ func (r *reader) table(n onehtml.Node, s *onehtml.ComputedStyle, ctx context) {
 	}
 	occupied := map[[2]int]bool{}
 	columns := len(cols)
+	if len(rows) > 0 {
+		columns = min(columns, max(0, maxGrid-r.grid)/len(rows))
+	}
+	reached := 0 // rows that cells or their spans reach
 	widths := map[int]int{}
 	leading := true
 	outer, outerAfter := r.dst, 0
@@ -1178,7 +1188,14 @@ func (r *reader) table(n onehtml.Node, s *onehtml.ComputedStyle, ctx context) {
 				rowspan = tr.left + 1
 			}
 			rowspan = min(rowspan, tr.left+1)
-			if column >= maxSpan || r.cells+colspan*rowspan > maxCells {
+			left := max(0, maxGrid-r.grid)
+			if colspan > 1 {
+				// Pages write a huge colspan to mean the whole width. In a long
+				// table it ends early, or it alone would fill the grid.
+				colspan = max(1, min(colspan, left/2/len(rows)-column))
+			}
+			if column >= maxSpan || r.cells+colspan*rowspan > maxCells ||
+				max(columns, column+colspan)*(ri+rowspan) > left {
 				r.drop(cell, "table-size", "the further cells of a very large table are left out")
 				break
 			}
@@ -1235,6 +1252,7 @@ func (r *reader) table(n onehtml.Node, s *onehtml.ComputedStyle, ctx context) {
 			out.Cells = append(out.Cells, c)
 			column += colspan
 			columns = max(columns, column)
+			reached = max(reached, ri+rowspan)
 		}
 		leading = leading && allHeaders && count > 0
 		out.Header = tr.header || leading
@@ -1243,6 +1261,12 @@ func (r *reader) table(n onehtml.Node, s *onehtml.ComputedStyle, ctx context) {
 	if columns == 0 || len(t.Rows) == 0 {
 		return
 	}
+	// Rows that no cell reaches are left out where the grid has no room for them.
+	if fit := max(reached, max(0, maxGrid-r.grid)/columns); fit < len(t.Rows) {
+		r.drop(n, "table-size", "the further cells of a very large table are left out")
+		t.Rows = t.Rows[:fit]
+	}
+	r.grid += columns * len(t.Rows)
 	t.Widths = make([]int, min(columns, maxSpan))
 	for i := range t.Widths {
 		if i < len(cols) && cols[i] > 0 {

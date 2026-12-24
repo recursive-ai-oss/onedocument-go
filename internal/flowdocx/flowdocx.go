@@ -878,6 +878,9 @@ func (b *builder) noteRef(w *bytes.Buffer, i int) {
 	w.WriteString("</w:r>")
 }
 
+// maxFilled is the most empty columns a row is filled out over with empty cells.
+const maxFilled = 64
+
 func (b *builder) table(w *bytes.Buffer, t *flow.Grid, depth int) {
 	columns := len(t.Widths)
 	for _, r := range t.Rows {
@@ -950,9 +953,6 @@ func (b *builder) table(w *bytes.Buffer, t *flow.Grid, depth int) {
 	spans := map[int]*span{}
 	for ri, r := range t.Rows {
 		w.WriteString("<w:tr>")
-		if r.Header {
-			w.WriteString("<w:trPr><w:tblHeader/></w:trPr>")
-		}
 		cells := slices.Clone(r.Cells)
 		slices.SortStableFunc(cells, func(a, b *flow.Cell) int { return a.Column - b.Column })
 		width := func(col, n int) string {
@@ -962,7 +962,31 @@ func (b *builder) table(w *bytes.Buffer, t *flow.Grid, depth int) {
 			}
 			return num(sum)
 		}
-		for col, i := 0, 0; col < columns; {
+		// A row far shorter than the table says how many columns it leaves
+		// empty (ECMA-376 Part 1, 17.4.14). Cells to fill them would cost the
+		// rows times the columns.
+		end := 1
+		if len(cells) > 0 {
+			last := cells[len(cells)-1]
+			end = max(end, last.Column+max(last.ColSpan, 1))
+		}
+		for col, s := range spans {
+			end = max(end, col+s.cols)
+		}
+		if columns-end <= maxFilled {
+			end = columns
+		}
+		if r.Header || end < columns {
+			w.WriteString("<w:trPr>")
+			if end < columns {
+				el(w, "gridAfter", "val", num(columns-end))
+			}
+			if r.Header {
+				w.WriteString("<w:tblHeader/>")
+			}
+			w.WriteString("</w:trPr>")
+		}
+		for col, i := 0, 0; col < end; {
 			for i < len(cells) && cells[i].Column < col {
 				i++
 			}

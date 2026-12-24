@@ -3,6 +3,7 @@ package presentation
 import (
 	"iter"
 	"strconv"
+	"sync/atomic"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/drawing"
@@ -54,6 +55,7 @@ type surface struct {
 	part *opc.Part
 	kind surfaceKind
 	self Surface
+	held atomic.Pointer[holderSet] // see holders
 }
 
 // surface returns the object for a part, one for each part.

@@ -464,7 +464,9 @@ func (c *Call) hypergeometric(x []float64, cumulative bool) Value {
 	}
 	var s special.DD
 	for i := lowest; i <= min(k, highest); i++ {
-		c.Step(costlyStep)
+		// A term is three binomial coefficients, several times the work of a
+		// term of the other sums.
+		c.Step(5 * costlyStep)
 		s = s.Add(density(i))
 	}
 	return NumberValue(min(s.Hi, 1))

@@ -382,6 +382,10 @@ const (
 	// maxFilled bounds the cells that array formulas and spilled results fill
 	// in one calculation.
 	maxFilled = 1 << 23
+	// largeResult is the cells above which an array counts towards maxHeld,
+	// the most cells of results that wait to be stored.
+	largeResult = 1 << 12
+	maxHeld     = 1 << 20
 )
 
 // solve computes the given formulas, in an order that computes what a formula
@@ -415,6 +419,7 @@ func (r *run) solve(queue []int32) error {
 			}
 			group := queue[i:j]
 			i = j
+			r.held.Store(0)
 			results, err := r.compute(group)
 			if err != nil {
 				return err
@@ -447,7 +452,14 @@ func (r *run) solve(queue []int32) error {
 					continue
 				}
 				pending.Remove(n, output(n))
-				if cells := r.commit(n, res); len(cells) > 0 {
+				if res.dropped {
+					if err := r.again(n, res); err != nil {
+						return err
+					}
+				}
+				cells := r.commit(n, res)
+				res.value = calc.Value{}
+				if len(cells) > 0 {
 					moved = append(moved, cells...)
 					movers = append(movers, n)
 				}
@@ -643,4 +655,12 @@ func (r *run) circle(w *worker, members []int32, store func(int32, *evaluation))
 func (r *run) unsettled(msg string) {
 	r.report.Unsettled = true
 	r.w.log.Add(diag.Defect{Code: "calc.not-converged", Severity: diag.Repaired, Message: msg})
+}
+
+// again computes a formula whose result was not kept.
+func (r *run) again(n int32, res *evaluation) error {
+	r.held.Store(0)
+	w := r.worker()
+	*res = w.eval(n)
+	return r.merge(w)
 }

@@ -55,6 +55,15 @@ func (w *Workbook) Names() []DefinedName {
 	return out
 }
 
+// nameIndex finds names by name and scope. Every sheet asks for its print
+// area and titles, so reading the list each time would cost the square of the
+// sheets.
+type nameIndex struct {
+	document *markup.Document
+	version  uint64
+	nodes    map[[2]string]markup.Node // the first of each, by folded name and scope
+}
+
 func (w *Workbook) findName(name, sheet string) markup.Node {
 	for _, n := range w.nameNodes() {
 		if strings.EqualFold(attr(n, "name"), name) && strings.EqualFold(w.scopeOf(n), sheet) {
@@ -64,10 +73,42 @@ func (w *Workbook) findName(name, sheet string) markup.Node {
 	return markup.Node{}
 }
 
+// indexedName is findName for reading: the index is built once for as long as
+// nothing changes.
+func (w *Workbook) indexedName(name, sheet string) markup.Node {
+	doc := w.book.root().Document()
+	var version uint64
+	if doc != nil {
+		version = doc.Version()
+	}
+	index := w.names.Load()
+	if index == nil || index.document != doc || index.version != version {
+		index = &nameIndex{doc, version, map[[2]string]markup.Node{}}
+		for _, n := range w.nameNodes() {
+			if k := [2]string{fold(attr(n, "name")), fold(w.scopeOf(n))}; index.nodes[k].IsZero() {
+				index.nodes[k] = n
+			}
+		}
+		w.names.Store(index)
+	}
+	return index.nodes[[2]string{fold(name), fold(sheet)}]
+}
+
+// fold is the same for the strings that [strings.EqualFold] holds equal.
+func fold(s string) string {
+	return strings.Map(func(r rune) rune {
+		least := r
+		for f := unicode.SimpleFold(r); f != r; f = unicode.SimpleFold(f) {
+			least = min(least, f)
+		}
+		return least
+	}, s)
+}
+
 // LookupName returns the name with the given scope, "" for the workbook's,
 // without regard to case.
 func (w *Workbook) LookupName(name, sheet string) (DefinedName, bool) {
-	n := w.findName(name, sheet)
+	n := w.indexedName(name, sheet)
 	if n.IsZero() {
 		return DefinedName{}, false
 	}

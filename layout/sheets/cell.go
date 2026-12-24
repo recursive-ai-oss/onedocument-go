@@ -29,6 +29,7 @@ type builder struct {
 	screen screen
 	space  layout.Length
 	placed int
+	long   int // of maxLongText, what the long cells set so far have taken
 	rows   int // those of the sheets planned so far
 	// blackAndWhite is that of the sheet being laid out.
 	blackAndWhite bool
@@ -385,6 +386,49 @@ func lines(s *layout.Shaped, width layout.Length) (out []*layout.Line, height la
 	}
 }
 
+// One string can stand in any number of cells, so the long ones are set whole
+// only up to a total: cells above longText characters or longRuns runs count
+// towards maxLongText, a run as runCost characters. Past it such a cell is cut
+// to cutText characters in cutRuns runs.
+const (
+	longText    = 1024
+	longRuns    = 64
+	runCost     = 64
+	maxLongText = 1 << 20
+	cutText     = 128
+	cutRuns     = 8
+)
+
+// bounded is the runs of a cell, or their beginning when long cells have had
+// their share.
+func (b *builder) bounded(runs []run) []run {
+	n := runeCount(runs)
+	if n <= longText && len(runs) <= longRuns {
+		return runs
+	}
+	if cost := n + runCost*len(runs); cost <= maxLongText-b.long {
+		b.long += cost
+		return runs
+	}
+	b.note("layout.long-text")
+	var out []run
+	left := cutText
+	for _, r := range runs[:min(len(runs), cutRuns)] {
+		for i := range r.text {
+			if left == 0 {
+				r.text = r.text[:i]
+				break
+			}
+			left--
+		}
+		out = append(out, r)
+		if left == 0 {
+			break
+		}
+	}
+	return out
+}
+
 // cellText is the text of one cell, set in the cell's own unscaled
 // coordinates: the origin is its top left corner.
 type cellText struct {
@@ -447,6 +491,7 @@ func (b *builder) setText(p *plan, c spreadsheet.Cell, st *cellStyle, at place) 
 	if err != nil || value.isEmpty() {
 		return nil, err
 	}
+	value.runs = b.bounded(value.runs)
 	kind := value.kind
 	if horizontal == "" {
 		switch kind {

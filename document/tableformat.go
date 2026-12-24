@@ -145,9 +145,12 @@ func (t Table) info() *tableInfo {
 		for r, row := range t.rowNodes() {
 			stored := cellNodes(row)
 			for _, c := range ti.grid.rows[r] {
-				if c.Row == r {
-					ti.cells[c.Node()] = cellPos{row: r, column: c.Column, rows: c.Rows, columns: c.Columns}
+				// A region that began higher up is already noted, and going through its
+				// cells again in every row would cost the square of its height.
+				if c.Row != r {
+					continue
 				}
+				ti.cells[c.Node()] = cellPos{row: r, column: c.Column, rows: c.Rows, columns: c.Columns}
 				for _, covered := range c.Covered {
 					ti.cells[covered.Node()] = cellPos{row: c.Row, column: c.Column, rows: c.Rows, columns: c.Columns}
 				}

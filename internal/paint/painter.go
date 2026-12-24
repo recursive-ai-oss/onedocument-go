@@ -22,14 +22,15 @@ import (
 // Painter builds a [Book] page by page. Things are painted in the order of
 // the calls, on the page added last. It is for one goroutine.
 type Painter struct {
-	ctx    context.Context
-	cfg    Config
-	doc    *Book
-	list   *onerender.DisplayList
-	setter textset.Setter
-	faces  map[*onefont.Face]*onerender.FontFace
-	cache  map[pictureKey]*picture
-	budget int // pixels still to be decoded
+	ctx      context.Context
+	cfg      Config
+	doc      *Book
+	list     *onerender.DisplayList
+	setter   textset.Setter
+	faces    map[*onefont.Face]*onerender.FontFace
+	cache    map[pictureKey]*picture
+	contents map[contentKey]*picture
+	budget   int // pixels still to be decoded
 	// patternRects is how many rectangles cell patterns may still add to the page.
 	patternRects int
 	id           onerender.ItemID
@@ -62,7 +63,7 @@ type Painter struct {
 // NewPainter starts a document without pages.
 func NewPainter(ctx context.Context, c Config) *Painter {
 	return &Painter{ctx: ctx, cfg: c, doc: &Book{LocalLinks: c.LocalLinks}, setter: textset.NewSetter(c.Fonts),
-		faces: map[*onefont.Face]*onerender.FontFace{}, cache: map[pictureKey]*picture{},
+		faces: map[*onefont.Face]*onerender.FontFace{}, cache: map[pictureKey]*picture{}, contents: map[contentKey]*picture{},
 		budget: maxDocumentPixels, found: map[Condition]bool{}, reported: map[markup.Node]bool{},
 		owners: map[any]uint32{}, anchored: map[string]bool{}, stream: pagesink.PDFFrom(ctx)}
 }

@@ -34,6 +34,7 @@ type run struct {
 	reshaped bool
 	iterated map[int32]bool // formulas computed by iteration
 	filled   int            // cells filled by arrays and spills
+	held     atomic.Int64   // cells of the large results waiting to be stored
 	formats  sync.Map       // of number format codes, for precision as displayed
 	// kept holds, by cell, the service function for want of which the cell
 	// kept its value.
@@ -69,6 +70,11 @@ type evaluation struct {
 	// unserved names a function called whose service was not provided.
 	unserved string
 	err      error
+	// dropped is set when value was too large to keep until it is stored,
+	// and is to be computed again then.
+	dropped bool
+	// refused is set when a spill is larger than what may still be filled.
+	refused bool
 }
 
 // host is the workbook as one worker's formulas see it. It notes what they
@@ -334,6 +340,20 @@ func (w *worker) eval(n int32) evaluation {
 	}
 	v, err := ev.EvalShifted(r.ctx, t.formula, at, int(nd.row)-t.origin.Row, int(nd.col)-t.origin.Column)
 	res := evaluation{value: v, reads: h.reads, volatile: h.volatile, unserved: h.unserved, err: err}
+	// The formulas of a group wait for one another before their results are
+	// stored, so many large arrays would be held at once. Past a bound they
+	// are computed a second time instead, one by one, as they are stored.
+	if a := v.Array(); a != nil {
+		if t.class == plainFormula {
+			res.value = a.At(0, 0)
+		} else if cells := a.Rows() * a.Columns(); t.class == dynamicFormula && cells > max(1, maxFilled-r.filled) {
+			// It will have no room whatever else is stored first, so its
+			// values are not needed.
+			res.value, res.refused = calc.Value{}, true
+		} else if cells > largeResult && r.held.Add(int64(cells)) > maxHeld {
+			res.value, res.dropped = calc.Value{}, true
+		}
+	}
 	if h.all && len(r.st.nodes) > 0 {
 		r.static(nd, func(rect depgraph.Rect) { h.covered = append(h.covered, rect) })
 		res.every, res.reads = h.reads, nil
@@ -495,7 +515,7 @@ func (r *run) commit(n int32, res *evaluation) (moved []nodeKey) {
 			}
 		}
 	case dynamicFormula:
-		return r.spill(n, s, v)
+		return r.spill(n, s, v, res.refused)
 	}
 	return nil
 }
@@ -567,7 +587,7 @@ func element(v calc.Value, i, j int) calc.Value {
 
 // spill stores the result of a dynamic array formula over as many cells as it
 // has, or #SPILL! when they are not free.
-func (r *run) spill(n int32, s *Sheet, v calc.Value) (moved []nodeKey) {
+func (r *run) spill(n int32, s *Sheet, v calc.Value, refused bool) (moved []nodeKey) {
 	nd := &r.st.nodes[n]
 	at := Ref{int(nd.row), int(nd.col)}
 	old := Range{at, Ref{at.Row + int(nd.rows) - 1, at.Column + int(nd.cols) - 1}}
@@ -577,7 +597,7 @@ func (r *run) spill(n int32, s *Sheet, v calc.Value) (moved []nodeKey) {
 		rows, cols = a.Rows(), a.Columns()
 	}
 	fill := Range{at, Ref{at.Row + rows - 1, at.Column + cols - 1}}
-	blocked := rows*cols > 1 && (!s.free(fill, old) || !r.room(rows*cols))
+	blocked := refused || rows*cols > 1 && (!s.free(fill, old) || !r.room(rows*cols))
 	setFlag(&r.st.blocked, nd.key(), blocked)
 	if blocked {
 		v, a, rows, cols, fill = calc.ErrorValue(calc.ErrorSpill), nil, 1, 1, Range{at, at}

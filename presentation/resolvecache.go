@@ -18,7 +18,7 @@ import (
 type ResolveCache struct {
 	mu       sync.Mutex
 	surfaces map[*surface]*Resolution
-	holders  map[*surface][]*Shape
+	holders  map[*surface]*holderSet
 	roots    map[*surface]*rootStyles
 	lists    map[markup.Node]*drawing.ListStyle
 	defaults map[*Presentation]*drawing.ListStyle
@@ -56,7 +56,7 @@ func (c *ResolveCache) Resolve(s Surface) *Resolution {
 	}
 	if c.surfaces == nil {
 		c.surfaces = map[*surface]*Resolution{}
-		c.holders = map[*surface][]*Shape{}
+		c.holders = map[*surface]*holderSet{}
 		c.roots = map[*surface]*rootStyles{}
 		c.lists = map[markup.Node]*drawing.ListStyle{}
 		c.defaults = map[*Presentation]*drawing.ListStyle{}
@@ -115,14 +115,14 @@ func (c *ResolveCache) root(s *surface) *rootStyles {
 	return r
 }
 
-// placeholders lists those of a layout or master.
-func (c *ResolveCache) placeholders(s *surface) []*Shape {
-	list, ok := c.holders[s]
+// placeholders arranges those of a layout or master.
+func (c *ResolveCache) placeholders(s *surface) *holderSet {
+	h, ok := c.holders[s]
 	if !ok {
-		list = placeholders(s)
-		c.holders[s] = list
+		h = s.holders()
+		c.holders[s] = h
 	}
-	return list
+	return h
 }
 
 // inheritedList reads the list style of a placeholder of a layout or master.

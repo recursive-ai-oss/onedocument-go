@@ -54,6 +54,7 @@ type Workbook struct {
 	format  format.Format
 	dates   numfmt.DateSystem
 	sheets  []*Sheet
+	names   atomic.Pointer[nameIndex] // see findName
 
 	sstOnce sync.Once
 	sst     *sharedStrings
