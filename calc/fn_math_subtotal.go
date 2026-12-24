@@ -188,6 +188,11 @@ func aggregate(c *Call, args []Value) Value {
 		return ErrorValue(code)
 	}
 	slices.Sort(x)
+	// Under implicit intersection a range written as k gives one cell, even
+	// among arrays.
+	if args[3].kind == KindReference && c.e.legacy && !c.entered {
+		args[3] = c.intersect(args[3])
+	}
 	return c.Lift(func(a []Value) Value {
 		k, code := c.Number(a[0])
 		if code != 0 {

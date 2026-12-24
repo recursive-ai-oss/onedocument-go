@@ -215,11 +215,11 @@ func (c *Call) solveFit(d design, constant bool) fit {
 }
 
 // flag reads an optional logical argument that is TRUE when left out.
-func flag(args []Value, i int, fallback bool) (bool, ErrorCode) {
+func (c *Call) flag(args []Value, i int, fallback bool) (bool, ErrorCode) {
 	if i >= len(args) || args[i].missing {
 		return fallback, 0
 	}
-	v := args[i]
+	v := c.Value(args[i])
 	if a := v.Array(); a != nil {
 		v = a.data[0]
 	}
@@ -228,11 +228,11 @@ func flag(args []Value, i int, fallback bool) (bool, ErrorCode) {
 
 func estimate(logs bool) func(*Call, []Value) Value {
 	return func(c *Call, args []Value) Value {
-		constant, code := flag(args, 2, true)
+		constant, code := c.flag(args, 2, true)
 		if code != 0 {
 			return ErrorValue(code)
 		}
-		statistics, code := flag(args, 3, false)
+		statistics, code := c.flag(args, 3, false)
 		if code != 0 {
 			return ErrorValue(code)
 		}
@@ -311,7 +311,7 @@ func estimate(logs bool) func(*Call, []Value) Value {
 // trend predicts y for new values of the variables.
 func trend(logs bool) func(*Call, []Value) Value {
 	return func(c *Call, args []Value) Value {
-		constant, code := flag(args, 3, true)
+		constant, code := c.flag(args, 3, true)
 		if code != 0 {
 			return ErrorValue(code)
 		}

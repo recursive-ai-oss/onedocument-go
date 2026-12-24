@@ -150,6 +150,11 @@ func match(c *Call, args []Value) Value {
 	if want.kind == KindBlank {
 		want = NumberValue(0)
 	}
+	// Under implicit intersection an expression can come down to one value,
+	// which is no list to search.
+	if k := args[1].kind; c.e.legacy && !c.entered && (k == KindNumber || k == KindText || k == KindBool) {
+		return ErrorValue(ErrorNA)
+	}
 	b, code := c.block(args[1])
 	if code != 0 {
 		return ErrorValue(code)

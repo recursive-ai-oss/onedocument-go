@@ -1,33 +1,22 @@
 package tokens
 
-import "recursiveai.org/go/onedocument/calc"
-
-import "strings"
+import (
+	"recursiveai.org/go/onedocument/calc"
+	"recursiveai.org/go/onedocument/internal/funcclass"
+)
 
 // Every operand token has a class: reference, value or array ([MS-XLS]
 // 2.5.198.25, [MS-XLSB] 2.5.98.36). It depends on the parameter the operand
-// stands in and on what surrounds that parameter. The kinds below were read
-// back from the tokens of files saved by desktop Excel 16.0.
+// stands in, whose kind internal/funcclass lists, and on what surrounds that
+// parameter.
 
-// The kinds of parameter. Each letter gives the class of a reference and the
-// class of anything else (a function's result, an array constant), and what
-// an array formula changes.
 const (
-	// kindValue wants one value: value and value, whatever the formula.
-	kindValue = 'v'
-	// kindRef takes references: reference and value. In an array formula the
-	// expressions are arrays.
-	kindRef = 'r'
-	// kindScalarRef is kindRef that an array formula does not change.
-	kindScalarRef = 's'
-	// kindArray wants arrays: everything is an array.
-	kindArray = 'a'
-	// kindRefArray keeps references, and works expressions out as arrays.
-	kindRefArray = 'x'
-	// kindFollow is kindValue in a cell formula and kindArray in an array
-	// formula, as the condition of IF. An array around it in a cell formula
-	// does not reach it: SUMPRODUCT(IF(...)) has to be entered as an array.
-	kindFollow = 'f'
+	kindValue     = funcclass.Value
+	kindRef       = funcclass.Ref
+	kindScalarRef = funcclass.ScalarRef
+	kindArray     = funcclass.Array
+	kindRefArray  = funcclass.RefArray
+	kindFollow    = funcclass.Follow
 )
 
 // operandClass is how tokens are classed in one place of a formula.
@@ -82,69 +71,6 @@ func (o operandClass) operator() operandClass {
 	return operandClass{ref: o.val, val: o.val, inArray: o.inArray, inCall: o.inCall}
 }
 
-// paramKinds lists the kinds of the parameters of the functions that differ
-// from the default; the last repeat kinds repeat for further arguments.
-type paramKinds struct {
-	kinds  string
-	repeat int
-}
-
-var tokenKinds = map[string]paramKinds{}
-
-func init() {
-	add := func(kinds string, repeat int, names string) {
-		for _, name := range strings.Fields(names) {
-			tokenKinds[name] = paramKinds{kinds, repeat}
-		}
-	}
-	add("a", 1, `MDETERM MINVERSE MMULT MODE MODE.SNGL MODE.MULT SUMPRODUCT CHITEST CORREL COVAR COVARIANCE.P
-		COVARIANCE.S CHISQ.TEST F.TEST FTEST INTERCEPT PEARSON RSQ SLOPE STEYX SUMX2MY2 SUMX2PY2 SUMXMY2`)
-	add("aavv", 1, "PROB TTEST T.TEST")
-	add("vaa", 1, "FORECAST")
-	add("vaar", 1, "FORECAST.LINEAR")
-	add("f", 1, "TRANSPOSE TYPE")
-	add("vf", 1, "HYPERLINK")
-	add("frr", 1, "IF")
-	add("fr", 1, "IFERROR IFNA")
-	add("fr", 2, "IFS")
-	add("fr", 1, "CHOOSE")
-	add("ffr", 1, "SWITCH")
-	add("x", 1, "COLUMNS ROWS FREQUENCY")
-	add("vxx", 1, "LOOKUP")
-	add("xvv", 1, "INDEX IRR MIRR")
-	add("xxss", 1, "LINEST LOGEST")
-	add("xxxs", 1, "TREND GROWTH")
-	add("s", 1, "N T SHEET SHEETS SINGLE")
-	add("rss", 1, "DAVERAGE DCOUNT DCOUNTA DGET DMAX DMIN DPRODUCT DSTDEV DSTDEVP DSUM DVAR DVARP")
-	add("srvv", 1, "GETPIVOTDATA")
-	// The functions that were once an add-in default to kindScalarRef.
-	add("r", 1, "GCD IMPRODUCT IMSUM LCM MULTINOMIAL")
-	add("srr", 1, "XNPV")
-	add("sr", 1, "FVSCHEDULE")
-	add("sssr", 1, "SERIESSUM")
-	add("srv", 2, "SUMIFS")
-	add("ssvrv", 2, "AVERAGEIFS")
-	add("svrv", 2, "COUNTIFS")
-	add("rvr", 1, "AVERAGEIF")
-	// Functions newer than 2007, where the default from how they are
-	// calculated differs.
-	add("ssvr", 1, "NETWORKDAYS.INTL WORKDAY.INTL")
-	add("vsv", 1, "RANK.EQ RANK.AVG")
-	add("rv", 1, "PERCENTILE.INC PERCENTILE.EXC QUARTILE.INC QUARTILE.EXC")
-	add("rvv", 1, "PERCENTRANK.INC PERCENTRANK.EXC Z.TEST")
-	add("r", 1, "CONCAT STDEV.P STDEV.S VAR.P VAR.S XOR FORMULATEXT ISFORMULA")
-	add("rvr", 1, "TEXTJOIN")
-	add("rrv", 2, "MAXIFS MINIFS")
-	add("aaav", 1, "SORT")
-	add("aav", 2, "SORTBY")
-	add("avv", 1, "UNIQUE")
-	add("xxf", 1, "FILTER")
-	add("vvxsr", 1, "AGGREGATE")
-	add("vxxrvv", 1, "XLOOKUP")
-	add("vxvv", 1, "XMATCH")
-	add("v", 1, "BAHTTEXT CEILING.MATH DAYS FLOOR.PRECISE ISOWEEKNUM NORM.DIST NUMBERVALUE SEQUENCE UNICHAR")
-}
-
 // markedVolatile are functions that files mark volatile although their result
 // is kept here until what they read changes.
 var markedVolatile = map[string]bool{"SHEET": true, "SHEETS": true, "FORMULATEXT": true}
@@ -160,13 +86,8 @@ func (f *tokenFunc) addIn() bool { return f.id >= 0x0180 && f.id <= 0x01DC }
 // parameterKind returns the kind of parameter i of the function name. f is
 // its entry in the function table, or nil.
 func parameterKind(name string, f *tokenFunc, i int) byte {
-	if k, ok := tokenKinds[name]; ok {
-		n := len(k.kinds)
-		if i < n {
-			return k.kinds[i]
-		}
-		r := min(k.repeat, n)
-		return k.kinds[n-r+(i-n)%r]
+	if k := funcclass.Of(name).Kind(i); k != 0 {
+		return k
 	}
 	b, _ := builtins.Lookup(name)
 	switch {

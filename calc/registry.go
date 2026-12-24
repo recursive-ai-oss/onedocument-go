@@ -4,6 +4,8 @@ import (
 	"errors"
 	"slices"
 	"strings"
+
+	"recursiveai.org/go/onedocument/internal/funcclass"
 )
 
 // ArgKind says how a function wants one of its arguments.
@@ -52,6 +54,10 @@ type Function struct {
 	// Lazy, when set instead of Eval, receives the unevaluated arguments and
 	// evaluates those it needs with [Call.Eval], as IF does.
 	Lazy func(c *Call, args []Node) Value
+
+	// params says which arguments of a built-in function a formula with
+	// implicit intersection takes as arrays.
+	params funcclass.Intersections
 }
 
 func (f *Function) kind(i int) ArgKind {
@@ -81,6 +87,7 @@ func register(functions ...Function) {
 			panic("calc: bad registration of " + name)
 		}
 		f.Name = name
+		f.params = funcclass.UnderIntersection(name)
 		builtins[name] = &f
 	}
 }

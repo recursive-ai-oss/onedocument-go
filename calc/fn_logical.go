@@ -33,7 +33,7 @@ func (c *Call) branch(args []Node, i int, fallback Value) Value {
 }
 
 func ifFunc(c *Call, args []Node) Value {
-	cond := c.operand(c.Eval(args[0]))
+	cond := c.operand(c.oneCell(args[0]))
 	if cond.kind == KindArray {
 		return c.Lift(func(v []Value) Value {
 			b, code := ToBool(v[0])
@@ -61,7 +61,7 @@ func ifs(c *Call, args []Node) Value {
 		return ErrorValue(ErrorValueError)
 	}
 	for i := 0; i < len(args); i += 2 {
-		cond := c.operand(c.Eval(args[i]))
+		cond := c.operand(c.oneCell(args[i]))
 		if cond.kind == KindArray {
 			rest := []Value{cond, c.branch(args, i+1, Value{})}
 			for j := i + 2; j < len(args); j++ {
@@ -105,7 +105,7 @@ func (c *Call) failedIFS(code ErrorCode, args []Node) Value {
 }
 
 func choose(c *Call, args []Node) Value {
-	index := c.operand(c.Eval(args[0]))
+	index := c.operand(c.oneCell(args[0]))
 	pick := func(v Value) (int, ErrorCode) {
 		f, code := c.Number(v)
 		if code != 0 {
@@ -142,7 +142,7 @@ func ifError(onlyNA bool) func(*Call, []Node) Value {
 		return v.kind == KindError && (!onlyNA || v.code == ErrorNA)
 	}
 	return func(c *Call, args []Node) Value {
-		v := c.Eval(args[0])
+		v := c.oneCell(args[0])
 		x := c.operand(v)
 		if a := x.Array(); a != nil {
 			for _, e := range a.data {
@@ -234,7 +234,7 @@ func isError(_ *Call, args []Value) Value { return BoolValue(args[0].kind == Kin
 // evaluated as far as the first match; an array met on the way makes the
 // whole call work element by element.
 func switchFunc(c *Call, args []Node) Value {
-	subject := c.operand(c.Eval(args[0]))
+	subject := c.operand(c.oneCell(args[0]))
 	if subject.kind == KindArray {
 		return c.switchArrays(subject, args)
 	}
@@ -242,7 +242,12 @@ func switchFunc(c *Call, args []Node) Value {
 		return subject
 	}
 	for i := 1; i+1 < len(args); i += 2 {
-		x := c.operand(c.Eval(args[i]))
+		var x Value
+		if i == 1 {
+			x = c.operand(c.oneCell(args[i]))
+		} else {
+			x = c.operand(c.Eval(args[i]))
+		}
 		switch {
 		case x.kind == KindArray:
 			return c.switchArrays(subject, args)

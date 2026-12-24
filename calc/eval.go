@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"recursiveai.org/go/onedocument/internal/funcclass"
 	"recursiveai.org/go/onedocument/numfmt"
 )
 
@@ -91,8 +92,12 @@ func WithDate1904() EvalOption { return evalOption(func(e *Evaluator) { e.date19
 
 // WithImplicitIntersection evaluates formulas as Excel did before dynamic
 // arrays: where one value is wanted, a range gives the cell in the formula's
-// own row or column instead of an array. It is for formulas of old files that
-// are not array formulas.
+// own row or column instead of an array, and a result of several values is its
+// first. It is for formulas of old files that are not array formulas. Inside an argument that takes an array, as those of
+// SUMPRODUCT and the lookup range of LOOKUP, ranges stay whole, and so do those
+// of defined names. Some parameters take one value even there, as every
+// argument of IF does, and the functions that were once an add-in, such as
+// DEC2BIN, give #VALUE! for a range.
 func WithImplicitIntersection() EvalOption { return evalOption(func(e *Evaluator) { e.legacy = true }) }
 
 // NewEvaluator returns an evaluator over r. A nil resolver has no cells.
@@ -136,7 +141,7 @@ func (e *Evaluator) EvalShifted(ctx context.Context, f *Formula, at Cell, dRow, 
 	}
 	at.Row, at.Column = max(at.Row, 1), max(at.Column, 1)
 	c := calls.Get().(*Call)
-	*c = Call{e: e, ctx: ctx, at: at, stack: c.stack[:0], visited: c.visited, spare: c.spare, array: f.Array, shift: copyOffset{rows: dRow, columns: dColumn}}
+	*c = Call{e: e, ctx: ctx, at: at, stack: c.stack[:0], visited: c.visited, spare: c.spare, array: f.Array, entered: f.Array, shift: copyOffset{rows: dRow, columns: dColumn}}
 	defer func() {
 		if r := recover(); r != nil {
 			a, ok := r.(abort)
@@ -247,7 +252,8 @@ type Call struct {
 	nextCheck int
 	depth     int
 	recursion int
-	array     bool         // evaluating a legacy array formula
+	array     bool         // ranges are whole here, also under implicit intersection
+	entered   bool         // the formula is an array formula
 	lookups   *LookupCache // indexes built by this evaluation's lookups
 	draws     uint64       // random numbers taken so far
 	shift     copyOffset   // of the tree being evaluated
@@ -419,10 +425,14 @@ func (c *Call) result(v Value) Value {
 	}
 	// Before dynamic arrays a formula that names a range showed one cell of
 	// it.
-	if v.kind == KindReference && c.e.legacy && !c.array {
+	if v.kind == KindReference && c.e.legacy && !c.entered {
 		v = c.intersect(v)
 	}
 	v = c.Value(v)
+	// Nothing spilled then either: a cell showed the first of several values.
+	if a := v.Array(); a != nil && c.e.legacy && !c.entered {
+		v = a.data[0]
+	}
 	if a := v.Array(); a != nil && !c.fits(a.rows, a.cols) {
 		return ErrorValue(ErrorSpill)
 	}
@@ -743,7 +753,11 @@ func (c *Call) definedName(sheet SheetSpec, name string) (Value, bool) {
 	env := c.env
 	c.env = nil
 	c.recursion++
+	// Excel works a defined name out as an array formula.
+	array, entered := c.array, c.entered
+	c.array, c.entered = true, true
 	v := c.evalAt(d.Formula.Root, offset)
+	c.array, c.entered = array, entered
 	c.recursion--
 	c.env = env
 	return v, true
@@ -771,8 +785,10 @@ func (c *Call) call(n *CallNode) Value {
 		return c.lazy(f, n.Args)
 	}
 	mark := len(c.stack)
-	for _, a := range n.Args {
+	for i, a := range n.Args {
+		outside := c.enter(f, i, true)
 		v := c.eval(a)
+		c.array = outside
 		c.stack = append(c.stack, v)
 	}
 	v := c.apply(f, c.stack[mark:])
@@ -780,10 +796,66 @@ func (c *Call) call(n *CallNode) Value {
 	return v
 }
 
+// written is what a range written as an argument of that kind gives, in a
+// formula with implicit intersection.
+func (c *Call) written(v Value, kind byte) Value {
+	switch kind {
+	case funcclass.Single, funcclass.Intersected:
+		return c.intersect(v)
+	case funcclass.Cell:
+		if !c.array {
+			return c.intersect(v)
+		}
+	case funcclass.NoRange:
+		if a := v.Areas(); len(a) == 1 && (a[0].Rows() > 1 || a[0].Columns() > 1) {
+			return ErrorValue(ErrorValueError)
+		}
+	}
+	return v
+}
+
+// enter moves into argument i of f, to work out what is written there or,
+// when written is false, to read what it gave. It returns what c.array was, to
+// be put back after it.
+func (c *Call) enter(f *Function, i int, written bool) (outside bool) {
+	outside = c.array
+	// Only a plain formula under implicit intersection asks.
+	if !c.e.legacy || c.entered {
+		return outside
+	}
+	switch f.params.Kind(i) {
+	case funcclass.Whole:
+		c.array = true
+	case funcclass.Single, funcclass.Reset:
+		c.array = c.entered
+	case funcclass.Expression:
+		if written {
+			c.array = c.entered
+		}
+	}
+	return outside
+}
+
+// oneCell evaluates an argument that takes one value whatever surrounds the
+// call, as the test of IF does: under implicit intersection a range there
+// gives one cell even inside SUMPRODUCT.
+func (c *Call) oneCell(n Node) Value {
+	outside := c.array
+	c.array = c.entered
+	v := c.eval(n)
+	if v.kind == KindReference && c.e.legacy && !c.array {
+		v = c.intersect(v)
+	}
+	c.array = outside
+	return v
+}
+
 // lazy calls a function that evaluates its own arguments. The package's own
 // reach them through Eval, which reads them shifted. One added by the caller
 // may look at the nodes themselves, so it gets a shifted copy.
 func (c *Call) lazy(f *Function, args []Node) Value {
+	outside := c.enter(f, 0, true)
+	defer func() { c.array = outside }()
 	if c.shift.none() || builtins[f.Name] == f {
 		return f.Lazy(c, args)
 	}
@@ -895,12 +967,18 @@ func (c *Call) apply(f *Function, args []Value) Value {
 	rows, cols := 0, 0
 	for i, v := range args {
 		kind := f.kind(i)
+		if v.kind == KindReference && c.e.legacy && !c.entered {
+			v = c.written(v, f.params.Kind(i))
+			args[i] = v
+		}
 		if kind == ArgAny {
 			continue
 		}
 		missing := v.missing
 		if kind == ArgScalar {
+			outside := c.enter(f, i, false)
 			v = c.operand(v)
+			c.array = outside
 		} else {
 			v = c.Value(v)
 		}
