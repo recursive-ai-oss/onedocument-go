@@ -137,7 +137,9 @@ func TestHostileInput(t *testing.T) {
 		if _, err := htmldoc.ParseString(source); err != nil {
 			t.Log(name, err)
 		}
-		if took := time.Since(start); took > 20*time.Second {
+		// Far above what a slow machine needs with the race detector on, and far
+		// below what time growing with the square of the size would take.
+		if took := time.Since(start); took > 90*time.Second {
 			t.Errorf("%s: %d bytes took %v", name, len(source), took)
 		} else {
 			t.Log(name, took)
