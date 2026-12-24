@@ -10,6 +10,7 @@ import (
 
 	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/calc/tokens"
+	"recursiveai.org/go/onedocument/internal/bridge"
 )
 
 const (
@@ -164,6 +165,7 @@ func (b *book) writeString(w *xmlWriter, s *richString) {
 // worksheet writes the part of a sheet. filtered is the range of its automatic
 // filter.
 func (b *book) worksheet(s *sheet, filtered string) ([]byte, error) {
+	s.ahead = nil
 	var w *xmlWriter
 	root := "worksheet"
 	switch s.kind {
@@ -209,6 +211,9 @@ func (b *book) worksheet(s *sheet, filtered string) ([]byte, error) {
 			w.empty("sheetFormatPr", sheetFormat(s.format)...)
 		}
 		b.columns(w, s)
+		if s.kind == kindWorksheet {
+			s.ahead = bridge.NewPreload()
+		}
 		if err := b.sheetData(w, s); err != nil {
 			return nil, err
 		}
@@ -378,6 +383,7 @@ func (b *book) sheetData(w *xmlWriter, s *sheet) error {
 	// About what a cell and its row take.
 	w.b = slices.Grow(w.b, 44*len(s.cells))
 	w.open("sheetData")
+	s.rowsFrom = len(w.b)
 	cells, rows := s.cells, s.rows
 	for len(cells) > 0 || len(rows) > 0 {
 		if err := b.src.cfg.stop.Step(); err != nil {
@@ -399,19 +405,24 @@ func (b *book) sheetData(w *xmlWriter, s *sheet) error {
 			n++
 		}
 		attrs := []string{"r", itoa(row + 1)}
+		said := &s.saidRow
+		*said = bridge.SheetRow{Num: row + 1}
 		if info != nil {
 			height := info.height & 0x7FFF
 			custom := info.flags&0x40 != 0
 			if custom || info.height&0x8000 == 0 && height != defaultHeight && height > 0 {
 				attrs = append(attrs, "ht", num(float64(height)/20), "customHeight", flag(custom))
+				said.Height, said.HasHeight, said.CustomHeight = float64(height)/20, true, custom
 			}
 			if info.flags&0x80 != 0 {
 				if style := b.styleOf(info.xf); style != 0 {
 					attrs = append(attrs, "s", itoa(style), "customFormat", "1")
+					said.Style, said.CustomFormat = uint32(style), true
 				}
 			}
 			attrs = append(attrs, "hidden", flag(info.flags&0x20 != 0), "outlineLevel", opt(info.flags&7, 0),
 				"collapsed", flag(info.flags&0x10 != 0))
+			said.Hidden, said.Outline, said.Collapsed = info.flags&0x20 != 0, info.flags&7, info.flags&0x10 != 0
 		}
 		plain := true
 		for i := 3; i < len(attrs); i += 2 {
@@ -420,10 +431,16 @@ func (b *book) sheetData(w *xmlWriter, s *sheet) error {
 		if n == 0 {
 			if !plain {
 				w.empty("row", attrs...)
+				if s.ahead != nil {
+					s.ahead.Row(said)
+				}
 			}
 			continue
 		}
 		w.open("row", attrs...)
+		if s.ahead != nil {
+			s.ahead.Row(said)
+		}
 		for i := range cells[:n] {
 			if err := b.cell(w, s, &cells[i]); err != nil {
 				return err
@@ -435,6 +452,7 @@ func (b *book) sheetData(w *xmlWriter, s *sheet) error {
 			return limitPart(b)
 		}
 	}
+	s.rowsTo = len(w.b)
 	w.close("sheetData")
 	return nil
 }
@@ -444,9 +462,17 @@ func (b *book) cell(w *xmlWriter, s *sheet, c *cell) error {
 		b.defect("xls.cell-format", "a cell names a format that does not exist")
 	}
 	var f xmlWriter
+	// One record of the sheet for all its cells: a local one would be allocated
+	// for each.
+	said := &s.saidCell
+	*said = bridge.SheetCell{}
 	if c.formula != nil {
-		if err := b.cellFormula(&f, s, c); err != nil {
+		ok, err := b.cellFormula(&f, s, c, said)
+		if err != nil {
 			return err
+		}
+		if !ok {
+			s.ahead = nil
 		}
 	}
 	// Cells are most of a workbook, so they are appended as they are, with no
@@ -468,7 +494,30 @@ func (b *book) cell(w *xmlWriter, s *sheet, c *cell) error {
 	w.b = append(w.b, calc.ColumnName(c.col+1)...)
 	w.b = strconv.AppendInt(w.b, int64(c.row+1), 10)
 	w.b = append(w.b, '"')
-	if n := b.styleOf(c.xf); n != 0 {
+	style := b.styleOf(c.xf)
+	if s.ahead != nil {
+		said.Column, said.Style, said.Type, said.HasValue = c.col+1, uint32(style), kind, has
+		if has {
+			switch c.kind {
+			case cellNumber:
+				if !math.IsNaN(c.num) && !math.IsInf(c.num, 0) {
+					said.Number = c.num
+				}
+			case cellShared:
+				said.Index = uint64(c.str)
+			case cellBool:
+				if c.num != 0 {
+					said.Index = 1
+				}
+			case cellError:
+				said.Text = errorText(byte(c.num))
+			case cellText:
+				said.Text = asRead(c.text)
+			}
+		}
+		s.ahead.Cell(said)
+	}
+	if n := style; n != 0 {
 		w.b = strconv.AppendInt(append(w.b, ` s="`...), int64(n), 10)
 		w.b = append(w.b, '"')
 	}

@@ -59,8 +59,10 @@ type Sheet struct {
 	frame     *markup.Document // the part without its rows
 	data      store
 	anchors   map[int32]sharedAnchor
-	cols      []colRun
-	dirty     bool
+	// ready holds cells read ahead of the part, until the sheet is loaded.
+	ready *preload
+	cols  []colRun
+	dirty bool
 
 	tablesOnce sync.Once
 	tables     []*Table

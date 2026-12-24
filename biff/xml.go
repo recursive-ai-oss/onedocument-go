@@ -52,12 +52,17 @@ func (w *xmlWriter) text(s string) { w.b = appendEscaped(w.b, s, false) }
 // elem writes an element that holds only text.
 func (w *xmlWriter) elem(name, content string, attrs ...string) {
 	w.tag(name, attrs)
-	if len(content) > 0 && (content[0] == ' ' || content[len(content)-1] == ' ' || strings.ContainsAny(content, "\n\t")) {
+	if keepsSpace(content) {
 		w.b = append(w.b, ` xml:space="preserve"`...)
 	}
 	w.b = append(w.b, '>')
 	w.text(content)
 	w.close(name)
+}
+
+// keepsSpace reports that an element holding content says to keep its spaces.
+func keepsSpace(content string) bool {
+	return len(content) > 0 && (content[0] == ' ' || content[len(content)-1] == ' ' || strings.ContainsAny(content, "\n\t"))
 }
 
 // appendEscaped appends text as XML, writing characters XML cannot hold as
@@ -99,6 +104,34 @@ func appendEscaped(b []byte, s string, attr bool) []byte {
 		i++
 	}
 	return b
+}
+
+// asRead is what an XML reader gives for text written by appendEscaped.
+func asRead(s string) string {
+	plain := true
+	for i := 0; i < len(s) && plain; i++ {
+		c := s[i]
+		plain = c >= 0x20 && c < utf8.RuneSelf && c != '_' || c == '\n' || c == '\t'
+	}
+	if plain {
+		return s
+	}
+	var b []byte
+	for i := 0; i < len(s); {
+		r, n := utf8.DecodeRuneInString(s[i:])
+		switch {
+		case r == '\r':
+			b = append(b, "_x000D_"...)
+		case r < 0x20 && r != '\n' && r != '\t', r == 0xFFFE, r == 0xFFFF:
+			b = appendCharCode(b, r)
+		case r == '_' && isCharCode(s[i:]):
+			b = append(b, "_x005F_"...)
+		default:
+			b = utf8.AppendRune(b, r)
+		}
+		i += n
+	}
+	return string(b)
 }
 
 func appendCharCode(b []byte, r rune) []byte {

@@ -31,6 +31,6 @@ benchstat -col /lib out/results.txt
 
 The versions of the Go libraries are in `go.mod`; only libraries under a
 permissive licence are required. ".NET" is the program in
-`floor/`, which runs the published RecursiveAI.OneDocument 1.0.3 packages.
+`floor/`, which runs the published RecursiveAI.OneDocument 1.0.4 packages.
 excelize does not record which formulas depend on a cell, so in
 RecalcIncremental it is told which to calculate.

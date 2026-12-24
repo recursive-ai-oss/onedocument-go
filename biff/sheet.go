@@ -4,6 +4,9 @@ import (
 	"cmp"
 	"math"
 	"slices"
+
+	"recursiveai.org/go/onedocument/internal/bridge"
+	"recursiveai.org/go/onedocument/opc"
 )
 
 const (
@@ -26,6 +29,14 @@ type sheet struct {
 	cols   []colInfo
 	merges []string
 	shared map[pos]*group // shared and array formulas and data tables, by first cell
+
+	// The part made of the sheet, where its rows are in it, and the cells
+	// they say, for the workbook to take without reading the part.
+	part             *opc.Part
+	ahead            bridge.Preload
+	rowsFrom, rowsTo int
+	saidRow          bridge.SheetRow
+	saidCell         bridge.SheetCell
 
 	format   []string // attributes of sheetFormatPr
 	view     view
@@ -581,7 +592,10 @@ func (s *sheet) sortCells() {
 	order := func(a, b cell) int {
 		return cmp.Or(cmp.Compare(a.row, b.row), cmp.Compare(a.col, b.col))
 	}
-	slices.SortStableFunc(s.cells, order)
+	// A file that keeps its cells in order, as most do, is not sorted again.
+	if !slices.IsSortedFunc(s.cells, order) {
+		slices.SortStableFunc(s.cells, order)
+	}
 	out := s.cells[:0]
 	for i, c := range s.cells {
 		if i+1 < len(s.cells) && order(c, s.cells[i+1]) == 0 {

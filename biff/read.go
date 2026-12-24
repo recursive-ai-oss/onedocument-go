@@ -334,6 +334,10 @@ func (c *cursor) next() (rec, bool) {
 	return r, true
 }
 
+// parseSheets has the workbook read every sheet from its part, for the test
+// that compares the two ways.
+var parseSheets bool
+
 // workbook builds the workbook of the stream.
 func (src *source) workbook() (*spreadsheet.Workbook, *diag.LossReport, error) {
 	b := newBook(src)
@@ -353,6 +357,12 @@ func (src *source) workbook() (*spreadsheet.Workbook, *diag.LossReport, error) {
 		return nil, nil, err
 	}
 	w := wb.(*spreadsheet.Workbook)
+	for _, s := range b.sheets {
+		if s.ahead != nil && s.part != nil && !parseSheets {
+			bridge.SetPreload(w, s.part, s.ahead, s.rowsFrom, s.rowsTo)
+		}
+		s.ahead = nil
+	}
 	if err := addObjects(w, objects); err != nil {
 		return nil, nil, err
 	}

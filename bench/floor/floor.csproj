@@ -8,10 +8,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="RecursiveAI.OneDocument" Version="[1.0.3]" />
-    <PackageReference Include="RecursiveAI.OneDocument.Documents" Version="[1.0.3]" />
-    <PackageReference Include="RecursiveAI.OneDocument.Spreadsheets" Version="[1.0.3]" />
-    <PackageReference Include="RecursiveAI.OneDocument.Presentations" Version="[1.0.3]" />
-    <PackageReference Include="RecursiveAI.OneDocument.Rendering" Version="[1.0.3]" />
+    <PackageReference Include="RecursiveAI.OneDocument" Version="[1.0.4]" />
+    <PackageReference Include="RecursiveAI.OneDocument.Documents" Version="[1.0.4]" />
+    <PackageReference Include="RecursiveAI.OneDocument.Spreadsheets" Version="[1.0.4]" />
+    <PackageReference Include="RecursiveAI.OneDocument.Presentations" Version="[1.0.4]" />
+    <PackageReference Include="RecursiveAI.OneDocument.Rendering" Version="[1.0.4]" />
   </ItemGroup>
 </Project>

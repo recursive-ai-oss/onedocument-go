@@ -209,6 +209,7 @@ func (b *book) build() (*opc.Package, error) {
 		if err != nil {
 			return nil, err
 		}
+		s.part = part
 		if err := relate(main, id, typ, folder+"/sheet"+n+".xml", false); err != nil {
 			return nil, err
 		}

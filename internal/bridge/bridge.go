@@ -117,8 +117,12 @@ type SheetCell struct {
 	// The f element. SharedIndex is -1 without an si attribute, and Always is
 	// the ca attribute.
 	HasFormula, Shared, Always bool
-	Formula, FormulaRange      string
-	SharedIndex                int
+	// Array marks the formula of an array, whose range is FormulaRange.
+	Array bool
+	// Preserve says that the f element has xml:space="preserve".
+	Preserve              bool
+	Formula, FormulaRange string
+	SharedIndex           int
 }
 
 // Rows returns the *SheetRows of the worksheet of a *spreadsheet.Workbook that
@@ -126,3 +130,18 @@ type SheetCell struct {
 // memory, when the sheet holds something SheetRows does not carry, or when its
 // XML might not be read within lim; the XML of the part is then what to go by.
 var Rows func(workbook any, part *opc.Part, lim diag.Limits) (*SheetRows, bool)
+
+// Preload takes the cells of a worksheet from a reader that writes the sheet
+// part itself, so that the part is not parsed back into them. The rows and
+// their cells are given in order, each once, as the part says them.
+type Preload interface {
+	Row(*SheetRow)
+	Cell(*SheetCell)
+}
+
+var (
+	NewPreload func() Preload
+	// SetPreload gives the cells to the worksheet of a *spreadsheet.Workbook
+	// that is stored in part, whose bytes from from to to are its rows.
+	SetPreload func(workbook any, part *opc.Part, p Preload, from, to int)
+)

@@ -36,7 +36,7 @@ func (s *Sheet) defect(code string, sev diag.Severity, msg string, ref Ref) {
 // read streams the sheet part: the rows go to the store, and everything around
 // them to the frame, a small tree.
 func (s *Sheet) read() error {
-	rc, err := s.part.Open()
+	rc, ready, err := s.openRows()
 	if err != nil {
 		return err
 	}
@@ -90,6 +90,9 @@ func (s *Sheet) read() error {
 		if _, err := n.AppendXML(rowsMarker); err != nil {
 			return err
 		}
+	}
+	if ready != nil {
+		s.data, s.anchors = ready.data, ready.anchors
 	}
 	rd.lostFormulas()
 	s.checkRanges()

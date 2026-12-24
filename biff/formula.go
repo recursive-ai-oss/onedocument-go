@@ -10,6 +10,7 @@ import (
 	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
@@ -116,7 +117,9 @@ func (sb *sheetBuilder) group(typ uint16, f *fields) {
 
 // cellFormula writes the f element of a formula cell. It writes none for the
 // cells of an array beyond the first, or for tokens that cannot be read.
-func (b *book) cellFormula(w *xmlWriter, s *sheet, c *cell) error {
+// cellFormula writes the f element of a cell and says in out what it wrote. It
+// returns false for a data table, which out has no room for.
+func (b *book) cellFormula(w *xmlWriter, s *sheet, c *cell, out *bridge.SheetCell) (bool, error) {
 	rgce := c.formula.rgce
 	origin := calc.Cell{Row: c.row + 1, Column: c.col + 1}
 	// An empty string still to be calculated is no value yet.
@@ -126,10 +129,11 @@ func (b *book) cellFormula(w *xmlWriter, s *sheet, c *cell) error {
 	if len(rgce) == 0 || rgce[0] != 0x01 && rgce[0] != 0x02 {
 		text, err := b.text(rgce, c.formula.extra, tokens.CellUse, origin)
 		if err != nil || text == "" {
-			return err
+			return true, err
 		}
 		w.elem("f", text)
-		return nil
+		out.HasFormula, out.Formula, out.Preserve = true, asRead(text), keepsSpace(text)
+		return true, nil
 	}
 	var key pos
 	switch {
@@ -141,7 +145,7 @@ func (b *book) cellFormula(w *xmlWriter, s *sheet, c *cell) error {
 	g := s.shared[key]
 	if g == nil || !g.contains(c.row, c.col) {
 		b.defect("xls.formula-group-missing", "a formula names a shared formula that does not exist")
-		return nil
+		return true, nil
 	}
 	ref := rangeName(g.r1, g.r2, min(g.c1, maxCol), min(g.c2, maxCol))
 	first := c.row == g.r1 && c.col == g.c1
@@ -149,30 +153,35 @@ func (b *book) cellFormula(w *xmlWriter, s *sheet, c *cell) error {
 	case groupShared:
 		if g.used {
 			w.empty("f", "t", "shared", "si", itoa(g.index))
-			return nil
+			out.HasFormula, out.Shared, out.SharedIndex = true, true, g.index
+			return true, nil
 		}
 		if g.failed {
-			return nil
+			return true, nil
 		}
 		text, err := b.text(g.rgce, g.extra, tokens.SharedUse, origin)
 		if err != nil || text == "" {
 			g.failed = true
-			return err
+			return true, err
 		}
 		g.used = true
 		w.elem("f", text, "t", "shared", "ref", ref, "si", itoa(g.index))
+		out.HasFormula, out.Shared, out.SharedIndex = true, true, g.index
+		out.Formula, out.FormulaRange, out.Preserve = asRead(text), ref, keepsSpace(text)
 	case groupArray:
 		if !first {
-			return nil
+			return true, nil
 		}
 		text, err := b.text(g.rgce, g.extra, tokens.ArrayUse, origin)
 		if err != nil || text == "" {
-			return err
+			return true, err
 		}
 		w.elem("f", text, "t", "array", "ref", ref)
+		out.HasFormula, out.Array = true, true
+		out.Formula, out.FormulaRange, out.Preserve = asRead(text), ref, keepsSpace(text)
 	case groupTable:
 		if !first {
-			return nil
+			return true, nil
 		}
 		attrs := []string{"t", "dataTable", "ref", ref, "dt2D", flag(g.flags&8 != 0), "dtr", flag(g.flags&4 != 0)}
 		input := func(name string, row, col int, deleted bool) {
@@ -187,8 +196,9 @@ func (b *book) cellFormula(w *xmlWriter, s *sheet, c *cell) error {
 			input("r2", g.row2, g.col2, g.flags&0x20 != 0)
 		}
 		w.empty("f", attrs...)
+		return false, nil
 	}
-	return nil
+	return true, nil
 }
 
 // text spells the tokens of a formula held at origin. Tokens that cannot be
