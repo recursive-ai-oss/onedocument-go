@@ -20,7 +20,19 @@ func (c *conversion) storyAt(cp int) StoryKind {
 	return StoryMain
 }
 
+// stop marks a position that needs more than its character.
+func (c *conversion) stop(cp int) {
+	if cp >= 0 && cp < len(c.stops) {
+		c.stops[cp] = true
+	}
+}
+
+// stopsAt reports whether the position is marked. One outside the text counts
+// as marked, so that the maps are asked.
+func (c *conversion) stopsAt(cp int) bool { return cp < 0 || cp >= len(c.stops) || c.stops[cp] }
+
 func (c *conversion) mark(cp int, xml string) {
+	c.stop(cp)
 	c.markers[cp] = append(c.markers[cp], marker{xml: xml, story: c.storyAt(cp)})
 }
 
@@ -123,6 +135,7 @@ func (c *conversion) writeNotes() error {
 				c.defect("doc.notes", diag.Dropped, "table", 0, "a "+x.kind+" has no sound reference or text")
 				continue
 			}
+			c.stop(cps[i])
 			x.numbers[cps[i]] = i + 1
 			if le.Uint16(data[i]) == 0 {
 				c.customMarks[cps[i]] = true
@@ -177,6 +190,7 @@ func (c *conversion) writeComments() error {
 			c.defect("doc.comments", diag.Dropped, "table", 0, "a comment has no sound reference or text")
 			continue
 		}
+		c.stop(cps[i])
 		c.comments[cps[i]] = i
 		if r, ok := ranged[le.Uint32(d[26:])]; ok && le.Uint32(d[26:]) != 0xFFFFFFFF {
 			id := itoa(i)
@@ -309,13 +323,13 @@ func (c *conversion) sectPr(i int) (string, error) {
 			e.attr("offsetFrom", []string{"text", "page"}[min(v>>5&7, 1)])
 		}
 	}
-	if e := p.lines.m["lnNumType"]; e != nil && slicesContainsAttr(e, "countBy") {
+	if e := p.lines.get("lnNumType"); e != nil && slicesContainsAttr(e, "countBy") {
 		*p.set.reset("lnNumType") = *e
 	}
 	if p.restart {
 		p.page.el("pgNumType").attr("start", itoa(int(p.pageStart)))
 	}
-	if e := p.page.m["pgNumType"]; e != nil {
+	if e := p.page.get("pgNumType"); e != nil {
 		*p.set.reset("pgNumType") = *e
 	}
 	cols := p.set.el("cols")
@@ -342,7 +356,7 @@ func (c *conversion) sectPr(i int) (string, error) {
 	if p.title {
 		p.set.reset("titlePg")
 	}
-	if e := p.grid.m["docGrid"]; e != nil {
+	if e := p.grid.get("docGrid"); e != nil {
 		*p.set.reset("docGrid") = *e
 	}
 	p.set.write(&b, order(`type pgSz pgMar paperSrc pgBorders lnNumType pgNumType cols formProt vAlign titlePg
@@ -402,7 +416,7 @@ func (c *conversion) writeBody() error {
 	if body == "" || strings.HasSuffix(body, "</w:tbl>") {
 		body += "<w:p/>"
 	}
-	return c.setXML(c.main, "document", "<w:body>"+body+last+"</w:body>")
+	return c.setXML(c.main, "document", "<w:body>", body, last, "</w:body>")
 }
 
 // strayParts returns the text of notes, comments and headers that nothing

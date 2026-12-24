@@ -3,7 +3,6 @@ package docbin
 import (
 	"slices"
 	"strings"
-	"unicode/utf16"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/opc"
@@ -57,7 +56,8 @@ type story struct {
 	pending    []string    // markers waiting for a paragraph
 	done       map[int]bool
 
-	chars int // index of the current run
+	chars int      // index of the current run
+	text  []uint16 // the room for the characters of a run, used again
 }
 
 type openField struct {
@@ -87,6 +87,11 @@ func (w *partWriter) blocks(start, end int, sections map[int]int) (string, error
 	s.chars = c.runAt(start)
 	s.pairFields()
 	var b strings.Builder
+	// Room for the text and the markup of its paragraphs, so that the story is
+	// not copied each time it outgrows its place.
+	if n := 2*(end-start) + 160*len(paras); n > 0 && n <= 1<<24 {
+		b.Grow(n)
+	}
 	if err := s.write(&b, paras, 0); err != nil {
 		return "", err
 	}
@@ -211,12 +216,16 @@ type marker struct {
 }
 
 func (s *story) markersAt(cp int) []string {
-	if s.done[cp] {
+	if !s.w.c.stopsAt(cp) {
+		return nil
+	}
+	list := s.w.c.markers[cp]
+	if len(list) == 0 || s.done[cp] {
 		return nil
 	}
 	s.done[cp] = true
 	var out []string
-	for _, m := range s.w.c.markers[cp] {
+	for _, m := range list {
 		if m.story == s.w.story && !s.w.box {
 			out = append(out, m.xml)
 		}
@@ -270,8 +279,9 @@ type runFormat struct {
 func (c *conversion) runFormat(sprms []Sprm, paraStyle int) runFormat {
 	p := c.charProps(sprms)
 	out := runFormat{props: p, rev: c.revision(p)}
-	set := p.set.clone()
-	c.resolve(p, &set, paraStyle)
+	// The list of the properties is this run's own, and is finished here.
+	set := &p.set
+	c.resolve(p, set, paraStyle)
 	if p.changed && p.before != nil {
 		old := p.before.set.clone()
 		c.resolve(p.before, &old, paraStyle)
@@ -288,6 +298,43 @@ func (c *conversion) runFormat(sprms []Sprm, paraStyle int) runFormat {
 	set.write(&b, runOrder)
 	out.rPr = b.String()
 	return out
+}
+
+// formatKey is what the formatting of a run follows from: its own modifiers,
+// those of its piece and the style of its paragraph.
+type formatKey struct {
+	grpprl string
+	prm    uint16
+	style  int
+}
+
+type cachedFormat struct {
+	format   runFormat
+	unmapped []Sprm // reported for every run that has them
+}
+
+// runFormatOf is [conversion.runFormat] of the modifiers of a run, worked out
+// once for runs that are formatted alike. A tracked change of formatting has a
+// number of its own each time and is not kept.
+func (c *conversion) runFormatOf(r *charRun, sprms []Sprm, paraStyle int) runFormat {
+	k := formatKey{string(r.grpprl), r.prm, paraStyle}
+	if x := c.formats[k]; x != nil {
+		for _, s := range x.unmapped {
+			c.unmapped(s)
+		}
+		return x.format
+	}
+	x := &cachedFormat{}
+	x.format = c.runFormat(sprms, paraStyle)
+	if !x.format.props.changed {
+		for _, s := range sprms {
+			if !newCharProps().apply(s, c.f.fonts) {
+				x.unmapped = append(x.unmapped, s)
+			}
+		}
+		c.formats[k] = x
+	}
+	return x.format
 }
 
 // resolve adds the style and the toggle properties to a list. A toggle operand
@@ -343,9 +390,13 @@ func (r *runs) flushText() {
 	if len(r.text) == 0 {
 		return
 	}
-	r.b.WriteString("<w:" + r.tag + ` xml:space="preserve">`)
-	escape(&r.b, string(utf16.Decode(r.text)))
-	r.b.WriteString("</w:" + r.tag + ">")
+	r.b.WriteString("<w:")
+	r.b.WriteString(r.tag)
+	r.b.WriteString(` xml:space="preserve">`)
+	escapeUTF16(&r.b, r.text)
+	r.b.WriteString("</w:")
+	r.b.WriteString(r.tag)
+	r.b.WriteByte('>')
 	r.text = r.text[:0]
 }
 
@@ -398,13 +449,14 @@ func (r *runs) element(c *conversion, f *runFormat, xml string) {
 	r.b.WriteString(xml)
 }
 
-func (r *runs) char(c *conversion, f *runFormat, tag string, u uint16) {
+// chars adds characters to the text element of that name.
+func (r *runs) chars(c *conversion, f *runFormat, tag string, u ...uint16) {
 	r.begin(c, f)
 	if r.tag != tag {
 		r.flushText()
 		r.tag = tag
 	}
-	r.text = append(r.text, u)
+	r.text = append(r.text, u...)
 }
 
 func (s *story) paragraph(b *strings.Builder, p *paragraph) error {
@@ -421,13 +473,14 @@ func (s *story) paragraph(b *strings.Builder, p *paragraph) error {
 		end--
 	}
 
-	var out runs
+	out := runs{text: s.text[:0]}
 	for _, m := range s.pending {
 		out.b.WriteString(m)
 	}
 	s.pending = nil
 	var format runFormat
 	var current *charRun
+	out.b.Grow(2*max(end-p.run.start, 0) + 128)
 	for cp := p.run.start; cp < end; cp++ {
 		for _, m := range s.markersAt(cp) {
 			out.closeRevision()
@@ -439,9 +492,13 @@ func (s *story) paragraph(b *strings.Builder, p *paragraph) error {
 			if err := f.spend(&c.work, list); err != nil {
 				return err
 			}
-			format = c.runFormat(list, style)
+			format = c.runFormatOf(r, list, style)
 		}
-		if err := s.character(&out, &format, cp); err != nil {
+		// Text with nothing of its own at any position is taken in one piece.
+		if n := s.plain(format.props, current, cp, end); n > cp {
+			out.chars(c, &format, s.textTag(format.props), f.text[cp:n]...)
+			cp = n - 1
+		} else if err := s.character(&out, &format, cp); err != nil {
 			return err
 		}
 		if out.b.Len()+2*len(out.text) > 1<<28 {
@@ -453,6 +510,7 @@ func (s *story) paragraph(b *strings.Builder, p *paragraph) error {
 		out.b.WriteString(m)
 	}
 	out.closeRevision()
+	s.text = out.text
 
 	pp := c.paraProps(p.sprms)
 	pp.numbering()
@@ -465,8 +523,8 @@ func (s *story) paragraph(b *strings.Builder, p *paragraph) error {
 
 	// The properties of the paragraph mark.
 	if hasMark && p.run.end > p.run.start {
-		list := f.runSprms(s.run(p.run.end - 1))
-		format = c.runFormat(list, style)
+		r := s.run(p.run.end - 1)
+		format = c.runFormatOf(r, f.runSprms(r), style)
 		track := ""
 		if format.rev.inserted {
 			track += "<w:ins" + c.trackAttrs(format.rev.insAuthor, format.rev.insDate) + "/>"
@@ -506,6 +564,37 @@ func (s *story) paragraph(b *strings.Builder, p *paragraph) error {
 	return c.grow(out.b.Len() + props.Len() + 16)
 }
 
+// plain returns the position after the characters from cp that are text of the
+// run and nothing else, which is cp where the first is something more.
+func (s *story) plain(p *charProps, run *charRun, cp, end int) int {
+	if cp < run.start {
+		return cp
+	}
+	c := s.w.c
+	end = min(end, run.end)
+	n := cp
+	for ; n < end && !c.stopsAt(n); n++ {
+		if u := c.f.text[n]; u < 0x20 || p.special && u == 0x28 {
+			break
+		}
+	}
+	return n
+}
+
+// textTag names the element that holds the text of a run.
+func (s *story) textTag(p *charProps) string {
+	instruction := len(s.fields) > 0 && s.fields[len(s.fields)-1].instruction
+	switch {
+	case instruction && p.deleted:
+		return "delInstrText"
+	case instruction:
+		return "instrText"
+	case p.deleted:
+		return "delText"
+	}
+	return "t"
+}
+
 // character converts one character of a paragraph.
 func (s *story) character(out *runs, format *runFormat, cp int) error {
 	c := s.w.c
@@ -513,26 +602,20 @@ func (s *story) character(out *runs, format *runFormat, cp int) error {
 	p := format.props
 
 	instruction := len(s.fields) > 0 && s.fields[len(s.fields)-1].instruction
-	textTag := "t"
-	switch {
-	case instruction && p.deleted:
-		textTag = "delInstrText"
-	case instruction:
-		textTag = "instrText"
-	case p.deleted:
-		textTag = "delText"
-	}
+	textTag := s.textTag(p)
 	element := func(xml string) { out.element(c, format, xml) }
 
-	if n, ok := c.footnotes[cp]; ok && s.w.story == StoryMain && !s.w.box {
-		return s.noteReference(out, format, "footnote", n, cp)
-	}
-	if n, ok := c.endnotes[cp]; ok && s.w.story == StoryMain && !s.w.box {
-		return s.noteReference(out, format, "endnote", n, cp)
-	}
-	if n, ok := c.comments[cp]; ok && s.w.story == StoryMain && !s.w.box {
-		element(`<w:commentReference w:id="` + itoa(n) + `"/>`)
-		return nil
+	if s.w.story == StoryMain && !s.w.box && c.stopsAt(cp) {
+		if n, ok := c.footnotes[cp]; ok {
+			return s.noteReference(out, format, "footnote", n, cp)
+		}
+		if n, ok := c.endnotes[cp]; ok {
+			return s.noteReference(out, format, "endnote", n, cp)
+		}
+		if n, ok := c.comments[cp]; ok {
+			element(`<w:commentReference w:id="` + itoa(n) + `"/>`)
+			return nil
+		}
 	}
 
 	if p.special {
@@ -605,7 +688,7 @@ func (s *story) character(out *runs, format *runFormat, cp int) error {
 	switch u {
 	case 0x09:
 		if instruction {
-			out.char(c, format, textTag, u)
+			out.chars(c, format, textTag, u)
 		} else {
 			element("<w:tab/>")
 		}
@@ -621,7 +704,7 @@ func (s *story) character(out *runs, format *runFormat, cp int) error {
 		element("<w:softHyphen/>")
 	default:
 		if u >= 0x20 {
-			out.char(c, format, textTag, u)
+			out.chars(c, format, textTag, u)
 		}
 	}
 	return nil
@@ -637,7 +720,7 @@ func (s *story) noteReference(out *runs, format *runFormat, kind string, n, cp i
 	out.element(c, format, xml+"/>")
 	// A mark the author chose is text of its own.
 	if u := c.f.text[cp]; custom && u >= 0x20 {
-		out.char(c, format, "t", u)
+		out.chars(c, format, "t", u)
 	}
 	return nil
 }

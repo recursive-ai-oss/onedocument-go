@@ -147,7 +147,7 @@ func (s *Shape) String(id uint16) string {
 
 // ReadShape reads the data of a shape container.
 func ReadShape(b []byte) Shape {
-	s := Shape{Properties: map[uint16]Property{}, Data: b}
+	s := Shape{Properties: make(map[uint16]Property, countProperties(b)), Data: b}
 	for r := range Records(b) {
 		switch r.Type {
 		case FSP:
@@ -162,7 +162,7 @@ func ReadShape(b []byte) Shape {
 }
 
 func (s *Shape) addProperties(r Record) {
-	n := min(r.Instance, len(r.Data)/6)
+	n := tableLen(r)
 	complexAt := 6 * n
 	for i := range n {
 		id := le.Uint16(r.Data[6*i:])
@@ -174,6 +174,22 @@ func (s *Shape) addProperties(r Record) {
 		}
 		s.Properties[id&0x3FFF] = p
 	}
+}
+
+// tableLen is the number of entries of a property table.
+func tableLen(r Record) int { return min(r.Instance, len(r.Data)/6) }
+
+// countProperties is how many entries the property tables of a shape hold, so
+// that their map is made once.
+func countProperties(b []byte) (n int) {
+	for r := range Records(b) {
+		switch r.Type {
+		case FOPT, SecondaryFOPT, TertiaryFOPT:
+			n += tableLen(r)
+		}
+	}
+	// A property number has fourteen bits.
+	return min(n, 1<<14)
 }
 
 // maxGroupDepth bounds the groups within groups that are walked.

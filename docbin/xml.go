@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf16"
+	"unicode/utf8"
 )
 
 // xel is one element of a property list being built.
@@ -24,18 +26,32 @@ func (e *xel) attr(name, value string) *xel {
 }
 
 // xset is a property list: elements by their local name, written in the order
-// the schema gives them.
-type xset struct{ m map[string]*xel }
+// the schema gives them. A list holds few, so they are looked for one by one.
+type xset struct{ items []xnamed }
+
+type xnamed struct {
+	name string
+	e    *xel
+}
+
+func (s *xset) get(name string) *xel {
+	for i := range s.items {
+		if s.items[i].name == name {
+			return s.items[i].e
+		}
+	}
+	return nil
+}
 
 func (s *xset) el(name string) *xel {
-	if e := s.m[name]; e != nil {
+	if e := s.get(name); e != nil {
 		return e
 	}
-	if s.m == nil {
-		s.m = map[string]*xel{}
+	if s.items == nil {
+		s.items = make([]xnamed, 0, 8)
 	}
 	e := &xel{}
-	s.m[name] = e
+	s.items = append(s.items, xnamed{name, e})
 	return e
 }
 
@@ -48,9 +64,11 @@ func (s *xset) reset(name string) *xel {
 
 func (s *xset) val(name, value string) { s.reset(name).attr("val", value) }
 func (s *xset) num(name string, v int) { s.val(name, strconv.Itoa(v)) }
-func (s *xset) del(name string)        { delete(s.m, name) }
-func (s *xset) empty() bool            { return len(s.m) == 0 }
-func (s *xset) has(name string) bool   { return s.m[name] != nil }
+func (s *xset) del(name string) {
+	s.items = slices.DeleteFunc(s.items, func(x xnamed) bool { return x.name == name })
+}
+func (s *xset) empty() bool          { return len(s.items) == 0 }
+func (s *xset) has(name string) bool { return s.get(name) != nil }
 func (s *xset) onOff(name string, on bool) {
 	if on {
 		s.reset(name)
@@ -61,19 +79,19 @@ func (s *xset) onOff(name string, on bool) {
 
 func (s *xset) clone() xset {
 	var out xset
-	for k, v := range s.m {
-		e := out.el(k)
-		e.attrs, e.inner = slices.Clone(v.attrs), v.inner
+	for _, x := range s.items {
+		e := out.el(x.name)
+		e.attrs, e.inner = slices.Clone(x.e.attrs), x.e.inner
 	}
 	return out
 }
 
 func (s *xset) write(b *strings.Builder, order []string) {
-	if len(s.m) == 0 {
+	if len(s.items) == 0 {
 		return
 	}
 	for _, name := range order {
-		if e := s.m[name]; e != nil {
+		if e := s.get(name); e != nil {
 			writeElement(b, name, e)
 		}
 	}
@@ -116,21 +134,47 @@ func (s *xset) wrap(name string, order []string) string {
 // escape writes text for XML. Characters XML does not allow are left out.
 func escape(b *strings.Builder, s string) {
 	for _, c := range s {
-		switch {
-		case c == '&':
-			b.WriteString("&amp;")
-		case c == '<':
-			b.WriteString("&lt;")
-		case c == '>':
-			b.WriteString("&gt;")
-		case c == '"':
-			b.WriteString("&quot;")
-		case c == '\t' || c == '\n' || c == '\r':
-			b.WriteString("&#" + strconv.Itoa(int(c)) + ";")
-		case c < 0x20 || c == 0xFFFE || c == 0xFFFF:
-		default:
-			b.WriteRune(c)
+		escapeRune(b, c)
+	}
+}
+
+func escapeRune(b *strings.Builder, c rune) {
+	switch {
+	case c == '&':
+		b.WriteString("&amp;")
+	case c == '<':
+		b.WriteString("&lt;")
+	case c == '>':
+		b.WriteString("&gt;")
+	case c == '"':
+		b.WriteString("&quot;")
+	case c == '\t' || c == '\n' || c == '\r':
+		b.WriteString("&#" + strconv.Itoa(int(c)) + ";")
+	case c < 0x20 || c == 0xFFFE || c == 0xFFFF:
+	default:
+		b.WriteRune(c)
+	}
+}
+
+// escapeUTF16 is [escape] of the text that the code units hold. A surrogate
+// without its pair becomes U+FFFD.
+func escapeUTF16(b *strings.Builder, u []uint16) {
+	for i := 0; i < len(u); i++ {
+		c := rune(u[i])
+		// Most text is printable ASCII, which is written as it is.
+		if c >= 0x20 && c < 0x80 && c != '&' && c != '<' && c != '>' && c != '"' {
+			b.WriteByte(byte(c))
+			continue
 		}
+		if utf16.IsSurrogate(c) {
+			c = utf8.RuneError
+			if i+1 < len(u) {
+				if pair := utf16.DecodeRune(rune(u[i]), rune(u[i+1])); pair != utf8.RuneError {
+					c, i = pair, i+1
+				}
+			}
+		}
+		escapeRune(b, c)
 	}
 }
 

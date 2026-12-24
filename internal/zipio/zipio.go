@@ -432,21 +432,44 @@ func nonASCII(s string) bool {
 // without a data descriptor. h gives the name, method and optional metadata;
 // the sizes and CRC-32 are computed.
 func (w *Writer) Add(h Header, data []byte) error {
+	p, err := w.Pack(h, data)
+	if err != nil {
+		return err
+	}
+	return w.AddPacked(h, p)
+}
+
+// Packed is the content of an entry as it is stored.
+type Packed struct {
+	data []byte
+	crc  uint32
+	size int
+}
+
+// Pack compresses the content of an entry ahead of its turn. It may be called
+// for several entries at once.
+func (w *Writer) Pack(h Header, data []byte) (Packed, error) {
 	packed := data
 	switch h.Method {
 	case Store:
 	case Deflate:
 		var err error
 		if packed, err = flate.Compress(nil, data, w.level); err != nil {
-			return err
+			return Packed{}, err
 		}
 	default:
-		return diag.NewError(diag.ErrUnsupported, "unsupported.feature", diag.Location{Part: h.Name}, "unsupported zip compression method")
+		return Packed{}, diag.NewError(diag.ErrUnsupported, "unsupported.feature", diag.Location{Part: h.Name}, "unsupported zip compression method")
 	}
-	h.CRC32 = crc32.ChecksumIEEE(data)
-	h.Size, h.CompressedSize = uint64(len(data)), uint64(len(packed))
+	return Packed{packed, crc32.ChecksumIEEE(data), len(data)}, nil
+}
+
+// AddPacked is [Writer.Add] of content that [Writer.Pack] made with the same
+// method.
+func (w *Writer) AddPacked(h Header, p Packed) error {
+	h.CRC32 = p.crc
+	h.Size, h.CompressedSize = uint64(p.size), uint64(len(p.data))
 	h.Flags &^= flagDescriptor
-	return w.raw(h, bytes.NewReader(packed))
+	return w.raw(h, bytes.NewReader(p.data))
 }
 
 // raw writes an entry from its stored bytes.

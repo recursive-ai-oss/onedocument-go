@@ -103,9 +103,13 @@ type conversion struct {
 	footnotes, endnotes, comments map[int]int // reference position to number
 	customMarks                   map[int]bool
 	markers                       map[int][]marker
-	usedBoxes                     map[int]bool
-	stories                       map[int][][2]int
-	styleOps                      map[int][toggleCount]uint8
+	formats                       map[formatKey]*cachedFormat
+	// stops has a mark at every position that markers, a note reference or a
+	// comment reference belong to, so that the text between is taken in one go.
+	stops     []bool
+	usedBoxes map[int]bool
+	stories   map[int][][2]int
+	styleOps  map[int][toggleCount]uint8
 }
 
 func (c *conversion) region(pair int, name string) []byte { return c.f.regionTo(c.log, pair, name) }
@@ -146,8 +150,19 @@ func (c *conversion) xmlPart(name, kind, element, inner string) (string, error) 
 	return id, c.setXML(p, element, inner)
 }
 
-func (c *conversion) setXML(p *opc.Part, element, inner string) error {
-	data := []byte(xmlHeader + "<w:" + element + namespaces + ">" + inner + "</w:" + element + ">")
+func (c *conversion) setXML(p *opc.Part, element string, inner ...string) error {
+	n := len(xmlHeader) + len(namespaces) + 2*len(element) + len("<w:></w:>")
+	for _, s := range inner {
+		n += len(s)
+	}
+	data := make([]byte, 0, n)
+	for _, s := range []string{xmlHeader, "<w:", element, namespaces, ">"} {
+		data = append(data, s...)
+	}
+	for _, s := range inner {
+		data = append(data, s...)
+	}
+	data = append(append(append(data, "</w:"...), element...), '>')
 	if err := c.grow(len(data)); err != nil {
 		return err
 	}
@@ -169,7 +184,8 @@ func (f *File) Document() (*document.Document, *diag.LossReport, error) {
 	c := &conversion{f: f, pkg: opc.New(opc.WithLimits(f.lim)), loss: &diag.LossReport{}, log: diag.NewLog(f.lim.MaxDefects),
 		toggles: map[int][toggleCount]bool{}, media: map[string]*opc.Part{}, markers: map[int][]marker{},
 		footnotes: map[int]int{}, endnotes: map[int]int{}, comments: map[int]int{}, customMarks: map[int]bool{},
-		usedBoxes: map[int]bool{}, stories: map[int][][2]int{}, styleOps: map[int][toggleCount]uint8{}}
+		usedBoxes: map[int]bool{}, stops: make([]bool, len(f.text)+1), stories: map[int][][2]int{}, styleOps: map[int][toggleCount]uint8{},
+		formats: map[formatKey]*cachedFormat{}}
 	for _, d := range f.Defects() {
 		c.log.Add(d)
 	}

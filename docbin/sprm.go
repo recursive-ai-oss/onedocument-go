@@ -59,6 +59,10 @@ func (s Sprm) body() []byte {
 // parseSprms reads a list of modifiers. ok is false when the list ends inside
 // one; those before it are returned.
 func parseSprms(b []byte) (list []Sprm, ok bool) {
+	// A modifier takes at least three bytes.
+	if n := len(b) / 3; n > 0 {
+		list = make([]Sprm, 0, min(n, 64))
+	}
 	for len(b) >= 2 {
 		code := le.Uint16(b)
 		b = b[2:]
@@ -407,6 +411,7 @@ func (f *File) readRuns() error {
 	papx := f.readPages(pairParaPages, true)
 	// Each run of the pages can be met once in every piece that covers it.
 	limit := 2*len(f.text) + len(chpx) + len(f.pieces)
+	f.chars = slices.Grow(f.chars, min(len(chpx)+len(f.pieces), limit))
 	for _, p := range f.pieces {
 		w := p.width()
 		cp := p.Start
@@ -438,6 +443,7 @@ func (f *File) readRuns() error {
 		}
 	}
 	ends := f.sectionMarks()
+	f.paras = slices.Grow(f.paras, len(papx))
 	start := 0
 	checked := make([]bool, len(papx))
 	add := func(end int) {
@@ -454,12 +460,22 @@ func (f *File) readRuns() error {
 		f.paras = append(f.paras, p)
 		start = end
 	}
+	var storyEnds []int
+	for _, s := range f.stories {
+		if s.Length > 0 {
+			storyEnds = append(storyEnds, s.End())
+		}
+	}
+	slices.Sort(storyEnds)
 	for cp, c := range f.text {
 		if f.stop.Stopped() {
 			return f.stop.Err()
 		}
+		for len(storyEnds) > 0 && storyEnds[0] <= cp {
+			storyEnds = storyEnds[1:]
+		}
 		switch {
-		case c == 0x0D, c == 0x07, c == 0x0C && ends[cp+1], f.storyEnd(cp + 1):
+		case c == 0x0D, c == 0x07, c == 0x0C && ends[cp+1], len(storyEnds) > 0 && storyEnds[0] == cp+1:
 			add(cp + 1)
 		}
 	}

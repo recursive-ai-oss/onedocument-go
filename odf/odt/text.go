@@ -1,6 +1,7 @@
 package odt
 
 import (
+	"bytes"
 	"maps"
 	"strconv"
 	"strings"
@@ -38,6 +39,11 @@ type story struct {
 
 func (s *story) String() string {
 	var b strings.Builder
+	n := 0
+	for _, k := range s.blocks {
+		n += len(k.table) + len(k.content) + len(k.mark) + len(k.sectPr) + len(k.style) + len(k.before) + len(k.numPr) + len(k.after) + 64
+	}
+	b.Grow(n)
 	for _, k := range s.blocks {
 		if k.table != "" {
 			b.WriteString(k.table)
@@ -76,6 +82,16 @@ type runState struct {
 	style  string
 	styled props // what the character style sets
 	direct props
+	memo   *runMemo // of what follows from the above, when not nil
+}
+
+// runMemo keeps what has been worked out from a runState, which many places of
+// a text share.
+type runMemo struct {
+	done  bool
+	props string // runProps of the direct formatting, toggles laid in
+	rpr   string // the whole element, with no tracked change
+	spans map[styleRef]runState
 }
 
 func (st runState) effective() props {
@@ -101,11 +117,15 @@ func (st *runState) add(n markup.Node) {
 	if d["fo:font-family"] != "" && set["style:font-name"] == "" {
 		delete(d, "style:font-name")
 	}
-	st.direct = d
+	st.direct, st.memo = d, &runMemo{}
 }
 
-// rpr is the run properties element of the state.
-func (r *reader) rpr(st runState, change string) string {
+// runProps is [runProps] of the direct formatting of the state, to which the
+// toggles of a character style are added.
+func (r *reader) runProps(st runState) string {
+	if m := st.memo; m != nil && m.done {
+		return m.props
+	}
 	direct := st.direct
 	if st.style != "" {
 		direct = maps.Clone(direct)
@@ -115,15 +135,80 @@ func (r *reader) rpr(st runState, change string) string {
 			}
 		}
 	}
-	out := ""
-	if st.style != "" {
-		out = element("w:rStyle", "w:val", st.style)
+	out := runProps(direct, r.faces)
+	if m := st.memo; m != nil {
+		m.done, m.props, m.rpr = true, out, rprElement(st.style, out, "")
 	}
-	out += runProps(direct, r.faces) + change
+	return out
+}
+
+// rpr is the run properties element of the state.
+func (r *reader) rpr(st runState, change string) string {
+	props := r.runProps(st)
+	if change == "" && st.memo != nil {
+		return st.memo.rpr
+	}
+	return rprElement(st.style, props, change)
+}
+
+func rprElement(style, props, change string) string {
+	out := ""
+	if style != "" {
+		out = element("w:rStyle", "w:val", style)
+	}
+	out += props + change
 	if out == "" {
 		return ""
 	}
 	return "<w:rPr>" + out + "</w:rPr>"
+}
+
+// spanState is the state inside a span of the style name.
+func (r *reader) spanState(st runState, name string, master bool) runState {
+	key := styleRef{"text", name, master}
+	if st.memo != nil {
+		if known, ok := st.memo.spans[key]; ok {
+			return known
+		}
+	}
+	child := st
+	child.memo = &runMemo{}
+	named, auto := r.resolveStyle("text", name, master)
+	if len(named) > 0 {
+		eff := st.effective()
+		set := props{}
+		r.styleProps(named, eff, nil)
+		r.styleProps(named, set, nil)
+		for k := range set {
+			set[k] = eff[k]
+		}
+		child.direct = maps.Clone(st.direct)
+		if st.style != "" {
+			// Only one character style applies to a run.
+			for k, v := range st.styled {
+				if _, ok := child.direct[k]; !ok {
+					child.direct[k] = v
+				}
+			}
+		}
+		for k, v := range set {
+			delete(child.direct, k)
+			if strings.Contains(k, "font-size") {
+				child.direct[k] = v
+			}
+		}
+		child.style, child.styled = r.ids[named[0].Node], set
+	}
+	if auto != nil {
+		child.add(auto.Node.Child(odf.NSStyle, "text-properties"))
+	}
+	if m := st.memo; m != nil {
+		if m.spans == nil {
+			m.spans = map[styleRef]runState{}
+		}
+		m.spans[key] = child
+	}
+	return child
 }
 
 // wrapper is a tracked insertion or deletion around runs.
@@ -132,17 +217,40 @@ type wrapper struct {
 	change *change
 }
 
+// buffers hold what is being written of one paragraph.
+type buffers struct {
+	out bytes.Buffer
+	// The children of the run being gathered and the text not yet written as
+	// one of them.
+	children, text bytes.Buffer
+}
+
+func (s *story) newInline(p paraBlock) *inline {
+	var b *buffers
+	if n := len(s.r.free); n > 0 {
+		b, s.r.free = s.r.free[n-1], s.r.free[:n-1]
+	} else {
+		b = &buffers{}
+	}
+	return &inline{s: s, p: p, buffers: b}
+}
+
+// release gives the buffers to the next paragraph.
+func (w *inline) release() {
+	w.out.Reset()
+	w.children.Reset()
+	w.text.Reset()
+	w.s.r.free = append(w.s.r.free, w.buffers)
+	w.buffers = nil
+}
+
 // inline writes the content of one paragraph.
 type inline struct {
-	s   *story
-	out strings.Builder
-	// The run being gathered: its properties, its children and the text not
-	// yet written as one of them.
-	rpr      string
-	children strings.Builder
-	text     strings.Builder
-	wrap     wrapper // of the run being gathered
-	open     wrapper // the element written and not yet closed
+	s *story
+	*buffers
+	rpr  string  // the properties of the run being gathered
+	wrap wrapper // of the run being gathered
+	open wrapper // the element written and not yet closed
 	// White space collapses (Part 3, 6.1.2): a space waits until something
 	// follows it.
 	space   bool
@@ -185,7 +293,13 @@ func (w *inline) flushText() {
 	if w.wrap.name == "w:del" {
 		name = "w:delText"
 	}
-	w.children.WriteString("<" + name + ` xml:space="preserve">` + markup.Escape(w.text.String()) + "</" + name + ">")
+	w.children.WriteByte('<')
+	w.children.WriteString(name)
+	w.children.WriteString(` xml:space="preserve">`)
+	w.children.WriteString(markup.Escape(w.text.String()))
+	w.children.WriteString("</")
+	w.children.WriteString(name)
+	w.children.WriteByte('>')
 	w.text.Reset()
 }
 
@@ -203,7 +317,10 @@ func (w *inline) flushRun() {
 			w.open = w.wrap
 		}
 	}
-	w.out.WriteString("<w:r>" + w.rpr + w.children.String() + "</w:r>")
+	w.out.WriteString("<w:r>")
+	w.out.WriteString(w.rpr)
+	w.out.Write(w.children.Bytes())
+	w.out.WriteString("</w:r>")
 	w.children.Reset()
 }
 
@@ -360,37 +477,7 @@ func (w *inline) element(n markup.Node, st runState, depth int) error {
 	}
 	switch local {
 	case "span":
-		child := st
-		named, auto := r.resolveStyle("text", attr(n, odf.NSText, "style-name"), w.s.part.master)
-		if len(named) > 0 {
-			eff := st.effective()
-			set := props{}
-			r.styleProps(named, eff, nil)
-			r.styleProps(named, set, nil)
-			for k := range set {
-				set[k] = eff[k]
-			}
-			child.direct = maps.Clone(st.direct)
-			if st.style != "" {
-				// Only one character style applies to a run.
-				for k, v := range st.styled {
-					if _, ok := child.direct[k]; !ok {
-						child.direct[k] = v
-					}
-				}
-			}
-			for k, v := range set {
-				delete(child.direct, k)
-				if strings.Contains(k, "font-size") {
-					child.direct[k] = v
-				}
-			}
-			child.style, child.styled = r.ids[named[0].Node], set
-		}
-		if auto != nil {
-			child.add(auto.Node.Child(odf.NSStyle, "text-properties"))
-		}
-		return w.walk(n, child, depth)
+		return w.walk(n, r.spanState(st, attr(n, odf.NSText, "style-name"), w.s.part.master), depth)
 	case "s":
 		count := 1
 		if v := attr(n, odf.NSText, "c"); v != "" {

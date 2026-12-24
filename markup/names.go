@@ -50,5 +50,14 @@ func Canonical(uri string) string {
 // inside a double-quoted attribute value. Characters XML cannot carry become
 // U+FFFD.
 func Escape(s string) string {
+	// Most strings need nothing and are returned as they are.
+	for i := 0; ; i++ {
+		if i == len(s) {
+			return s
+		}
+		if c := s[i]; c < 0x20 || c >= 0x80 || c == '&' || c == '<' || c == '>' || c == '"' {
+			break
+		}
+	}
 	return string(appendEscapedAll(nil, s))
 }

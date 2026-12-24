@@ -27,20 +27,25 @@ const (
 // reader turns one OpenDocument package into the parts of a WordprocessingML
 // package.
 type reader struct {
-	p        *odf.Package
-	stop     *stop.Check
-	styles   *odf.StyleSet
-	lim      diag.Limits
-	loss     diag.LossReport
-	log      *diag.Log
-	faces    map[string]string
-	ids      map[markup.Node]string // style ids of the named styles
-	taken    map[string]bool
-	suffix   map[string]int
-	reported map[string]bool
-	named    strings.Builder // w:style elements
-	lists    lists
-	changes  map[string]*change
+	p      *odf.Package
+	stop   *stop.Check
+	styles *odf.StyleSet
+	lim    diag.Limits
+	loss   diag.LossReport
+	log    *diag.Log
+	faces  map[string]string
+	ids    map[markup.Node]string // style ids of the named styles
+	// What a style name stands for and what follows from it, worked out once
+	// however many paragraphs name it.
+	resolved        map[styleRef]resolved
+	paragraphStyles map[styleRef]*paragraphStyle
+	free            []*buffers // of paragraphs that are written
+	taken           map[string]bool
+	suffix          map[string]int
+	reported        map[string]bool
+	named           strings.Builder // w:style elements
+	lists           lists
+	changes         map[string]*change
 
 	footnotes, endnotes, comments []string
 	noteParts                     map[string]*part
@@ -420,12 +425,32 @@ func attr(n markup.Node, space, local string) string {
 	return v
 }
 
+type styleRef struct {
+	family, name string
+	master       bool
+}
+
+type resolved struct {
+	named     []odf.Style
+	automatic *odf.Style
+}
+
 // named returns the named style that a style is or is a direct formatting of,
 // with its chain, and the automatic style when there is one.
 func (r *reader) resolveStyle(family, name string, master bool) (named []odf.Style, automatic *odf.Style) {
 	if name == "" {
 		return nil, nil
 	}
+	key := styleRef{family, name, master}
+	if known, ok := r.resolved[key]; ok {
+		return known.named, known.automatic
+	}
+	defer func() {
+		if r.resolved == nil {
+			r.resolved = map[styleRef]resolved{}
+		}
+		r.resolved[key] = resolved{named, automatic}
+	}()
 	find := r.styles.Find
 	if master {
 		find = r.styles.FindMaster

@@ -75,8 +75,17 @@ func esc(s string) string {
 }
 
 func pml(element, attrs, inner string) []byte {
-	return []byte(xmlDeclaration + "<p:" + element + ` xmlns:a="` + nsA + `" xmlns:r="` + nsR + `" xmlns:p="` + nsP + `"` +
-		attrs + ">" + inner + "</p:" + element + ">")
+	pieces := [...]string{xmlDeclaration, "<p:", element, ` xmlns:a="` + nsA + `" xmlns:r="` + nsR + `" xmlns:p="` + nsP + `"`,
+		attrs, ">", inner, "</p:", element, ">"}
+	n := 0
+	for _, s := range pieces {
+		n += len(s)
+	}
+	out := make([]byte, 0, n)
+	for _, s := range pieces {
+		out = append(out, s...)
+	}
+	return out
 }
 
 // master is a main master, or what stands for one: the notes and handout
@@ -89,6 +98,8 @@ type master struct {
 	part    *opc.Part
 	footers headerFooter
 	layouts []*layout
+	// shown has the kinds of placeholder the master draws, once asked for.
+	shown map[int]bool
 }
 
 // layout is made for the slides that share a title master, or a kind of
@@ -823,6 +834,8 @@ func (c *conversion) slide(main *opc.Part, i int, notes *master, comments *comme
 	}
 
 	var b strings.Builder
+	// The markup of a slide is a few times its records.
+	b.Grow(min(4*len(data)+1024, 1<<20))
 	b.WriteString("<p:cSld")
 	if name := cstringAt(data, 3); name != "" {
 		b.WriteString(` name="` + esc(name) + `"`)
@@ -963,12 +976,16 @@ func (c *conversion) omitsOnTitle() bool {
 }
 
 func masterHas(m *master, id int, lim diag.Limits) bool {
-	dg := child(child(m.data, rtDrawing), officeart.DgContainer)
-	shapes := officeart.Shapes(dg, lim)
-	return slices.ContainsFunc(shapes, func(s officeart.Shape) bool {
-		d := child(child(s.Data, officeart.ClientData), rtPlaceholder)
-		return len(d) >= 5 && int(d[4]) == id
-	})
+	if m.shown == nil {
+		m.shown = map[int]bool{}
+		dg := child(child(m.data, rtDrawing), officeart.DgContainer)
+		for _, s := range officeart.Shapes(dg, lim) {
+			if d := child(child(s.Data, officeart.ClientData), rtPlaceholder); len(d) >= 5 {
+				m.shown[int(d[4])] = true
+			}
+		}
+	}
+	return m.shown[id]
 }
 
 func (c *conversion) writeMain(main *opc.Part, notes, handout *master) error {
@@ -976,13 +993,21 @@ func (c *conversion) writeMain(main *opc.Part, notes, handout *master) error {
 	if err != nil {
 		return err
 	}
+	// The identifiers of the relationships of a type by their part, read again
+	// when one is not among them.
+	known := map[string]map[*opc.Part]string{}
 	rid := func(typ string, part *opc.Part) string {
+		if id, ok := known[typ][part]; ok {
+			return id
+		}
+		ids := map[*opc.Part]string{}
 		for r := range rels.ByType(typ) {
-			if rels.Part(r) == part {
-				return r.ID
+			if p := rels.Part(r); ids[p] == "" {
+				ids[p] = r.ID
 			}
 		}
-		return ""
+		known[typ] = ids
+		return ids[part]
 	}
 	var b strings.Builder
 	b.WriteString("<p:sldMasterIdLst>")

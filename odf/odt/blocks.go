@@ -64,13 +64,20 @@ func styleAttr(named []odf.Style, automatic *odf.Style, local string) string {
 	return ""
 }
 
-// paragraphProps resolves the style of a paragraph into what Word says in its
-// properties, and the formatting its text starts from.
-func (s *story) paragraphProps(n markup.Node, at *listAt) (paraBlock, runState, error) {
-	r := s.r
-	var p paraBlock
-	name := attr(n, odf.NSText, "style-name")
-	named, automatic := r.resolveStyle("paragraph", name, s.part.master)
+// paragraphStyle is what a paragraph gets from the style it names.
+type paragraphStyle struct {
+	p          paraBlock
+	st         runState // shared by the paragraphs, and not to be changed
+	breakAfter bool
+}
+
+func (r *reader) paragraphStyle(name string, master bool) *paragraphStyle {
+	key := styleRef{"paragraph", name, master}
+	if known := r.paragraphStyles[key]; known != nil {
+		return known
+	}
+	out := &paragraphStyle{}
+	named, automatic := r.resolveStyle("paragraph", name, master)
 	st := runState{base: props{}, direct: props{}}
 	inherited := props{}
 	if d, ok := r.styles.Default("paragraph"); ok {
@@ -79,7 +86,7 @@ func (s *story) paragraphProps(n markup.Node, at *listAt) (paraBlock, runState, 
 	}
 	r.styleProps(named, st.base, inherited)
 	if len(named) > 0 {
-		p.style = r.ids[named[0].Node]
+		out.p.style = r.ids[named[0].Node]
 	}
 	if automatic != nil {
 		pp := automatic.Node.Child(odf.NSStyle, "paragraph-properties")
@@ -91,11 +98,31 @@ func (s *story) paragraphProps(n markup.Node, at *listAt) (paraBlock, runState, 
 				direct["fo:margin-left"] = v
 			}
 		}
-		p.before, p.after = paraProps(direct, tabs)
+		out.p.before, out.p.after = paraProps(direct, tabs)
 		st.add(automatic.Node.Child(odf.NSStyle, "text-properties"))
 		if direct["fo:break-after"] == "page" {
-			s.breakBefore = true
+			out.breakAfter = true
 		}
+	}
+	st.memo = &runMemo{}
+	out.st = st
+	if r.paragraphStyles == nil {
+		r.paragraphStyles = map[styleRef]*paragraphStyle{}
+	}
+	r.paragraphStyles[key] = out
+	return out
+}
+
+// paragraphProps resolves the style of a paragraph into what Word says in its
+// properties, and the formatting its text starts from.
+func (s *story) paragraphProps(n markup.Node, at *listAt) (paraBlock, runState, error) {
+	r := s.r
+	name := attr(n, odf.NSText, "style-name")
+	style := r.paragraphStyle(name, s.part.master)
+	named, automatic := r.resolveStyle("paragraph", name, s.part.master)
+	p, st := style.p, style.st
+	if style.breakAfter {
+		s.breakBefore = true
 	}
 	level := 0
 	if n.Is(odf.NSText, "h") {
@@ -152,9 +179,9 @@ func (s *story) paragraph(n markup.Node, at *listAt) error {
 	if breakBefore {
 		p.before += "<w:pageBreakBefore/>"
 	}
-	w := &inline{s: s, p: p}
-	mark := runProps(st.direct, r.faces)
-	w.mark = mark
+	w := s.newInline(p)
+	defer w.release()
+	w.mark = r.runProps(st)
 	if _, automatic := r.resolveStyle("paragraph", attr(n, odf.NSText, "style-name"), s.part.master); automatic != nil &&
 		attr(automatic.Node.Child(odf.NSStyle, "paragraph-properties"), odf.NSFO, "break-before") == "column" {
 		w.child(st, `<w:br w:type="column"/>`)
@@ -212,7 +239,7 @@ func (s *story) blocksOf(container markup.Node, at *listAt, depth int) error {
 		case space == odf.NSText && local == "change":
 			err = s.deletedBlocks(attr(n, odf.NSText, "change-id"))
 		case space == odf.NSText && (local == "change-start" || local == "change-end"):
-			w := &inline{s: s}
+			w := s.newInline(paraBlock{})
 			err = w.trackedMark(n, local)
 		case space == odf.NSText && (local == "tracked-changes" || local == "soft-page-break" ||
 			strings.HasSuffix(local, "-decls") || local == "alphabetical-index-auto-mark-file"),
@@ -223,7 +250,7 @@ func (s *story) blocksOf(container markup.Node, at *listAt, depth int) error {
 			}
 		case space == odf.NSDraw:
 			// A frame anchored to a page stands between paragraphs.
-			w := &inline{s: s}
+			w := s.newInline(paraBlock{})
 			if err = w.drawing(n, runState{base: props{}, direct: props{}}, depth+1); err == nil {
 				w.emit()
 			}
@@ -254,7 +281,8 @@ func (s *story) deletedBlocks(id string) error {
 		if err != nil {
 			return err
 		}
-		w := &inline{s: s, p: para, deleted: c}
+		w := s.newInline(para)
+		w.deleted = c
 		if err := w.walk(p, st, 0); err != nil {
 			return err
 		}

@@ -98,11 +98,21 @@ func (p *Package) writeZip(ctx context.Context, w io.Writer) (int64, error) {
 	if err := zw.SetComment(p.comment); err != nil {
 		return c.n, err
 	}
-	for _, it := range items {
+	ahead := packAhead(zw, items, fresh)
+	defer ahead.stop()
+	for i, it := range items {
 		if err := ctx.Err(); err != nil {
 			return c.n, err
 		}
-		if err := writeItem(zw, it, fresh[it]); err != nil {
+		var err error
+		if p, ok, failed := ahead.take(i); ok {
+			if err = failed; err == nil {
+				err = zw.AddPacked(itemHeader(it), p)
+			}
+		} else {
+			err = writeItem(zw, it, fresh[it])
+		}
+		if err != nil {
 			return c.n, err
 		}
 	}
@@ -111,28 +121,11 @@ func (p *Package) writeZip(ctx context.Context, w io.Writer) (int64, error) {
 }
 
 func writeItem(zw *zipio.Writer, it *item, data []byte) error {
-	var source io.WriterTo
-	if data == nil {
-		if it.part != nil {
-			source = it.part.writer
-		}
-		if source == nil {
-			data = it.data
-			if data == nil && it.entry != nil {
-				return zw.Copy(it.entry)
-			}
-		}
+	data, source, copied := itemContent(it, data)
+	if copied {
+		return zw.Copy(it.entry)
 	}
-	h := zipio.Header{Method: zipio.Deflate}
-	if e := it.entry; e != nil {
-		h = zipio.Header{Name: e.Name, Comment: e.Comment, Method: e.Method, DOSDate: e.DOSDate,
-			DOSTime: e.DOSTime, ExternalAttrs: e.ExternalAttrs}
-		if h.Method != zipio.Store {
-			h.Method = zipio.Deflate
-		}
-	} else {
-		h.Name = itemName(it.name)
-	}
+	h := itemHeader(it)
 	if source == nil {
 		return zw.Add(h, data)
 	}
@@ -144,6 +137,32 @@ func writeItem(zw *zipio.Writer, it *item, data []byte) error {
 		return err
 	}
 	return dst.Close()
+}
+
+// itemContent is what an item is written from: its bytes, a source that streams
+// them, or the entry it was read from, which is copied as it is. fresh is the
+// content made for this writing, if any.
+func itemContent(it *item, fresh []byte) (data []byte, source io.WriterTo, copied bool) {
+	if fresh != nil {
+		return fresh, nil, false
+	}
+	if it.part != nil && it.part.writer != nil {
+		return nil, it.part.writer, false
+	}
+	return it.data, nil, it.data == nil && it.entry != nil
+}
+
+func itemHeader(it *item) zipio.Header {
+	e := it.entry
+	if e == nil {
+		return zipio.Header{Name: itemName(it.name), Method: zipio.Deflate}
+	}
+	h := zipio.Header{Name: e.Name, Comment: e.Comment, Method: e.Method, DOSDate: e.DOSDate,
+		DOSTime: e.DOSTime, ExternalAttrs: e.ExternalAttrs}
+	if h.Method != zipio.Store {
+		h.Method = zipio.Deflate
+	}
+	return h
 }
 
 // SaveFile writes the package to a file in the form of [Package.WriteTo]. The
