@@ -34,7 +34,7 @@ require (
 	golang.org/x/crypto v0.58.0 // indirect
 	golang.org/x/net v0.62.0 // indirect
 	golang.org/x/text v0.43.0 // indirect
-	recursiveai.org/go/onearchive v0.0.0-20261224064220-d2354f08e108 // indirect
+	recursiveai.org/go/onearchive v0.0.0-20261224124108-f27dab3658f0 // indirect
 	recursiveai.org/go/onecrypto v0.0.0-20261224100550-9fc5efdda04d // indirect
 	recursiveai.org/go/onefont v1.3.0 // indirect
 	recursiveai.org/go/onehtml v1.7.0 // indirect
