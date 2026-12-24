@@ -39,7 +39,7 @@ require (
 	recursiveai.org/go/onefont v1.3.0 // indirect
 	recursiveai.org/go/onehtml v1.7.0 // indirect
 	recursiveai.org/go/oneimage v1.2.0 // indirect
-	recursiveai.org/go/onepdf v1.0.2 // indirect
+	recursiveai.org/go/onepdf v1.0.3 // indirect
 	recursiveai.org/go/onerender v1.6.0 // indirect
 )
 

@@ -7,7 +7,7 @@ require (
 	recursiveai.org/go/onefont v1.3.0
 	recursiveai.org/go/onehtml v1.7.0
 	recursiveai.org/go/oneimage v1.2.0
-	recursiveai.org/go/onepdf v1.0.2
+	recursiveai.org/go/onepdf v1.0.3
 	recursiveai.org/go/onerender v1.6.0
 )
 
