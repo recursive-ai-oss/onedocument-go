@@ -213,7 +213,11 @@ func (v *verification) ooxml(data []byte) (*Report, error) {
 		}
 		r.Signatures = append(r.Signatures, s)
 	}
-	r.complete(content(p, parts.own), optionalPart)
+	main := ""
+	if q := p.MainPart(); q != nil {
+		main = q.Name()
+	}
+	r.complete(content(p, parts.own), main, optionalPart)
 	r.Defects = p.Defects()
 	return r, nil
 }

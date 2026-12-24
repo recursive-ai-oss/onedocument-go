@@ -27,16 +27,20 @@ var (
 	ErrPartial = errors.New("sign: a signature does not cover the whole document")
 )
 
-// Status is the verdict on one signature.
+// Status is the verdict on one signature. It is not a statement about the
+// document, see [Valid].
 type Status uint8
 
 // The verdicts. The zero value is Unchecked.
 const (
 	// Unchecked means the signature could not be judged.
 	Unchecked Status = iota
-	// Valid means what the signature signs is unchanged and its certificate is
-	// trusted. It says nothing about what it does not sign: see
-	// [Signature.Uncovered].
+	// Valid means that the signature value and the digests match what the
+	// signature refers to, and that its certificate is trusted. That may be
+	// part of the document, or none of it: a signature can be Valid and sign
+	// only data inside its own markup. Use [Report.Err] to learn whether the
+	// document is signed, and [Signature.Signed] and [Signature.Uncovered] for
+	// what one signature covers.
 	Valid
 	// Invalid means the signature is broken.
 	Invalid
@@ -126,7 +130,9 @@ func name(names []string, i int) string {
 	return "unknown"
 }
 
-// Signature is what was found out about one signature.
+// Signature is what was found out about one signature. A [Status] of [Valid]
+// alone does not say that it signs any of the document: see
+// [Signature.Signed].
 type Signature struct {
 	// Part is the part or file that holds the signature.
 	Part        string
@@ -184,7 +190,8 @@ type Report struct {
 
 // Err returns nil when the document is signed, every signature is valid and
 // each covers the whole document, apart from document properties; see the
-// package documentation. Otherwise the error matches [ErrUnsigned],
+// package documentation. A signature that does not cover the main part, or
+// content.xml in OpenDocument, never covers the whole document. Otherwise the error matches [ErrUnsigned],
 // [ErrBadSignature], [ErrUnchecked] or [ErrPartial], the first that applies
 // in that order. A nil Report is ErrUnsigned.
 func (r *Report) Err() error {

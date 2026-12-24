@@ -181,9 +181,11 @@ func keyCell(word string) (calc.CellRef, bool) {
 	if i < len(word) && word[i] == '$' {
 		r.AbsRow, i = true, i+1
 	}
+	// As many digits as the parser takes: a row may be written with leading
+	// zeros, and "A00000100" is as relative as "A100".
 	digits := 0
 	for ; i < len(word) && word[i] >= '0' && word[i] <= '9'; i++ {
-		if digits++; digits > 7 {
+		if digits++; digits > 8 {
 			return r, false
 		}
 		r.Row = r.Row*10 + int(word[i]-'0')

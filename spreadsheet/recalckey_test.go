@@ -50,6 +50,46 @@ func TestTemplateKey(t *testing.T) {
 	}
 }
 
+// The key's reader of cell references takes what the parser takes: a word it
+// passed over as a name would keep a relative reference in the key.
+func TestTemplateKeyReadsReferences(t *testing.T) {
+	for _, word := range []string{
+		"A100", "A00000100", "A000000100", "$A$00000100", "A$00000001", "$A00001048576", "a0000001", "XFD1048576", "XFE1",
+		"AAAA1", "A1048577", "A0", "A00000000", "A99999999", "A100000000", "$$A1", "A1$", "A", "1", "$1", "A1B",
+	} {
+		var want *calc.RefNode
+		if f, err := calc.Parse(word); err == nil {
+			want, _ = f.Root.(*calc.RefNode)
+		}
+		got, ok := keyCell(word)
+		if ok != (want != nil) || ok && got != want.From {
+			t.Errorf("%q: the key reads %+v (%v), the parser %+v", word, got, ok, want)
+		}
+	}
+}
+
+// Copies of one formula text are different formulas when it is relative, also
+// when its row is written with leading zeros.
+func TestRecalculateReferenceWithLeadingZeros(t *testing.T) {
+	w := New()
+	sheet := w.Sheet("Sheet1")
+	sheet.Cell("A100").SetNumber(1)
+	sheet.Cell("A116").SetNumber(2)
+	for _, cell := range []string{"C3", "C19"} {
+		if err := sheet.Cell(cell).SetFormula("A00000100"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := w.Recalculate(); err != nil {
+		t.Fatal(err)
+	}
+	for _, cell := range []string{"C3", "C19"} {
+		if v, ok := sheet.Cell(cell).Number(); !ok || v != 1 {
+			t.Errorf("%s = %v (%v), want the value of A100, 1", cell, v, ok)
+		}
+	}
+}
+
 func FuzzTemplateKey(f *testing.F) {
 	for _, s := range []string{"A1+$B2", "SUM(A:A,1:1)", "Jan:Feb!A1", "LOG10(A1)", "'a'!A1&\"x\"", "T[[#This Row],[a']b]]+A1", "A1 .:B2", "1E5+.5", "#DIV/0!+A1#", "{1,2}*A1", "LET(x,A1,x)", "[1]S!A1"} {
 		f.Add(s, s, uint8(1), uint8(2))

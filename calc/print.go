@@ -205,7 +205,13 @@ func (p *printer) print(n Node, min int) {
 		default:
 			p.b.WriteString(n.Op.String())
 		}
+		split := p.b.Len()
 		p.print(n.Y, prec+1)
+		if n.Op == OpRange && !p.cfg.of && p.readsAsOne(n.X, split-1) {
+			text := p.b.String()
+			p.b.Reset()
+			p.b.WriteString(text[:split-1] + " " + text[split-1:])
+		}
 	case *CallNode:
 		p.call(n)
 	case *InvokeNode:
@@ -219,6 +225,51 @@ func (p *printer) print(n Node, min int) {
 		}
 		p.args("", n.Args)
 	}
+}
+
+// readsAsOne reports whether the range operator written at colon, after the
+// operand x, would be read with the text around it as one token: the names A
+// and a joined by "A:a" are column A, and "A1:x!B2" is a reference to two
+// sheets. A space before the operator keeps the two operands apart
+// ([MS-XLSX] 2.2.2: white space may stand around the range operator, but not
+// inside a reference).
+func (p *printer) readsAsOne(x Node, colon int) bool {
+	for {
+		if b, ok := x.(*BinaryNode); ok {
+			x = b.Y
+		} else if u, ok := x.(*UnaryNode); ok && (u.Op == OpNegate || u.Op == OpPlus || u.Op == OpImplicit) {
+			x = u.X
+		} else {
+			break
+		}
+	}
+	// Only these end in text that a ':' can continue.
+	sheetless := true
+	switch x := x.(type) {
+	case *NameNode:
+		sheetless = x.Sheet.IsZero()
+	case *RefNode:
+		if x.Shape != RefCell {
+			return false
+		}
+		sheetless = x.Sheet.IsZero()
+	case *NumberLit, *BoolLit, *PathNode:
+	default:
+		return false
+	}
+	text := p.b.String()
+	start := colon
+	for start > 0 && (isNameByte(text[start-1]) || text[start-1] == '$') {
+		start--
+	}
+	q := parser{s: text[start:], cfg: parseConfig{r1c1: p.cfg.r1c1, origin: p.cfg.origin, sep: p.cfg.sep}}
+	if sheetless {
+		if _, _, ok := q.sheetNames(0); ok {
+			return true
+		}
+	}
+	_, ok := q.reference(SheetSpec{}, 0)
+	return ok && q.i > colon-start
 }
 
 func (p *printer) unary(n *UnaryNode) {

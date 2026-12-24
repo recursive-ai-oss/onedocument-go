@@ -39,7 +39,8 @@
 // The document properties (the parts below docProps, and manifest.xml and
 // mimetype in OpenDocument) may be left out of a signature without making it
 // partial, as office programs leave them out; [Signature.Uncovered] still
-// lists them.
+// lists them. The main part of the document, content.xml in OpenDocument, is
+// never optional: a nil error always means that it is signed.
 //
 // # Signing
 //

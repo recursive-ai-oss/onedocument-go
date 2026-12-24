@@ -298,7 +298,7 @@ func (s *Signature) conclude(x *state) {
 
 // complete works out what each signature and all valid ones leave uncovered.
 // content lists what a signature could cover, sorted.
-func (r *Report) complete(content []string, optional func(string) bool) {
+func (r *Report) complete(content []string, main string, optional func(string) bool) {
 	union := map[string]bool{}
 	var left map[string][]string
 	for _, s := range r.Signatures {
@@ -309,6 +309,10 @@ func (r *Report) complete(content []string, optional func(string) bool) {
 				union[p] = true
 			}
 		}
+		// Leaving nothing but optional content uncovered is not enough: a
+		// signature that does not cover the main content has not signed the
+		// document, whatever that content is called and also when there is none.
+		s.partial = s.partial || !covered[main]
 		s.Uncovered = nil
 		for _, p := range content {
 			if !covered[p] {

@@ -442,3 +442,39 @@ func TestPrecedentsNamedLikeFunctions(t *testing.T) {
 		}
 	}
 }
+
+// A range of two operands that would read as one reference once joined keeps
+// them apart, so that what prints means what was read.
+func TestFormatRangeOfOperands(t *testing.T) {
+	for text, want := range map[string]string{
+		// Two names, not columns or rows.
+		"A: a": "A :a", "A :B": "A :B", "Sheet1!A : B": "Sheet1!A :B", "a. : b": "a. :b",
+		"x+A : B": "x+A :B", "-A : a": "-A :a", "start : A : B": "start:A :B", "1 : 2": "1 :2",
+		// Not one reference to two sheets.
+		"A1 : x!B2": "A1 :x!B2", "$A$1 : x!B2": "$A$1:x!B2", "A : B!C3": "A :B!C3", "TRUE : x!A1": "TRUE :x!A1",
+		"1.5 : x": "1.5:x",
+		// Nothing to keep apart.
+		"A1 : B2": "A1:B2", "A:B": "A:B", "A.:.B": "A.:.B", "1:2": "1:2",
+		"total : x": "total:x", "A1 : INDEX(B:B,3)": "A1:INDEX(B:B,3)", "A1 : B": "A1:B", "Jan:Feb!A1": "Jan:Feb!A1",
+	} {
+		f, err := calc.Parse(text)
+		if err != nil {
+			t.Errorf("%q: %v", text, err)
+			continue
+		}
+		printed := f.Format()
+		if printed != want {
+			t.Errorf("%q prints %q, want %q", text, printed, want)
+		}
+		// The R1C1 form tells references from names, and sheets from cells.
+		again, err := calc.Parse(printed)
+		if err != nil {
+			t.Errorf("%q prints %q: %v", text, printed, err)
+			continue
+		}
+		origin := calc.R1C1(calc.Cell{Row: 5, Column: 5})
+		if a, b := f.Format(origin), again.Format(origin); a != b {
+			t.Errorf("%q prints %q, which reads %q instead of %q", text, printed, b, a)
+		}
+	}
+}

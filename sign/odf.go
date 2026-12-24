@@ -199,7 +199,7 @@ func (v *verification) odf(input []byte) (*Report, error) {
 		}
 		r.Signatures = append(r.Signatures, s)
 	}
-	r.complete(p.content(), optionalFile)
+	r.complete(p.content(), "/content.xml", optionalFile)
 	return r, nil
 }
 
