@@ -149,16 +149,24 @@ func (e *fieldEngine) ref(f *Field, code FieldCode) (string, fieldhook.Status) {
 // they are computed rather than as stored.
 func (e *fieldEngine) bookmarkText(mark *Bookmark) string {
 	text := mark.Text()
-	var inside map[markup.Node]bool
-	for _, f := range e.fields {
-		if f.Type() != "SEQ" || f.story.part != mark.story.part || closed(f) || f.Result() == "" {
-			continue
-		}
-		if inside == nil {
-			inside = map[markup.Node]bool{}
-			for _, n := range bookmarked(mark) {
-				inside[n] = true
-			}
+	// Only what the bookmark covers is read: a document may have many
+	// references and many fields, too many to try each with each.
+	story := mark.story.d.flattened(mark.story.node)
+	start, ok := story.at[mark.start]
+	if !ok {
+		return text
+	}
+	end, ok := story.at[mark.end]
+	if !ok {
+		end = len(story.nodes)
+	}
+	inside := func(n markup.Node) bool {
+		at, ok := story.at[n]
+		return ok && at > start && at < end && isW(n.Parent(), "r")
+	}
+	sequence := func(f *Field) {
+		if f == nil || f.Type() != "SEQ" || f.story.part != mark.story.part || closed(f) || f.Result() == "" {
+			return
 		}
 		// A simple field is inside where its runs are.
 		from, to := f.begin, f.end
@@ -171,29 +179,39 @@ func (e *fieldEngine) bookmarkText(mark *Bookmark) string {
 				to = from
 			}
 		}
-		if !inside[from] || !inside[to] {
-			continue
+		if !inside(from) || !inside(to) {
+			return
 		}
 		if v, status := e.compute(f, f.Code()); status == fieldhook.Computed {
 			text = strings.Replace(text, f.Result(), v.Text, 1)
 		}
+	}
+	// A simple field in which the bookmark starts, then what starts in it.
+	for n := mark.start.Parent(); !n.IsZero(); n = n.Parent() {
+		if isW(n, "fldSimple") {
+			sequence(e.byMarker[n])
+		}
+	}
+	for _, n := range story.nodes[min(start+1, end):end] {
+		sequence(e.byMarker[n])
 	}
 	return text
 }
 
 // bookmarked returns the content of the runs a bookmark encloses.
 func bookmarked(mark *Bookmark) []markup.Node {
+	story := mark.story.d.flattened(mark.story.node)
+	start, ok := story.at[mark.start]
+	if !ok {
+		return nil
+	}
 	var out []markup.Node
-	inside := false
-	for e := range storyElements(mark.story.node) {
-		switch {
-		case e.leave:
-		case e.node == mark.start:
-			inside = true
-		case e.node == mark.end:
-			return out
-		case inside && isW(e.node.Parent(), "r"):
-			out = append(out, e.node)
+	for _, n := range story.nodes[start+1:] {
+		if n == mark.end {
+			break
+		}
+		if isW(n.Parent(), "r") {
+			out = append(out, n)
 		}
 	}
 	return out

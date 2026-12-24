@@ -56,6 +56,9 @@ func (b *book) readObjects() ([]embedded, error) {
 	}
 	for _, s := range b.sheets {
 		var shapes []shape
+		// Made once for the sheet: it takes a look at every row, and a sheet
+		// may hold many objects.
+		var z *sizes
 		for i := range s.shapes {
 			o := &s.shapes[i]
 			if !o.formula {
@@ -96,7 +99,10 @@ func (b *book) readObjects() ([]embedded, error) {
 			if sh.shape.String(propName) != "" {
 				b.lose("xls.embedded-object-name", "the names of embedded objects are not carried over")
 			}
-			e.place(b, s.sizes(), sh.anchor)
+			if z == nil {
+				z = s.sizes()
+			}
+			e.place(b, z, sh.anchor)
 			o.taken, taken[o.storage] = true, true
 			out = append(out, e)
 		}
@@ -134,13 +140,12 @@ func (e *embedded) place(b *book, z *sizes, anchor []byte) {
 		a[i] = int(le.Uint16(anchor[2*i:]))
 	}
 	col, row := min(a[1], maxCol), a[3]
-	for c := col; c < min(a[5], maxCol); c++ {
-		e.width += int64(z.column(c))
-	}
+	// The far corner is not before the near one in a sound file.
+	left, top := z.offset(col, row)
+	right, bottom := z.offset(min(a[5], maxCol), a[7])
+	e.width = max(right-left, 0)
 	e.width += int64(z.column(min(a[5], maxCol))*min(a[6], 1024)/1024) - int64(z.column(col)*min(a[2], 1024)/1024)
-	for r := row; r < a[7]; r++ {
-		e.height += int64(z.row(r))
-	}
+	e.height = max(bottom-top, 0)
 	e.height += int64(z.row(a[7])*min(a[8], 256)/256) - int64(z.row(row)*min(a[4], 256)/256)
 	e.width, e.height = max(e.width, 0), max(e.height, 0)
 	if a[2] != 0 || a[4] != 0 {

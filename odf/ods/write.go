@@ -548,7 +548,6 @@ func (w *writer) table(out *strings.Builder, s *spreadsheet.Sheet, names []sprea
 		}
 		return r
 	}
-	present := map[spreadsheet.Ref]bool{}
 	maxCol := 1
 	for c := range s.Cells() {
 		if err := w.c.stop.Step(); err != nil {
@@ -559,7 +558,6 @@ func (w *writer) table(out *strings.Builder, s *spreadsheet.Sheet, names []sprea
 		}
 		r := row(c.Ref().Row)
 		r.cells = append(r.cells, c)
-		present[c.Ref()] = true
 		maxCol = max(maxCol, c.Ref().Column)
 	}
 	for r := range s.Rows() {
@@ -571,10 +569,10 @@ func (w *writer) table(out *strings.Builder, s *spreadsheet.Sheet, names []sprea
 		if x == nil {
 			x = &extra{}
 			extras[ref] = x
-			if !present[ref] {
+			// A cell the sheet does not hold gets one to carry what is here.
+			if !s.CellAt(ref.Row, ref.Column).Exists() {
 				r := row(ref.Row)
 				r.cells = append(r.cells, s.CellAt(ref.Row, ref.Column))
-				present[ref] = true
 				maxCol = max(maxCol, ref.Column)
 			}
 		}

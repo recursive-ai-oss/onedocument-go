@@ -138,7 +138,7 @@ func (c *invocation) sanitize(in, out string, rewrite bool, opts []inspect.Optio
 	if c.secret != "" && rewrite {
 		return inFile(in, errors.New("an encrypted file is not rewritten without its encryption; write to another with -o"))
 	}
-	result, report, err := inspect.Sanitize(data, append(opts, inspect.WithConverter(conv))...)
+	result, report, err := inspect.SanitizeContext(c.ctx, data, append(opts, inspect.WithConverter(conv))...)
 	if err != nil && (report == nil || !errors.Is(err, inspect.ErrNotVerified)) {
 		return inFile(in, err)
 	}
@@ -323,7 +323,7 @@ func (c *invocation) redact(in, out string, plan redact.Plan) error {
 	if plan.Converter, err = c.converter(); err != nil {
 		return err
 	}
-	result, report, redactErr := redact.Redact(data, plan)
+	result, report, redactErr := redact.RedactContext(c.ctx, data, plan)
 	if report == nil {
 		return inFile(in, redactErr)
 	}

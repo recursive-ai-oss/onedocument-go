@@ -4,7 +4,11 @@
 // escaped in one place.
 package flow
 
-import "strings"
+import (
+	"iter"
+	"slices"
+	"strings"
+)
 
 // Document is the whole text.
 type Document struct {
@@ -118,6 +122,11 @@ type Item struct {
 // Grid is a table.
 type Grid struct {
 	Rows []*Row
+	// Make, if set, stands in place of Rows and makes the rows one at a time,
+	// so that a large table is never held as cells all at once. Every call
+	// gives the same rows, none of them a header, and each row has cells up to
+	// the last of Widths.
+	Make iter.Seq[*Row]
 	// Widths are the widths of the columns in twips; 0 is unknown.
 	Widths []int
 	// Width and Percent are the preferred width of the table, in twips or in
@@ -126,6 +135,14 @@ type Grid struct {
 	Align          string
 	// Border is drawn around and between the cells.
 	Border Border
+}
+
+// All is the rows of the table, whether it holds them or makes them.
+func (g *Grid) All() iter.Seq[*Row] {
+	if g.Make != nil {
+		return g.Make
+	}
+	return slices.Values(g.Rows)
 }
 
 // Row is a row of a table.

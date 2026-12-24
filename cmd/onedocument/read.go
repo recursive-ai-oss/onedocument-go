@@ -253,11 +253,14 @@ func inspectCommand(c *invocation, set *flag.FlagSet) func([]string) error {
 		if err != nil {
 			return err
 		}
-		got, err := inspect.Inspect(data, inspect.WithConverter(conv))
+		got, err := inspect.InspectContext(c.ctx, data, inspect.WithConverter(conv))
 		if err != nil {
 			return inFile(name, err)
 		}
 		people := c.people(data)
+		if err := c.ctx.Err(); err != nil {
+			return inFile(name, err)
+		}
 		c.warnLosses(name, got.Losses)
 		if c.json {
 			unexamined := got.Unexamined
@@ -301,7 +304,7 @@ func short(s string) string {
 // been reported by the inspection.
 func (c *invocation) people(data []byte) []person {
 	out := []person{}
-	f, err := onedocument.OpenBytes(data, onedocument.WithPassword(c.secret))
+	f, err := onedocument.OpenReaderContext(c.ctx, bytes.NewReader(data), int64(len(data)), onedocument.WithPassword(c.secret))
 	if err != nil {
 		return out
 	}

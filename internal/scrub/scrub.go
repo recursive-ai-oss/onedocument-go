@@ -162,9 +162,16 @@ func Elements(n markup.Node) []markup.Node {
 
 // Find returns the elements at or below n with the given name.
 func Find(n markup.Node, space, local string) []markup.Node {
+	// Without listing every element first: a part is searched many times.
 	var out []markup.Node
-	for _, e := range Elements(n) {
-		if e.Is(space, local) {
+	if n.IsZero() {
+		return out
+	}
+	if n.Is(space, local) {
+		out = append(out, n)
+	}
+	for e := range n.Descendants() {
+		if e.Kind() == markup.ElementNode && e.Is(space, local) {
 			out = append(out, e)
 		}
 	}

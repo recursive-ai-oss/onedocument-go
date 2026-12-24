@@ -7,6 +7,8 @@ import (
 	"bufio"
 	"encoding/base64"
 	"io"
+	"iter"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -469,22 +471,29 @@ func (w *writer) table(t *flow.Grid) {
 	for head < len(t.Rows) && t.Rows[head].Header {
 		head++
 	}
-	rows := func(tag string, list []*flow.Row) {
-		if len(list) == 0 {
-			return
-		}
-		w.s("<", tag, ">\n")
-		for _, r := range list {
+	rows := func(tag string, list iter.Seq[*flow.Row]) {
+		open := false
+		for r := range list {
+			if !open {
+				w.s("<", tag, ">\n")
+				open = true
+			}
 			w.s("<tr>")
 			for _, c := range r.Cells {
 				w.cell(t, c, r.Header)
 			}
 			w.s("</tr>\n")
 		}
-		w.s("</", tag, ">\n")
+		if open {
+			w.s("</", tag, ">\n")
+		}
 	}
-	rows("thead", t.Rows[:head])
-	rows("tbody", t.Rows[head:])
+	if t.Make != nil {
+		rows("tbody", t.Make)
+	} else {
+		rows("thead", slices.Values(t.Rows[:head]))
+		rows("tbody", slices.Values(t.Rows[head:]))
+	}
 	w.s("</table>\n")
 }
 

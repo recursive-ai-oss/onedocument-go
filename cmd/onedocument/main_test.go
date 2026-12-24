@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"recursiveai.org/go/onedocument/document"
+	"recursiveai.org/go/onedocument/internal/stop"
 	"recursiveai.org/go/onedocument/officecrypt"
 )
 
@@ -174,6 +175,26 @@ func TestInterruptedRunLeavesNothing(t *testing.T) {
 	}
 	if files := snapshot(t); len(files) != 1 {
 		t.Error(files)
+	}
+}
+
+// The context cancels at the first look at it, which is how an interrupt that
+// arrives during the work is seen: each command must look, and write nothing.
+func TestInterruptedWorkStops(t *testing.T) {
+	folder(t, map[string][]byte{"a.docx": docx(t, "Alpha")})
+	for _, args := range [][]string{
+		{"inspect", "a.docx"},
+		{"sanitize", "-o", "b.docx", "a.docx"},
+		{"redact", "-text", "Alpha", "-o", "b.docx", "a.docx"},
+	} {
+		var out, errs bytes.Buffer
+		status := run(stop.NewCounter(0), args, strings.NewReader(""), &out, &errs)
+		if status != exitFailure || !strings.Contains(errs.String(), "interrupted") {
+			t.Errorf("%s: status %d, %s", args[0], status, errs.String())
+		}
+		if files := snapshot(t); len(files) != 1 {
+			t.Errorf("%s wrote %v", args[0], files)
+		}
 	}
 }
 

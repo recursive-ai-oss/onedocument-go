@@ -2,6 +2,8 @@ package biff
 
 import (
 	"bytes"
+	"fmt"
+	"runtime"
 	"testing"
 
 	"recursiveai.org/go/onedocument/ole"
@@ -16,6 +18,12 @@ func art(version, instance, typ int, body ...[]byte) []byte {
 // withObject is a workbook with an embedded object, stored in the storage
 // MBD0000002A and shown by an EMF picture.
 func withObject(t testing.TB, flags int) []byte {
+	return withObjects(t, flags, 1, 0)
+}
+
+// withObjects is the same with several objects, stored from MBD0000002A on, and
+// with rows of a height of their own.
+func withObjects(t testing.TB, flags, objects, rows int) []byte {
 	emf := append([]byte{1, 0, 0, 0}, make([]byte, 100)...)
 	copy(emf[40:], " EMF")
 	// Identifier, metafile header with no compression, the metafile.
@@ -23,17 +31,29 @@ func withObject(t testing.TB, flags int) []byte {
 	group := art(0xF, 0, 0xF000, art(0xF, 1, 0xF001, blip))
 	// Columns 1 to 3 and rows 2 to 5, from corner to corner.
 	anchor := art(0, 0, 0xF010, data(0, 1, 0, 2, 0, 3, 0, 5, 0))
-	shape := art(0xF, 0, 0xF004, art(2, 75, 0xF00A, data(uint32(1025), uint32(0xA00))),
-		art(3, 1, 0xF00B, data(0x4104, uint32(1))), anchor, art(0, 0, 0xF011))
-	drawing := art(0xF, 0, 0xF002, art(0xF, 0, 0xF003, shape))
-	// FtCmo, FtPioGrbit, FtPictFmla with a PtgTbl and the storage number, FtEnd.
-	obj := data(0x15, 18, 8, 1, 0x6011, make([]byte, 12), 0x08, 2, flags,
-		0x09, 18, 12, 5, uint32(0), []byte{2, 0, 0, 0, 0, 0}, uint32(42), 0, 0)
-	book := workbook8(t, []Record{{recDrawingGroup, group}}, Record{recDrawing, drawing}, Record{recObj, obj})
+	var shapes [][]byte
+	for i := range objects {
+		shapes = append(shapes, art(0xF, 0, 0xF004, art(2, 75, 0xF00A, data(uint32(1025+i), uint32(0xA00))),
+			art(3, 1, 0xF00B, data(0x4104, uint32(1))), anchor, art(0, 0, 0xF011)))
+	}
+	drawing := art(0xF, 0, 0xF002, art(0xF, 0, 0xF003, shapes...))
+	sheet := []Record{{recDrawing, drawing}}
+	for i := range objects {
+		// FtCmo, FtPioGrbit, FtPictFmla with a PtgTbl and the storage number, FtEnd.
+		sheet = append(sheet, Record{recObj, data(0x15, 18, 8, 1+i, 0x6011, make([]byte, 12), 0x08, 2, flags,
+			0x09, 18, 12, 5, uint32(0), []byte{2, 0, 0, 0, 0, 0}, uint32(42+i), 0, 0)})
+	}
+	for i := range rows {
+		sheet = append(sheet, Record{recRow, data(i, 0, 1, 300, uint32(0), uint32(0x40))})
+	}
+	book := workbook8(t, []Record{{recDrawingGroup, group}}, sheet...)
 
 	f := ole.New()
-	for name, b := range map[string][]byte{"Workbook": book, "MBD0000002A/CONTENTS": []byte("the object")} {
-		if err := f.SetStream(name, b); err != nil {
+	if err := f.SetStream("Workbook", book); err != nil {
+		t.Fatal(err)
+	}
+	for i := range objects {
+		if err := f.SetStream(fmt.Sprintf("MBD%08X/CONTENTS", 42+i), []byte("the object")); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -42,6 +62,24 @@ func withObject(t testing.TB, flags int) []byte {
 		t.Fatal(err)
 	}
 	return w.Bytes()
+}
+
+// The sizes of the rows of a sheet are gathered once, not once for each object.
+func TestManyObjectsOnATallSheet(t *testing.T) {
+	file := withObjects(t, 1, 64, 30_000)
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	w, _, err := ReadBytes(file)
+	runtime.ReadMemStats(&after)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := ole.Objects(w.Package()); err != nil || len(got) != 64 {
+		t.Fatalf("%d objects, %v", len(got), err)
+	}
+	if used := (after.TotalAlloc - before.TotalAlloc) >> 20; used > 60 {
+		t.Errorf("%d MB allocated", used)
+	}
 }
 
 func TestEmbeddedObject(t *testing.T) {

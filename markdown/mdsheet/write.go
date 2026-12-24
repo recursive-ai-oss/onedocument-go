@@ -60,6 +60,10 @@ func WriteContext(ctx context.Context, w io.Writer, wb *spreadsheet.Workbook, op
 	if err := mdwrite.Write(w, text, c, loss); err != nil {
 		return nil, err
 	}
+	// The rows are made while they are written, and stop when ctx is done.
+	if err := check.Err(); err != nil {
+		return nil, err
+	}
 	return loss, nil
 }
 

@@ -882,7 +882,7 @@ func (w *writer) cellText(c *flow.Cell, header bool) string {
 				}
 			case flow.Table:
 				w.lose("nested-table", "a table inside a cell is written as its text")
-				for _, r := range b.Table.Rows {
+				for r := range b.Table.All() {
 					for _, c := range r.Cells {
 						if depth < 16 {
 							walk(c.Blocks, depth+1)
@@ -915,6 +915,9 @@ func (w *writer) cellText(c *flow.Cell, header bool) string {
 
 func (w *writer) table(t *flow.Grid) string {
 	columns := 0
+	if t.Make != nil {
+		columns = len(t.Widths) // counting would make every row twice
+	}
 	for _, r := range t.Rows {
 		for _, c := range r.Cells {
 			columns = max(columns, c.Column+max(c.ColSpan, 1))
@@ -926,9 +929,10 @@ func (w *writer) table(t *flow.Grid) string {
 	}
 	align := make([]string, columns)
 	numbers := make([]int, columns) // 1: numbers only, -1: something else
-	rows := make([][]string, len(t.Rows))
-	for i, r := range t.Rows {
-		rows[i] = make([]string, columns)
+	rows := make([][]string, 0, len(t.Rows))
+	for r := range t.All() {
+		i := len(rows)
+		rows = append(rows, make([]string, columns))
 		for _, c := range r.Cells {
 			if c.Column < 0 || c.Column >= columns {
 				continue
@@ -958,6 +962,9 @@ func (w *writer) table(t *flow.Grid) string {
 			b.WriteString(" " + c + " |")
 		}
 		b.WriteString("\n")
+	}
+	if len(rows) == 0 {
+		return "" // abandoned before the first row was made
 	}
 	line(rows[0])
 	rule := make([]string, columns)

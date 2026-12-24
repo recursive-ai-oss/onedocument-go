@@ -115,7 +115,7 @@ func paintDocument(ctx context.Context, d *document.Document, options []render.O
 		b = &builder{p: paint.NewPainter(ctx, c), parts: parts, language: language, bookmarks: marks,
 			objects: paint.Objects{Drawing: d.DrawingResolver(), Charts: paint.Charts(d.Package()), Package: d.Package()},
 			links:   map[markup.Node]map[markup.Node]string{}, headings: map[markup.Node]bool{},
-			headers: map[markup.Node][]bool{}, rows: map[cellKey]int{}}
+			headers: map[markup.Node][]bool{}, rows: map[cellKey]int{}, anchored: map[markup.Node]bool{}}
 		b.p.Describe(title, language)
 		if refused {
 			b.p.Report(paint.EmbeddedFontRefused)
@@ -165,6 +165,8 @@ type builder struct {
 	language string
 
 	bookmarks map[markup.Node][]string
+	// anchored are the paragraphs whose bookmarks have their place.
+	anchored map[markup.Node]bool
 	// links are the addresses of the runs of each paragraph seen.
 	links    map[markup.Node]map[markup.Node]string
 	headings map[markup.Node]bool
@@ -364,8 +366,13 @@ func (b *builder) top(l *layout.Line) layout.Length {
 func (b *builder) line(l *layout.Line, content bool) {
 	para, _ := l.Source.(document.Paragraph)
 	node := para.Node()
-	for _, name := range b.bookmarks[node] {
-		b.p.Anchor(name, b.top(l))
+	// The first line of a paragraph places its bookmarks. A long paragraph may
+	// hold many, too many to go through again for each of its lines.
+	if names := b.bookmarks[node]; len(names) > 0 && !b.anchored[node] {
+		b.anchored[node] = true
+		for _, name := range names {
+			b.p.Anchor(name, b.top(l))
+		}
 	}
 	if content && !node.IsZero() {
 		b.structured(l, para, node)

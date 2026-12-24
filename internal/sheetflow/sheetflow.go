@@ -3,6 +3,7 @@
 package sheetflow
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -102,32 +103,36 @@ func Convert(w *spreadsheet.Workbook, format string, hidden bool, loss *diag.Los
 // used is a cell that shows something.
 type used struct {
 	ref  spreadsheet.Ref
-	cell spreadsheet.Cell
 	text string
+}
+
+// find looks a cell up in a list in row order, the order a sheet gives them.
+func find(cells []used, ref spreadsheet.Ref) (int, bool) {
+	return slices.BinarySearchFunc(cells, ref, func(c used, r spreadsheet.Ref) int {
+		return cmp.Or(cmp.Compare(c.ref.Row, r.Row), cmp.Compare(c.ref.Column, r.Column))
+	})
 }
 
 func table(w *spreadsheet.Workbook, s *spreadsheet.Sheet, hidden bool, defaultFont spreadsheet.Font,
 	lose func(string, diag.LossKind, string), check *stop.Check) (*flow.Grid, error) {
-	rowHidden, colHidden := map[int]bool{}, map[int]bool{}
+	colHidden := map[int]bool{}
+	lastRow, lastHidden := 0, false // cells come row by row
 	skipped := false
 	isHidden := func(r spreadsheet.Ref) bool {
 		if hidden {
 			return false
 		}
-		rh, ok := rowHidden[r.Row]
-		if !ok {
-			rh = s.Row(r.Row).Hidden()
-			rowHidden[r.Row] = rh
+		if r.Row != lastRow {
+			lastRow, lastHidden = r.Row, s.Row(r.Row).Hidden()
 		}
 		ch, ok := colHidden[r.Column]
 		if !ok {
 			ch = s.Column(r.Column).Hidden()
 			colHidden[r.Column] = ch
 		}
-		return rh || ch
+		return lastHidden || ch
 	}
 	var cells []used
-	at := map[spreadsheet.Ref]int{}
 	for c := range s.Cells() {
 		if check.Stopped() {
 			break
@@ -145,8 +150,7 @@ func table(w *spreadsheet.Workbook, s *spreadsheet.Sheet, hidden bool, defaultFo
 		if formula {
 			lose("formulas", diag.Approximated, "a formula is written as its result")
 		}
-		at[ref] = len(cells)
-		cells = append(cells, used{ref, c, text})
+		cells = append(cells, used{ref, text})
 	}
 	if skipped {
 		lose("hidden", diag.Omitted, "hidden rows and columns are not written")
@@ -164,7 +168,7 @@ func table(w *spreadsheet.Workbook, s *spreadsheet.Sheet, hidden bool, defaultFo
 	}
 	merges := s.MergedCells()
 	for _, m := range merges {
-		if _, ok := at[m.From]; ok && m.Valid() {
+		if _, ok := find(cells, m.From); ok && m.Valid() {
 			e := spreadsheet.Ref{Row: max(to.Row, m.To.Row), Column: max(to.Column, m.To.Column)}
 			if (e.Row-from.Row+1)*(e.Column-from.Column+1) <= maxArea {
 				to = e
@@ -172,20 +176,16 @@ func table(w *spreadsheet.Workbook, s *spreadsheet.Sheet, hidden bool, defaultFo
 		}
 	}
 	var rows, cols []int
-	add := func(list *[]int, hide map[int]bool, lo, hi int, test func(int) bool) {
+	add := func(list *[]int, lo, hi int, hide func(int) bool) {
 		for i := lo; i <= hi; i++ {
-			h, ok := hide[i]
-			if !ok && !hidden {
-				h = test(i)
-			}
-			if !h || hidden {
+			if hidden || !hide(i) {
 				*list = append(*list, i)
 			}
 		}
 	}
 	if (to.Row-from.Row+1)*(to.Column-from.Column+1) <= maxArea {
-		add(&rows, rowHidden, from.Row, to.Row, func(i int) bool { return s.Row(i).Hidden() })
-		add(&cols, colHidden, from.Column, to.Column, func(i int) bool { return s.Column(i).Hidden() })
+		add(&rows, from.Row, to.Row, func(i int) bool { return s.Row(i).Hidden() })
+		add(&cols, from.Column, to.Column, func(i int) bool { return s.Column(i).Hidden() })
 	} else {
 		lose("empty-cells", diag.Approximated, "empty rows and columns of a very sparse sheet are left out")
 		for _, c := range cells {
@@ -241,26 +241,32 @@ func table(w *spreadsheet.Workbook, s *spreadsheet.Sheet, hidden bool, defaultFo
 			}
 		}
 	}
+	// A cell of the tree takes many times the memory of a cell of the sheet,
+	// so the rows are made as they are written.
 	g := &flow.Grid{Widths: make([]int, len(cols))}
-	for i, r := range rows {
-		if check.Stopped() {
-			break
-		}
-		row := &flow.Row{}
-		g.Rows = append(g.Rows, row)
-		for j, c := range cols {
-			ref := spreadsheet.Ref{Row: r, Column: c}
-			if covered[ref] {
-				continue
+	g.Make = func(yield func(*flow.Row) bool) {
+		for _, r := range rows {
+			if check.Stopped() {
+				return
 			}
-			cell := &flow.Cell{Column: j, ColSpan: 1, RowSpan: 1}
-			if sp, ok := spans[ref]; ok {
-				cell.RowSpan, cell.ColSpan = sp[0], sp[1]
+			row := &flow.Row{}
+			for j, c := range cols {
+				ref := spreadsheet.Ref{Row: r, Column: c}
+				if covered[ref] {
+					continue
+				}
+				cell := &flow.Cell{Column: j, ColSpan: 1, RowSpan: 1}
+				if sp, ok := spans[ref]; ok {
+					cell.RowSpan, cell.ColSpan = sp[0], sp[1]
+				}
+				if n, ok := find(cells, ref); ok {
+					fill(w, s.CellAt(r, c), cell, cells[n].text, links[ref], defaultFont)
+				}
+				row.Cells = append(row.Cells, cell)
 			}
-			if n, ok := at[ref]; ok {
-				fill(w, cell, cells[n], links[ref], defaultFont)
+			if !yield(row) {
+				return
 			}
-			g.Rows[i].Cells = append(row.Cells, cell)
 		}
 	}
 	return g, nil
@@ -297,9 +303,9 @@ func format(w *spreadsheet.Workbook, f, base spreadsheet.Font) flow.Format {
 	return out
 }
 
-func fill(w *spreadsheet.Workbook, cell *flow.Cell, u used, link *flow.Link, base spreadsheet.Font) {
-	st := u.cell.Style()
-	_, cell.Numeric = u.cell.Number()
+func fill(w *spreadsheet.Workbook, c spreadsheet.Cell, cell *flow.Cell, text string, link *flow.Link, base spreadsheet.Font) {
+	st := c.Style()
+	_, cell.Numeric = c.Number()
 	if st.Fill.Pattern == "solid" {
 		cell.Fill = rgb(w, st.Fill.Foreground)
 	}
@@ -320,7 +326,7 @@ func fill(w *spreadsheet.Workbook, cell *flow.Cell, u used, link *flow.Link, bas
 	if font == (spreadsheet.Font{}) {
 		font = base
 	}
-	if runs := u.cell.RichText(); len(runs) > 0 && rich(runs) == u.text {
+	if runs := c.RichText(); len(runs) > 0 && rich(runs) == text {
 		for _, r := range runs {
 			f := font
 			if r.Font != nil {
@@ -329,7 +335,7 @@ func fill(w *spreadsheet.Workbook, cell *flow.Cell, u used, link *flow.Link, bas
 			add(r.Text, format(w, f, base))
 		}
 	} else {
-		add(u.text, format(w, font, base))
+		add(text, format(w, font, base))
 	}
 	cell.Blocks = []*flow.Block{p}
 }

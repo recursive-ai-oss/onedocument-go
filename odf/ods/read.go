@@ -441,7 +441,10 @@ func (r *reader) table(s *sheetState) error {
 		return err
 	}
 	x.WriteString("<sheetData>")
+	// Rows that repeat make this long: it is held once, not once for each builder.
+	x.Grow(t.x.Len() + 4096)
 	x.WriteString(t.x.String())
+	t.x.Reset()
 	x.WriteString("</sheetData>")
 	if len(s.merges) > 0 {
 		x.WriteString(`<mergeCells count="` + itoa(len(s.merges)) + `">`)
