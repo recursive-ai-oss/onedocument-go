@@ -34,7 +34,7 @@ require (
 	golang.org/x/crypto v0.58.0 // indirect
 	golang.org/x/net v0.62.0 // indirect
 	golang.org/x/text v0.43.0 // indirect
-	recursiveai.org/go/onearchive v0.0.0-20261223190709-1274cacbb83d // indirect
+	recursiveai.org/go/onearchive v0.0.0-20261223203911-ba2bbe121290 // indirect
 	recursiveai.org/go/onecrypto v0.0.0-20261223171405-a85ead442b6a // indirect
 	recursiveai.org/go/onefont v1.2.1-0.20261223141443-c4768f60ca3d // indirect
 	recursiveai.org/go/onehtml v1.6.2-0.20261223144432-6d66116f277b // indirect
@@ -44,8 +44,3 @@ require (
 )
 
 replace recursiveai.org/go/onedocument => ../
-
-// The same replacements as the library's go.mod.
-replace recursiveai.org/go/onearchive => github.com/recursive-ai-oss/onearchive-go v0.0.0-20261223190709-1274cacbb83d
-
-replace recursiveai.org/go/onecrypto => github.com/recursive-ai-oss/onecrypto-go v0.0.0-20261223171405-a85ead442b6a
