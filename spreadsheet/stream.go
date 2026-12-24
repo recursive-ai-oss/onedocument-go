@@ -153,7 +153,8 @@ type SheetReader struct {
 //
 // Rows and cells come in the order the file stores them; where that is not
 // ascending a defect says so, whereas [Sheet.Cells] sorts them. The stream
-// must be closed.
+// must be closed. It is for one goroutine at a time: Close must not run while
+// Next does. Separate streams may be read side by side.
 func (s *Sheet) Stream(opts ...StreamOption) (*SheetReader, error) {
 	if s == nil {
 		return nil, noSheet()
