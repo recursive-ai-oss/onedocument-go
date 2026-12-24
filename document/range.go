@@ -7,27 +7,47 @@ import (
 	"recursiveai.org/go/onedocument/opc"
 )
 
+// flat is a story as the elements storyElements enters, in order, and where
+// each stands, so that the text of every range of it is not looked for from
+// its start.
+type flat struct {
+	nodes []markup.Node
+	at    map[markup.Node]int
+}
+
+// flattened returns the story at root as one list.
+func (d *Document) flattened(root markup.Node) *flat {
+	return d.current().flats.get(root, func() *flat {
+		f := &flat{at: map[markup.Node]int{}}
+		for e := range storyElements(root) {
+			if !e.leave {
+				f.at[e.node] = len(f.nodes)
+				f.nodes = append(f.nodes, e.node)
+			}
+		}
+		return f
+	})
+}
+
 // textBetween returns the text that lies after the element start and before the
 // element end in a story, paragraphs separated by line feeds.
-func textBetween(root, start, end markup.Node) string {
+func (d *Document) textBetween(root, start, end markup.Node) string {
+	f := d.flattened(root)
+	from, ok := f.at[start]
+	if to, found := f.at[end]; !ok || found && to < from {
+		return ""
+	}
 	var b strings.Builder
-	inside := false
-	for e := range storyElements(root) {
-		if e.leave {
-			continue
-		}
+	for _, n := range f.nodes[from+1:] {
 		switch {
-		case e.node == start:
-			inside = true
-		case e.node == end:
+		case n == end:
 			return strings.TrimRight(b.String(), "\n")
-		case !inside:
-		case isW(e.node, "p"):
+		case isW(n, "p"):
 			if b.Len() > 0 {
 				b.WriteByte('\n')
 			}
-		case isW(e.node, "r"):
-			for it := range (Run{node: e.node}).Items() {
+		case isW(n, "r"):
+			for it := range (Run{node: n}).Items() {
 				it.writeText(&b)
 			}
 		}
@@ -41,28 +61,27 @@ func textBetween(root, start, end markup.Node) string {
 func (d *Document) span(part *opc.Part, root, start, end markup.Node) (from, to Position, ok bool) {
 	from, to = d.positionOf(part, start), d.positionOf(part, end)
 	if from.Paragraph.IsZero() {
-		seen := false
-		for e := range storyElements(root) {
-			if e.node == start {
-				seen = true
-			} else if seen && !e.leave && isW(e.node, "p") {
-				from = Position{Paragraph{d, part, e.node}, 0}
-				break
+		f := d.flattened(root)
+		if at, ok := f.at[start]; ok {
+			for _, n := range f.nodes[at+1:] {
+				if isW(n, "p") {
+					from = Position{Paragraph{d, part, n}, 0}
+					break
+				}
 			}
 		}
 	}
 	if to.Paragraph.IsZero() {
-		var last Paragraph
-		for e := range storyElements(root) {
-			if e.node == end {
+		f := d.flattened(root)
+		at, ok := f.at[end]
+		if !ok {
+			at = len(f.nodes)
+		}
+		for i := at - 1; i >= 0; i-- {
+			if isW(f.nodes[i], "p") {
+				to = Paragraph{d, part, f.nodes[i]}.end()
 				break
 			}
-			if !e.leave && isW(e.node, "p") {
-				last = Paragraph{d, part, e.node}
-			}
-		}
-		if !last.IsZero() {
-			to = last.end()
 		}
 	}
 	return from, to, !from.Paragraph.IsZero() && !to.Paragraph.IsZero()
@@ -154,7 +173,7 @@ func (b *Bookmark) Text() string {
 	if b.end.IsZero() {
 		return ""
 	}
-	return textBetween(b.story.node, b.start, b.end)
+	return b.story.d.textBetween(b.story.node, b.start, b.end)
 }
 
 // Range returns the places where the bookmark begins and ends.

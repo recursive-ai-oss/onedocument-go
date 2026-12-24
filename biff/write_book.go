@@ -112,6 +112,9 @@ type exporter struct {
 	tables []*outTable
 	at     [2]int // the cell whose formula is encoded
 	naming bool   // the formula is that of a defined name
+	// The cells of the sheets read so far, and those their array formulas and
+	// data tables cover.
+	held, covered int
 }
 
 func (e *exporter) lose(code, sheet, cell, message string) {

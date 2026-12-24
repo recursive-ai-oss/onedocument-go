@@ -228,7 +228,7 @@ func (p *Permission) Text() string {
 	if p.end.IsZero() {
 		return ""
 	}
-	return textBetween(p.story.node, p.start, p.end)
+	return p.story.d.textBetween(p.story.node, p.start, p.end)
 }
 
 // Remove deletes the exception; the content stays.

@@ -55,11 +55,13 @@ type exportName struct {
 }
 
 type exporter struct {
-	stop   *stop.Check // of a write under a context
-	x, out *opc.Package
-	origin *origin
-	lim    diag.Limits
-	loss   *diag.LossReport
+	// The cells of the sheets read so far, and those their array formulas cover.
+	held, covered int
+	stop          *stop.Check // of a write under a context
+	x, out        *opc.Package
+	origin        *origin
+	lim           diag.Limits
+	loss          *diag.LossReport
 
 	book    markup.Node
 	sheets  []*exportSheet

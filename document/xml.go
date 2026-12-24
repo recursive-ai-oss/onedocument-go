@@ -73,12 +73,28 @@ func wName(n markup.Node) string {
 // child returns the first WordprocessingML child element with the name, looking
 // through mc:AlternateContent.
 func child(n markup.Node, local string) markup.Node {
+	// kids reads every child before it gives the first, so a parent of many of
+	// them, asked once for each, would take the square of their number. One
+	// without alternate content is asked directly instead.
+	if wide(n) && n.Child(nsMC, "AlternateContent").IsZero() {
+		return n.Child(nsW, local)
+	}
 	for c := range kids(n) {
 		if isW(c, local) {
 			return c
 		}
 	}
 	return markup.Node{}
+}
+
+// wide reports whether n has so many children that work which reads them all
+// is worth keeping.
+func wide(n markup.Node) bool {
+	seen := 0
+	for c := n.FirstElement(); !c.IsZero() && seen <= 64; c = c.NextElement() {
+		seen++
+	}
+	return seen > 64
 }
 
 // attr returns a WordprocessingML attribute, accepting the unqualified form.

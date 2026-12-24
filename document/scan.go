@@ -66,10 +66,34 @@ func (d *Document) positionOf(part *opc.Part, n markup.Node) Position {
 	if p.IsZero() {
 		return Position{}
 	}
+	if wide(p.node) {
+		offsets := d.current().offsets.get(p.node, func() map[markup.Node]int {
+			m := map[markup.Node]int{}
+			// The zero Node stands for the end of the paragraph.
+			m[markup.Node{}] = p.offsets(func(n markup.Node, offset int) bool {
+				if _, ok := m[n]; !ok {
+					m[n] = offset
+				}
+				return true
+			})
+			return m
+		})
+		offset, ok := offsets[n]
+		if !ok {
+			offset = offsets[markup.Node{}]
+		}
+		return Position{p, offset}
+	}
+	return Position{p, p.offsets(func(e markup.Node, _ int) bool { return e != n })}
+}
+
+// offsets gives visit the elements of the paragraph, each with how far into
+// the text it stands, until visit returns false, and returns how far it got.
+func (p Paragraph) offsets(visit func(markup.Node, int) bool) int {
 	offset := 0
 	for e := range storyElements(p.node) {
-		if e.node == n {
-			return Position{p, offset}
+		if !visit(e.node, offset) {
+			return offset
 		}
 		if e.leave {
 			continue
@@ -87,7 +111,7 @@ func (d *Document) positionOf(part *opc.Part, n markup.Node) Position {
 			offset++
 		}
 	}
-	return Position{p, offset}
+	return offset
 }
 
 func isMathRoot(n markup.Node) bool {

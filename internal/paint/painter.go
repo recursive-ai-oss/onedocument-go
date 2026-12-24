@@ -36,7 +36,10 @@ type Painter struct {
 	found        map[Condition]bool
 	// reported are the diagram frames recorded already.
 	reported map[markup.Node]bool
-	err      error
+	// linear keeps the linear form of an equation, which every one of its runs
+	// is tagged with.
+	linear map[*layout.MathSource]string
+	err    error
 
 	owners map[any]uint32
 	// depth counts the elements of the structure that are open.

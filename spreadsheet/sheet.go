@@ -35,6 +35,12 @@ const (
 // Sheet is one sheet of a workbook. It is read the first time its content is
 // used.
 type Sheet struct {
+	// priority is what the next conditional format rule takes, as of one
+	// version of the sheet part; 0 before it is known.
+	priority struct {
+		next    int
+		version uint64
+	}
 	wb    *Workbook
 	node  markup.Node // its sheet element in the workbook part
 	name  string

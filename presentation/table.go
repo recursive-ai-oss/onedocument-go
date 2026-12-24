@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/markup"
@@ -12,8 +13,9 @@ import (
 // Table is the table of a graphic frame. Its cells are addressed on the grid,
 // counted from zero: a merged cell keeps its place and those it covers.
 type Table struct {
-	shape *Shape
-	node  markup.Node // a:tbl
+	listed atomic.Pointer[listing]
+	shape  *Shape
+	node   markup.Node // a:tbl
 }
 
 // Table returns the table of the shape, and false when it holds none.
@@ -23,7 +25,7 @@ func (s *Shape) Table() (*Table, bool) {
 	}
 	for n := range consumer.Children(s.graphicData()) {
 		if n.Is(nsA, "tbl") {
-			return &Table{s, n}, true
+			return &Table{shape: s, node: n}, true
 		}
 	}
 	return nil, false
@@ -42,8 +44,29 @@ func children(n markup.Node, local string) []markup.Node {
 	return out
 }
 
-func (t *Table) rows() []markup.Node    { return children(t.node, "tr") }
-func (t *Table) columns() []markup.Node { return children(t.node.Child(nsA, "tblGrid"), "gridCol") }
+// listing is the rows, columns and cells of a table as of one version of its
+// part, listed once rather than for every cell that is asked for.
+type listing struct {
+	version       uint64
+	rows, columns []markup.Node
+	cells         [][]markup.Node
+}
+
+func (t *Table) listing() *listing {
+	v := t.node.Document().Version()
+	if g := t.listed.Load(); g != nil && g.version == v {
+		return g
+	}
+	g := &listing{version: v, rows: slices.Clip(children(t.node, "tr")), columns: slices.Clip(children(t.node.Child(nsA, "tblGrid"), "gridCol"))}
+	for _, r := range g.rows {
+		g.cells = append(g.cells, children(r, "tc"))
+	}
+	t.listed.Store(g)
+	return g
+}
+
+func (t *Table) rows() []markup.Node    { return t.listing().rows }
+func (t *Table) columns() []markup.Node { return t.listing().columns }
 
 // Rows returns the number of rows.
 func (t *Table) Rows() int { return len(t.rows()) }
@@ -124,7 +147,10 @@ type Cell struct {
 
 // Cell returns the cell at a place, or nil outside the grid.
 func (t *Table) Cell(row, column int) *Cell {
-	tc := at(children(at(t.rows(), row), "tc"), column)
+	var tc markup.Node
+	if g := t.listing(); row >= 0 && row < len(g.cells) {
+		tc = at(g.cells[row], column)
+	}
 	if tc.IsZero() {
 		return nil
 	}

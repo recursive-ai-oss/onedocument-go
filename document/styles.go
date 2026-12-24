@@ -29,6 +29,12 @@ type cache struct {
 	labels  memo[struct{}, map[markup.Node]Label]
 	noteIDs memo[string, map[int]bool]
 	order   memo[*markup.Document, map[markup.Node]int]
+	// What would otherwise be read from the start for every section, or for
+	// every mark of a long paragraph.
+	blocks    memo[struct{}, [][]markup.Node]
+	inherited memo[headerKey, []*Story]
+	offsets   memo[markup.Node, map[markup.Node]int]
+	flats     memo[markup.Node, *flat]
 }
 
 type memo[K comparable, V any] struct {
@@ -202,8 +208,12 @@ func (d *Document) chainOf(def *styleDef) *chain {
 	})
 }
 
+// maxStyleDepth is how many styles of a chain of bases take part. Following
+// every one of them from every style would take the square of their number.
+const maxStyleDepth = 64
+
 // lineage returns the style and those it is based on, nearest first. A missing
-// base and a cycle are defects that end the chain.
+// base, a cycle and a chain longer than maxStyleDepth are defects that end it.
 func (d *Document) lineage(def *styleDef) []*styleDef {
 	s := d.sheet()
 	out := []*styleDef{def}
@@ -216,6 +226,10 @@ func (d *Document) lineage(def *styleDef) []*styleDef {
 		}
 		if seen[base] {
 			d.once("docx.style-cycle", def.id, "the style "+def.id+" is based on itself")
+			break
+		}
+		if len(out) == maxStyleDepth {
+			d.once("docx.style-too-deep", def.id, "styles are based on each other more than "+itoa(maxStyleDepth)+" deep")
 			break
 		}
 		seen[base] = true

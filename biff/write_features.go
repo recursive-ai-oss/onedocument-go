@@ -55,7 +55,8 @@ func (e *exporter) sheet(index int, s *outSheet) error {
 
 	// The cells first: they say what range is used.
 	w := &sheetWriter{e: e, s: s, name: s.name, out: &records{}, cols: children(child(root, "cols"), "col"),
-		shared: map[int]*writeGroup{}, rowStyles: map[int]int{}}
+		shared: map[int]*writeGroup{}, arrays: map[[2]int]writeGroup{}, rowStyles: map[int]int{}}
+	slices.SortStableFunc(w.cols, func(a, b markup.Node) int { return attrInt(a, "min", 0) - attrInt(b, "min", 0) })
 	rows, err := w.rows()
 	if err != nil {
 		return err

@@ -159,6 +159,15 @@ func (s *Section) Blocks() iter.Seq[Block] {
 	return func(yield func(Block) bool) {
 		at := 0
 		c := container{s.d, s.d.main, s.body}
+		// A document of many sections is divided once, not once for each.
+		if len(s.all) > manySections {
+			for _, n := range s.divided()[s.index] {
+				if !yield(c.block(n)) {
+					return
+				}
+			}
+			return
+		}
 		for n := range c.blockNodes() {
 			if at == s.index && !yield(c.block(n)) {
 				return
@@ -171,6 +180,25 @@ func (s *Section) Blocks() iter.Seq[Block] {
 			}
 		}
 	}
+}
+
+const manySections = 16
+
+// divided returns the paragraphs and tables of every section.
+func (s *Section) divided() [][]markup.Node {
+	return s.d.current().blocks.get(struct{}{}, func() [][]markup.Node {
+		out := make([][]markup.Node, len(s.all))
+		at := 0
+		for n := range (container{s.d, s.d.main, s.body}).blockNodes() {
+			if at < len(out) {
+				out[at] = append(out[at], n)
+			}
+			if isW(n, "p") && !child(child(n, "pPr"), "sectPr").IsZero() {
+				at++
+			}
+		}
+		return out
+	})
 }
 
 // Setup returns the page setup of the section.
@@ -432,12 +460,31 @@ func (s *Section) own(footer bool, typ HeaderType) *Story {
 }
 
 func (s *Section) inherited(footer bool, typ HeaderType) (*Story, bool) {
-	for i := s.index; i >= 0; i-- {
-		if st := s.all[i].own(footer, typ); st != nil {
-			return st, true
+	if len(s.all) <= manySections {
+		for i := s.index; i >= 0; i-- {
+			if st := s.all[i].own(footer, typ); st != nil {
+				return st, true
+			}
 		}
+		return nil, false
 	}
-	return nil, false
+	all := s.d.current().inherited.get(headerKey{footer, typ}, func() []*Story {
+		out := make([]*Story, len(s.all))
+		var last *Story
+		for i, x := range s.all {
+			if st := x.own(footer, typ); st != nil {
+				last = st
+			}
+			out[i] = last
+		}
+		return out
+	})
+	return all[s.index], all[s.index] != nil
+}
+
+type headerKey struct {
+	footer bool
+	typ    HeaderType
 }
 
 // Header returns the header the section shows on pages of the type: its own, or

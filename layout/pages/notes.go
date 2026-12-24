@@ -21,13 +21,36 @@ func (p *paraBlock) annotate(f *frag) {
 	if p.separator != 0 && f.line.First {
 		f.separator = p.separator
 	}
-	for _, ref := range p.refs {
-		for _, r := range f.line.Runs {
-			if run, ok := r.Source.(document.Run); ok && !run.IsZero() && run.Node() == ref.run && r.Start <= ref.pos && ref.pos < r.End {
-				f.notes = append(f.notes, ref)
+	if len(p.refs) == 0 {
+		return
+	}
+	// Looked up from the runs of the line, so that a paragraph of many notes
+	// and many lines does not try each against each.
+	if p.refRuns == nil {
+		p.refRuns = map[markup.Node][]int{}
+		for i, ref := range p.refs {
+			p.refRuns[ref.run] = append(p.refRuns[ref.run], i)
+		}
+	}
+	var on []int
+	for _, r := range f.line.Runs {
+		run, ok := r.Source.(document.Run)
+		if !ok || run.IsZero() {
+			continue
+		}
+		// The refs of a run are in the order of their positions.
+		in := p.refRuns[run.Node()]
+		first, _ := slices.BinarySearchFunc(in, r.Start, func(i, start int) int { return p.refs[i].pos - start })
+		for _, i := range in[first:] {
+			if p.refs[i].pos >= r.End {
 				break
 			}
+			on = append(on, i)
 		}
+	}
+	slices.Sort(on)
+	for _, i := range slices.Compact(on) {
+		f.notes = append(f.notes, p.refs[i])
 	}
 }
 

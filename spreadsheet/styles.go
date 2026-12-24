@@ -425,6 +425,19 @@ type Styles struct {
 
 	// added remembers the format given to each style that was asked for.
 	added map[styleKey]int
+	// Indexes over what is above, built as they are first needed, so that
+	// adding many styles does not compare each with all before it: the entries
+	// of each collection, the number formats by their codes, fonts, fills and
+	// borders by their XML, and the cell formats by what they are made of.
+	entries map[string]int
+	codes   map[string]int
+	nextFmt int
+	keys    map[string]map[string]int
+	made    map[madeOf][]int
+	indexed int
+	// The differential formats, as of one version of the part.
+	dxfs   []markup.Node
+	dxfsAt uint64
 
 	mu     sync.Mutex
 	parsed map[int]*numfmt.Format
@@ -740,10 +753,18 @@ func (s *Styles) appendTo(collection string, e *elem) error {
 	if _, err := appendElem(c, e); err != nil {
 		return err
 	}
-	n := 0
-	for range c.Elements() {
+	n, ok := s.entries[collection]
+	if ok {
 		n++
+	} else {
+		for range c.Elements() {
+			n++
+		}
+		if s.entries == nil {
+			s.entries = map[string]int{}
+		}
 	}
+	s.entries[collection] = n
 	if err := c.SetAttr("", "count", strconv.Itoa(n)); err != nil {
 		return err
 	}
@@ -776,19 +797,20 @@ func (s *Styles) numberFormatID(code string) (int, error) {
 	if _, err := numfmt.Parse(code); err != nil {
 		return 0, err
 	}
-	next := 164
-	for id, c := range s.numFmts {
-		next = max(next, id+1)
-		if c == code {
+	if s.codes == nil {
+		s.codes, s.nextFmt = map[string]int{}, 164
+		for id, c := range s.numFmts {
+			s.nextFmt = max(s.nextFmt, id+1)
 			// The lowest, so that the answer does not depend on map order.
-			for i, o := range s.numFmts {
-				if o == code {
-					id = min(id, i)
-				}
+			if old, ok := s.codes[c]; !ok || id < old {
+				s.codes[c] = id
 			}
-			return id, nil
 		}
 	}
+	if id, ok := s.codes[code]; ok {
+		return id, nil
+	}
+	next := s.nextFmt
 	if id, ok := numfmt.BuiltInID(code, nil); ok {
 		if _, overridden := s.numFmts[id]; !overridden {
 			return id, nil
@@ -803,6 +825,7 @@ func (s *Styles) numberFormatID(code string) (int, error) {
 		return 0, err
 	}
 	s.numFmts[next] = code
+	s.codes[code], s.nextFmt = next, next+1
 	return next, nil
 }
 
@@ -810,15 +833,27 @@ func (s *Styles) numberFormatID(code string) (int, error) {
 // borders, adding it if no element there reads the same.
 func intern[T any](s *Styles, list *[]T, collection string, v T, render func(T) *elem) (int, error) {
 	key := render(v).xml("")
-	for i, o := range *list {
-		if render(o).xml("") == key {
-			return i, nil
+	index := s.keys[collection]
+	if index == nil {
+		index = map[string]int{}
+		for i, o := range *list {
+			if k := render(o).xml(""); index[k] == 0 {
+				index[k] = i + 1
+			}
 		}
+		if s.keys == nil {
+			s.keys = map[string]map[string]int{}
+		}
+		s.keys[collection] = index
+	}
+	if i := index[key]; i > 0 {
+		return i - 1, nil
 	}
 	if err := s.appendTo(collection, render(v)); err != nil {
 		return 0, err
 	}
 	*list = append(*list, v)
+	index[key] = len(*list)
 	return len(*list) - 1, nil
 }
 
@@ -925,14 +960,17 @@ func (s *Styles) add(st Style) (int, error) {
 	}
 	want.parent = parent
 	name := s.names[parent]
-	for i := range s.xfs {
-		x := s.xfs[i]
-		if x.unread || x.parent != parent {
-			continue
+	if s.made == nil {
+		s.made = map[madeOf][]int{}
+	}
+	for ; s.indexed < len(s.xfs); s.indexed++ {
+		if x := s.xfs[s.indexed]; !x.unread {
+			s.made[x.parts()] = append(s.made[x.parts()], s.indexed)
 		}
+	}
+	for _, i := range s.made[want.parts()] {
 		got := s.Style(i)
-		if x.numFmt == want.numFmt && x.font == want.font && x.fill == want.fill && x.border == want.border &&
-			got.Alignment == want.align && got.Unlocked == want.unlocked && got.FormulaHidden == want.hidden &&
+		if got.Alignment == want.align && got.Unlocked == want.unlocked && got.FormulaHidden == want.hidden &&
 			got.QuotePrefix == want.quote && got.Name == name {
 			return i, nil
 		}
@@ -961,6 +999,11 @@ func (s *Styles) add(st Style) (int, error) {
 	return len(s.xfs) - 1, nil
 }
 
+// madeOf is what a cell format names.
+type madeOf struct{ parent, numFmt, font, fill, border int }
+
+func (x xf) parts() madeOf { return madeOf{x.parent, x.numFmt, x.font, x.fill, x.border} }
+
 // AddNamedStyle adds a named cell style, which [Style.Name] can then refer to.
 func (s *Styles) AddNamedStyle(name string, st Style) error {
 	if name == "" || len(name) > 255 || strings.EqualFold(name, "Normal") {
@@ -988,9 +1031,20 @@ func (s *Styles) AddNamedStyle(name string, st Style) error {
 	return nil
 }
 
+// differentials returns the dxf elements, listed once until the part changes.
+func (s *Styles) differentials() []markup.Node {
+	v := s.x.root().Document().Version()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.dxfs == nil || s.dxfsAt != v {
+		s.dxfs, s.dxfsAt = s.list("dxfs", "dxf"), v
+	}
+	return s.dxfs
+}
+
 // Differential returns differential format i.
 func (s *Styles) Differential(i int) (DifferentialStyle, bool) {
-	list := s.list("dxfs", "dxf")
+	list := s.differentials()
 	if i < 0 || i >= len(list) {
 		return DifferentialStyle{}, false
 	}

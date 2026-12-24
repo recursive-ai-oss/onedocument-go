@@ -48,6 +48,9 @@ type xmlRow struct {
 type xmlCell struct {
 	node markup.Node // zero for a cell only a formula's range covers
 	col  int
+	// The first of the ranges of sheetWriter.areas that covers it, from 1; 0
+	// for none.
+	area int
 }
 
 // group is a shared formula, array formula or data table of a sheet being
@@ -65,7 +68,10 @@ type sheetWriter struct {
 	out    *records
 	cols   []markup.Node
 	shared map[int]*writeGroup
-	arrays []writeGroup
+	// The ranges of array formulas and data tables of more than one cell, and
+	// what has been written of them, by their first cell.
+	areas  []area
+	arrays map[[2]int]writeGroup
 	// A run of numbers or blanks waiting to be written as one record.
 	run struct {
 		row, col int
@@ -113,10 +119,10 @@ func (w *sheetWriter) style(row, col int) int {
 	if s, ok := w.rowStyles[row]; ok {
 		return s
 	}
-	for _, c := range w.cols {
-		if col+1 >= attrInt(c, "min", 0) && col+1 <= attrInt(c, "max", 0) {
-			return attrInt(c, "style", 0)
-		}
+	// Columns are listed in order and apart (ECMA-376 Part 1, 18.3.1.13).
+	i, _ := slices.BinarySearchFunc(w.cols, col+1, func(c markup.Node, n int) int { return attrInt(c, "max", 0) - n })
+	if i < len(w.cols) && col+1 >= attrInt(w.cols[i], "min", 0) {
+		return attrInt(w.cols[i], "style", 0)
 	}
 	return 0
 }
@@ -155,7 +161,7 @@ func (w *sheetWriter) rows() ([]xmlRow, error) {
 			if cells++; cells > w.e.lim.MaxCells {
 				return nil, limits.Exceeded("MaxCells", int64(w.e.lim.MaxCells), diag.Location{Sheet: w.name})
 			}
-			x.cells = append(x.cells, xmlCell{c, at})
+			x.cells = append(x.cells, xmlCell{node: c, col: at})
 		}
 		if x.num <= maxRow {
 			rows = append(rows, x)
@@ -182,7 +188,7 @@ func rangeOf(f markup.Node, row, col int) area {
 // tables cover and the sheet does not have: each needs a record that points at
 // the formula ([MS-XLS] 2.4.4).
 func (w *sheetWriter) fill(rows []xmlRow, cells int) ([]xmlRow, error) {
-	var areas []area
+	w.e.held += cells
 	for _, x := range rows {
 		for _, c := range x.cells {
 			f := child(c.node, "f")
@@ -194,38 +200,59 @@ func (w *sheetWriter) fill(rows []xmlRow, cells int) ([]xmlRow, error) {
 				continue
 			}
 			n := (a.r2 - a.r1 + 1) * (a.c2 - a.c1 + 1)
-			if n > w.e.lim.MaxCells-cells {
-				return nil, limits.Exceeded("MaxCells", int64(w.e.lim.MaxCells), diag.Location{Sheet: w.name})
+			if limit := min(w.e.lim.MaxCells, limits.Covered(w.e.held, w.e.lim.MaxCells)); n > limit-w.e.covered {
+				return nil, limits.Exceeded("MaxCells", int64(limit), diag.Location{Sheet: w.name})
 			}
-			cells += n
-			areas = append(areas, a)
+			w.e.covered += n
+			w.areas = append(w.areas, a)
 		}
 	}
-	if len(areas) == 0 {
+	if len(w.areas) == 0 {
 		return rows, nil
 	}
-	byRow := map[int]int{}
-	for i := range rows {
-		byRow[rows[i].num] = i
+	// Where each row is, and where in it each column is once a range reaches it.
+	type place struct {
+		row  int
+		cols map[int]int
 	}
-	for _, a := range areas {
+	byRow := map[int]*place{}
+	for i := range rows {
+		byRow[rows[i].num] = &place{row: i}
+	}
+	for i, a := range w.areas {
 		for row := a.r1; row <= a.r2; row++ {
-			i, ok := byRow[row]
+			if err := w.e.stop.Step(); err != nil {
+				return nil, err
+			}
+			p, ok := byRow[row]
 			if !ok {
-				i = len(rows)
-				byRow[row] = i
+				p = &place{row: len(rows)}
+				byRow[row] = p
 				rows = append(rows, xmlRow{num: row})
 			}
-			has := map[int]bool{}
-			for _, c := range rows[i].cells {
-				has[c.col] = true
-			}
-			for col := a.c1; col <= a.c2; col++ {
-				if !has[col] {
-					rows[i].cells = append(rows[i].cells, xmlCell{col: col})
+			x := &rows[p.row]
+			if p.cols == nil {
+				p.cols = make(map[int]int, len(x.cells))
+				for k, c := range x.cells {
+					p.cols[c.col] = k
 				}
 			}
-			slices.SortFunc(rows[i].cells, func(a, b xmlCell) int { return a.col - b.col })
+			for col := a.c1; col <= a.c2; col++ {
+				k, ok := p.cols[col]
+				if !ok {
+					k = len(x.cells)
+					p.cols[col] = k
+					x.cells = append(x.cells, xmlCell{col: col})
+				}
+				if x.cells[k].area == 0 {
+					x.cells[k].area = i + 1
+				}
+			}
+		}
+	}
+	for _, p := range byRow {
+		if p.cols != nil {
+			slices.SortFunc(rows[p.row].cells, func(a, b xmlCell) int { return a.col - b.col })
 		}
 	}
 	slices.SortFunc(rows, func(a, b xmlRow) int { return a.num - b.num })
@@ -419,7 +446,7 @@ func (w *sheetWriter) cell(row int, x xmlCell) error {
 	e, c, col := w.e, x.node, x.col
 	ref := cellName(row, col)
 	if c.IsZero() {
-		return w.filler(row, col)
+		return w.filler(row, x)
 	}
 	xf := e.styles.cellXF(attrInt(c, "s", 0))
 	if attr(c, "cm") != "" {
@@ -487,7 +514,7 @@ func (w *sheetWriter) cell(row int, x xmlCell) error {
 				b.bytes(rpn)
 				b.bytes(more)
 				after.put(recArray, b)
-				w.arrays = append(w.arrays, writeGroup{row: row, col: col, ref: a})
+				w.arrays[[2]int{row, col}] = writeGroup{row: row, col: col, ref: a}
 				rgce, extra = tokens.AppendExp(tokens.BIFF8, nil, nil, row+1, col+1)
 			}
 		case "dataTable":
@@ -513,13 +540,13 @@ func (w *sheetWriter) cell(row int, x xmlCell) error {
 				b.u16(at.r1, at.c1)
 			}
 			after.put(recTable, b)
-			w.arrays = append(w.arrays, writeGroup{row: row, col: col, ref: a, table: true})
+			w.arrays[[2]int{row, col}] = writeGroup{row: row, col: col, ref: a, table: true}
 			rgce = tableTokens(row, col)
 		default:
 			rgce, extra, _ = encode(text, tokens.CellUse)
 		}
 	} else {
-		rgce, extra = w.covering(row, col)
+		rgce, extra = w.covering(x)
 	}
 
 	var head body
@@ -621,24 +648,27 @@ func tableTokens(row, col int) []byte {
 
 // covering returns the tokens of a cell that an array formula or data table
 // written before covers.
-func (w *sheetWriter) covering(row, col int) (rgce, extra []byte) {
-	for _, a := range w.arrays {
-		switch {
-		case !a.ref.holds(row, col):
-		case a.table:
-			return tableTokens(a.row, a.col), nil
-		default:
-			return tokens.AppendExp(tokens.BIFF8, nil, nil, a.row+1, a.col+1)
-		}
+func (w *sheetWriter) covering(x xmlCell) (rgce, extra []byte) {
+	if x.area == 0 {
+		return nil, nil
 	}
-	return nil, nil
+	at := w.areas[x.area-1]
+	a, ok := w.arrays[[2]int{at.r1, at.c1}]
+	switch {
+	case !ok:
+		return nil, nil
+	case a.table:
+		return tableTokens(a.row, a.col), nil
+	}
+	return tokens.AppendExp(tokens.BIFF8, nil, nil, a.row+1, a.col+1)
 }
 
 // filler writes a cell that only the range of an array formula or data table
 // covers, in the format its row or column gives it.
-func (w *sheetWriter) filler(row, col int) error {
+func (w *sheetWriter) filler(row int, x xmlCell) error {
+	col := x.col
 	xf := w.e.styles.cellXF(w.style(row, col))
-	rgce, extra := w.covering(row, col)
+	rgce, extra := w.covering(x)
 	if rgce == nil {
 		var b body
 		b.u16(xf)

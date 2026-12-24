@@ -26,6 +26,7 @@ import (
 	"io"
 	"iter"
 	"strings"
+	"sync"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/internal/limits"
@@ -146,6 +147,7 @@ type Document struct {
 	modified bool
 	version  uint64
 	retagged []uint32 // the elements whose attributes changed, in order
+	indexes  sync.Map // of parents with many children: node to *nameIndex
 }
 
 // Parse reads an XML document. The data is retained and must not be changed

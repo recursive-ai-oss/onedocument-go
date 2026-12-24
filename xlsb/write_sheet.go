@@ -162,6 +162,9 @@ type xmlRow struct {
 type xmlCell struct {
 	node markup.Node
 	col  int // from 0
+	// The first and last of the ranges of array formulas that cover it, from 1;
+	// 0 for none.
+	first, last int
 }
 
 func (e *exporter) sheetData(out *records, sheet string, data markup.Node, cols []markup.Node) (rfx, error) {
@@ -190,11 +193,11 @@ func (e *exporter) sheetData(out *records, sheet string, data markup.Node, cols 
 			if err := e.stop.Step(); err != nil {
 				return bounds, err
 			}
-			x.cells = append(x.cells, xmlCell{c, at})
+			x.cells = append(x.cells, xmlCell{node: c, col: at})
 		}
 		rows = append(rows, x)
 	}
-	rows, err := e.fillArrays(rows, sheet)
+	rows, areas, err := e.fillArrays(rows, sheet)
 	if err != nil {
 		return bounds, err
 	}
@@ -216,18 +219,20 @@ func (e *exporter) sheetData(out *records, sheet string, data markup.Node, cols 
 			rowStyles[x.num] = attrInt(x.node, "s", 0)
 		}
 	}
+	slices.SortStableFunc(cols, func(a, b markup.Node) int { return attrInt(a, "min", 0) - attrInt(b, "min", 0) })
 	style := func(row, col int) int {
 		if s, ok := rowStyles[row]; ok {
 			return s
 		}
-		for _, c := range cols {
-			if col+1 >= attrInt(c, "min", 0) && col+1 <= attrInt(c, "max", 0) {
-				return attrInt(c, "style", 0)
-			}
+		// Columns are listed in order and apart (ECMA-376 Part 1, 18.3.1.13).
+		i, _ := slices.BinarySearchFunc(cols, col+1, func(c markup.Node, n int) int { return attrInt(c, "max", 0) - n })
+		if i < len(cols) && col+1 >= attrInt(cols[i], "min", 0) {
+			return attrInt(cols[i], "style", 0)
 		}
 		return 0
 	}
-	w := &cellWriter{e: e, out: out, style: style, sheet: sheet, shared: map[int]*sharedGroup{}}
+	w := &cellWriter{e: e, out: out, style: style, sheet: sheet, shared: map[int]*sharedGroup{},
+		areas: areas, arrays: map[[2]int]arrayGroup{}}
 	for i := range rows {
 		x := &rows[i]
 		w.rowHeader(x)
@@ -257,9 +262,11 @@ func arrayRange(f markup.Node, row, col int) rfx {
 // and the sheet does not have. Every cell of such a range needs a record that
 // points at the formula, or Excel cannot open the file. The added ones have a
 // zero node.
-func (e *exporter) fillArrays(rows []xmlRow, sheet string) ([]xmlRow, error) {
+func (e *exporter) fillArrays(rows []xmlRow, sheet string) ([]xmlRow, []rfx, error) {
 	var areas []rfx
-	covered := 0
+	for _, x := range rows {
+		e.held += len(x.cells)
+	}
 	for _, x := range rows {
 		for _, c := range x.cells {
 			f := child(c.node, "f")
@@ -270,48 +277,65 @@ func (e *exporter) fillArrays(rows []xmlRow, sheet string) ([]xmlRow, error) {
 			if a.r1 == a.r2 && a.c1 == a.c2 {
 				continue
 			}
-			if n := (a.r2 - a.r1 + 1) * (a.c2 - a.c1 + 1); n > e.lim.MaxCells-covered {
-				return nil, limits.Exceeded("MaxCells", int64(e.lim.MaxCells), diag.Location{Sheet: sheet})
-			} else {
-				covered += n
+			n := (a.r2 - a.r1 + 1) * (a.c2 - a.c1 + 1)
+			if limit := min(e.lim.MaxCells, limits.Covered(e.held, e.lim.MaxCells)); n > limit-e.covered {
+				return nil, nil, limits.Exceeded("MaxCells", int64(limit), diag.Location{Sheet: sheet})
 			}
+			e.covered += n
 			areas = append(areas, a)
 		}
 	}
 	if len(areas) == 0 {
-		return rows, nil
+		return rows, nil, nil
 	}
-	byRow := map[int]*xmlRow{}
+	// Where each row is, and where in it each column is once a range reaches it.
+	type place struct {
+		row  int
+		cols map[int]int
+	}
+	byRow := map[int]*place{}
 	for i := range rows {
-		byRow[rows[i].num] = &rows[i]
+		byRow[rows[i].num] = &place{row: i}
 	}
-	var added []*xmlRow
-	for _, a := range areas {
+	for i, a := range areas {
 		for row := a.r1; row <= a.r2; row++ {
-			x := byRow[row]
-			if x == nil {
-				x = &xmlRow{num: row}
-				byRow[row] = x
-				added = append(added, x)
+			if err := e.stop.Step(); err != nil {
+				return nil, nil, err
 			}
-			has := map[int]bool{}
-			for _, c := range x.cells {
-				has[c.col] = true
+			p, ok := byRow[row]
+			if !ok {
+				p = &place{row: len(rows)}
+				byRow[row] = p
+				rows = append(rows, xmlRow{num: row})
 			}
-			for col := a.c1; col <= a.c2; col++ {
-				if !has[col] {
-					x.cells = append(x.cells, xmlCell{col: col})
+			x := &rows[p.row]
+			if p.cols == nil {
+				p.cols = make(map[int]int, len(x.cells))
+				for k, c := range x.cells {
+					p.cols[c.col] = k
 				}
 			}
-			slices.SortFunc(x.cells, func(a, b xmlCell) int { return a.col - b.col })
+			for col := a.c1; col <= a.c2; col++ {
+				k, ok := p.cols[col]
+				if !ok {
+					k = len(x.cells)
+					p.cols[col] = k
+					x.cells = append(x.cells, xmlCell{col: col})
+				}
+				if x.cells[k].first == 0 {
+					x.cells[k].first = i + 1
+				}
+				x.cells[k].last = i + 1
+			}
 		}
 	}
-	// Only now, as appending may move the rows byRow points at.
-	for _, x := range added {
-		rows = append(rows, *x)
+	for _, p := range byRow {
+		if p.cols != nil {
+			slices.SortFunc(rows[p.row].cells, func(a, b xmlCell) int { return a.col - b.col })
+		}
 	}
 	slices.SortFunc(rows, func(a, b xmlRow) int { return a.num - b.num })
-	return rows, nil
+	return rows, areas, nil
 }
 
 type sharedGroup struct {
@@ -332,7 +356,10 @@ type cellWriter struct {
 	out    *records
 	sheet  string
 	shared map[int]*sharedGroup
-	arrays []arrayGroup
+	// The ranges of array formulas of more than one cell, and those written,
+	// by their first cell.
+	areas  []rfx
+	arrays map[[2]int]arrayGroup
 }
 
 func (w *cellWriter) rowHeader(x *xmlRow) {
@@ -466,7 +493,7 @@ func (w *cellWriter) cell(row int, x xmlCell) error {
 	e, c := w.e, x.node
 	ref := cellName(row, x.col)
 	if c.IsZero() {
-		w.filler(row, x.col)
+		w.filler(row, x)
 		return nil
 	}
 	head := func() body {
@@ -534,7 +561,7 @@ func (w *cellWriter) cell(row int, x xmlCell) error {
 				}
 				b.parsed(rpn, more)
 				after = &Record{rtArrFmla, b}
-				w.arrays = append(w.arrays, arrayGroup{row, x.col, area})
+				w.arrays[[2]int{row, x.col}] = arrayGroup{row, x.col, area}
 				rgce, extra = tokens.AppendExp(tokens.XLSB, nil, nil, row+1, x.col+1)
 			}
 		case "dataTable":
@@ -561,10 +588,8 @@ func (w *cellWriter) cell(row int, x xmlCell) error {
 			rgce, extra, _ = encode(text, tokens.CellUse)
 		}
 	} else {
-		for _, a := range w.arrays {
-			if a.ref.holds(row, x.col) {
-				rgce, extra = tokens.AppendExp(tokens.XLSB, nil, nil, a.row+1, a.col+1)
-			}
+		if a, ok := w.covering(x.last); ok {
+			rgce, extra = tokens.AppendExp(tokens.XLSB, nil, nil, a.row+1, a.col+1)
 		}
 	}
 
@@ -635,15 +660,22 @@ func (w *cellWriter) cell(row int, x xmlCell) error {
 	return nil
 }
 
+// covering returns the array formula written for the range of the given
+// number, from 1.
+func (w *cellWriter) covering(n int) (arrayGroup, bool) {
+	if n == 0 {
+		return arrayGroup{}, false
+	}
+	a, ok := w.arrays[[2]int{w.areas[n-1].r1, w.areas[n-1].c1}]
+	return a, ok
+}
+
 // filler writes a cell that only an array formula's range covers, in the
 // format its row or column gives it.
-func (w *cellWriter) filler(row, col int) {
+func (w *cellWriter) filler(row int, x xmlCell) {
 	var b body
-	b.u32(col, w.style(row, col))
-	for _, a := range w.arrays {
-		if !a.ref.holds(row, col) {
-			continue
-		}
+	b.u32(x.col, w.style(row, x.col))
+	if a, ok := w.covering(x.first); ok {
 		rgce, extra := tokens.AppendExp(tokens.XLSB, nil, nil, a.row+1, a.col+1)
 		// An empty string still to be calculated: it reads back as no value.
 		b.wide("")

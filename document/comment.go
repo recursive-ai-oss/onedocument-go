@@ -357,7 +357,7 @@ func (c *Comment) AnchorText() string {
 	if start.IsZero() || end.IsZero() {
 		return ""
 	}
-	return textBetween(s.node, start, end)
+	return c.d.textBetween(s.node, start, end)
 }
 
 func (c *Comment) markers() (story *Story, start, end markup.Node) {

@@ -464,7 +464,7 @@ func (c *Call) hypergeometric(x []float64, cumulative bool) Value {
 	}
 	var s special.DD
 	for i := lowest; i <= min(k, highest); i++ {
-		c.Step(1)
+		c.Step(costlyStep)
 		s = s.Add(density(i))
 	}
 	return NumberValue(min(s.Hi, 1))

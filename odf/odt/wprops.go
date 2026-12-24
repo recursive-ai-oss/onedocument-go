@@ -501,16 +501,26 @@ func (x *exporter) namedStyles() string {
 	var b strings.Builder
 	b.WriteString(`<style:default-style style:family="paragraph">` +
 		styleXML(x.defaultParagraph, "", x.defaultText) + "</style:default-style>")
+	// Each style's properties are read once, however many are based on it.
+	type stated struct{ paragraph, text props }
+	read := make([]*stated, len(list))
+	properties := func(i int) *stated {
+		if read[i] == nil {
+			s := list[i].s
+			read[i] = &stated{styleParagraphProps(s.ParagraphProperties()), x.styleTextProps(s.RunProperties())}
+		}
+		return read[i]
+	}
 	for _, e := range list {
 		s := e.s
 		n := namedStyle{name: odf.EncodeName(e.display), paragraph: maps.Clone(x.defaultParagraph), text: maps.Clone(x.defaultText)}
 		// The chain of parents, furthest first; a loop ends it.
-		var chain []document.Style
+		var chain []int
 		var parents []string
 		seen := map[string]bool{}
 		for i := byID[s.ID]; !seen[list[i].s.ID] && len(chain) < 64; {
 			seen[list[i].s.ID] = true
-			chain = append(chain, list[i].s)
+			chain = append(chain, i)
 			parents = append(parents, list[i].display)
 			next, ok := byID[list[i].s.BasedOn]
 			if !ok || list[next].s.Type != s.Type {
@@ -522,8 +532,8 @@ func (x *exporter) namedStyles() string {
 			n.paragraph, n.text = props{}, props{}
 		}
 		for i := len(chain) - 1; i >= 0; i-- {
-			maps.Copy(n.paragraph, styleParagraphProps(chain[i].ParagraphProperties()))
-			maps.Copy(n.text, x.styleTextProps(chain[i].RunProperties()))
+			maps.Copy(n.paragraph, properties(chain[i]).paragraph)
+			maps.Copy(n.text, properties(chain[i]).text)
 		}
 		family, own := "paragraph", styleParagraphProps(s.ParagraphProperties())
 		if s.Type == document.CharacterStyle {
@@ -534,7 +544,7 @@ func (x *exporter) namedStyles() string {
 			attrs = append(attrs, "style:display-name", e.display)
 		}
 		// A loop of parents is not carried over.
-		if len(chain) > 1 && !seen[chain[len(chain)-1].BasedOn] {
+		if len(chain) > 1 && !seen[list[chain[len(chain)-1]].s.BasedOn] {
 			attrs = append(attrs, "style:parent-style-name", odf.EncodeName(parents[1]))
 		}
 		if family == "paragraph" {

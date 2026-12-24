@@ -37,6 +37,12 @@ func ReadAll(r io.Reader, lim diag.Limits, loc diag.Location) ([]byte, error) {
 	}
 }
 
+// Covered is how many cells the ranges of array formulas and data tables of a
+// workbook may cover, in a writer that needs a record for each: the cells the
+// workbook holds, and a sixty-fourth of MaxCells for those it does not. A range
+// is a few bytes of a file however large it is.
+func Covered(held, maxCells int) int { return held + maxCells/64 }
+
 // The longest number format code, in UTF-16 code units, that a file of each
 // form may hold: [MS-OI29500] 2.1, on ECMA-376 Part 1, 18.8.30, asks for fewer
 // than 255 characters in SpreadsheetML; [MS-XLS] 2.4.126 and [MS-XLSB] BrtFmt

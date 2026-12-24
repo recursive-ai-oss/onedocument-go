@@ -129,7 +129,15 @@ func (p *Painter) LineRuns(l *layout.Line, around func(r *layout.Run, paint func
 		}
 		if m, ok := r.Source.(*layout.MathSource); ok && p.depth > 0 {
 			glyphs := paint
-			paint = func() { p.Tag(onerender.TagData{Role: onerender.TagFormula, Alt: m.Linear()}, m, glyphs) }
+			alt, ok := p.linear[m]
+			if !ok {
+				if p.linear == nil {
+					p.linear = map[*layout.MathSource]string{}
+				}
+				alt = m.Linear()
+				p.linear[m] = alt
+			}
+			paint = func() { p.Tag(onerender.TagData{Role: onerender.TagFormula, Alt: alt}, m, glyphs) }
 		}
 		if around != nil {
 			around(r, paint)

@@ -85,12 +85,44 @@ func (n Node) PrevElement() Node { return n.element(n.rec().prev, true) }
 // Child returns the first child element with the given namespace and local
 // name.
 func (n Node) Child(space, local string) Node {
+	seen := 0
 	for c := n.FirstElement(); !c.IsZero(); c = c.NextElement() {
 		if c.Is(space, local) {
 			return c
 		}
+		if seen++; seen == wide {
+			return n.at(n.d.childrenByName(n)[Name{Canonical(space), local}])
+		}
 	}
 	return Node{}
+}
+
+// wide is how many children [Node.Child] looks at one by one before it indexes
+// them by name. Looking up a name that a parent of many children does not have,
+// once for each child, would otherwise take the square of their number.
+const wide = 64
+
+type nameIndex struct {
+	version uint64
+	first   map[Name]uint32
+}
+
+// childrenByName returns the first child element of each name. It is kept until
+// the document changes. Reads may run concurrently, hence the sync.Map.
+func (d *Document) childrenByName(n Node) map[Name]uint32 {
+	if v, ok := d.indexes.Load(n.i); ok {
+		if x := v.(*nameIndex); x.version == d.version {
+			return x.first
+		}
+	}
+	x := &nameIndex{d.version, map[Name]uint32{}}
+	for c := n.FirstElement(); !c.IsZero(); c = c.NextElement() {
+		if name := c.Name(); x.first[name] == 0 {
+			x.first[name] = c.i
+		}
+	}
+	d.indexes.Store(n.i, x)
+	return x.first
 }
 
 // Elements iterates over the child elements. The element being visited may be

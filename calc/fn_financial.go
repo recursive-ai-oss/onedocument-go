@@ -165,6 +165,12 @@ func periodPayment(r *argReader) (pmt, principal special.DD) {
 	return pmt, principalPart(rate, per, n, pmt, pv, fv, t)
 }
 
+// costlyStep is what one term of a sum in double-double arithmetic, with its
+// powers and logarithms, counts against the evaluation's limit: such a term
+// takes about as long as that many ordinary steps, and how many terms there
+// are is an argument.
+const costlyStep = 50
+
 // cumulative returns the interest and principal paid from one period to
 // another.
 func cumulative(r *argReader) (interest, principal float64) {
@@ -177,7 +183,7 @@ func cumulative(r *argReader) (interest, principal float64) {
 	}
 	var paidInterest, repaid special.DD
 	for per := first; per <= last; per++ {
-		r.c.Step(1)
+		r.c.Step(costlyStep)
 		part := principalPart(rate, per, n, pmt, pv, 0, t)
 		if t == 0 || per > 1 {
 			paidInterest = paidInterest.Add(pmt.Sub(part))

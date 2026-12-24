@@ -257,10 +257,16 @@ func (s *Sheet) AddConditionalFormat(ranges []Range, rules ...ConditionalRule) e
 			}
 		}
 	}
-	next := 1
-	for _, f := range s.ConditionalFormats() {
-		for _, r := range f.Rules {
-			next = max(next, r.Priority+1)
+	// The priority after those there are. Reading them all for every rule
+	// added would take the square of their number, so it is kept while
+	// nothing else changes the sheet.
+	next := s.priority.next
+	if next == 0 || s.priority.version != s.frame.Root().Document().Version() {
+		next = 1
+		for _, f := range s.ConditionalFormats() {
+			for _, r := range f.Rules {
+				next = max(next, r.Priority+1)
+			}
 		}
 	}
 	e := el("conditionalFormatting", "sqref", formatList(ranges))
@@ -281,6 +287,7 @@ func (s *Sheet) AddConditionalFormat(ranges []Range, rules ...ConditionalRule) e
 			priority, next = next, next+1
 		}
 		x.num("priority", priority).flag("stopIfTrue", r.StopIfTrue)
+		next = max(next, priority+1)
 		if r.Below {
 			x.set("aboveAverage", "0")
 		}
@@ -339,6 +346,7 @@ func (s *Sheet) AddConditionalFormat(ranges []Range, rules ...ConditionalRule) e
 	if _, err := insert(root, worksheetOrder, e); err != nil {
 		return err
 	}
+	s.priority.next, s.priority.version = next, root.Document().Version()
 	s.changed()
 	return nil
 }

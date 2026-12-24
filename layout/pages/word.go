@@ -232,7 +232,9 @@ type paraBlock struct {
 
 	// refs are the references to footnotes and anchors the floating objects
 	// the paragraph holds.
-	refs    []noteRef
+	refs []noteRef
+	// refRuns says which of many refs each run holds.
+	refRuns map[markup.Node][]int
 	anchors []*anchor
 	frame   *frameProps
 	// endnote marks a paragraph of an endnote, separator the one above notes.
