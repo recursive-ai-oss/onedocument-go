@@ -288,7 +288,7 @@ func (e *exporter) convert(main *opc.Part) error {
 			continue
 		}
 		_, contentType := xmlKind(p.ContentType())
-		if err := e.store(p, contentType, e.writeStyles()); err != nil {
+		if err := e.store(p, contentType, e.writeStyles(p.Name())); err != nil {
 			return err
 		}
 	}

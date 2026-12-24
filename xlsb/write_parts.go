@@ -11,6 +11,7 @@ import (
 	"recursiveai.org/go/onedocument/calc"
 	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/opc"
 	"recursiveai.org/go/onedocument/spreadsheet"
@@ -302,7 +303,7 @@ func borderBody(n markup.Node) body {
 	return b
 }
 
-func xfBody(n markup.Node, parent int) body {
+func xfBody(n markup.Node, parent int, dropped map[int]bool) body {
 	a, p := child(n, "alignment"), child(n, "protection")
 	flags := numberOf(horizontals, attr(a, "horizontal"), 0) | numberOf(verticals, attr(a, "vertical"), 2)<<3 |
 		(attrInt(a, "readingOrder", 0)&3)<<10
@@ -327,13 +328,17 @@ func xfBody(n markup.Node, parent int) body {
 		}
 	}
 	var b body
-	b.u16(parent, attrInt(n, "numFmtId", 0), attrInt(n, "fontId", 0), attrInt(n, "fillId", 0), attrInt(n, "borderId", 0))
+	format := attrInt(n, "numFmtId", 0)
+	if dropped[format] {
+		format = 0
+	}
+	b.u16(parent, format, attrInt(n, "fontId", 0), attrInt(n, "fillId", 0), attrInt(n, "borderId", 0))
 	b.u8(attrInt(a, "textRotation", 0), min(attrInt(a, "indent", 0), 250))
 	b.u16(flags, used)
 	return b
 }
 
-func dxfBody(n markup.Node) body {
+func (e *exporter) dxfBody(part string, n markup.Node) body {
 	var props []body
 	prop := func(kind int, data ...byte) {
 		var p body
@@ -441,7 +446,7 @@ func dxfBody(n markup.Node) body {
 			prop(propIndent, byte(v), byte(v>>8))
 		}
 	}
-	if num := child(n, "numFmt"); !num.IsZero() {
+	if num := child(n, "numFmt"); !num.IsZero() && e.formatFits(part, unescape(attr(num, "formatCode"))) {
 		u := utf16.Encode([]rune(unescape(attr(num, "formatCode"))))
 		// A count and the characters, with no byte of flags between them:
 		// with one, Excel shows ######## (seen in Excel 16.0).
@@ -470,15 +475,33 @@ func dxfBody(n markup.Node) body {
 	return b
 }
 
-func (e *exporter) writeStyles() records {
+// formatFits reports whether a number format record can hold the code, and
+// records the loss when it cannot ([MS-XLSB] BrtFmt): a code cut short would be
+// another format.
+func (e *exporter) formatFits(part, code string) bool {
+	if limits.FormatFits(code, limits.BinaryNumberFormatLength) {
+		return true
+	}
+	e.lose("xlsb.number-format", part, "", "a number format code of more than 255 characters is left out")
+	return false
+}
+
+func (e *exporter) writeStyles(part string) records {
 	root := e.styles.root
 	var r records
 	r.add(rtBeginStyleSheet)
 	var items []body
+	// The formats left out: what uses one of them gets General.
+	dropped := map[int]bool{}
 	for _, f := range children(child(root, "numFmts"), "numFmt") {
+		id, code := attrInt(f, "numFmtId", 0), unescape(attr(f, "formatCode"))
+		if !e.formatFits(part, code) {
+			dropped[id] = true
+			continue
+		}
 		var b body
-		b.u16(attrInt(f, "numFmtId", 0))
-		b.wide(unescape(attr(f, "formatCode")))
+		b.u16(id)
+		b.wide(code)
 		items = append(items, b)
 	}
 	block(&r, rtBeginFmts, rtEndFmts, items, rtFmt)
@@ -499,12 +522,12 @@ func (e *exporter) writeStyles() records {
 	block(&r, rtBeginBorders, rtEndBorders, items, rtBorder)
 	items = nil
 	for _, x := range children(child(root, "cellStyleXfs"), "xf") {
-		items = append(items, xfBody(x, 0xFFFF))
+		items = append(items, xfBody(x, 0xFFFF, dropped))
 	}
 	block(&r, rtBeginStyleXFs, rtEndStyleXFs, items, rtXF)
 	items = nil
 	for _, x := range children(child(root, "cellXfs"), "xf") {
-		items = append(items, xfBody(x, attrInt(x, "xfId", 0)))
+		items = append(items, xfBody(x, attrInt(x, "xfId", 0), dropped))
 	}
 	block(&r, rtBeginCellXFs, rtEndCellXFs, items, rtXF)
 	items = nil
@@ -529,7 +552,7 @@ func (e *exporter) writeStyles() records {
 	block(&r, rtBeginStyles, rtEndStyles, items, rtStyle)
 	items = nil
 	for _, d := range children(child(root, "dxfs"), "dxf") {
-		items = append(items, dxfBody(d))
+		items = append(items, e.dxfBody(part, d))
 	}
 	block(&r, rtBeginDXFs, rtEndDXFs, items, rtDXF)
 	if palette := children(child(child(root, "colors"), "indexedColors"), "rgbColor"); len(palette) > 0 {
