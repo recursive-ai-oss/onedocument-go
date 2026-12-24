@@ -534,6 +534,9 @@ func (b *builder) spans(p document.Paragraph, out []layout.Span) []layout.Span {
 		}
 		format := run.Format()
 		if format.Hidden {
+			if it.Kind == document.TextItem && strings.TrimSpace(it.Text) != "" {
+				b.note("layout.hidden-text")
+			}
 			continue
 		}
 		if format.Border.Visible() {

@@ -71,6 +71,9 @@ func Convert(w *spreadsheet.Workbook, format string, hidden bool, loss *diag.Los
 		if len(s.Comments()) > 0 {
 			lose("comments", diag.Omitted, "comments are not written")
 		}
+		if p := s.PageSetup(); p.Header+p.Footer+p.FirstHeader+p.FirstFooter+p.EvenHeader+p.EvenFooter != "" {
+			lose("headers-footers", diag.Omitted, "page headers and footers are not written")
+		}
 		if part := s.Part(); part != nil {
 			rels, err := part.Relationships()
 			if err != nil {

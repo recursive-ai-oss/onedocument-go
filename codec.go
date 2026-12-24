@@ -383,7 +383,43 @@ func delimitedCodec(delimiter rune) codec {
 func saveText(ctx context.Context, f *File, w io.Writer) (*diag.LossReport, error) {
 	report := &diag.LossReport{}
 	report.Add("text.formatting", diag.Omitted, diag.Location{}, "only the text is written")
-	return report, f.model.WriteTextContext(ctx, w)
+	if err := f.model.WriteTextContext(ctx, w); err != nil {
+		return report, err
+	}
+	unwritten(f, report)
+	return report, nil
+}
+
+// unwritten reports what the text of a workbook or presentation does not hold.
+// The text of a document holds its comments, headers and notes.
+func unwritten(f *File, report *diag.LossReport) {
+	lose := func(name, message string) { report.Add("text."+name, diag.Omitted, diag.Location{}, message) }
+	if p := f.Presentation(); p != nil {
+		for s := range p.Slides() {
+			if len(s.Comments()) > 0 {
+				lose("comments", "comments are not written")
+			}
+		}
+	}
+	w := f.Workbook()
+	if w == nil {
+		return
+	}
+	for s := range w.Sheets() {
+		// A sheet that cannot be read is among the defects of the workbook.
+		if s.Kind() != spreadsheet.Worksheet || s.Load() != nil {
+			continue
+		}
+		if len(s.Comments()) > 0 {
+			lose("comments", "comments are not written")
+		}
+		if p := s.PageSetup(); p.Header+p.Footer+p.FirstHeader+p.FirstFooter+p.EvenHeader+p.EvenFooter != "" {
+			lose("headers-footers", "page headers and footers are not written")
+		}
+		if charts, err := s.Charts(); err == nil && len(charts) > 0 {
+			lose("charts", "the text of charts is not written")
+		}
+	}
 }
 
 // readAll is the whole input, for the formats that are read from memory.

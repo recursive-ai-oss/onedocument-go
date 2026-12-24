@@ -67,3 +67,63 @@ func TestShapeFieldHoldsOneShape(t *testing.T) {
 		}
 	}
 }
+
+// The shapes of a group are placed where the group's space puts them, not each
+// at the size of the whole group.
+func TestGroupShapesKeepTheirPlace(t *testing.T) {
+	bounds := func(kind uint16, version uint16, l, top, r, b uint32) []byte {
+		var data []byte
+		for _, v := range []uint32{l, top, r, b} {
+			data = le.AppendUint32(data, v)
+		}
+		return artRecord(version, kind, data)
+	}
+	// A shape with a child anchor or a group's space: the records follow its own.
+	with := func(shape []byte, record []byte) []byte { return artRecord(0xF, 0xF004, shape[8:], record) }
+	group := artRecord(0xF, 0xF003,
+		with(artShape(1025, 1, 0), bounds(0xF009, 1, 0, 0, 100, 100)),
+		with(artShape(1026, 2, 1), bounds(0xF00F, 0, 0, 0, 50, 100)),
+		with(artShape(1027, 2, 1), bounds(0xF00F, 0, 50, 0, 100, 50)))
+	d, _ := saved(t, shapeField(group))
+	xml := documentXML(t, d)
+	// The group is 1440 by 720 twips.
+	for _, want := range []string{`<wp:extent cx="457200" cy="457200"/>`, `<wp:extent cx="457200" cy="228600"/>`,
+		`<wp:positionH relativeFrom="margin"><wp:posOffset>457200</wp:posOffset>`} {
+		if !strings.Contains(xml, want) {
+			t.Errorf("no %s in %s", want, xml)
+		}
+	}
+}
+
+// LibreOffice writes a text box set in the line as the box, followed by a SHAPE
+// field that draws an empty box of the same size. One box is shown.
+func TestTextBoxBeforeShapeFieldIsOneBox(t *testing.T) {
+	spec := sprm(0x0855, 1)
+	// A shape with the text of box n ([MS-ODRAW] 2.3.21.1, lTxid).
+	boxShape := func(id, n uint32) []byte {
+		return artRecord(0xF, 0xF004, artRecord(202<<4|2, 0xF00A, le.AppendUint32(le.AppendUint32(nil, id), 0)),
+			artRecord(1<<4|3, 0xF00B, le.AppendUint32(le.AppendUint16(nil, 0x80), n<<16)))
+	}
+	f := file{paras: []para{
+		{runs: []textRun{{text: "a "}, {"\x08", spec}, {"\x13", spec}, {text: " SHAPE "}, {"\x14", spec}, {"\x08", spec}, {"\x15", spec}}, mark: '\r'},
+		text("inside"), text(""), text(""), text(""), text(""),
+	}}
+	f.lengths[5] = 11
+	// Anchors at the two drawn objects, and the boxes' places in their story.
+	spa := positions(2, 12, 15)
+	for _, id := range []uint32{1025, 1026} {
+		spot := []uint32{id, 0, 0, 1440, 720, 0, 0}
+		var b []byte
+		for _, v := range spot {
+			b = le.AppendUint32(b, v)
+		}
+		spa = append(spa, b[:26]...)
+	}
+	boxes := append(positions(0, 8, 10, 11), make([]byte, 3*22)...)
+	drawing := slices.Concat(artRecord(0xF, 0xF000), []byte{0}, artRecord(0xF, 0xF002, boxShape(1025, 1), boxShape(1026, 2)))
+	f.tables = map[int][]byte{40: spa, 50: drawing, 56: boxes}
+	d, _ := saved(t, f.bytes())
+	if xml := documentXML(t, d); strings.Count(xml, "<v:rect") != 1 || !strings.Contains(xml, "inside") {
+		t.Error(xml)
+	}
+}

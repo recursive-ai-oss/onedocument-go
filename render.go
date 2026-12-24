@@ -138,10 +138,11 @@ func (f *File) renderTo(ctx context.Context, w io.Writer, to format.Format) (*di
 		report.Add(to.String()+".font-substituted", diag.Approximated, diag.Location{}, replacedFonts(painted.Substitutions))
 	}
 	for _, note := range painted.Notes {
-		if l, ok := textBoxLosses[note]; ok {
+		if l, ok := noteLosses[note]; ok {
 			report.Add(to.String()+l.code, l.kind, diag.Location{}, l.message)
 		}
 	}
+	f.unpainted(to.String(), painted, report)
 	if to != format.PDF && to != format.TIFF && f.paint.pages != "" && len(chosen.Pages) > 1 {
 		return nil, invalid("a file of this format holds one page, and several are asked for")
 	}
@@ -166,15 +167,54 @@ func (f *File) renderTo(ctx context.Context, w io.Writer, to format.Format) (*di
 	return report, chosen.WriteImageContext(ctx, w, 0, image)
 }
 
-// textBoxLosses are the notes of a layout that concern the text of text boxes.
-var textBoxLosses = map[string]struct {
+// noteLosses are the notes of a layout that say something of the file is left
+// out of the pages, or shown otherwise.
+var noteLosses = map[string]struct {
 	code    string
 	kind    diag.LossKind
 	message string
 }{
-	"layout.text-box-overflow":  {".text-box-overflow", diag.Omitted, "text that does not fit its text box is left out"},
-	"layout.text-box-depth":     {".text-box-depth", diag.Omitted, "the text of text boxes nested too deeply is left out"},
-	"layout.nested-box-in-line": {".text-box-in-line", diag.Approximated, "a floating text box inside a text box or note is set in the line"},
+	"layout.text-box-overflow":    {".text-box-overflow", diag.Omitted, "text that does not fit its text box is left out"},
+	"layout.text-box-depth":       {".text-box-depth", diag.Omitted, "the text of text boxes nested too deeply is left out"},
+	"layout.nested-box-in-line":   {".text-box-in-line", diag.Approximated, "a floating text box inside a text box or note is set in the line"},
+	"layout.shape-text-cut":       {".shape-text-cut", diag.Omitted, "text that does not fit its shape is left out"},
+	"layout.shape-text-limit":     {".shape-text-limit", diag.Omitted, "the text of some shapes is left out"},
+	"layout.text-ellipsis":        {".text-ellipsis", diag.Omitted, "text that does not fit is cut short"},
+	"layout.picture-bullet":       {".picture-bullets", diag.Approximated, "a picture used as a bullet is not drawn"},
+	"layout.drawing-skipped":      {".drawings", diag.Omitted, "some drawings are not drawn"},
+	"layout.math-skipped":         {".equations", diag.Omitted, "some equations are not drawn"},
+	"layout.note-truncated":       {".notes-cut", diag.Omitted, "a footnote or endnote is cut short"},
+	"layout.table-truncated":      {".table-cut", diag.Omitted, "the further rows of a very large table are left out"},
+	"layout.table-depth":          {".table-depth", diag.Omitted, "tables nested too deeply are left out"},
+	"layout.page-limit":           {".page-limit", diag.Omitted, "the pages past the limit are left out"},
+	"layout.hidden-text":          {".hidden-text", diag.Omitted, "hidden text is not printed"},
+	"layout.hidden-sheets":        {".hidden-sheets", diag.Omitted, "hidden sheets are not printed"},
+	"layout.hidden-cells":         {".hidden", diag.Omitted, "hidden rows and columns are not printed"},
+	"layout.print-area":           {".print-area", diag.Omitted, "cells outside the print area are not printed"},
+	"layout.comments-not-printed": {".comments", diag.Omitted, "the page setup does not print comments"},
+}
+
+// unpainted reports what the file holds that no page shows, whatever its
+// layout: comments, speaker notes and hidden slides.
+func (f *File) unpainted(to string, painted *render.Result, report *diag.LossReport) {
+	comments := false
+	if d := f.Document(); d != nil {
+		comments = len(d.Comments()) > 0
+	}
+	if p := f.Presentation(); p != nil {
+		if painted.Report.HiddenSkipped > 0 {
+			report.Add(to+".hidden-slides", diag.Omitted, diag.Location{}, "hidden slides are not printed")
+		}
+		for s := range p.Slides() {
+			comments = comments || len(s.Comments()) > 0
+			if painted.Report.NotesPages == 0 && strings.TrimSpace(s.NotesText()) != "" {
+				report.Add(to+".speaker-notes", diag.Omitted, diag.Location{}, "speaker notes are not printed")
+			}
+		}
+	}
+	if comments {
+		report.Add(to+".comments", diag.Omitted, diag.Location{}, "comments are not printed")
+	}
 }
 
 // replacedFonts names the fonts that were not there and those that stood in.

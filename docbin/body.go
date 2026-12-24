@@ -664,6 +664,9 @@ func (s *story) character(out *runs, format *runFormat, cp int) error {
 			return nil
 		case 0x08:
 			f := s.shapeField()
+			if f != nil && s.repeatsBox(f.begin, cp) {
+				return nil
+			}
 			s.inLine = f != nil && cp+1 < len(c.f.text) && c.f.text[cp+1] == 0x01 && s.special(cp+1)
 			before := c.drawingID
 			err := s.shape(out, format, cp)

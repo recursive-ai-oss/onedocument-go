@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"io/fs"
+	"math"
 	"strconv"
 	"strings"
 
@@ -22,6 +23,38 @@ type anchor struct {
 	shape                    uint32
 	left, top, right, bottom int
 	flags                    uint16
+}
+
+// within is the place of a shape of a group: inner, in the coordinate space
+// the group gives its children ([MS-ODRAW] 2.2.38 and 2.2.39), scaled to the
+// place of the group. Without both rectangles it is that of the group.
+func (a anchor) within(space, inner *[4]int32) anchor {
+	if space == nil || inner == nil || space[2] <= space[0] || space[3] <= space[1] {
+		return a
+	}
+	scale := func(from, to int, v, low, high int32) int {
+		r := float64(int64(v)-int64(low)) / float64(int64(high)-int64(low))
+		return int(max(math.MinInt32, min(float64(from)+float64(r*float64(to-from)), math.MaxInt32)))
+	}
+	out := a
+	out.left, out.right = scale(a.left, a.right, inner[0], space[0], space[2]), scale(a.left, a.right, inner[2], space[0], space[2])
+	out.top, out.bottom = scale(a.top, a.bottom, inner[1], space[1], space[3]), scale(a.top, a.bottom, inner[3], space[1], space[3])
+	return out
+}
+
+// groupRect is the rectangle of a shape's record of the kind, left, top, right
+// and bottom, or nil.
+func groupRect(s *officeart.Shape, kind int) *[4]int32 {
+	for r := range officeart.Records(s.Data) {
+		if r.Type == kind && len(r.Data) >= 16 {
+			var out [4]int32
+			for i := range out {
+				out[i] = int32(le.Uint32(r.Data[4*i:]))
+			}
+			return &out
+		}
+	}
+	return nil
 }
 
 // drawingLayer is the OfficeArtContent of the file (2.9.170).
@@ -468,7 +501,8 @@ func (s *story) place(out *runs, format *runFormat, a anchor, shape *officeart.S
 		c.lose("doc.shapes", diag.Approximated, "the shapes of a group are placed apart")
 		for i := range shape.Children {
 			if depth < 32 {
-				if err := s.place(out, format, a, &shape.Children[i], depth+1); err != nil {
+				child := &shape.Children[i]
+				if err := s.place(out, format, a.within(groupRect(shape, officeart.FSPGR), groupRect(child, officeart.ChildAnchor)), child, depth+1); err != nil {
 					return err
 				}
 			}
@@ -507,6 +541,36 @@ func (s *story) place(out *runs, format *runFormat, a anchor, shape *officeart.S
 	}
 	c.lose("doc.shapes", diag.Omitted, "drawing shapes that are not pictures or text boxes are left out")
 	return nil
+}
+
+// repeatsBox reports that the drawn object at cp, in the result of the SHAPE
+// field that begins at begin, is an empty text box of the size of the text box
+// just before the field. LibreOffice writes a text box set in the line so, and
+// shows one box.
+func (s *story) repeatsBox(begin, cp int) bool {
+	c := s.w.c
+	if begin < 1 || c.f.text[begin-1] != 0x08 || !s.special(begin-1) {
+		return false
+	}
+	which, anchors, header := 0, c.shapes.anchors, false
+	if s.w.story == StoryHeaders {
+		which, anchors, header = 1, c.shapes.header, true
+	}
+	box := func(at int) (width, height int, text string, ok bool) {
+		a, found := anchors[at]
+		shape := c.shapes.shapes[which][a.shape]
+		if !found || shape == nil || shape.Value(0x104, 0) != 0 || shape.Value(0x80, 0)>>16 == 0 {
+			return
+		}
+		if from, to, in := c.boxRange(header, int(shape.Value(0x80, 0)>>16)-1); in {
+			text = strings.Trim(c.f.Text(from, to), "\r")
+		}
+		return a.right - a.left, a.bottom - a.top, text, true
+	}
+	w1, h1, _, first := box(begin - 1)
+	w2, h2, text, second := box(cp)
+	// Within a point: the writer rounds the two on their own.
+	return first && second && text == "" && max(w1-w2, w2-w1) <= 20 && max(h1-h2, h2-h1) <= 20
 }
 
 // The places of an anchor (SPA flags, 2.9.253).

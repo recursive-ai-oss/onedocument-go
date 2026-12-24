@@ -514,10 +514,28 @@ func (x *exporter) extended(n markup.Node) {
 // alternative is the branch of mc:AlternateContent that the document model
 // reads: the fallback, which needs no extension to be understood.
 func alternative(n markup.Node) markup.Node {
-	if f := n.Child(nsMC, "Fallback"); !f.IsZero() {
-		return f
+	choice, fallback := n.Child(nsMC, "Choice"), n.Child(nsMC, "Fallback")
+	if fallback.IsZero() {
+		return choice
 	}
-	return n.Child(nsMC, "Choice")
+	// The older form is read where it holds what the newer one does. Some
+	// files leave it empty, or without the text boxes.
+	empty := fallback.FirstElement().IsZero() && !find(choice, nsW, "drawing").IsZero()
+	if empty || boxes(choice) > boxes(fallback) {
+		return choice
+	}
+	return fallback
+}
+
+// boxes counts the text boxes below n, whatever their alternative.
+func boxes(n markup.Node) int {
+	count := 0
+	for d := range n.Descendants() {
+		if d.Is(nsW, "txbxContent") {
+			count++
+		}
+	}
+	return count
 }
 
 func (w *walker) walk(n markup.Node, rev revision, depth int) error {

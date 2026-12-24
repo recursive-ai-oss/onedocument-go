@@ -15,6 +15,7 @@ import (
 	"recursiveai.org/go/onedocument/internal/docflow"
 	"recursiveai.org/go/onedocument/internal/flow"
 	"recursiveai.org/go/onedocument/markup"
+	"recursiveai.org/go/onedocument/opc"
 	"recursiveai.org/go/onedocument/presentation"
 )
 
@@ -104,9 +105,18 @@ func (c *converter) slide(s *presentation.Slide) (*flow.Block, error) {
 			if t, ok := sh.Table(); ok {
 				c.table(section, s, res, t)
 			}
-		case presentation.KindGraphicFrame, presentation.KindContentPart:
+		case presentation.KindGraphicFrame, presentation.KindContentPart, presentation.KindChart, presentation.KindDiagram:
 			c.lose("graphic-frames", diag.Omitted, "charts, diagrams and other graphic frames are not written")
+		case presentation.KindOLEObject:
+			// The picture that stands for the object is what a slide shows.
+			if sh.Picture() != nil {
+				c.picture(section, sh)
+			}
+			c.lose("embedded-objects", diag.Omitted, "embedded objects are not written")
 		default:
+			if part := res.FillPicture(sh); part != nil {
+				c.image(section, sh, part)
+			}
 			text, ok := res.Text(sh)
 			if !ok {
 				return
@@ -148,6 +158,9 @@ func (c *converter) slide(s *presentation.Slide) (*flow.Block, error) {
 				pp := para.Properties
 				level := min(max(pp.Level.Value, 0), 8)
 				bullet, set := pp.Bullet.Value, pp.Bullet.Set
+				if set && bullet.Kind == drawing.BulletPicture {
+					c.lose("picture-bullets", diag.Approximated, "a picture used as a bullet becomes a plain bullet")
+				}
 				switch {
 				case set && bullet.Kind == drawing.BulletNumber:
 					start := 1
@@ -171,6 +184,9 @@ func (c *converter) slide(s *presentation.Slide) (*flow.Block, error) {
 	}
 	for sh := range s.Shapes() {
 		walk(sh, 0)
+	}
+	if res.BackgroundPicture() != nil {
+		c.lose("backgrounds", diag.Omitted, "background pictures are not written")
 	}
 	if len(s.Comments()) > 0 {
 		c.lose("comments", diag.Omitted, "comments are not written")
@@ -285,7 +301,11 @@ func (c *converter) paragraph(s *presentation.Slide, para presentation.ResolvedP
 }
 
 func (c *converter) picture(section *flow.Block, sh *presentation.Shape) {
-	part := sh.Picture()
+	c.image(section, sh, sh.Picture())
+}
+
+// image writes the picture in part, shown where sh is.
+func (c *converter) image(section *flow.Block, sh *presentation.Shape, part *opc.Part) {
 	alt, _ := sh.AltText()
 	if part == nil {
 		c.lose("pictures", diag.Omitted, "a linked or missing picture is not written")

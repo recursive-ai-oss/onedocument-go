@@ -306,6 +306,9 @@ func WriteSheetContext(ctx context.Context, w io.Writer, s *spreadsheet.Sheet, o
 	for range len(s.MergedCells()) {
 		lose("loss.merged-cells", "merged ranges are not kept")
 	}
+	if p := s.PageSetup(); p.Header+p.Footer+p.FirstHeader+p.FirstFooter+p.EvenHeader+p.EvenFooter != "" {
+		lose("loss.headers-footers", "page headers and footers are not kept")
+	}
 	for range len(s.Comments()) + len(s.Tables()) {
 		lose("loss.embedded-objects", "comments and tables are not kept")
 	}

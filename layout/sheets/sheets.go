@@ -219,6 +219,7 @@ func LayoutContext(ctx context.Context, w *spreadsheet.Workbook, options ...Opti
 				continue
 			}
 		} else if s.Visibility() != spreadsheet.Visible && !c.hidden {
+			b.note("layout.hidden-sheets")
 			continue
 		}
 		if err := ctx.Err(); err != nil {

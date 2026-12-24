@@ -177,6 +177,9 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 	if err := b.readObjects(p, s.Node()); err != nil {
 		return nil, err
 	}
+	if p.setup.comments != "atEnd" && p.setup.comments != "asDisplayed" && len(s.Comments()) > 0 {
+		b.note("layout.comments-not-printed")
+	}
 	if p.setup.comments == "asDisplayed" {
 		if err := b.readNotes(p); err != nil {
 			return nil, err
@@ -274,6 +277,7 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 		p.grid.x[c] = p.grid.x[c-1] + p.widths.of(c)
 	}
 
+	b.noteUnprinted(p, areas, explicit)
 	if p.setup.headings {
 		digits := 3
 		for n := lastRow; n >= 1000; n /= 10 {
@@ -292,6 +296,31 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 		return nil, err
 	}
 	return p, b.remarks(p, maxPages)
+}
+
+// noteUnprinted says which cells with something to show are on no page: those
+// of hidden rows and columns, and those outside the print area.
+func (b *builder) noteUnprinted(p *plan, areas []spreadsheet.Range, explicit bool) {
+	hidden, outside := false, false
+	for row, list := range p.cells {
+		for _, col := range list {
+			if row < len(p.grid.y) && col < len(p.grid.x) && (p.grid.height(row) == 0 || p.grid.width(col) == 0) {
+				hidden = true
+			} else if explicit && !outside {
+				titled := p.titleRows.from > 0 && row >= p.titleRows.from && row <= p.titleRows.to ||
+					p.titleCols.from > 0 && col >= p.titleCols.from && col <= p.titleCols.to
+				outside = !titled && !slices.ContainsFunc(areas, func(g spreadsheet.Range) bool {
+					return row >= g.From.Row && row <= g.To.Row && col >= g.From.Column && col <= g.To.Column
+				})
+			}
+		}
+	}
+	if hidden {
+		b.note("layout.hidden-cells")
+	}
+	if outside {
+		b.note("layout.print-area")
+	}
 }
 
 // rowHeights fills in where each row ends. A row that records no height grows
