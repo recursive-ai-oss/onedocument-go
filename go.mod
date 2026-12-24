@@ -11,4 +11,4 @@ require (
 	recursiveai.org/go/onerender v1.6.0
 )
 
-require recursiveai.org/go/onecrypto v0.0.0-20261223171405-a85ead442b6a
+require recursiveai.org/go/onecrypto v0.0.0-20261224100550-9fc5efdda04d
