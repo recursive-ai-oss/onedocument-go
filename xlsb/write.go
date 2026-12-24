@@ -29,7 +29,15 @@ func (r *records) add(typ int, data ...byte) { *r = append(*r, Record{typ, data}
 func (r *records) put(typ int, b body) { *r = append(*r, Record{typ, b}) }
 
 func (r records) bytes() ([]byte, error) {
+	// Room for the data and for the longest header each record can have.
+	size := 0
+	for _, rec := range r {
+		size += len(rec.Data) + 6
+	}
 	var out []byte
+	if size > 0 {
+		out = make([]byte, 0, size)
+	}
 	for _, rec := range r {
 		var err error
 		if out, err = AppendRecord(out, rec); err != nil {
@@ -55,6 +63,10 @@ type exportName struct {
 }
 
 type exporter struct {
+	// dataOf and last are what data returned last.
+	dataOf *opc.Part
+	last   []byte
+
 	// The cells of the sheets read so far, and those their array formulas cover.
 	held, covered int
 	stop          *stop.Check // of a write under a context
@@ -62,6 +74,9 @@ type exporter struct {
 	origin        *origin
 	lim           diag.Limits
 	loss          *diag.LossReport
+
+	source     *spreadsheet.Workbook // what is written
+	throughXML bool                  // as in config
 
 	book    markup.Node
 	sheets  []*exportSheet
@@ -137,11 +152,30 @@ func (e *exporter) lose(code string, part, cell, message string) {
 	e.loss.Add(code, diag.Omitted, diag.Location{Part: part, Cell: cell}, message)
 }
 
-func (e *exporter) parse(p *opc.Part) (markup.Node, error) {
+// data returns the content of a part of the workbook's package. The content of
+// an edited sheet is made when asked for, and is asked for twice in a row, so
+// the last one is held.
+func (e *exporter) data(p *opc.Part) ([]byte, error) {
+	if p == e.dataOf {
+		return e.last, nil
+	}
 	data, err := p.Data()
+	if err == nil {
+		e.dataOf, e.last = p, data
+	}
+	return data, err
+}
+
+func (e *exporter) parse(p *opc.Part) (markup.Node, error) {
+	data, err := e.data(p)
 	if err != nil {
 		return markup.Node{}, err
 	}
+	return e.parseData(p, data)
+}
+
+// parseData reads data as the XML of a part.
+func (e *exporter) parseData(p *opc.Part, data []byte) (markup.Node, error) {
 	doc, err := markup.Parse(data, markup.WithLimits(e.lim), markup.WithPart(p.Name()))
 	if err != nil {
 		return markup.Node{}, err
@@ -185,7 +219,7 @@ func (e *exporter) kept(p *opc.Part) bool {
 	if !ok || e.out.Part(o.binary) == nil {
 		return false
 	}
-	data, err := p.Data()
+	data, err := e.data(p)
 	return err == nil && sha256.Sum256(data) == o.sum
 }
 
@@ -193,7 +227,8 @@ func build(wb *spreadsheet.Workbook, c config) (*opc.Package, *diag.LossReport, 
 	if err := bridge.Prepare(wb); err != nil {
 		return nil, nil, err
 	}
-	e := &exporter{x: wb.Package(), stop: c.stop, lim: c.lim, loss: &diag.LossReport{}, current: -1}
+	e := &exporter{x: wb.Package(), stop: c.stop, lim: c.lim, loss: &diag.LossReport{}, current: -1,
+		source: wb, throughXML: c.throughXML}
 	if o, ok := (*bridge.Origin(wb)).(*origin); ok {
 		out, err := o.open()
 		if err != nil {
@@ -259,14 +294,28 @@ func (e *exporter) convert(main *opc.Part) error {
 		if e.kept(p) && !(e.stale && (kind == kindWorksheet || kind == kindTable)) {
 			continue
 		}
-		root, err := e.parse(p)
+		// A worksheet held in memory need not have its cells made into XML:
+		// what is around them is read, and they are taken as they are.
+		var cells *bridge.SheetRows
+		if kind == kindWorksheet && !e.throughXML {
+			if s, ok := bridge.Rows(e.source, p, e.lim); ok {
+				cells = s
+			}
+		}
+		var root markup.Node
+		var err error
+		if cells != nil {
+			root, err = e.parseData(p, cells.Frame)
+		} else {
+			root, err = e.parse(p)
+		}
 		if err != nil {
 			return err
 		}
 		var r records
 		switch kind {
 		case kindWorksheet:
-			r, err = e.sheet(p, root)
+			r, err = e.sheet(p, root, cells)
 		case kindChartsheet:
 			r = e.chartsheet(p, root)
 		case kindSST:

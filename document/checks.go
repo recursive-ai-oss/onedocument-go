@@ -55,13 +55,7 @@ func (d *Document) defectPart(code string) string {
 // checkReference reports a reference to a footnote, endnote or comment that is
 // not there. kind is "footnote", "endnote" or "comment".
 func (d *Document) checkReference(kind string, part *opc.Part, ref markup.Node) {
-	ids := d.current().noteIDs.get(kind, func() map[int]bool {
-		ids := map[int]bool{}
-		for _, s := range d.notes(kind+"s", kind+"s", kind, 0) {
-			ids[s.id] = true
-		}
-		return ids
-	})
+	ids := d.noteIDs(kind)
 	if id, ok := intAttr(ref, "id"); !ok || !ids[id] {
 		code := "docx.note-missing"
 		if kind == "comment" {
@@ -69,6 +63,17 @@ func (d *Document) checkReference(kind string, part *opc.Part, ref markup.Node) 
 		}
 		d.report(code, diag.Repaired, part, ref, "a reference to a "+kind+" that is not there")
 	}
+}
+
+// noteIDs returns the ids of the notes or comments there are.
+func (d *Document) noteIDs(kind string) map[int]bool {
+	return d.current().noteIDs.get(kind, func() map[int]bool {
+		ids := map[int]bool{}
+		for _, s := range d.notes(kind+"s", kind+"s", kind, 0) {
+			ids[s.id] = true
+		}
+		return ids
+	})
 }
 
 // checkCommentMarkers reports the comment references that name no comment and

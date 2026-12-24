@@ -307,7 +307,12 @@ func (d *Document) Stories() ([]*Story, error) {
 	if err != nil {
 		return nil, err
 	}
-	base := []*Story{body}
+	return withBoxes(append([]*Story{body}, d.sideStories()...)), nil
+}
+
+// sideStories returns the stories outside the main part.
+func (d *Document) sideStories() []*Story {
+	var base []*Story
 	if rels, err := d.main.Relationships(); err == nil {
 		for _, k := range []struct {
 			rel  string
@@ -326,7 +331,11 @@ func (d *Document) Stories() ([]*Story, error) {
 	}
 	base = append(base, d.notes("footnotes", "footnotes", "footnote", FootnoteStory)...)
 	base = append(base, d.notes("endnotes", "endnotes", "endnote", EndnoteStory)...)
-	base = append(base, d.notes("comments", "comments", "comment", CommentStory)...)
+	return append(base, d.notes("comments", "comments", "comment", CommentStory)...)
+}
+
+// withBoxes puts after each story the text boxes anchored in it.
+func withBoxes(base []*Story) []*Story {
 	var out []*Story
 	for _, s := range base {
 		out = append(out, s)
@@ -347,5 +356,5 @@ func (d *Document) Stories() ([]*Story, error) {
 			}
 		}
 	}
-	return out, nil
+	return out
 }

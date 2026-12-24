@@ -208,6 +208,11 @@ func snap(a, b, r float64) float64 {
 	if n := math.Abs(b); n > m {
 		m = n
 	}
+	// The bound below is never above this one, and most sums pass it, which
+	// spares taking m apart.
+	if math.Abs(r) >= m*0x1p-49 {
+		return r
+	}
 	if m == 0 || math.IsInf(m, 0) {
 		return r
 	}

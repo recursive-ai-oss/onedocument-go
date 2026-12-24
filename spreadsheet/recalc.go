@@ -1,7 +1,6 @@
 package spreadsheet
 
 import (
-	"cmp"
 	"context"
 	"math"
 	"runtime"
@@ -279,12 +278,17 @@ func (r *run) all(full bool) error {
 				cells = append(cells, nodeKey{i, int32(c.at.Row), uint16(c.at.Column)})
 			}
 		}
-		for i := range st.nodes {
-			n := &st.nodes[i]
-			k := n.key()
-			if st.tmpls[n.tmpl].volatile || st.volatile[k] || st.blocked[k] ||
-				st.tmpls[n.tmpl].external && r.cfg.external != nil {
-				nodes = append(nodes, int32(i))
+		for _, i := range st.restless {
+			if t := st.tmpls[st.nodes[i].tmpl]; t.volatile || t.external && r.cfg.external != nil {
+				nodes = append(nodes, i)
+			}
+		}
+		// Found volatile or blocked by a calculation before.
+		if len(st.volatile) > 0 || len(st.blocked) > 0 {
+			for i := range st.nodes {
+				if k := st.nodes[i].key(); st.volatile[k] || st.blocked[k] {
+					nodes = append(nodes, int32(i))
+				}
 			}
 		}
 		dirty = r.closure(cells, nodes)
@@ -367,6 +371,9 @@ const (
 	batch = 4096
 	// parallelFrom is the fewest formulas worth sharing between goroutines.
 	parallelFrom = 64
+	// heavyFrom is the fewest cells the ranges of a smaller group hold that
+	// make it worth sharing.
+	heavyFrom = 4096
 	// maxRounds bounds how often results may move what others read.
 	maxRounds = 100
 	// orderedRounds is after how many rounds the formulas left are computed
@@ -388,22 +395,22 @@ func (r *run) solve(queue []int32) error {
 			r.unsettled("the results of spilling formulas keep changing")
 			break
 		}
-		level := st.owners.Levels(len(st.nodes), queue, output, r.reads)
-		if round >= orderedRounds {
-			for _, n := range queue {
-				level[n] = -1
-			}
+		// The queue is put in the order of the levels, or past those rounds
+		// of the formulas' numbers, with no level.
+		var level []int32
+		if round < orderedRounds {
+			level = st.owners.Levels(queue, output, r.reads)
+		} else {
+			slices.Sort(queue)
+			level = slices.Repeat([]int32{-1}, len(queue))
 		}
-		slices.SortFunc(queue, func(a, b int32) int {
-			return cmp.Or(cmp.Compare(uint32(level[a]), uint32(level[b])), cmp.Compare(a, b))
-		})
 		var next []int32
 		var moved []nodeKey
 		var movers []int32
 		i := 0
-		for i < len(queue) && level[queue[i]] >= 0 {
+		for i < len(queue) && level[i] >= 0 {
 			j := i + 1
-			for j < len(queue) && j-i < batch && level[queue[j]] == level[queue[i]] {
+			for j < len(queue) && j-i < batch && level[j] == level[i] {
 				j++
 			}
 			group := queue[i:j]

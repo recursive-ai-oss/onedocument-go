@@ -127,6 +127,10 @@ func intAttr(n markup.Node, local string) (int, bool) {
 	if !ok {
 		return 0, false
 	}
+	return parseInt(s)
+}
+
+func parseInt(s string) (int, bool) {
 	v, err := strconv.ParseInt(strings.TrimSpace(s), 10, 32)
 	return int(v), err == nil
 }

@@ -8,6 +8,7 @@ import (
 
 	"recursiveai.org/go/onedocument/calc/tokens"
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/internal/limits"
 	"recursiveai.org/go/onedocument/markup"
 	"recursiveai.org/go/onedocument/numfmt"
@@ -23,7 +24,9 @@ var writtenElements = map[string]bool{"sheetPr": true, "dimension": true, "sheet
 	"pageSetup": true, "headerFooter": true, "rowBreaks": true, "colBreaks": true, "drawing": true, "legacyDrawing": true,
 	"legacyDrawingHF": true, "picture": true, "tableParts": true}
 
-func (e *exporter) sheet(p *opc.Part, root markup.Node) (records, error) {
+// sheet returns the records of a worksheet. cells, when not nil, holds its
+// rows, and root has none.
+func (e *exporter) sheet(p *opc.Part, root markup.Node, cells *bridge.SheetRows) (records, error) {
 	name := p.Name()
 	if e.current >= 0 {
 		name = e.sheets[e.current].name
@@ -33,7 +36,13 @@ func (e *exporter) sheet(p *opc.Part, root markup.Node) (records, error) {
 		e.lose("xlsb.sheet-kind", p.Name(), "", "the sheet is not a worksheet")
 	}
 	var data records
-	bounds, err := e.sheetData(&data, name, child(root, "sheetData"), children(child(root, "cols"), "col"))
+	var bounds rfx
+	var err error
+	if cells != nil {
+		bounds, err = e.storedData(&data, name, cells)
+	} else {
+		bounds, err = e.sheetData(&data, name, child(root, "sheetData"), children(child(root, "cols"), "col"))
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +104,8 @@ func (e *exporter) sheet(p *opc.Part, root markup.Node) (records, error) {
 		r.add(rtEndColInfos)
 	}
 	r.add(rtBeginSheetData)
-	r = append(r, data...)
+	// The few records after the cells fit in the same room.
+	r = append(slices.Grow(r, len(data)+64), data...)
 	r.add(rtEndSheetData)
 	e.sheetProtection(&r, name, child(root, "sheetProtection"))
 	r = append(r, e.autoFilter(child(root, "autoFilter"), name)...)
@@ -170,6 +180,8 @@ type xmlCell struct {
 func (e *exporter) sheetData(out *records, sheet string, data markup.Node, cols []markup.Node) (rfx, error) {
 	bounds := rfx{-1, -1, -1, -1}
 	var rows []xmlRow
+	// The cells of all rows, one after another.
+	var cells []xmlCell
 	row := -1
 	for _, n := range children(data, "row") {
 		x := xmlRow{node: n, num: attrInt(n, "r", row+2) - 1}
@@ -177,8 +189,11 @@ func (e *exporter) sheetData(out *records, sheet string, data markup.Node, cols 
 			return bounds, diag.NewError(diag.ErrInvalid, "xlsb.row-invalid", diag.Location{Sheet: sheet}, "rows are out of order")
 		}
 		row = x.num
-		col := -1
-		for _, c := range children(n, "c") {
+		col, first := -1, len(cells)
+		for c := range n.Elements() {
+			if !c.Is(nsMain, "c") {
+				continue
+			}
 			at := col + 1
 			if v := attr(c, "r"); v != "" {
 				ref, err := spreadsheet.ParseRef(v)
@@ -193,7 +208,17 @@ func (e *exporter) sheetData(out *records, sheet string, data markup.Node, cols 
 			if err := e.stop.Step(); err != nil {
 				return bounds, err
 			}
-			x.cells = append(x.cells, xmlCell{node: c, col: at})
+			// Full blocks are left to the rows that point into them; a
+			// growing slice would be copied again and again.
+			if len(cells) == cap(cells) {
+				moved := make([]xmlCell, len(cells)-first, max(4096, 2*(len(cells)-first)))
+				copy(moved, cells[first:])
+				cells, first = moved, 0
+			}
+			cells = append(cells, xmlCell{node: c, col: at})
+		}
+		if len(cells) > first {
+			x.cells = cells[first:len(cells):len(cells)]
 		}
 		rows = append(rows, x)
 	}
@@ -231,11 +256,21 @@ func (e *exporter) sheetData(out *records, sheet string, data markup.Node, cols 
 		}
 		return 0
 	}
+	// One record for each row and cell, and a few for what they share.
+	records := len(rows) + 16
+	for i := range rows {
+		records += len(rows[i].cells)
+	}
+	*out = slices.Grow(*out, records)
 	w := &cellWriter{e: e, out: out, style: style, sheet: sheet, shared: map[int]*sharedGroup{},
 		areas: areas, arrays: map[[2]int]arrayGroup{}}
 	for i := range rows {
 		x := &rows[i]
-		w.rowHeader(x)
+		var spans [][2]int
+		for _, c := range x.cells {
+			spans = addColumn(spans, c.col)
+		}
+		w.rowHeader(x.num, rowFormatOf(x.node), spans)
 		for _, c := range x.cells {
 			if err := e.stop.Step(); err != nil {
 				return bounds, err
@@ -360,42 +395,59 @@ type cellWriter struct {
 	// by their first cell.
 	areas  []rfx
 	arrays map[[2]int]arrayGroup
+	slab   []byte
 }
 
-func (w *cellWriter) rowHeader(x *xmlRow) {
-	n := x.node
-	var b body
-	flags, height, style, phonetic := 0, 300, 0, false
-	if !n.IsZero() {
-		flags = attrInt(n, "outlineLevel", 0) & 7 << 8
-		// A height without customHeight is only the one the row was drawn with.
-		height = int(math.Round(attrFloat(n, "ht", 15) * 20))
-		style, phonetic = attrInt(n, "s", 0), attrBool(n, "ph", false)
+// rowFormat is what a row record says of the row itself. The height is in
+// twentieths of a point.
+type rowFormat struct {
+	flags, height, style int
+	phonetic             bool
+}
+
+// The attributes of a row element that are flags of its record.
+var rowFlags = [...]struct {
+	name string
+	mask int
+}{{"thickTop", 1}, {"thickBot", 2}, {"collapsed", 0x800}, {"hidden", 0x1000}, {"customHeight", 0x2000},
+	{"customFormat", 0x4000}}
+
+// rowFormatOf reads a row element, which is zero for a row the sheet does not
+// have.
+func rowFormatOf(n markup.Node) rowFormat {
+	if n.IsZero() {
+		return rowFormat{height: 300}
 	}
-	for _, f := range [...]struct {
-		name string
-		mask int
-	}{{"thickTop", 1}, {"thickBot", 2}, {"collapsed", 0x800}, {"hidden", 0x1000}, {"customHeight", 0x2000},
-		{"customFormat", 0x4000}} {
-		if !n.IsZero() && attrBool(n, f.name, false) {
-			flags |= f.mask
+	f := rowFormat{flags: attrInt(n, "outlineLevel", 0) & 7 << 8,
+		// A height without customHeight is only the one the row was drawn with.
+		height: int(math.Round(attrFloat(n, "ht", 15) * 20)),
+		style:  attrInt(n, "s", 0), phonetic: attrBool(n, "ph", false)}
+	for _, a := range rowFlags {
+		if attrBool(n, a.name, false) {
+			f.flags |= a.mask
 		}
 	}
-	b.u32(x.num, style)
-	b.u16(height, flags)
-	if phonetic {
+	return f
+}
+
+// addColumn adds a column to the columns used in a row, kept for each run of
+// 1,024. Columns are added in order.
+func addColumn(spans [][2]int, col int) [][2]int {
+	if k := len(spans); k > 0 && spans[k-1][0]>>10 == col>>10 {
+		spans[k-1][1] = col
+		return spans
+	}
+	return append(spans, [2]int{col, col})
+}
+
+func (w *cellWriter) rowHeader(num int, f rowFormat, spans [][2]int) {
+	b := make(body, 0, 32)
+	b.u32(num, f.style)
+	b.u16(f.height, f.flags)
+	if f.phonetic {
 		b.u8(1)
 	} else {
 		b.u8(0)
-	}
-	// The columns used, for each run of 1,024.
-	var spans [][2]int
-	for _, c := range x.cells {
-		if k := len(spans); k > 0 && spans[k-1][0]>>10 == c.col>>10 {
-			spans[k-1][1] = c.col
-		} else {
-			spans = append(spans, [2]int{c.col, c.col})
-		}
 	}
 	b.u32(len(spans))
 	for _, s := range spans {
@@ -414,7 +466,7 @@ type value struct {
 	rich   body
 }
 
-func (w *cellWriter) value(c markup.Node, ref string) value {
+func (w *cellWriter) value(c markup.Node, row, col int) value {
 	v := child(c, "v")
 	typ := attr(c, "t")
 	if typ == "inlineStr" {
@@ -443,25 +495,33 @@ func (w *cellWriter) value(c markup.Node, ref string) value {
 	case "b":
 		return value{kind: rtCellBool, index: boolInt(text == "1" || text == "true")}
 	case "e":
-		code, ok := errorCode(text)
-		if !ok {
-			w.e.loss.Add("xlsb.error-value", diag.Approximated, diag.Location{Sheet: w.sheet, Cell: ref},
-				"an error value the format cannot hold is written as #VALUE!")
-		}
-		return value{kind: rtCellError, code: code}
+		return w.errorValue(text, row, col)
 	case "d":
-		if serial, ok := w.e.serial(text); ok {
-			w.e.loss.Add("xlsb.date-cell", diag.Approximated, diag.Location{Sheet: w.sheet, Cell: ref},
-				"a date is written as its serial number")
-			return value{kind: rtCellReal, number: serial}
-		}
-		return value{kind: rtCellSt, text: text}
+		return w.dateValue(text, row, col)
 	}
 	f, err := strconv.ParseFloat(strings.TrimSpace(text), 64)
 	if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
 		return value{}
 	}
 	return value{kind: rtCellReal, number: f}
+}
+
+func (w *cellWriter) errorValue(text string, row, col int) value {
+	code, ok := errorCode(text)
+	if !ok {
+		w.e.loss.Add("xlsb.error-value", diag.Approximated, diag.Location{Sheet: w.sheet, Cell: cellName(row, col)},
+			"an error value the format cannot hold is written as #VALUE!")
+	}
+	return value{kind: rtCellError, code: code}
+}
+
+func (w *cellWriter) dateValue(text string, row, col int) value {
+	if serial, ok := w.e.serial(text); ok {
+		w.e.loss.Add("xlsb.date-cell", diag.Approximated, diag.Location{Sheet: w.sheet, Cell: cellName(row, col)},
+			"a date is written as its serial number")
+		return value{kind: rtCellReal, number: serial}
+	}
+	return value{kind: rtCellSt, text: text}
 }
 
 // serial converts the text of a date cell.
@@ -489,50 +549,79 @@ func rk(v float64) (uint32, bool) {
 	return 0, false
 }
 
+// cellBodyRoom is what the record of a cell with a number or a shared string
+// takes at most, and a little more.
+const cellBodyRoom = 24
+
+// cellBody returns an empty body for the record of a cell, cut from a block
+// that many share. A longer record moves to room of its own.
+func (w *cellWriter) cellBody() body {
+	if len(w.slab) < cellBodyRoom {
+		w.slab = make([]byte, 1024*cellBodyRoom)
+	}
+	b := body(w.slab[:0:cellBodyRoom])
+	w.slab = w.slab[cellBodyRoom:]
+	return b
+}
+
+// cellFormula is what the f element of a cell says. node is the element, for
+// what only an array formula and a data table have.
+type cellFormula struct {
+	present, always bool
+	kind, text, ref string
+	si              int
+	node            markup.Node
+}
+
 func (w *cellWriter) cell(row int, x xmlCell) error {
-	e, c := w.e, x.node
-	ref := cellName(row, x.col)
+	c := x.node
 	if c.IsZero() {
 		w.filler(row, x)
 		return nil
 	}
-	head := func() body {
-		var b body
-		b.u32(x.col, attrInt(c, "s", 0)&0xFFFFFF)
-		return b
-	}
 	if attr(c, "cm") != "" {
-		e.loss.Add("xlsb.dynamic-array", diag.Approximated, diag.Location{Sheet: w.sheet, Cell: ref},
+		w.e.loss.Add("xlsb.dynamic-array", diag.Approximated, diag.Location{Sheet: w.sheet, Cell: cellName(row, x.col)},
 			"a dynamic array formula is written as an array formula")
 	}
+	v := w.value(c, row, x.col)
+	var f cellFormula
+	if n := child(c, "f"); !n.IsZero() {
+		f = cellFormula{present: true, always: attrBool(n, "ca", false), kind: attr(n, "t"), text: n.Text(),
+			ref: attr(n, "ref"), si: attrInt(n, "si", -1), node: n}
+	}
+	return w.put(row, x.col, attrInt(c, "s", 0), v, f, x.last)
+}
+
+// put writes the record of a cell. last is as in xmlCell.
+func (w *cellWriter) put(row, col, style int, v value, f cellFormula, last int) error {
+	e := w.e
+	// The name of the cell, which only a loss or an error needs.
+	ref := func() string { return cellName(row, col) }
 	var rgce, extra []byte
 	var after *Record
 	var always bool
 	fail := func(err string) {
-		e.loss.Add("xlsb.formula", diag.Omitted, diag.Location{Sheet: w.sheet, Cell: ref},
+		e.loss.Add("xlsb.formula", diag.Omitted, diag.Location{Sheet: w.sheet, Cell: ref()},
 			"a formula is not written, and its cell keeps the value: "+err)
 	}
 	encode := func(text string, use tokens.Use) ([]byte, []byte, bool) {
-		rgce, extra, err := e.tokens(unescape(text), use, row, x.col)
+		rgce, extra, err := e.tokens(unescape(text), use, row, col)
 		if err != nil {
 			fail(err.Error())
 			return nil, nil, false
 		}
 		return rgce, extra, true
 	}
-	v := w.value(c, ref)
 	var table *body
-	f := child(c, "f")
-	if !f.IsZero() {
-		always = attrBool(f, "ca", false)
-		text := f.Text()
-		switch attr(f, "t") {
+	if f.present {
+		always = f.always
+		text := f.text
+		switch f.kind {
 		case "shared":
-			si := attrInt(f, "si", -1)
-			g := w.shared[si]
-			if area, ok := parseRFX(attr(f, "ref")); ok && text != "" && g == nil {
-				g = &sharedGroup{row: row, col: x.col, ref: area}
-				w.shared[si] = g
+			g := w.shared[f.si]
+			if area, ok := parseRFX(f.ref); ok && text != "" && g == nil {
+				g = &sharedGroup{row: row, col: col, ref: area}
+				w.shared[f.si] = g
 				if rpn, more, ok := encode(text, tokens.SharedUse); ok {
 					var b body
 					b.rfx(area)
@@ -542,7 +631,7 @@ func (w *cellWriter) cell(row int, x xmlCell) error {
 				}
 			}
 			switch {
-			case g != nil && g.written && g.ref.holds(row, x.col) && (text == "" || after != nil):
+			case g != nil && g.written && g.ref.holds(row, col) && (text == "" || after != nil):
 				rgce, extra = tokens.AppendExp(tokens.XLSB, nil, nil, g.row+1, g.col+1)
 			case text != "":
 				rgce, extra, _ = encode(text, tokens.CellUse)
@@ -550,7 +639,7 @@ func (w *cellWriter) cell(row int, x xmlCell) error {
 				fail("its shared formula is missing")
 			}
 		case "array":
-			area := arrayRange(f, row, x.col)
+			area := arrayRange(f.node, row, col)
 			if rpn, more, ok := encode(text, tokens.ArrayUse); ok {
 				var b body
 				b.rfx(area)
@@ -561,11 +650,11 @@ func (w *cellWriter) cell(row int, x xmlCell) error {
 				}
 				b.parsed(rpn, more)
 				after = &Record{rtArrFmla, b}
-				w.arrays[[2]int{row, x.col}] = arrayGroup{row, x.col, area}
-				rgce, extra = tokens.AppendExp(tokens.XLSB, nil, nil, row+1, x.col+1)
+				w.arrays[[2]int{row, col}] = arrayGroup{row, col, area}
+				rgce, extra = tokens.AppendExp(tokens.XLSB, nil, nil, row+1, col+1)
 			}
 		case "dataTable":
-			area, ok := parseRFX(attr(f, "ref"))
+			area, ok := parseRFX(f.ref)
 			if !ok {
 				fail("a data table without a range")
 				break
@@ -573,12 +662,12 @@ func (w *cellWriter) cell(row int, x xmlCell) error {
 			b := &body{}
 			b.rfx(area)
 			for _, n := range [...]string{"r1", "r2"} {
-				at, _ := parseRFX(attr(f, n))
+				at, _ := parseRFX(attr(f.node, n))
 				b.u32(at.r1, at.c1)
 			}
 			flags := 0
 			for i, n := range [...]string{"dtr", "dt2D", "del1", "del2", "ca"} {
-				if attrBool(f, n, false) {
+				if attrBool(f.node, n, false) {
 					flags |= 1 << i
 				}
 			}
@@ -588,12 +677,13 @@ func (w *cellWriter) cell(row int, x xmlCell) error {
 			rgce, extra, _ = encode(text, tokens.CellUse)
 		}
 	} else {
-		if a, ok := w.covering(x.last); ok {
+		if a, ok := w.covering(last); ok {
 			rgce, extra = tokens.AppendExp(tokens.XLSB, nil, nil, a.row+1, a.col+1)
 		}
 	}
 
-	b := head()
+	b := w.cellBody()
+	b.u32(col, style&0xFFFFFF)
 	if rgce == nil {
 		switch v.kind {
 		case 0:
@@ -617,7 +707,7 @@ func (w *cellWriter) cell(row int, x xmlCell) error {
 			w.out.put(rtCellError, b)
 		case rtCellSt:
 			if len(v.text) > e.lim.MaxFormulaLength*4 {
-				return limits.Exceeded("MaxFormulaLength", int64(e.lim.MaxFormulaLength), diag.Location{Sheet: w.sheet, Cell: ref})
+				return limits.Exceeded("MaxFormulaLength", int64(e.lim.MaxFormulaLength), diag.Location{Sheet: w.sheet, Cell: ref()})
 			}
 			b.wide(v.text)
 			w.out.put(rtCellSt, b)
@@ -685,4 +775,115 @@ func (w *cellWriter) filler(row int, x xmlCell) {
 		return
 	}
 	w.out.put(rtCellBlank, b)
+}
+
+// storedData is sheetData for a sheet whose cells are held in memory. It has no
+// array formulas, whose cells would need more records.
+func (e *exporter) storedData(out *records, sheet string, rows *bridge.SheetRows) (rfx, error) {
+	bounds := rfx{-1, -1, -1, -1}
+	for i := range rows.Rows {
+		x := rows.Row(i)
+		if x.Cells == 0 {
+			continue
+		}
+		for range x.Cells {
+			if err := e.stop.Step(); err != nil {
+				return bounds, err
+			}
+		}
+		num, first, last := x.Num-1, rows.Column(i, 0)-1, rows.Column(i, x.Cells-1)-1
+		if bounds.r1 < 0 {
+			bounds = rfx{num, num, first, last}
+		}
+		bounds.r2 = num
+		bounds.c1, bounds.c2 = min(bounds.c1, first), max(bounds.c2, last)
+	}
+	e.held += rows.Cells
+
+	*out = slices.Grow(*out, rows.Rows+rows.Cells+16)
+	w := &cellWriter{e: e, out: out, sheet: sheet, shared: map[int]*sharedGroup{}}
+	var c bridge.SheetCell
+	var spans [][2]int
+	for i := range rows.Rows {
+		x := rows.Row(i)
+		num := x.Num - 1
+		spans = spans[:0]
+		for j := range x.Cells {
+			spans = addColumn(spans, rows.Column(i, j)-1)
+		}
+		w.rowHeader(num, storedRowFormat(x), spans)
+		for j := range x.Cells {
+			if err := e.stop.Step(); err != nil {
+				return bounds, err
+			}
+			rows.Cell(i, j, &c)
+			col := c.Column - 1
+			v := w.storedValue(&c, num, col)
+			var f cellFormula
+			if c.HasFormula {
+				f = cellFormula{present: true, always: c.Always, text: c.Formula, ref: c.FormulaRange, si: c.SharedIndex}
+				if c.Shared {
+					f.kind = "shared"
+				}
+			}
+			if err := w.put(num, col, asAttribute(uint64(c.Style), 0), v, f, 0); err != nil {
+				return bounds, err
+			}
+		}
+	}
+	return bounds, nil
+}
+
+// asAttribute is n as attrInt reads it: a number an int cannot hold is def.
+func asAttribute(n uint64, def int) int {
+	if n > math.MaxInt {
+		return def
+	}
+	return int(n)
+}
+
+// storedRowFormat is rowFormatOf for a row held in memory.
+func storedRowFormat(x bridge.SheetRow) rowFormat {
+	height := 15.0
+	if x.HasHeight {
+		height = x.Height
+	}
+	f := rowFormat{flags: x.Outline & 7 << 8, height: int(math.Round(height * 20)),
+		style: asAttribute(uint64(x.Style), 0), phonetic: x.Phonetic}
+	// In the order of rowFlags.
+	for i, set := range [...]bool{x.ThickTop, x.ThickBot, x.Collapsed, x.Hidden, x.CustomHeight, x.CustomFormat} {
+		if set {
+			f.flags |= rowFlags[i].mask
+		}
+	}
+	return f
+}
+
+// storedValue is value for a cell held in memory.
+func (w *cellWriter) storedValue(c *bridge.SheetCell, row, col int) value {
+	if c.Type == "inlineStr" {
+		return value{kind: rtCellSt, text: unescape(c.Text)}
+	}
+	if !c.HasValue {
+		return value{}
+	}
+	switch c.Type {
+	case "s":
+		if c.Index > math.MaxInt {
+			return value{}
+		}
+		return value{kind: rtCellIsst, index: int(c.Index)}
+	case "str":
+		return value{kind: rtCellSt, text: unescape(c.Text)}
+	case "b":
+		return value{kind: rtCellBool, index: boolInt(c.Index == 1)}
+	case "e":
+		return w.errorValue(c.Text, row, col)
+	case "d":
+		return w.dateValue(c.Text, row, col)
+	}
+	if math.IsNaN(c.Number) || math.IsInf(c.Number, 0) {
+		return value{}
+	}
+	return value{kind: rtCellReal, number: c.Number}
 }

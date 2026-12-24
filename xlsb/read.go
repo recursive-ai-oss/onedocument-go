@@ -27,6 +27,9 @@ type config struct {
 	password    string
 	passwordSet bool
 	stop        *stop.Check // of a read under a context
+	// throughXML makes a write take the cells of every sheet from its XML;
+	// the tests compare the two ways.
+	throughXML bool
 }
 
 // WithPassword opens an encrypted workbook, which without it, or with a wrong
@@ -552,6 +555,8 @@ func (im *importer) part(p *opc.Part, kind partKind) error {
 // records runs visit over the records of a part. Damage is recorded and ends
 // the walk; an error from visit ends it too.
 func (im *importer) records(part string, data []byte, visit func(typ int, f *fields) error) error {
+	// One cursor serves every record.
+	var f fields
 	for rec, err := range Records(data) {
 		if err := im.stop.Step(); err != nil {
 			return err
@@ -560,7 +565,7 @@ func (im *importer) records(part string, data []byte, visit func(typ int, f *fie
 			im.defect("xlsb.record-truncated", part, "a record passes the end of its part")
 			return nil
 		}
-		f := fields{b: rec.Data}
+		f = fields{b: rec.Data}
 		if err := visit(rec.Type, &f); err != nil {
 			return err
 		}

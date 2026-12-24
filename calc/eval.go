@@ -136,7 +136,7 @@ func (e *Evaluator) EvalShifted(ctx context.Context, f *Formula, at Cell, dRow, 
 	}
 	at.Row, at.Column = max(at.Row, 1), max(at.Column, 1)
 	c := calls.Get().(*Call)
-	*c = Call{e: e, ctx: ctx, at: at, stack: c.stack[:0], array: f.Array, shift: copyOffset{rows: dRow, columns: dColumn}}
+	*c = Call{e: e, ctx: ctx, at: at, stack: c.stack[:0], visited: c.visited, spare: c.spare, array: f.Array, shift: copyOffset{rows: dRow, columns: dColumn}}
 	defer func() {
 		if r := recover(); r != nil {
 			a, ok := r.(abort)
@@ -146,7 +146,7 @@ func (e *Evaluator) EvalShifted(ctx context.Context, f *Formula, at Cell, dRow, 
 			result, err = Value{}, a.err
 		}
 		clear(c.stack[:cap(c.stack)])
-		*c = Call{stack: c.stack[:0]}
+		*c = Call{stack: c.stack[:0], visited: c.visited, spare: c.spare}
 		calls.Put(c)
 	}()
 	var v Value
@@ -251,6 +251,10 @@ type Call struct {
 	lookups   *LookupCache // indexes built by this evaluation's lookups
 	draws     uint64       // random numbers taken so far
 	shift     copyOffset   // of the tree being evaluated
+
+	// Empty buffers of visitRange and of conditions, kept from range to range
+	// and from evaluation to evaluation.
+	visited, spare []placedValue
 }
 
 // At returns the cell the formula is evaluated at.

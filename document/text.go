@@ -3,6 +3,7 @@ package document
 import (
 	"context"
 	"io"
+	"slices"
 	"strings"
 
 	"recursiveai.org/go/onedocument/equation"
@@ -216,11 +217,11 @@ func (d *Document) WriteTextContext(ctx context.Context, w io.Writer, opts ...te
 		return err
 	}
 	d.missingParts()
-	stories, err := d.Stories()
+	o := extract.Resolve(opts)
+	stories, body, err := d.textStories(o)
 	if err != nil {
 		return err
 	}
-	o := extract.Resolve(opts)
 	x := &extractor{d: d, opts: o, ctx: ctx, linear: true}
 	var written bool
 	var last *opc.Part
@@ -252,6 +253,12 @@ func (d *Document) WriteTextContext(ctx context.Context, w io.Writer, opts ...te
 		return nil
 	}
 	done := false
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := emit(d.main, body); err != nil {
+		return err
+	}
 	for _, s := range stories {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -285,6 +292,27 @@ func (d *Document) WriteTextContext(ctx context.Context, w io.Writer, opts ...te
 		return drawings()
 	}
 	return nil
+}
+
+// textStories returns the stories whose text is to be written. The text of the
+// body comes back by itself when it could be read without parsing the part, and
+// its story is then not among them.
+func (d *Document) textStories(o extract.Options) ([]*Story, string, error) {
+	if d.usable() == nil && !o.Deleted && !o.ListLabels {
+		if s, ok := d.streamBody(); ok {
+			side := d.sideStories()
+			// A reference to nothing is reported at its element, which only
+			// the tree has.
+			if !slices.ContainsFunc(s.refs, func(r noteRef) bool {
+				id, ok := parseInt(r.id)
+				return !r.hasID || !ok || !d.noteIDs(r.kind)[id]
+			}) {
+				return withBoxes(side), s.out.String(), nil
+			}
+		}
+	}
+	stories, err := d.Stories()
+	return stories, "", err
 }
 
 func skipped(k StoryKind, o extract.Options) bool {

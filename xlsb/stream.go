@@ -238,6 +238,8 @@ func (s *Stream) strings() ([]string, error) {
 		r := NewReader(rc, WithLimits(s.im.lim))
 		total := int64(0)
 		var buf []byte
+		// The strings are cut from blocks, one allocation for many.
+		var block strings.Builder
 		for {
 			rec, err := r.Next()
 			if err == io.EOF {
@@ -256,7 +258,13 @@ func (s *Stream) strings() ([]string, error) {
 			if total += int64(len(buf)) + 16; total > s.im.lim.MaxPartSize {
 				return nil, limits.Exceeded("MaxPartSize", s.im.lim.MaxPartSize, diag.Location{Part: p.Name()})
 			}
-			s.shared = append(s.shared, string(buf))
+			if block.Cap()-block.Len() < len(buf) {
+				block = strings.Builder{}
+				block.Grow(max(16<<10, len(buf)))
+			}
+			at := block.Len()
+			block.Write(buf)
+			s.shared = append(s.shared, block.String()[at:])
 		}
 		break
 	}

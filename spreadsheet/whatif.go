@@ -1,7 +1,6 @@
 package spreadsheet
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"math"
@@ -68,10 +67,7 @@ func (r *run) scenario(inputs ...nodeKey) *scenario {
 			return k.sheet == o.Sheet && k.row >= o.Row1 && k.row <= o.Row2 && k.col >= o.Col1 && k.col <= o.Col2
 		})
 	})
-	level := st.owners.Levels(len(st.nodes), order, func(n int32) depgraph.Rect { return st.nodes[n].output() }, r.reads)
-	slices.SortFunc(order, func(a, b int32) int {
-		return cmp.Or(cmp.Compare(uint32(level[a]), uint32(level[b])), cmp.Compare(a, b))
-	})
+	st.owners.Levels(order, func(n int32) depgraph.Rect { return st.nodes[n].output() }, r.reads)
 	return &scenario{r: r, w: r.worker(), inputs: inputs, order: order}
 }
 

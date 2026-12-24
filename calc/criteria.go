@@ -169,7 +169,7 @@ func (cr *criterion) equals(c *Call, v Value) bool {
 	}
 	// Text with neither wildcard is looked for as it is written, its tildes
 	// included, as Excel does.
-	if !strings.ContainsAny(cr.want.str, "*?") {
+	if strings.IndexByte(cr.want.str, '*') < 0 && strings.IndexByte(cr.want.str, '?') < 0 {
 		return strings.EqualFold(cr.want.str, v.str)
 	}
 	return matchWildcard(c, cr.want.str, v.str)

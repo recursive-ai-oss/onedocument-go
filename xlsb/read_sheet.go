@@ -17,7 +17,10 @@ const (
 	maxCol = 1<<14 - 1
 )
 
-func cellName(row, col int) string { return calc.ColumnName(col+1) + itoa(row+1) }
+func cellName(row, col int) string {
+	var b [32]byte
+	return string(strconv.AppendInt(append(b[:0], calc.ColumnName(col+1)...), int64(row+1), 10))
+}
 
 func (r rfx) valid() bool {
 	return r.r1 >= 0 && r.r1 <= r.r2 && r.r2 <= maxRow && r.c1 >= 0 && r.c1 <= r.c2 && r.c2 <= maxCol
@@ -161,7 +164,9 @@ func nested(typ int) int {
 }
 
 func (im *importer) sheet(p *opc.Part, data []byte) ([]byte, error) {
-	s := &sheetReader{im: im, part: p.Name(), sections: map[string]*xmlWriter{}, data: &xmlWriter{},
+	s := &sheetReader{im: im, part: p.Name(), sections: map[string]*xmlWriter{},
+		// The XML of the cells is longer than their records.
+		data:   &xmlWriter{b: make([]byte, 0, 2*len(data))},
 		groups: map[calc.Cell]group{}, row: -1}
 	counts := map[string]int{}
 	depth, ended := 0, false

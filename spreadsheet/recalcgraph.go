@@ -77,8 +77,11 @@ type graph struct {
 	tmpls      []*template
 	dataTables []dataTable
 	// byText finds the template of a formula met before.
-	byText    map[templateKey]int32
-	owners    *depgraph.Owners
+	byText map[templateKey]int32
+	owners *depgraph.Owners
+	// restless are the nodes whose template is volatile or reads another
+	// workbook.
+	restless  []int32
 	readIndex *depgraph.Readers // built when first needed
 }
 
@@ -127,6 +130,11 @@ func (w *Workbook) buildGraph(ctx context.Context, st *calcState, registry *calc
 			continue
 		}
 		b.sheet(int32(i), s)
+	}
+	for i := range st.nodes {
+		if t := st.tmpls[st.nodes[i].tmpl]; t.volatile || t.external {
+			st.restless = append(st.restless, int32(i))
+		}
 	}
 	st.buildOwners(len(w.sheets))
 	return nil

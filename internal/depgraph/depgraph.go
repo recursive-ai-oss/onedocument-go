@@ -155,47 +155,69 @@ func (t tree) max(lo, hi int) int32 {
 // computed, and finds them by rectangle.
 type Set struct {
 	o    *Owners
-	in   []bool
+	in   []uint64 // a bit for each node
 	cols map[*column]*marks
 }
 
-type marks struct {
-	count []int32 // a Fenwick tree of the marked entries
-}
+// marks has a bit for each entry of a column that is marked, and in summary a
+// bit for each word of those that is not zero, by which a long stretch without
+// marks is passed over quickly.
+type marks struct{ words, summary []uint64 }
 
-func (m *marks) add(i int, v int32) {
-	for i++; i <= len(m.count); i += i & -i {
-		m.count[i-1] += v
+func (m *marks) set(i int, on bool) {
+	w := i / 64
+	if on {
+		m.words[w] |= 1 << (i % 64)
+		m.summary[w/64] |= 1 << (w % 64)
+		return
+	}
+	if m.words[w] &^= 1 << (i % 64); m.words[w] == 0 {
+		m.summary[w/64] &^= 1 << (w % 64)
 	}
 }
 
-func (m *marks) sum(i int) (s int32) {
-	for ; i > 0; i -= i & -i {
-		s += m.count[i-1]
+// each calls visit for the marked entries from lo up to hi.
+func (m *marks) each(lo, hi int, visit func(i int)) {
+	for w := lo / 64; w*64 < hi; w++ {
+		rest := m.summary[w/64] >> (w % 64)
+		if rest == 0 {
+			w |= 63
+			continue
+		}
+		if w += bits.TrailingZeros64(rest); w*64 >= hi {
+			return
+		}
+		for word := m.words[w]; word != 0; word &= word - 1 {
+			if i := w*64 + bits.TrailingZeros64(word); i >= hi {
+				return
+			} else if i >= lo {
+				visit(i)
+			}
+		}
 	}
-	return s
 }
 
 // NewSet returns the set of the given nodes, out of nodes numbered below n.
 // Outputs are those the Owners were made from.
 func (o *Owners) NewSet(n int, members []int32, output func(int32) Rect) *Set {
-	s := &Set{o: o, in: make([]bool, n), cols: map[*column]*marks{}}
+	s := &Set{o: o, in: make([]uint64, (n+63)/64), cols: map[*column]*marks{}}
 	for _, m := range members {
-		s.in[m] = true
-		s.mark(m, output(m), 1)
+		s.Add(m, output(m))
 	}
 	return s
 }
 
-func (s *Set) mark(node int32, r Rect, v int32) {
+func (s *Set) mark(node int32, r Rect, on bool) {
 	s.o.columns(r, func(_ int, c *column) bool {
 		m := s.cols[c]
 		if m == nil {
-			m = &marks{make([]int32, len(c.node))}
+			words := (len(c.node) + 63) / 64
+			all := make([]uint64, words+(words+63)/64)
+			m = &marks{all[:words], all[words:]}
 			s.cols[c] = m
 		}
 		if lo, hi := c.span(r.Row1, r.Row2); lo < hi && c.node[lo] == node {
-			m.add(lo, v)
+			m.set(lo, on)
 		}
 		return true
 	})
@@ -203,89 +225,103 @@ func (s *Set) mark(node int32, r Rect, v int32) {
 
 // Add puts a node into the set.
 func (s *Set) Add(node int32, output Rect) {
-	if !s.in[node] {
-		s.in[node] = true
-		s.mark(node, output, 1)
+	if !s.Has(node) {
+		s.in[node/64] |= 1 << (node % 64)
+		s.mark(node, output, true)
 	}
 }
 
 // Has reports whether the node is in the set.
-func (s *Set) Has(node int32) bool { return s.in[node] }
+func (s *Set) Has(node int32) bool { return s.in[node/64]&(1<<(node%64)) != 0 }
 
 // Remove takes a node out of the set.
 func (s *Set) Remove(node int32, output Rect) {
-	if s.in[node] {
-		s.in[node] = false
-		s.mark(node, output, -1)
+	if s.Has(node) {
+		s.in[node/64] &^= 1 << (node % 64)
+		s.mark(node, output, false)
 	}
 }
 
 // Each calls visit for the members that fill a cell of the rectangle. A member
-// that fills several columns of it is visited once per column.
+// that fills several columns of it is visited once per column. visit must not
+// change the set.
 func (s *Set) Each(r Rect, visit func(node int32)) {
 	s.o.columns(r, func(_ int, c *column) bool {
-		m := s.cols[c]
-		if m == nil {
-			return true
-		}
-		lo, hi := c.span(r.Row1, r.Row2)
-		// Step from one marked entry to the next.
-		for seen := m.sum(lo); seen < m.sum(hi); seen++ {
-			i, rest := 0, seen+1
-			for step := 1 << 30; step > 0; step >>= 1 {
-				if i+step <= len(m.count) && m.count[i+step-1] < rest {
-					i += step
-					rest -= m.count[i-1]
-				}
-			}
-			visit(c.node[i])
+		if m := s.cols[c]; m != nil {
+			lo, hi := c.span(r.Row1, r.Row2)
+			m.each(lo, hi, func(i int) { visit(c.node[i]) })
 		}
 		return true
 	})
 }
 
-// Levels orders the members of a set. A member's level is one more than the
-// highest level of the members it reads, so that those of one level do not
-// read each other and can be computed at once. A member that is on a cycle of
-// reads, or reads one that is, has the level -1.
+// Levels puts the members of a set, each given once, in the order they can be
+// computed in, and returns their levels in that order. A member's level is one
+// more than the highest level of the members it reads, so that those of one
+// level do not read each other and can be computed at once. A member that is
+// on a cycle of reads, or reads one that is, has the level -1. The members are
+// sorted by level, those with -1 last, and by number within one.
 //
 // reads calls its argument for each rectangle the node reads; it must give the
-// same rectangles every time. The result is indexed by node.
-func (o *Owners) Levels(n int, members []int32, output func(int32) Rect, reads func(node int32, yield func(Rect))) (level []int32) {
+// same rectangles every time. The work and the memory follow the number of
+// members, not that of all nodes.
+func (o *Owners) Levels(members []int32, output func(int32) Rect, reads func(node int32, yield func(Rect))) (level []int32) {
 	const cyclic = math.MaxInt32
-	const outside, unseen, open, done = 0, 1, 2, 3
-	level = make([]int32, n)
-	state := make([]uint8, n)
-	for _, m := range members {
-		state[m] = unseen
-	}
-	// next[i] leads to the first entry at or after i that may not be visited
-	// yet; values holds the level of each entry.
+	const unseen, open, done = 0, 1, 2
+	// Both are by position in members, as are the ids below.
+	level = make([]int32, len(members))
+	state := make([]uint8, len(members))
+	// Only members are looked at, so the work follows how many there are and
+	// not how long their columns are: another node has nothing to visit and is
+	// at level 0. at holds the positions in a column that are members, next[i]
+	// leads to the first of them at or after i that may not be visited yet, and
+	// values holds their levels.
 	type col struct {
+		at     []int32
+		id     []int32 // the member at each of them
 		next   []int32
 		values tree
 	}
 	cols := map[*column]*col{}
-	colOf := func(c *column) *col {
-		x := cols[c]
-		if x == nil {
-			x = &col{make([]int32, len(c.node)+1), newTree(len(c.node))}
-			for i := range x.next {
-				x.next[i] = int32(i)
-			}
-			for i, node := range c.node {
-				switch state[node] {
-				case outside:
-					x.values.set(i, 0)
-				case open:
-					x.values.set(i, cyclic)
-				case done:
-					x.values.set(i, level[node])
+	for id, m := range members {
+		r := output(m)
+		o.columns(r, func(_ int, c *column) bool {
+			if lo, hi := c.span(r.Row1, r.Row2); lo < hi && c.node[lo] == m {
+				x := cols[c]
+				if x == nil {
+					x = &col{}
+					cols[c] = x
 				}
+				x.at = append(x.at, int32(lo))
+				x.id = append(x.id, int32(id))
 			}
-			cols[c] = x
+			return true
+		})
+	}
+	for _, x := range cols {
+		if !slices.IsSorted(x.at) {
+			order := make([]uint64, len(x.at))
+			for i := range order {
+				order[i] = uint64(x.at[i])<<32 | uint64(x.id[i])
+			}
+			slices.Sort(order)
+			for i, v := range order {
+				x.at[i], x.id[i] = int32(v>>32), int32(uint32(v))
+			}
 		}
-		return x
+		x.next = make([]int32, len(x.at)+1)
+		for i := range x.next {
+			x.next[i] = int32(i)
+		}
+		// No level is below 0, so zeros stand for the members not done yet.
+		x.values = tree{len(x.at), make([]int32, 2*len(x.at))}
+	}
+	// within narrows a stretch of a column to its members.
+	within := func(x *col, c *column, r Rect) (lo, hi int) {
+		lo, hi = c.span(r.Row1, r.Row2)
+		lo, _ = slices.BinarySearch(x.at, int32(lo))
+		hi, _ = slices.BinarySearch(x.at, int32(hi))
+		return lo, hi
 	}
 	find := func(x *col, i int) int {
 		for int(x.next[i]) != i {
@@ -294,12 +330,13 @@ func (o *Owners) Levels(n int, members []int32, output func(int32) Rect, reads f
 		}
 		return i
 	}
-	// setValue records the level of a node where it stands.
-	setValue := func(node, v int32) {
+	// setValue records the level of a member where its node stands.
+	setValue := func(id, v int32) {
+		node := members[id]
 		r := output(node)
 		o.columns(r, func(_ int, c *column) bool {
 			if x := cols[c]; x != nil {
-				if lo, hi := c.span(r.Row1, r.Row2); lo < hi && c.node[lo] == node {
+				if lo, hi := within(x, c, r); lo < hi && c.node[x.at[lo]] == node {
 					x.values.set(lo, v)
 				}
 			}
@@ -308,7 +345,7 @@ func (o *Owners) Levels(n int, members []int32, output func(int32) Rect, reads f
 	}
 	// A frame remembers how far through its reads a node has looked for members
 	// still to be visited.
-	type frame struct{ node, read, col int32 }
+	type frame struct{ id, read, col int32 }
 	var stack []frame
 	// The two things asked of a node's reads. The functions are made once for
 	// all nodes: reads is not known here, so each would be allocated.
@@ -327,14 +364,15 @@ func (o *Owners) Levels(n int, members []int32, output func(int32) Rect, reads f
 				k++
 				return true
 			}
-			x := colOf(c)
-			lo, hi := c.span(r.Row1, r.Row2)
-			for i := find(x, lo); i < hi; i = find(x, i+1) {
-				if node := c.node[i]; state[node] == unseen {
-					child, f.read, f.col = node, at, k
-					return false
+			if x := cols[c]; x != nil {
+				lo, hi := within(x, c, r)
+				for i := find(x, lo); i < hi; i = find(x, i+1) {
+					if id := x.id[i]; state[id] == unseen {
+						child, f.read, f.col = id, at, k
+						return false
+					}
+					x.next[i] = int32(i + 1)
 				}
-				x.next[i] = int32(i + 1)
 			}
 			k++
 			return true
@@ -343,32 +381,34 @@ func (o *Owners) Levels(n int, members []int32, output func(int32) Rect, reads f
 	// highest leaves in l the highest level the node reads.
 	highest := func(r Rect) {
 		o.columns(r, func(_ int, c *column) bool {
-			if lo, hi := c.span(r.Row1, r.Row2); lo < hi {
-				l = max(l, colOf(c).values.max(lo, hi))
+			if x := cols[c]; x != nil {
+				if lo, hi := within(x, c, r); lo < hi {
+					l = max(l, x.values.max(lo, hi))
+				}
 			}
 			return true
 		})
 	}
-	for _, root := range members {
+	for root := range int32(len(members)) {
 		if state[root] != unseen {
 			continue
 		}
 		state[root] = open
 		setValue(root, cyclic)
-		stack = append(stack[:0], frame{node: root})
+		stack = append(stack[:0], frame{id: root})
 		for len(stack) > 0 {
 			f = &stack[len(stack)-1]
-			v := f.node
+			v := f.id
 			child, read = -1, 0
-			reads(v, next)
+			reads(members[v], next)
 			if child >= 0 {
 				state[child] = open
 				setValue(child, cyclic)
-				stack = append(stack, frame{node: child})
+				stack = append(stack, frame{id: child})
 				continue
 			}
 			l = 0
-			reads(v, highest)
+			reads(members[v], highest)
 			if l != cyclic {
 				l++
 			}
@@ -377,10 +417,17 @@ func (o *Owners) Levels(n int, members []int32, output func(int32) Rect, reads f
 			stack = stack[:len(stack)-1]
 		}
 	}
-	for _, m := range members {
-		if level[m] == cyclic {
-			level[m] = -1
+	// Level and number in one word each, -1 sorting last as it does unsigned.
+	order := make([]uint64, len(members))
+	for i, m := range members {
+		if level[i] == cyclic {
+			level[i] = -1
 		}
+		order[i] = uint64(uint32(level[i]))<<32 | uint64(uint32(m))
+	}
+	slices.Sort(order)
+	for i, v := range order {
+		level[i], members[i] = int32(v>>32), int32(uint32(v))
 	}
 	return level
 }

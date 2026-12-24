@@ -145,6 +145,11 @@ func (c Cell) Value() Value {
 	if x == nil {
 		return Value{}
 	}
+	return c.valueOf(x)
+}
+
+// valueOf is the value of the stored cell at c.
+func (c Cell) valueOf(x *cell) Value {
 	switch x.kind {
 	case kNumber:
 		return Value{Type: Number, Number: x.number()}

@@ -44,11 +44,24 @@ func TestAgainstSearch(t *testing.T) {
 			}
 		}
 		rng.Shuffle(len(members), func(i, j int) { members[i], members[j] = members[j], members[i] })
-		level := o.Levels(n, members, output, func(i int32, yield func(Rect)) {
+		given := slices.Clone(members)
+		levels := o.Levels(members, output, func(i int32, yield func(Rect)) {
 			for _, r := range reads[i] {
 				yield(r)
 			}
 		})
+		level := make([]int32, n)
+		for i, m := range members {
+			level[m] = levels[i]
+			if i > 0 && (uint32(levels[i-1]) > uint32(levels[i]) || levels[i-1] == levels[i] && members[i-1] >= m) {
+				t.Fatalf("trial %d: members %v with levels %v are out of order", trial, members, levels)
+			}
+		}
+		slices.Sort(given)
+		sorted := slices.Clone(members)
+		if slices.Sort(sorted); !slices.Equal(given, sorted) {
+			t.Fatalf("trial %d: members changed from %v to %v", trial, given, sorted)
+		}
 		// Levels by repeated relaxation; what never settles is circular.
 		want := make([]int32, n)
 		for range n + 2 {
@@ -123,6 +136,31 @@ func TestAgainstSearch(t *testing.T) {
 				}
 			}
 			readers.Reset()
+		}
+	}
+}
+
+// Members far apart in a long column are found, over stretches without any.
+func TestSetInLongColumn(t *testing.T) {
+	const n = 20000
+	outputs := make([]Output, n)
+	for i := range outputs {
+		outputs[i] = Output{int32(i), Rect{0, int32(i + 1), int32(i + 1), 1, 1}}
+	}
+	o := NewOwners(1, outputs)
+	members := []int32{0, 63, 64, 4095, 4096, 4097, 12345, n - 1}
+	set := o.NewSet(n, members, func(i int32) Rect { return outputs[i].Rect })
+	set.Remove(64, outputs[64].Rect)
+	for _, r := range [][2]int32{{1, n}, {64, 65}, {2, 4096}, {4097, 12345}, {4099, n - 1}, {n, n}} {
+		var got, want []int32
+		set.Each(Rect{0, r[0], r[1], 1, 1}, func(m int32) { got = append(got, m) })
+		for _, m := range members {
+			if m != 64 && m+1 >= r[0] && m+1 <= r[1] {
+				want = append(want, m)
+			}
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("rows %v: %v, want %v", r, got, want)
 		}
 	}
 }

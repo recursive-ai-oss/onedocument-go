@@ -409,12 +409,27 @@ func (n Node) findAttr(space, local string) (tag []byte, at attrSpan, ok bool) {
 	if n.Kind() != ElementNode {
 		return nil, attrSpan{}, false
 	}
-	space = Canonical(space)
 	tag = n.startTag()
-	scanAttrs(tag, len(n.named().full), func(a attrSpan) bool {
+	nameLen := len(n.named().full)
+	// Most elements asked have no attributes at all.
+	if len(tag) <= 1+nameLen {
+		return tag, attrSpan{}, false
+	}
+	space = Canonical(space)
+	scanAttrs(tag, nameLen, func(a attrSpan) bool {
 		name := tag[a.name:a.nameEnd]
 		if !bytes.HasSuffix(name, []byte(local)) {
 			return true
+		}
+		// An attribute of no namespace is nearly always written without a
+		// prefix, which says as much without a look at what is declared.
+		if space == "" && local != "xmlns" {
+			if k := len(name) - len(local); k == 0 {
+				at, ok = a, true
+				return false
+			} else if name[k-1] != ':' {
+				return true
+			}
 		}
 		if s, l := n.attrSpace(name); s == space && string(l) == local {
 			at, ok = a, true

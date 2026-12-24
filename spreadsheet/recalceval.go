@@ -351,7 +351,9 @@ func (w *worker) eval(n int32) evaluation {
 func (r *run) compute(group []int32) ([]evaluation, error) {
 	results := make([]evaluation, len(group))
 	workers := min(r.cfg.workers, len(group))
-	if workers <= 1 || len(group) < parallelFrom {
+	// A few formulas are shared too when they read much, one at a time.
+	few := len(group) < parallelFrom
+	if workers <= 1 || few && !r.heavy(group) {
 		w := r.worker()
 		for i, n := range group {
 			if r.ctx.Err() != nil {
@@ -374,9 +376,12 @@ func (r *run) compute(group []int32) ([]evaluation, error) {
 			defer wg.Done()
 			// A panic of a caller's function reaches the caller.
 			defer func() { panics[i] = recover() }()
-			const chunk = 16
+			chunk := 16
+			if few {
+				chunk = 1
+			}
 			for r.ctx.Err() == nil {
-				end := int(next.Add(chunk))
+				end := int(next.Add(int64(chunk)))
 				if end-chunk >= len(group) {
 					return
 				}
@@ -396,6 +401,27 @@ func (r *run) compute(group []int32) ([]evaluation, error) {
 		}
 	}
 	return results, nil
+}
+
+// heavy reports whether at least two formulas of a group each read many
+// cells, so that they are worth computing side by side.
+func (r *run) heavy(group []int32) bool {
+	if len(group) < 2 {
+		return false
+	}
+	large := 0
+	for _, n := range group {
+		cells := 0
+		r.static(&r.st.nodes[n], func(rect depgraph.Rect) {
+			cells += int(rect.Row2-rect.Row1+1) * (int(rect.Col2) - int(rect.Col1) + 1)
+		})
+		if cells >= heavyFrom {
+			if large++; large == 2 {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // remember keeps what a computation showed about the formula's reads.

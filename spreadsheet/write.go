@@ -39,6 +39,10 @@ func (w sheetWriter) WriteTo(out io.Writer) (int64, error) {
 	if at < 0 {
 		return 0, &sheetError{s.name, "the place of the rows was lost"}
 	}
+	// A buffer that collects the part is given room for most of it at once.
+	if b, ok := out.(*bytes.Buffer); ok {
+		b.Grow(len(frame) + 40*s.data.count)
+	}
 	var total int64
 	buf := make([]byte, 0, writeChunk+4096)
 	flush := func(limit int) error {

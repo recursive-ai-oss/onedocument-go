@@ -72,3 +72,57 @@ var (
 	// shapes of each drawing of a sheet that has any.
 	EditTextBoxes func(sheet any, f func(paragraphs []markup.Node) (changed bool)) error
 )
+
+// SheetRows is a worksheet that is written from the cells held in memory, for a
+// format that has its own form of them and need not go through XML.
+type SheetRows struct {
+	// Frame is the sheet part with no rows in it.
+	Frame []byte
+	// Rows and Cells count the rows and, in all of them, the cells.
+	Rows, Cells int
+	// Row returns the row at i, rows in order.
+	Row func(i int) SheetRow
+	// Column returns the column, from 1, of cell j of row i.
+	Column func(i, j int) int
+	// Cell fills c with cell j of row i, cells in column order.
+	Cell func(i, j int, c *SheetCell)
+}
+
+// SheetRow is what the row element of a sheet part says.
+type SheetRow struct {
+	Num                                   int // from 1
+	Cells                                 int
+	Style                                 uint32
+	Outline                               int
+	Height                                float64
+	HasHeight, CustomHeight, CustomFormat bool
+	Hidden, Collapsed, ThickTop, ThickBot bool
+	Phonetic                              bool
+}
+
+// SheetCell is what the c element of a sheet part says, its text as an XML
+// reader gives it.
+type SheetCell struct {
+	Column int // from 1
+	Style  uint32
+	// Type is the t attribute, "" for a number or a blank.
+	Type string
+	// HasValue says that there is a v element. It holds Number for a number,
+	// Index for a shared string and a boolean, and Text for the others. The
+	// text of an inline string is in Text too.
+	HasValue bool
+	Number   float64
+	Index    uint64
+	Text     string
+	// The f element. SharedIndex is -1 without an si attribute, and Always is
+	// the ca attribute.
+	HasFormula, Shared, Always bool
+	Formula, FormulaRange      string
+	SharedIndex                int
+}
+
+// Rows returns the *SheetRows of the worksheet of a *spreadsheet.Workbook that
+// is stored in part. It is false when the part is not written from the cells in
+// memory, when the sheet holds something SheetRows does not carry, or when its
+// XML might not be read within lim; the XML of the part is then what to go by.
+var Rows func(workbook any, part *opc.Part, lim diag.Limits) (*SheetRows, bool)

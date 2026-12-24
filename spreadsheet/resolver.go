@@ -139,13 +139,30 @@ func calcValue(v Value) calc.Value {
 	return calc.Value{}
 }
 
+// stored is the value of a stored cell of s as formulas see it.
+func stored(s *Sheet, at Ref, x *cell) calc.Value {
+	// Most cells read hold numbers or text, which need no other form on the
+	// way.
+	switch x.kind {
+	case kNumber:
+		return calc.NumberValue(x.number())
+	case kShared, kStr, kInline:
+		return calc.TextValue(Cell{s: s, ref: at}.str(x).text)
+	}
+	return calcValue(Cell{s: s, ref: at}.valueOf(x))
+}
+
 // Cell implements [calc.Resolver].
 func (r *Resolver) Cell(c calc.Cell) calc.Value {
 	at, ok := r.cell(c)
 	if !ok {
 		return calc.Value{}
 	}
-	return calcValue(at.Value())
+	x, _ := at.s.data.lookup(at.ref)
+	if x == nil {
+		return calc.Value{}
+	}
+	return stored(at.s, at.ref, x)
 }
 
 // Cells implements [calc.Resolver].
@@ -159,11 +176,12 @@ func (r *Resolver) Cells(a calc.Area, visit func(row, col int, v calc.Value) boo
 		row := &s.data.rows[k]
 		i, _ := row.find(a.Column1)
 		for ; i < len(row.cells) && int(row.cells[i].col) <= a.Column2; i++ {
-			if row.cells[i].kind == kEmpty {
+			x := &row.cells[i]
+			if x.kind == kEmpty {
 				continue
 			}
-			at := Ref{int(row.num), int(row.cells[i].col)}
-			if !visit(at.Row, at.Column, calcValue(Cell{s: s, ref: at}.Value())) {
+			at := Ref{int(row.num), int(x.col)}
+			if !visit(at.Row, at.Column, stored(s, at, x)) {
 				return
 			}
 		}

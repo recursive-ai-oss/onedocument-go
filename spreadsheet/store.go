@@ -121,6 +121,10 @@ func (s *store) find(n int) (int, bool) {
 	if l := len(s.rows); l == 0 || int(s.rows[l-1].num) < n {
 		return l, false
 	}
+	// Most sheets have no gaps, which puts a row at its distance from the first.
+	if i := n - int(s.rows[0].num); i >= 0 && i < len(s.rows) && int(s.rows[i].num) == n {
+		return i, true
+	}
 	return slices.BinarySearchFunc(s.rows, n, func(r row, n int) int { return cmp.Compare(int(r.num), n) })
 }
 
@@ -142,6 +146,9 @@ func (s *store) makeRow(n int) *row {
 func (r *row) find(col int) (int, bool) {
 	if l := len(r.cells); l == 0 || int(r.cells[l-1].col) < col {
 		return l, false
+	}
+	if i := col - int(r.cells[0].col); i >= 0 && i < len(r.cells) && int(r.cells[i].col) == col {
+		return i, true
 	}
 	return slices.BinarySearchFunc(r.cells, col, func(c cell, col int) int { return cmp.Compare(int(c.col), col) })
 }

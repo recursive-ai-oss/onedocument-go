@@ -150,6 +150,16 @@ func (r *Reader) next() (Record, error) {
 	if int64(size) > r.lim.MaxPartSize {
 		return Record{}, limits.Exceeded("MaxPartSize", r.lim.MaxPartSize, diag.Location{})
 	}
+	// Most records are already in the buffer whole, and can be given out of
+	// it: it stands until the reader is asked for more.
+	if size <= r.r.Buffered()-n {
+		rec, err := r.r.Peek(n + size)
+		if err != nil {
+			return Record{}, err
+		}
+		_, err = r.r.Discard(n + size)
+		return Record{typ, rec[n : n+size : n+size]}, err
+	}
 	if _, err := r.r.Discard(n); err != nil {
 		return Record{}, err
 	}
