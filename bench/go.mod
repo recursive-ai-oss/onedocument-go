@@ -36,11 +36,11 @@ require (
 	golang.org/x/text v0.43.0 // indirect
 	recursiveai.org/go/onearchive v0.0.0-20261223203911-ba2bbe121290 // indirect
 	recursiveai.org/go/onecrypto v0.0.0-20261223171405-a85ead442b6a // indirect
-	recursiveai.org/go/onefont v1.2.1-0.20261223141443-c4768f60ca3d // indirect
-	recursiveai.org/go/onehtml v1.6.2-0.20261223144432-6d66116f277b // indirect
-	recursiveai.org/go/oneimage v1.1.1-0.20261214060700-04663ee6099a // indirect
+	recursiveai.org/go/onefont v1.3.0 // indirect
+	recursiveai.org/go/onehtml v1.7.0 // indirect
+	recursiveai.org/go/oneimage v1.2.0 // indirect
 	recursiveai.org/go/onepdf v1.0.2 // indirect
-	recursiveai.org/go/onerender v1.5.2-0.20261223191635-b8cf2584a64a // indirect
+	recursiveai.org/go/onerender v1.6.0 // indirect
 )
 
 replace recursiveai.org/go/onedocument => ../
