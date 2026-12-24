@@ -1,6 +1,9 @@
 package spreadsheet
 
 import (
+	"context"
+	"time"
+
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/internal/bridge"
@@ -49,6 +52,9 @@ func init() {
 			w.log.Add(d)
 		}
 		return w, nil
+	}
+	bridge.Shown = func(ctx context.Context, v any, sheets []string, now time.Time) (any, int, error) {
+		return v.(*Workbook).shown(ctx, sheets, now)
 	}
 	bridge.Prepare = func(v any) error {
 		w := v.(*Workbook)

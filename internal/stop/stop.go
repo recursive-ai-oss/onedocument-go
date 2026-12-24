@@ -63,3 +63,11 @@ func Result[T any](c *Check, made T, loss *diag.LossReport, err error) (T, *diag
 	}
 	return made, loss, err
 }
+
+// Context is the context the check looks at, for work that takes one itself.
+func (c *Check) Context() context.Context {
+	if c == nil {
+		return context.Background()
+	}
+	return c.ctx
+}

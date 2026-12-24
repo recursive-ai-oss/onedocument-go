@@ -10,6 +10,8 @@ The first release: a pure-Go library for Word, Excel and PowerPoint documents.
   read and written; DOC, PPT and the Office 2003 XML formats read.
 - Workbooks print with the columns and default rows Excel measures from the
   normal font, at any display scaling (`render.WithDisplayScale`).
+- A formula without a stored value shows its calculated result when a workbook
+  is rendered or written as HTML, Markdown, CSV or text.
 - Formulas and recalculation, pivot tables, fields and tracked changes. A
   formula shared by or filled into many cells is evaluated without being
   copied for each (`calc.Evaluator.EvalShifted`).

@@ -13,7 +13,10 @@ import (
 
 // plan is what is known of a sheet before its pages are drawn.
 type plan struct {
-	s      *spreadsheet.Sheet
+	s *spreadsheet.Sheet
+	// src is the sheet of the caller's workbook, which the pages name; s is
+	// read and may be a copy with calculated values.
+	src    *spreadsheet.Sheet
 	setup  pageSetup
 	widths *widths
 	grid   grid
@@ -144,7 +147,7 @@ func (b *builder) plan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 		}
 		ref := c.Ref()
 		if c.Type() == spreadsheet.Empty && !b.look(p, ref).shows() {
-			// A formula without a stored value prints blank, but it is part
+			// A formula left without a value prints blank, but it is part
 			// of what Excel prints of the sheet.
 			if _, ok := c.Formula(); !ok {
 				continue

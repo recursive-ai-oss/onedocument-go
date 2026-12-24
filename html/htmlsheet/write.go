@@ -31,7 +31,8 @@ import (
 
 // Write writes wb as an HTML5 page with a heading and a table for each visible
 // worksheet. Cells show what their number formats make of them, formulas their
-// cached results, merged ranges are spans. Hidden sheets, rows and columns are
+// stored results, or calculated ones where the file has none
+// (see [spreadsheet.Workbook.SetDisplayCalculation]), merged ranges are spans. Hidden sheets, rows and columns are
 // left out unless [html.IncludeHidden] is given. The report names what was
 // left out: hidden content, formulas, comments, drawings and links that may
 // not be followed or lead into the workbook. A part of wb that cannot be

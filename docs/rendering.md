@@ -66,6 +66,22 @@ fmt.Println(result.Notes) // what was left out or approximated
 A painted workbook shows the values the file holds. Call `Recalculate` first if
 they may be stale.
 
+Many programs write formulas without their results, which Excel computes when it
+opens the file. Such a formula shows its calculated result here too, in pages,
+PDF, images and SVG, and in HTML, Markdown, CSV and text. The rules:
+
+- A stored value stands, however old, also where a missing one depends on it. A
+  stored empty text is a value.
+- The workbook is not changed, and saving it writes the formulas as they were.
+  Opening a file still calculates nothing, and the streaming readers give what
+  the file holds.
+- A formula that gives an error shows the error. One that cannot be computed,
+  for one over a limit, is left blank, noted in the result's notes or the loss
+  report, and listed by `Workbook.Defects`.
+- `Workbook.SetDisplayCalculation` takes the options of a calculation, such as
+  `WithClock` for `TODAY` and `NOW`, and `StoredValuesOnly` to leave such cells
+  blank. The time of `render.WithTime` is what pages see.
+
 Slides are painted as PowerPoint exports them: text set to shrink on overflow is
 shrunk by the scale the file stores, and a shape set to fit its text keeps its
 stored height. PowerPoint fits them again only when the text is edited. For

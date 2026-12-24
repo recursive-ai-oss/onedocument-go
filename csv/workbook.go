@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"recursiveai.org/go/onedocument/internal/atomicfile"
 
@@ -167,8 +168,10 @@ func read(r io.Reader, check *stop.Check, opts []Option) (*spreadsheet.Workbook,
 // WriteSheet writes a worksheet from A1 to the last used row and column, one
 // record per row and, as Excel does, every record with the same number of
 // fields: empty rows are written too, and a cell that has only formatting
-// counts as used. A formula cell gives its stored value. It reports what
-// delimited text cannot hold.
+// counts as used. A formula cell gives its stored value, and one without a
+// stored value its calculated result; see
+// [spreadsheet.Workbook.SetDisplayCalculation]. It reports what delimited text
+// cannot hold.
 //
 // A used range of more fields than the MaxCells limit of [WithLimits] is a
 // [diag.LimitError], with nothing written: two cells far apart make a large
@@ -189,10 +192,18 @@ func WriteSheetContext(ctx context.Context, w io.Writer, s *spreadsheet.Sheet, o
 	if err := s.Load(); err != nil {
 		return nil, err
 	}
-	wb := s.Workbook()
+	shown, blank, err := bridge.Shown(ctx, s.Workbook(), []string{s.Name()}, time.Time{})
+	if err != nil {
+		return nil, err
+	}
+	wb := shown.(*spreadsheet.Workbook)
+	s = wb.Sheet(s.Name())
 	loss := &diag.LossReport{}
 	lose := func(code, message string) {
 		loss.Add(code, diag.Omitted, diag.Location{Sheet: s.Name()}, message)
+	}
+	if blank > 0 {
+		lose("loss.formulas-not-calculated", "formulas that could not be calculated are left blank")
 	}
 	out := NewWriter(w, opts...)
 	o := numfmt.Options{DateSystem: wb.DateSystem(), Locale: c.values.Locale, GeneralWidth: 20}

@@ -4,6 +4,9 @@
 package bridge
 
 import (
+	"context"
+	"time"
+
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/drawing"
 	"recursiveai.org/go/onedocument/markup"
@@ -17,6 +20,12 @@ var (
 	// Origin returns the place where a *spreadsheet.Workbook keeps what the
 	// package that read it put there.
 	Origin func(workbook any) *any
+	// Shown returns the *spreadsheet.Workbook to read what the sheets of the
+	// names show: workbook itself, or, when a formula of one of them has no
+	// stored value, a copy with the results, for reading only. blank is the
+	// number of formulas that stay without one. now, unless zero, is the time
+	// volatile functions see.
+	Shown func(ctx context.Context, workbook any, sheets []string, now time.Time) (shown any, blank int, err error)
 	// Prepare brings the parts of a *spreadsheet.Workbook up to what a written
 	// file needs, loading the sheets that have tables.
 	Prepare func(workbook any) error

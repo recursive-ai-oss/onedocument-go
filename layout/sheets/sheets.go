@@ -24,7 +24,10 @@
 // Part 1, 18.3.1). Cell text is aligned, indented, wrapped, turned, shrunk or
 // spilled over empty neighbours as the cell's format says, and values are shown
 // through their number formats; a value too wide for its column shows as #
-// signs. Layout never recalculates: formulas show the values the file holds.
+// signs. A formula shows the value the file stores for it, and one without a
+// stored value its calculated result, as
+// [spreadsheet.Workbook.SetDisplayCalculation] says; the time of [WithTime], if
+// given, is what volatile functions see.
 //
 // Table styles and conditional formats apply as [spreadsheet.Sheet.EffectiveFormats]
 // says; rules about dates need [WithTime]. A data bar is a block whose Source is
@@ -46,6 +49,7 @@ import (
 	"time"
 
 	"recursiveai.org/go/onedocument/diag"
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/internal/sysfonts"
 	"recursiveai.org/go/onedocument/layout"
 	"recursiveai.org/go/onedocument/spreadsheet"
@@ -177,7 +181,25 @@ func LayoutContext(ctx context.Context, w *spreadsheet.Workbook, options ...Opti
 	if w == nil {
 		return nil, errors.New("sheets: nil workbook")
 	}
+	// Pages show the results of formulas that have no stored value. What they
+	// name as their source is still the caller's workbook.
+	given := w
+	var printed []string
+	for s := range w.Sheets() {
+		if len(c.sheets) > 0 && slices.ContainsFunc(c.sheets, func(n string) bool { return w.Sheet(n) == s }) ||
+			len(c.sheets) == 0 && (s.Visibility() == spreadsheet.Visible || c.hidden) {
+			printed = append(printed, s.Name())
+		}
+	}
+	shown, blank, err := bridge.Shown(ctx, w, printed, c.now)
+	if err != nil {
+		return nil, err
+	}
+	w = shown.(*spreadsheet.Workbook)
 	b := newBuilder(ctx, w, c)
+	if blank > 0 {
+		b.note("layout.formulas-not-calculated")
+	}
 
 	// Every sheet is paginated before any page is drawn, as headers may say how
 	// many pages there are.
@@ -218,6 +240,7 @@ func LayoutContext(ctx context.Context, w *spreadsheet.Workbook, options ...Opti
 		if err != nil {
 			return nil, err
 		}
+		p.src = given.Sheet(s.Name())
 		total += len(p.tiles) + len(p.remarks)
 		plans = append(plans, p)
 	}

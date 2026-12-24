@@ -38,6 +38,9 @@ type run struct {
 	// kept holds, by cell, the service function for want of which the cell
 	// kept its value.
 	kept map[nodeKey]string
+	// stored, when only formulas without a value are computed, is the workbook
+	// whose values stand, sheet by sheet.
+	stored []*Sheet
 }
 
 func (w *Workbook) newRun(ctx context.Context, st *calcState, cfg calcConfig) *run {
@@ -641,6 +644,9 @@ func (r *run) value(sheet int32, at Ref) Value { return Cell{s: r.sheets[sheet],
 // write stores a computed value in a cell, leaving its formula. A cell that
 // has the value already is not touched, and false is returned.
 func (r *run) write(s *Sheet, at Ref, v calc.Value) bool {
+	if r.stored != nil && r.hasValue(r.index[s], at) {
+		return false
+	}
 	if r.settings.PrecisionAsDisplayed && v.Kind() == calc.KindNumber {
 		v = calc.NumberValue(r.displayed(s, at, v.Num()))
 	}

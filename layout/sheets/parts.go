@@ -51,11 +51,11 @@ func (b *builder) chartPlan(s *spreadsheet.Sheet, maxPages int) (*plan, error) {
 func (b *builder) chartPage(p *plan, pageNumber, pages int) (*layout.Canvas, error) {
 	m := &p.setup
 	box := layout.Rect{X: m.left, Y: m.top, Width: max(0, m.width-m.left-m.right), Height: max(0, m.height-m.top-m.bottom)}
-	page := &layout.Canvas{Width: m.width, Height: m.height, Source: &Page{Sheet: p.s, Number: pageNumber}}
+	page := &layout.Canvas{Width: m.width, Height: m.height, Source: &Page{Sheet: p.src, Number: pageNumber}}
 	for _, o := range p.objects {
 		clip := box
 		page.Blocks = append(page.Blocks, &layout.Block{Clip: &clip,
-			Source: &Object{Sheet: p.s, Anchor: o.node, Drawing: o.part, Box: box}})
+			Source: &Object{Sheet: p.src, Anchor: o.node, Drawing: o.part, Box: box}})
 	}
 	marks, err := b.headerFooter(p, true, pageNumber, pages)
 	if err != nil {
@@ -108,7 +108,7 @@ func (b *builder) headerPicture(p *plan, id string) *HeaderPicture {
 					}
 				}
 				if w > 0 && h > 0 {
-					p.pictures[name] = &HeaderPicture{Sheet: p.s, Part: v.part, Shape: shape,
+					p.pictures[name] = &HeaderPicture{Sheet: p.src, Part: v.part, Shape: shape,
 						Box: layout.Rect{Width: layout.Pt(min(w, 5000)), Height: layout.Pt(min(h, 5000))}}
 				}
 			}

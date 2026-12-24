@@ -138,7 +138,7 @@ func (b *builder) shownRemark(out *canvas, f frame, o *object, clip layout.Rect)
 	if err := b.spend(1 + len(o.remark.text)/64); err != nil {
 		return err
 	}
-	block := &layout.Block{Source: &Note{p.s, o.remark.ref}, Clip: &c}
+	block := &layout.Block{Source: &Note{p.src, o.remark.ref}, Clip: &c}
 	fill, edge := "FFFFE1", gridline
 	if p.setup.blackAndWhite {
 		fill = "FFFFFF"
@@ -210,7 +210,7 @@ func (b *builder) remarks(p *plan, maxPages int) error {
 					block = nil
 				}
 				if block == nil {
-					block = &layout.Block{Source: &Note{p.s, c.Ref}}
+					block = &layout.Block{Source: &Note{p.src, c.Ref}}
 					page = append(page, block)
 				}
 				l.Shift(m.left, m.top+y-l.Top)
@@ -227,7 +227,7 @@ func (b *builder) remarks(p *plan, maxPages int) error {
 }
 
 func (b *builder) remarkPage(p *plan, blocks []*layout.Block, first bool, number, pages int) (*layout.Canvas, error) {
-	page := &layout.Canvas{Width: p.setup.width, Height: p.setup.height, Source: &Page{Sheet: p.s, Number: number}, Blocks: blocks}
+	page := &layout.Canvas{Width: p.setup.width, Height: p.setup.height, Source: &Page{Sheet: p.src, Number: number}, Blocks: blocks}
 	marks, err := b.headerFooter(p, first, number, pages)
 	if err != nil {
 		return nil, err

@@ -68,10 +68,13 @@ type calcConfig struct {
 	external func(context.Context, string) (*Workbook, error)
 	clock    func() time.Time
 	seed     uint64
+	// storedOnly is [StoredValuesOnly].
+	storedOnly bool
 }
 
 // CalcOption changes how formulas are calculated by
-// [Workbook.Recalculate], [Cell.Evaluate] and [Workbook.GoalSeek].
+// [Workbook.Recalculate], [Cell.Evaluate], [Workbook.GoalSeek] and
+// [Workbook.SetDisplayCalculation].
 type CalcOption interface{ applyCalc(*calcConfig) }
 
 type calcOption func(*calcConfig)
@@ -303,7 +306,7 @@ func (r *run) all(full bool) error {
 		if len(cells) == 0 {
 			break
 		}
-		if err := r.solve(r.closure(cells, nil)); err != nil {
+		if err := r.solve(slices.DeleteFunc(r.closure(cells, nil), func(n int32) bool { return !r.wants(n) })); err != nil {
 			return err
 		}
 	}
@@ -461,7 +464,7 @@ func (r *run) solve(queue []int32) error {
 		// computed before it, are computed again.
 		if len(moved) > 0 {
 			for _, n := range r.closure(moved, nil) {
-				if !pending.Has(n) && !slices.Contains(movers, n) {
+				if !pending.Has(n) && !slices.Contains(movers, n) && r.wants(n) {
 					pending.Add(n, output(n))
 					next = append(next, n)
 				}

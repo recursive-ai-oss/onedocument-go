@@ -1,8 +1,10 @@
 // Package sheets paints a workbook as it prints.
 //
 // Writing the first page as PNG. A Result also writes PDF, SVG and other
-// pictures; package render has the options. The values painted are those the file holds: Recalculate first if they
-// may be stale.
+// pictures; package render has the options. The values painted are those the
+// file holds, stale or not: Recalculate first if they may be. A formula without
+// a stored value shows its calculated result, as
+// [spreadsheet.Workbook.SetDisplayCalculation] says.
 //
 //	m, err := spreadsheet.OpenFile("book.xlsx")
 //	if err != nil {

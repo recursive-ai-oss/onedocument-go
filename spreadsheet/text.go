@@ -6,6 +6,7 @@ import (
 	"context"
 	"io"
 	"strings"
+	"time"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/drawing"
@@ -69,7 +70,8 @@ func (w *Workbook) ExtractText(opts ...textops.ExtractOption) (string, error) {
 // each row that holds any, the cells separated by tabs, and then a line for
 // each paragraph of the sheet's text boxes and shapes. Numbers, booleans and
 // errors are not text and are left out; a sheet or drawing that cannot be read
-// is skipped and listed by [Workbook.Defects].
+// is skipped and listed by [Workbook.Defects]. The text a formula without a
+// stored value gives is written; see [Workbook.SetDisplayCalculation].
 func (w *Workbook) WriteText(out io.Writer, opts ...textops.ExtractOption) error {
 	return w.WriteTextContext(context.Background(), out, opts...)
 }
@@ -79,6 +81,16 @@ func (w *Workbook) WriteText(out io.Writer, opts ...textops.ExtractOption) error
 // applies to a workbook's cells.
 func (w *Workbook) WriteTextContext(ctx context.Context, out io.Writer, _ ...textops.ExtractOption) error {
 	if err := ctx.Err(); err != nil {
+		return err
+	}
+	var names []string
+	for _, s := range w.sheets {
+		if s.kind == Worksheet {
+			names = append(names, s.name)
+		}
+	}
+	w, _, err := w.shown(ctx, names, time.Time{})
+	if err != nil {
 		return err
 	}
 	b := bufio.NewWriter(out)

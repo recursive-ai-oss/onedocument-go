@@ -142,6 +142,8 @@ to a stream.
 Opening a workbook calculates nothing: the values stored with formulas stand
 until you call `Recalculate`. A value you change does not change the formulas
 that depend on it until then.
+A formula that has no stored value is computed when the workbook is shown or
+exported, without changing it; see [rendering](rendering.md).
 
 ```go
 wb := spreadsheet.New()

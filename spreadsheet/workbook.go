@@ -71,6 +71,8 @@ type Workbook struct {
 	key      *passwordKey // the password as another format stored it
 	propsErr error
 
+	// display is how formulas without a value are computed for showing.
+	display []CalcOption
 	// calc is what the last calculation left; nil before the first.
 	calc *calcState
 	// writing guards what writing brings up to date.

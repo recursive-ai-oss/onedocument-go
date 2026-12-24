@@ -204,7 +204,7 @@ func (b *builder) headerFooter(p *plan, first bool, number, pages int) ([]*layou
 			continue
 		}
 		parts, at := b.headerParts(code, v)
-		block := &layout.Block{Source: p.s}
+		block := &layout.Block{Source: p.src}
 		var placedPictures []*HeaderPicture
 		for side, lines := range parts {
 			var set []*layout.Line

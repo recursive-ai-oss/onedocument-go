@@ -65,7 +65,7 @@ func (b *builder) draw(p *plan, t tile, first bool, pageNumber, pages int) (*lay
 		return b.chartPage(p, pageNumber, pages)
 	}
 	m, g := &p.setup, &p.grid
-	page := &layout.Canvas{Width: m.width, Height: m.height, Source: &Page{Sheet: p.s, Number: pageNumber,
+	page := &layout.Canvas{Width: m.width, Height: m.height, Source: &Page{Sheet: p.src, Number: pageNumber,
 		Cells: spreadsheet.Range{From: spreadsheet.Ref{Row: t.rows.from, Column: t.cols.from},
 			To: spreadsheet.Ref{Row: t.rows.to, Column: t.cols.to}}}}
 
@@ -215,7 +215,7 @@ func (b *builder) quadrant(out *canvas, f frame) error {
 		box := f.rect(bounds.X, bounds.Y, bounds.X+bounds.Width, bounds.Y+bounds.Height)
 		if c, ok := intersect(f.rect(seen.X, seen.Y, seen.X+seen.Width, seen.Y+seen.Height), clip); ok {
 			out.objects = append(out.objects, &layout.Block{Clip: &c,
-				Source: &Object{Sheet: p.s, Anchor: o.node, Drawing: o.part, Box: box}})
+				Source: &Object{Sheet: p.src, Anchor: o.node, Drawing: o.part, Box: box}})
 		}
 	}
 	if p.setup.gridlines {
@@ -258,7 +258,7 @@ func (b *builder) cell(out *canvas, f frame, ref spreadsheet.Ref, clip layout.Re
 	}
 	x, y := g.x[ref.Column-1], g.y[ref.Row-1]
 	box := f.rect(x, y, g.x[last.Column], g.y[last.Row])
-	source := &Cell{Sheet: p.s, Ref: ref}
+	source := &Cell{Sheet: p.src, Ref: ref}
 	st := b.look(p, ref)
 	if st.fill != "" && !p.setup.blackAndWhite {
 		if r, ok := intersect(box, clip); ok {
@@ -360,7 +360,7 @@ type edge struct {
 // as long as it runs unbroken.
 func gridlines(f frame, rows, cols []int, hidden map[edge]bool) *layout.Block {
 	g := &f.p.grid
-	block := &layout.Block{Source: f.p.s}
+	block := &layout.Block{Source: f.p.src}
 	if len(rows) == 0 || len(cols) == 0 {
 		return block
 	}
@@ -430,7 +430,7 @@ func (b *builder) borders(out *canvas, f frame, ref spreadsheet.Ref) {
 	if i := p.merged(ref.Row, ref.Column); i >= 0 {
 		area = p.merges[i]
 	}
-	block := &layout.Block{Source: &Cell{Sheet: p.s, Ref: ref}}
+	block := &layout.Block{Source: &Cell{Sheet: p.src, Ref: ref}}
 	x1, y1 := f.x(g.x[ref.Column-1]), f.y(g.y[ref.Row-1])
 	x2, y2 := f.x(g.x[ref.Column]), f.y(g.y[ref.Row])
 	line := func(l spreadsheet.BorderLine, ax, ay, bx, by layout.Length, diagonal bool) {
@@ -509,7 +509,7 @@ func (b *builder) headings(p *plan, left, top layout.Length, rows, cols []span) 
 	g := &p.grid
 	st := b.font(b.normal, "000000")
 	st.Size = p.scaled(st.Size)
-	block := &layout.Block{Source: p.s}
+	block := &layout.Block{Source: p.src}
 	w, h := p.scaled(p.headWidth), p.scaled(p.headHeight)
 	add := func(text string, box layout.Rect) error {
 		if p.mirror != 0 {

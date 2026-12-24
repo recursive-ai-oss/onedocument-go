@@ -31,7 +31,8 @@ import (
 
 // Write writes wb as Markdown: for each visible worksheet a heading and a
 // pipe table whose first row is the header. Cells show what their number
-// formats make of them and formulas their cached results. Hidden sheets, rows
+// formats make of them and formulas their stored results, or calculated ones
+// where the file has none (see [spreadsheet.Workbook.SetDisplayCalculation]). Hidden sheets, rows
 // and columns are left out unless [markdown.IncludeHidden] is given. The
 // report names what was left out. Text is escaped so that it never reads as
 // markup.

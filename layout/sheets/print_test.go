@@ -111,8 +111,14 @@ func TestFormulaWithoutValuePrints(t *testing.T) {
 	w, s := book(t)
 	s.Cell("B2").SetFormula("1+1")
 	r := render(t, w)
-	if len(r.Pages) != 1 || len(texts(r.Pages[0])) != 0 {
+	if len(r.Pages) != 1 || !slices.Equal(texts(r.Pages[0]), []string{"2"}) {
 		t.Fatalf("%d pages", len(r.Pages))
+	}
+	// Left blank, it still has its page.
+	w.SetDisplayCalculation(spreadsheet.StoredValuesOnly())
+	r = render(t, w)
+	if len(r.Pages) != 1 || len(texts(r.Pages[0])) != 0 {
+		t.Fatalf("%d pages of stored values", len(r.Pages))
 	}
 }
 

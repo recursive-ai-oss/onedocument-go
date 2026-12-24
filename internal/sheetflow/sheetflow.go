@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"recursiveai.org/go/onedocument/internal/stop"
 
 	"recursiveai.org/go/onedocument/diag"
 	"recursiveai.org/go/onedocument/docprops"
+	"recursiveai.org/go/onedocument/internal/bridge"
 	"recursiveai.org/go/onedocument/internal/flow"
 	"recursiveai.org/go/onedocument/spreadsheet"
 )
@@ -22,9 +24,23 @@ const maxArea = 1_000_000
 // Convert reads the visible worksheets of w, hidden ones too if hidden is set.
 // Losses are named format+".name".
 func Convert(w *spreadsheet.Workbook, format string, hidden bool, loss *diag.LossReport, check *stop.Check) (*flow.Document, error) {
+	var names []string
+	for s := range w.Sheets() {
+		if s.Kind() == spreadsheet.Worksheet && (hidden || s.Visibility() == spreadsheet.Visible) {
+			names = append(names, s.Name())
+		}
+	}
+	shown, blank, err := bridge.Shown(check.Context(), w, names, time.Time{})
+	if err != nil {
+		return nil, err
+	}
+	w = shown.(*spreadsheet.Workbook)
 	out := &flow.Document{}
 	lose := func(name string, kind diag.LossKind, message string) {
 		loss.Add(format+"."+name, kind, diag.Location{}, message)
+	}
+	if blank > 0 {
+		lose("formulas-not-calculated", diag.Omitted, "formulas that could not be calculated are left blank")
 	}
 	p, err := w.Properties()
 	if err != nil {
@@ -127,7 +143,7 @@ func table(w *spreadsheet.Workbook, s *spreadsheet.Sheet, hidden bool, defaultFo
 			continue
 		}
 		if formula {
-			lose("formulas", diag.Approximated, "a formula is written as its cached result")
+			lose("formulas", diag.Approximated, "a formula is written as its result")
 		}
 		at[ref] = len(cells)
 		cells = append(cells, used{ref, c, text})

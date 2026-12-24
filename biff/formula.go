@@ -119,6 +119,10 @@ func (sb *sheetBuilder) group(typ uint16, f *fields) {
 func (b *book) cellFormula(w *xmlWriter, s *sheet, c *cell) error {
 	rgce := c.formula.rgce
 	origin := calc.Cell{Row: c.row + 1, Column: c.col + 1}
+	// An empty string still to be calculated is no value yet.
+	if c.kind == cellText && c.text == "" && c.formula.flags&1 != 0 {
+		c.kind = cellBlank
+	}
 	if len(rgce) == 0 || rgce[0] != 0x01 && rgce[0] != 0x02 {
 		text, err := b.text(rgce, c.formula.extra, tokens.CellUse, origin)
 		if err != nil || text == "" {
@@ -159,9 +163,6 @@ func (b *book) cellFormula(w *xmlWriter, s *sheet, c *cell) error {
 		w.elem("f", text, "t", "shared", "ref", ref, "si", itoa(g.index))
 	case groupArray:
 		if !first {
-			if c.kind == cellText && c.text == "" && c.formula.flags&1 != 0 {
-				c.kind = cellBlank
-			}
 			return nil
 		}
 		text, err := b.text(g.rgce, g.extra, tokens.ArrayUse, origin)
